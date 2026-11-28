@@ -2,5 +2,5 @@
 {
   "error": {
     "code": 403,
-    "message": "Permission 'aiplatform.endpoints.predict' denied on resource '//aiplatform.googleapis.com/projects/487138547661/locations/global/publishers/google/models/gemini-2.5-pro-tts' (or it may not exist). Remediate access with this Troubleshooter URL or share it with your administrator - https://console.cloud.google.com/iam-admin/troubleshooter/summary;errorId=CiQwMWEyMjQ1Zi1iNjJiLTcwZDktYWU2Mi0zY2MyOTFmZWE2ZWUSUnByb2plY3RzLzQ4NzEzODU0NzY2MS9sb2NhdGlvbnMvZ2xvYmFsL3B1Ymxpc2hlcnMvZ29vZ2xlL21vZGVscy9nZW1pbmktMi41LXByby10dHM%3D .",
+    "message": "Permission 'aiplatform.endpoints.predict' denied on resource '//aiplatform.googleapis.com/projects/487138547661/locations/global/publishers/google/models/gemini-2.5-pro-tts' (or it may not exist). Remediate access with this Troubleshooter URL or share it with your administrator - https://console.cloud.google.com/iam-admin/troubleshooter/summary;errorId=CiQwMWEyMjQ2My02YTczLTczODYtYTY3Zi0zNjVlZjUwMjQ1NzYSUnByb2plY3RzLzQ4NzEzODU0NzY2MS9sb2NhdGlvbnMvZ2xvYmFsL3B1Ymxpc2hlcnMvZ29vZ2xlL21vZGVscy9nZW1pbmktMi41LXByby10dHM%3D .",
     "status": "PERMISSION_
