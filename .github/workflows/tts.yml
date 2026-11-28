@@ -15,6 +15,7 @@ jobs:
       - name: 대본을 소리로
         env:
           GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python3 tools/mk/video/tools/tts/google_tts.py
       - name: 결과 올리기
         run: |
