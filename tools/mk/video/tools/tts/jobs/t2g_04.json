@@ -1,0 +1,8 @@
+{
+ "out": "t2g_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 처음엔 의욕 있게, 끝은 허탈하게.",
+ "text": "집에 와서 줄자를 들었는데, 삼십 분 만에 포기했어요."
+}

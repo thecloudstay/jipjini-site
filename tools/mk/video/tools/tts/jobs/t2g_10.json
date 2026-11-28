@@ -1,0 +1,8 @@
+{
+ "out": "t2g_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 분해서 목소리를 높이며.",
+ "text": "업체가 부른 삼백오십이랑, 백십팔이나 차이 나는 거예요!"
+}

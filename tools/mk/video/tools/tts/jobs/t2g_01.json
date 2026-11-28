@@ -1,0 +1,8 @@
+{
+ "out": "t2g_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 기가 막혀서 호들갑스럽게.",
+ "text": "도배 견적 받으러 갔다가, 저 진짜 기절할 뻔했어요."
+}

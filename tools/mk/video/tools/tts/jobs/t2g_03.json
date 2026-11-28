@@ -1,0 +1,8 @@
+{
+ "out": "t2g_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 한심하다는 듯 한숨 섞어서.",
+ "text": "남편은 옆에서, 고개만 끄덕이고 있고요."
+}

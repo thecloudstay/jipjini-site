@@ -1,0 +1,8 @@
+{
+ "out": "t2g_13",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 뿌듯하고 시원하게.",
+ "text": "벽지는 이백삼십이에 맞춰 주문했고, 공사는 깔끔하게 끝났어요."
+}

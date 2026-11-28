@@ -1,0 +1,8 @@
+{
+ "out": "t2g_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 꼼꼼함에 감탄하며.",
+ "text": "거실 벽은 둘레 곱하기 높이에서, 창문까지 빼 놨더라고요."
+}
