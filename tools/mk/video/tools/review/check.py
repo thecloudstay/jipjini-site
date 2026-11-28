@@ -73,11 +73,13 @@ def asr_check(f, narr):
         return [('말 알아듣기', '건너뜀', '음성 인식 모형 없음', '', 'tools/review/읽어보기.md 의 준비 단계를 따른다')]
     x = pcm(f, 16000); s = r.create_stream(); s.accept_waveform(16000, x); r.decode_stream(s)
     heard = re.sub(r'[^가-힣0-9]', '', s.result.text)
-    lines = [re.sub(r'[^가-힣0-9]', '', v['text']) for v in json.load(open(narr)).values()]
+    # 인식기는 숫자를 한글로도 아라비아 숫자로도 적는다 → 읽은 글(say)과 자막(text) 둘 다 견주어 높은 쪽을 쓴다
+    N = list(json.load(open(narr)).values()); cl = lambda t: re.sub(r'[^가-힣0-9]', '', t)
+    lines = [cl(v.get('say', v['text'])) for v in N]; alts = [cl(v['text']) for v in N]
     miss = []
     for k, ln in enumerate(lines):
         if len(ln) < 4: continue
-        best = max((difflib.SequenceMatcher(None, ln, heard[i:i + len(ln) + 4]).ratio() for i in range(0, max(1, len(heard) - len(ln) + 1), 2)), default=0)
+        best = max((difflib.SequenceMatcher(None, c, heard[i:i + len(c) + 4]).ratio() for c in {ln, alts[k]} if len(c) >= 4 for i in range(0, max(1, len(heard) - len(c) + 1), 2)), default=0)
         if best < 0.55: miss.append(f'{k + 1}번 문장({best:.2f})')
     total = difflib.SequenceMatcher(None, ''.join(lines), heard).ratio()
     if miss: return [('말 알아듣기', '수정', f'{len(miss)}문장이 안 들림', ', '.join(miss[:6]), '그 문장에서 배경음·효과음을 줄이거나 음성을 다시 만든다')]
