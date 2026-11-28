@@ -1,0 +1,8 @@
+{
+ "out": "t2g_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 의기양양하고 통쾌하게.",
+ "text": "작업지시서까지 뽑아서, 업체에 그대로 내밀었죠."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "t2g_14",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 당당하고 단호하게, 살짝 웃으며.",
+ "text": "이제 넉넉히라는 말, 저한테는 안 통해요."
+}

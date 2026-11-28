@@ -1,0 +1,8 @@
+{
+ "out": "t2g_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 신기해서 감탄하며.",
+ "text": "올수리를 누르니까, 공사 백스물네 곳이 도면에 쫙 깔려요."
+}

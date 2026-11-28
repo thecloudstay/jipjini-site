@@ -1,0 +1,8 @@
+{
+ "out": "t2g_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 웃음을 참으며 고소하다는 듯.",
+ "text": "사장님 표정이, 아직도 잊히지가 않아요."
+}
