@@ -3,7 +3,8 @@ import {Composition} from 'remotion';
 import {ToonStory, TOON_LEN} from './ToonStory';
 import {Toon, epLen} from './Toon';
 import {ep1} from './toon/ep1';
-const EPS = [ep1];
+import {ep2} from './toon/ep2';
+const EPS = [ep1, ep2];
 // 컷 그림이 함수라 속성으로 넘기면 사라진다 → 화마다 감싼 구성 요소를 만든다
 const EPC: Record<string, React.FC> = Object.fromEntries(EPS.map((e) => [e.id, () => <Toon ep={e} />]));
 import {Story, STORY_LEN} from './Story';

@@ -24,6 +24,9 @@ export const ProofCut: React.FC<{a: Shot; lf: number; wife: string; hus: string;
 </>;
 export const Duo: React.FC<{wife: string; hus: string; lf: number; bob?: number}> = ({wife, hus, lf, bob = 3}) => <>
   <P who={WIFE} body="Sweater" face={wife} x={50} y={330} w={520} bob={bob} f={lf} /><P who={HUS} body="Hoodie" face={hus} x={470} y={340} w={520} flip bob={bob} f={lf + 5} /></>;
+// 만화 효과 글자(띠용·쿠궁 같은 것). 개그 컷에만 쓴다
+export const Stamp: React.FC<{text: string; x: number; y: number; lf: number; at?: number; size?: number; rot?: number; color?: string}> = ({text, x, y, lf, at = 0, size = 90, rot = -8, color = '#E03131'}) => lf < at ? null :
+  <div style={{position: 'absolute', left: x, top: y, fontSize: size, fontWeight: 700, color, WebkitTextStroke: `10px #fff`, paintOrder: 'stroke fill', letterSpacing: -3, whiteSpace: 'pre', transform: `rotate(${rot}deg) scale(${interpolate(lf - at, [0, 4, 8], [0.3, 1.25, 1], C)})`, transformOrigin: 'center'}}>{text}</div>;
 export type {PP};
 
 export const Toon: React.FC<{ep: Ep}> = ({ep}) => {
@@ -34,7 +37,7 @@ export const Toon: React.FC<{ep: Ep}> = ({ep}) => {
   const ended = f >= endAt, cut = ep.cuts[k], lf = f - from[k], N = ep.narr;
   const TURN = from[ep.turn - 1], beat = 1800 / BPM.up, lead = Math.round(beat * 0.25);
   const tenseV = (x: number) => 0.2 * interpolate(x, [0, 10, TURN - 12, TURN], [0, 1, 1, 0], C);
-  const upV = (x: number) => 0.17 * interpolate(x, [TURN, TURN + 2, endAt, endAt + 20, total - 20, total], [0, 1.2, 1, 1.4, 1.4, 0], C);
+  const upV = (x: number) => 0.14 * interpolate(x, [TURN, TURN + 2, endAt, endAt + 20, total - 20, total], [0, 1.2, 1, 1.4, 1.4, 0], C);
   const sounds: JSX.Element[] = [];
   ep.cuts.forEach((c, i) => {
     const s = from[i], d = N[String(i + 1)].dur;
