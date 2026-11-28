@@ -1,0 +1,24 @@
+name: 음성 합성
+on:
+  push:
+    branches: [main]
+    paths: ['tools/mk/video/tools/tts/jobs/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: tts
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 대본을 소리로
+        env:
+          GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
+        run: python3 tools/mk/video/tools/tts/google_tts.py
+      - name: 결과 올리기
+        run: |
+          git config user.name "jipjini-bot"
+          git config user.email "bot@jipjini.com"
+          git add mk/tts_out
+          git diff --cached --quiet || (git commit -m "음성 합성 결과" && git pull --rebase origin main && git push)
