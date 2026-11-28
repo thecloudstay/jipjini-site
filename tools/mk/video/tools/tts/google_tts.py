@@ -5,11 +5,30 @@
 결과: mk/tts_out/<이름>.mp3, 실패 사유는 mk/tts_out/<이름>.txt (키는 어디에도 적지 않는다)."""
 import os, sys, json, glob, base64, urllib.request, urllib.error
 KEY = os.environ.get('GOOGLE_TTS_KEY', '')
+GKEY = os.environ.get('GEMINI_API_KEY', '')   # 제미나이 음성(감정 지시)용. 구글 AI 스튜디오에서 만든 키
 OUT = 'mk/tts_out'; os.makedirs(OUT, exist_ok=True)
-if not KEY: sys.exit('GOOGLE_TTS_KEY 비밀값이 없습니다')
+if not KEY and not GKEY: sys.exit('GOOGLE_TTS_KEY / GEMINI_API_KEY 비밀값이 없습니다')
 for jf in sorted(glob.glob('tools/mk/video/tools/tts/jobs/*.json')):
     j = json.load(open(jf, encoding='utf-8')); name = j['out']
-    if os.path.exists(f'{OUT}/{name}.mp3'): continue
+    if os.path.exists(f'{OUT}/{name}.mp3') or os.path.exists(f'{OUT}/{name}.wav'): continue
+    if j.get('engine') == 'gemini_api':   # 제미나이 API(Interactions) — 감정·말투는 style 에 짧게
+        if not GKEY: open(f'{OUT}/{name}.txt', 'w', encoding='utf-8').write('GEMINI_API_KEY 비밀값 없음\n'); print('실패', name, '키 없음'); continue
+        txt = {'type': 'text', 'text': j['text']}
+        if j.get('prompt'): txt['annotations'] = [{'type': 'speech_metadata', 'style': j['prompt']}]
+        body = {'model': j.get('model', 'gemini-3.8-flash-tts'), 'input': [{'type': 'user_input', 'content': [txt]}],
+                'response_format': {'type': 'audio'}, 'generation_config': {'speech_config': [{'voice': j.get('voice', 'Kore')}]}}
+        req = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/interactions', data=json.dumps(body).encode(),
+                                     headers={'Content-Type': 'application/json', 'x-goog-api-key': GKEY})
+        try:
+            r = json.load(urllib.request.urlopen(req, timeout=180))
+            aud = [c['data'] for st in r.get('steps', []) if st.get('type') == 'model_output' for c in st.get('content', []) if c.get('type') == 'audio']
+            open(f'{OUT}/{name}.wav', 'wb').write(base64.b64decode(aud[-1])); print('만듦', name)
+            if os.path.exists(f'{OUT}/{name}.txt'): os.remove(f'{OUT}/{name}.txt')
+        except urllib.error.HTTPError as e:
+            open(f'{OUT}/{name}.txt', 'w', encoding='utf-8').write(f'{e.code}\n' + e.read().decode('utf-8', 'replace')[:600] + '\n'); print('실패', name, e.code)
+        except Exception as e:
+            open(f'{OUT}/{name}.txt', 'w', encoding='utf-8').write(type(e).__name__ + '\n'); print('실패', name, type(e).__name__)
+        continue
     if j.get('engine') == 'gemini':
         body = {'input': {'text': j['text'], **({'prompt': j['prompt']} if j.get('prompt') else {})},
                 'voice': {'languageCode': 'ko-KR', 'name': j.get('voice', 'Kore'), 'modelName': j.get('model', 'gemini-2.5-flash-tts')},
