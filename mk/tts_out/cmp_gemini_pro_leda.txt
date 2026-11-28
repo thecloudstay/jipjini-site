@@ -2,12 +2,5 @@
 {
   "error": {
     "code": 403,
-    "message": "Agent Platform API has not been used in project 487138547661 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/aiplatform.googleapis.com/overview?project=487138547661 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.",
-    "status": "PERMISSION_DENIED",
-    "details": [
-      {
-        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
-        "reason": "SERVICE_DISABLED",
-        "domain": "googleapis.com",
-        "metadata": {
-  
+    "message": "Permission 'aiplatform.endpoints.predict' denied on resource '//aiplatform.googleapis.com/projects/487138547661/locations/global/publishers/google/models/gemini-2.5-pro-tts' (or it may not exist). Remediate access with this Troubleshooter URL or share it with your administrator - https://console.cloud.google.com/iam-admin/troubleshooter/summary;errorId=CiQwMWEyMjQ1Zi1iNjJiLTcwZDktYWU2Mi0zY2MyOTFmZWE2ZWUSUnByb2plY3RzLzQ4NzEzODU0NzY2MS9sb2NhdGlvbnMvZ2xvYmFsL3B1Ymxpc2hlcnMvZ29vZ2xlL21vZGVscy9nZW1pbmktMi41LXByby10dHM%3D .",
+    "status": "PERMISSION_
