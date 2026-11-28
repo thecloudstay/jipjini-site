@@ -18,8 +18,8 @@ export const ep2: Ep = {id: 'ep2', series: '신혼집 인테리어 분투기 · 
   {gap: 4, say: 'k_eolma', sfx: [['m_vine', 26, 0.5]], render: (lf, f) => <Panel bg="#E3DDF2" f={f} lf={lf}>
     <P who={SELLER} body="BlazerBlackTee" face="Cheeky" x={-10} y={300} w={560} bob={2} f={lf} />
     <P who={WIFE} body="Sweater" face="Concerned" x={520} y={420} w={420} flip />
-    <Bubble text={'벽지요? 넉넉~히\n350은 잡아야죠!'} x={300} y={80} f={lf} at={6} size={54} />
-    <Stamp text="350?!" x={620} y={300} lf={lf} at={26} size={110} rot={10} /></Panel>},
+    <Bubble text={'벽지요? 넉넉~히\n350㎡는 잡아야죠!'} x={300} y={80} f={lf} at={6} size={54} />
+    <Stamp text="350㎡?!" x={560} y={300} lf={lf} at={26} size={110} rot={10} /></Panel>},
   {gap: 4, say: 'm_bruh', render: (lf, f) => <Panel bg="#E3DDF2" f={f} lf={lf}>
     <P who={SELLER} body="BlazerBlackTee" face="SmileLol" x={-10} y={300} w={560} bob={3} f={lf} />
     <P who={WIFE} body="Sweater" face="Contempt" x={520} y={420} w={420} flip />
@@ -41,11 +41,11 @@ export const ep2: Ep = {id: 'ep2', series: '신혼집 인테리어 분투기 · 
   {gap: 5, tag: EX, say: 'k_ige_doene', sfx: [['tada', 2, 0.45]], render: (lf, f) => <Panel bg="#F3EFE6" f={f} lf={lf}>
     <ProofCut a={{img: 'tut/cad/05.jpg', s: 2.5}} zoom={0.52} dy={-250} lf={lf} wife="SmileBig" hus="SmileTeeth" say="어? 우리 집이네?!" sayAt={10} /></Panel>},
   {gap: 5, tag: EX, say: 'm_wow', sfx: [['mk1', 14, 0.5]], render: (lf, f) => <Panel bg="#F3EFE6" f={f} lf={lf}>
-    <ProofCut a={{img: 'tut/cad2/08.jpg', s: 2.5, mark: [8, 52, 330, 50], kind: 'box'}} lf={lf} wife="SmileTeeth" hus="SmileBig" say="124곳이 한 번에?!" sayAt={22} /></Panel>},
+    <ProofCut a={{img: 'tut/cad2/08.jpg', s: 2.5, mark: [6, 50, 420, 54], kind: 'box'}} lf={lf} wife="SmileTeeth" hus="SmileBig" say="124곳이 한 번에?!" sayAt={22} /></Panel>},
   {gap: 5, tag: EX, say: 'k_heok', sfx: [['mk2', 14, 0.5]], render: (lf, f) => <Panel bg="#F3EFE6" f={f} lf={lf}>
-    <ProofCut a={{img: 'tut/cad2/11.jpg', s: 2.5, mark: [366, 510, 58, 24], kind: 'box'}} zoom={0.93} dy={-48} lf={lf} wife="Driven" hus="SmileTeeth" say="도배 232㎡!" sayAt={18} /></Panel>},
+    <ProofCut a={{img: 'tut/cad2/11.jpg', s: 2.5, mark: [372, 509, 54, 20], kind: 'hl'}} zoom={0.93} dy={-48} lf={lf} wife="Driven" hus="SmileTeeth" say="도배 232㎡!" sayAt={18} /></Panel>},
   {gap: 5, tag: EX, sfx: [['mk3', 16, 0.5]], render: (lf, f) => <Panel bg="#F3EFE6" f={f} lf={lf}>
-    <ProofCut a={{img: 'tut/cad2/11.jpg', s: 2.5, mark: [10, 533, 346, 22], kind: 'box'}} zoom={0.93} dy={-48} lf={lf} wife="Cheeky" hus="Smile" say="창문까지 뺐어…" sayAt={24} /></Panel>},
+    <ProofCut a={{img: 'tut/cad2/11.jpg', s: 2.5, mark: [12, 531, 338, 16], kind: 'hl'}} zoom={0.93} dy={-48} lf={lf} wife="Cheeky" hus="Smile" say="창문까지 뺐어…" sayAt={24} /></Panel>},
   {gap: 8, say: 'm_lotofdamage', accent: true, tag: '업체 350은 이야기용 예시 · 232㎡는 집지니 화면(예시 평형)', sfx: [['drumroll', 3, 0.4], ['thud', 34, 0.65]], render: (lf, f) => <Panel bg={INK} f={f} lf={lf}>
     <div style={{position: 'absolute', left: 50, top: 60, fontSize: 52, fontWeight: 700, color: '#adb5bd'}}>업체가 부른 벽지</div>
     <div style={{position: 'absolute', left: 50, top: 130, fontSize: 120, fontWeight: 700, color: '#868e96', textDecoration: lf > 22 ? 'line-through' : 'none', textDecorationColor: '#E03131'}}>350㎡</div>
@@ -56,10 +56,10 @@ export const ep2: Ep = {id: 'ep2', series: '신혼집 인테리어 분투기 · 
   {gap: 5, tag: EX, say: 'k_gabojago', sfx: [['paper', 8, 0.5]], render: (lf, f) => <Panel bg="#F3EFE6" f={f} lf={lf}>
     <ProofCut a={{img: 'tut/cad2/12.jpg', s: 2.5, mark: [16, 448, 150, 30], kind: 'box'}} dy={44} lf={lf} wife="Cheeky" hus="SmileBig" say="이거 보시죠, 사장님" sayAt={16} /></Panel>},
   {gap: 6, say: 'm_huh', sfx: [['scratch', 4, 0.45], ['m_oof', 40, 0.6]], render: (lf, f) => <Panel bg="#E3DDF2" f={f} lf={lf}>
-    <P who={SELLER} body="BlazerBlackTee" face="ConcernedFear" x={220} y={300} w={600} bob={1} f={lf} />
+    <P who={SELLER} body="BlazerBlackTee" face="ConcernedFear" x={430} y={300} w={600} bob={1} f={lf} />
     <Bubble text={'어… 이건…\n어디서 나셨…?'} x={80} y={70} f={lf} at={10} size={54} />
-    <Stamp text="동공 지진" x={560} y={250} lf={lf} at={24} size={84} rot={8} />
-    <Stamp text="(사장님 로그아웃)" x={300} y={770} lf={lf} at={44} size={50} rot={-3} color="#495057" /></Panel>},
+    <Stamp text="동공 지진" x={90} y={360} lf={lf} at={24} size={84} rot={8} />
+    <Stamp text="(사장님 로그아웃)" x={30} y={780} lf={lf} at={44} size={44} rot={-3} color="#495057" /></Panel>},
   {gap: 6, say: 'k_kkalkkeum', tag: '고객 여정을 재구성한 이야기 · 공사 결과는 이야기용 예시', sfx: [['applause', 20, 0.4]], render: (lf, f) => <Panel bg="#FBEBD0" f={f} lf={lf}><Burst c1="#FBEBD0" c2="#FFE08A" />
     <Duo wife="SmileBig" hus="SmileBig" lf={lf} bob={4} />
     <Bubble text={'232㎡ 주문,\n도배 끝!'} x={300} y={80} f={lf} at={8} size={58} shout />
