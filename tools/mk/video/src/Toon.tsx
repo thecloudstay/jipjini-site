@@ -8,7 +8,7 @@ import {BPM} from './fx';
 import {YEL, LIME, LINE, C, snd, P, PP, Bubble, Proof, Shot, PW, PH, WIFE, HUS} from './ToonKit';
 
 export type Cut = {gap?: number; say?: string; sfx?: [string, number, number?][]; tag?: string; accent?: boolean; render: (lf: number, f: number) => React.ReactNode};
-export type Ep = {id: string; series: string; tag: string; pre: string; narr: Record<string, {dur: number; text: string}>; cuts: Cut[]; turn: number};
+export type Ep = {id: string; series: string; tag: string; pre: string; narr: Record<string, {dur: number; text: string; who?: string}>; cuts: Cut[]; turn: number; next?: string; bgm?: [string, string]};   // bgm: [전환 전 곡, 전환 뒤 곡] — 대본 분위기에 맞춰 고른다(기본 긴장 → 경쾌)
 const END = 72;
 const plan = (ep: Ep) => { let t = 0; const from: number[] = []; ep.cuts.forEach((c, k) => { from.push(t); t += ep.narr[String(k + 1)].dur + (c.gap ?? 4); }); return {from, endAt: t}; };
 export const epLen = (ep: Ep) => plan(ep).endAt + END;
@@ -26,7 +26,7 @@ export const Duo: React.FC<{wife: string; hus: string; lf: number; bob?: number}
   <P who={WIFE} body="Sweater" face={wife} x={50} y={330} w={520} bob={bob} f={lf} /><P who={HUS} body="Hoodie" face={hus} x={470} y={340} w={520} flip bob={bob} f={lf + 5} /></>;
 // 만화 효과 글자(띠용·쿠궁 같은 것). 개그 컷에만 쓴다
 export const Stamp: React.FC<{text: string; x: number; y: number; lf: number; at?: number; size?: number; rot?: number; color?: string}> = ({text, x, y, lf, at = 0, size = 90, rot = -8, color = '#E03131'}) => lf < at ? null :
-  <div style={{position: 'absolute', left: x, top: y, fontSize: size, fontWeight: 700, color, WebkitTextStroke: `10px #fff`, paintOrder: 'stroke fill', letterSpacing: -3, whiteSpace: 'pre', transform: `rotate(${rot}deg) scale(${interpolate(lf - at, [0, 4, 8], [0.3, 1.25, 1], C)})`, transformOrigin: 'center'}}>{text}</div>;
+  <div style={{position: 'absolute', left: x, top: y, fontSize: size, fontWeight: 700, color, WebkitTextStroke: `10px ${color === '#fff' ? '#0f1730' : '#fff'}`, paintOrder: 'stroke fill', letterSpacing: -3, whiteSpace: 'pre', transform: `rotate(${rot}deg) scale(${interpolate(lf - at, [0, 4, 8], [0.3, 1.25, 1], C)})`, transformOrigin: 'center'}}>{text}</div>;
 export type {PP};
 
 export const Toon: React.FC<{ep: Ep}> = ({ep}) => {
@@ -51,18 +51,20 @@ export const Toon: React.FC<{ep: Ep}> = ({ep}) => {
     <style>{css}</style>
     {!ended && <>
       <div style={{position: 'absolute', left: 40, top: 140, fontSize: 44, fontWeight: 700, color: LINE}}>{ep.series}</div>
-      <div style={{position: 'absolute', left: 42, top: 204, fontSize: 28, color: '#6f675a'}}>{cut.tag ?? ep.tag}</div>
+      <div style={{position: 'absolute', left: 42, top: 200, fontSize: 32, fontWeight: 600, color: '#3d382f'}}>{cut.tag ?? ep.tag}</div>
       {cut.render(lf, f)}
+      {N[String(k + 1)].who && N[String(k + 1)].who !== '새댁' && <div style={{position: 'absolute', left: 50, right: 150, top: 1168, textAlign: 'center', fontSize: 34, fontWeight: 700, color: '#8a6d3b'}}>{N[String(k + 1)].who}</div>}
       <div style={{position: 'absolute', left: 50, right: 150, top: 1200, minHeight: 210, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
         <div style={{fontSize: 62, fontWeight: 700, color: cut.accent ? '#C2410C' : LINE, lineHeight: 1.32, textAlign: 'center', whiteSpace: 'pre-line', letterSpacing: -1}}>{N[String(k + 1)].text}</div></div>
     </>}
     {ended && <AbsoluteFill style={{background: INK}}>
+      {ep.next && <div style={{position: 'absolute', left: 90, right: 90, top: 380, fontSize: 54, fontWeight: 700, color: '#fff', lineHeight: 1.35, whiteSpace: 'pre-line'}}><span style={{color: YEL}}>다음 화</span>{'\n'}{ep.next}</div>}
       <div style={{position: 'absolute', left: 90, top: 700, display: 'flex', alignItems: 'center', gap: 34}}>
         <span style={{width: 190, height: 190, background: YEL, color: INK, borderRadius: 16, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 120, fontWeight: 700}}>집</span>
         <div><div style={{fontSize: 170, fontWeight: 700, color: '#fff', letterSpacing: -5, lineHeight: 1}}>집지니</div><div style={{marginTop: 18, fontSize: 66, fontWeight: 700, color: LIME}}>jipjini.com</div></div></div>
     </AbsoluteFill>}
-    <Audio src={staticFile('sfx/mood_tense.wav')} startFrom={90} volume={tenseV} loop />
-    <Sequence from={Math.max(0, TURN - lead)}><Audio src={staticFile('sfx/mood_up.wav')} startFrom={Math.round(beat * 4)} volume={(x) => upV(x + Math.max(0, TURN - lead))} loop /></Sequence>
+    <Audio src={staticFile(`sfx/mood_${ep.bgm?.[0] ?? 'tense'}.wav`)} startFrom={90} volume={tenseV} loop />
+    <Sequence from={Math.max(0, TURN - lead)}><Audio src={staticFile(`sfx/mood_${ep.bgm?.[1] ?? 'up'}.wav`)} startFrom={Math.round(beat * 4)} volume={(x) => upV(x + Math.max(0, TURN - lead))} loop /></Sequence>
     {sounds}
   </AbsoluteFill>;
 };
