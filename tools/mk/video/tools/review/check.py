@@ -149,6 +149,16 @@ def review(f, kind, src=None, narr=None, outdir=None):
     items += audio_checks(f, x)
     if narr: items += asr_check(f, narr)
     if src: items += source_checks(src, kind)
+    # 구조 틀 겹침(2026-11-29): 웹툰 화는 화 정보의 「구조」로 세 화 연속 같은 틀이면 차단, 최근 다섯 화 세 번이면 수정
+    if src and '/toon/' in src:
+        try:
+            import importlib.util, os as _os
+            ep_ = _os.path.basename(src).split('.')[0]; root_ = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(src)), '../../../../..'))
+            sp_ = importlib.util.spec_from_file_location('frame_check', _os.path.join(root_, 'tools/mk/video/tools/ep/frame_check.py')); fc_ = importlib.util.module_from_spec(sp_); sp_.loader.exec_module(fc_)
+            cwd_ = _os.getcwd(); _os.chdir(root_); fe_, fw_ = fc_.check(ep_); _os.chdir(cwd_)
+            items += [('구조 틀', '차단', x, '', '앞 화들과 다른 구조 틀(mk/구조틀.json)로 다시 짠다') for x in fe_]
+            items += [('구조 틀', '수정', x, '', '최근 다섯 화에 덜 쓴 틀로 바꾼다') for x in fw_]
+        except Exception as x_: items.append(('구조 틀', '수정', f'검사 못 함: {x_}', '', ''))
     fails = [i for i in items if i[1] in ('수정', '차단')]
     status = '차단' if any(i[1] == '차단' for i in fails) else '수정' if fails else '통과'
     rec = {'파일': os.path.basename(f), '종류': kind, '검사한 때': datetime.datetime.now().isoformat(timespec='seconds'), '길이': round(d, 1), '음량': l, '상태': status,

@@ -21,6 +21,9 @@ if m:
     if len(e['title']) > 100: errs.append(f'제목 100자 넘음({len(e["title"])})')
     d = e.get('description', '').split('\n')
     if d[0] != want or len(d) < 3 or d[1] != '': errs.append(f'설명 첫 줄 「{want}」 + 빈 줄이어야 함 → 지금 「{d[0]}」 / 「{d[1] if len(d) > 1 else ""}」')
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import frame_check
+    fe, fw = frame_check.check(e['id']); errs += ['구조 틀: ' + x for x in fe]
+    for w in fw: print('경고 · 구조 틀:', w)
     if errs: sys.exit('형식 검사 실패, 올리지 않음:\n- ' + '\n- '.join(errs))
 
 done = [json.loads(l) for l in open(LOG, encoding='utf-8')] if os.path.exists(LOG) else []
