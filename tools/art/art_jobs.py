@@ -46,7 +46,35 @@ def _cmd(j):
     if w == "학습": return ["cmd", "/c", os.path.join(ART, "train_style.bat")]
     return None
 
-def run():
+WATCH = os.path.join(REQ, "감시중.json")
+
+def _ensure_watch():
+    """요청을 30초마다 보는 감시를 하나만 창 없이 띄워 둔다(대기 처리가 10분마다 살아 있는지 확인) — 2026-11-30 대표 「빨리」."""
+    try:
+        w = json.load(open(WATCH, encoding="utf-8"))
+        if _alive(w.get("pid", 0)) and time.time() - os.path.getmtime(WATCH) < 180: return
+    except Exception: pass
+    import sys
+    pr = subprocess.Popen([sys.executable, os.path.abspath(__file__), "감시"], cwd=CODE, creationflags=FLAGS, close_fds=True,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    json.dump({"pid": pr.pid, "시작": time.strftime("%Y-%m-%d %H:%M:%S")}, open(WATCH, "w", encoding="utf-8"), ensure_ascii=False)
+
+def watch():
+    me = os.getpid()
+    while True:
+        try:
+            w = json.load(open(WATCH, encoding="utf-8"))
+            if w.get("pid") != me: return            # 다른 감시가 대신 섰으면 물러남
+            os.utime(WATCH, None)
+        except Exception: return
+        try: run(spawn=False)
+        except Exception: pass
+        time.sleep(30)
+
+def run(spawn=True):
+    if spawn:
+        try: _ensure_watch()
+        except Exception: pass
     try:
         import sys; sys.path.insert(0, CODE); import game_check
         if game_check.gaming(): return "게임 중이라 쉼"
@@ -80,4 +108,6 @@ def run():
     return "없음"
 
 if __name__ == "__main__":
-    print(run())
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "감시": watch()
+    else: print(run())
