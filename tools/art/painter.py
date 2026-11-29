@@ -39,21 +39,66 @@ def prompt_of(o, R):
         neg += person(pid).get("금지꼬리표", [])
     return ", ".join(x.strip(" ,") for x in parts if x), ", ".join(x.strip(" ,") for x in neg if x)
 
+# 2026-11-30 대표 「이걸 더해서 쓰자」: 공개 학습 파일(허가 확인한 것만). 주문서에 「공개:이름」으로 적으면 처음 한 번 받아 둔다.
+OPEN = {
+    "90s슬라이더": ("https://huggingface.co/ntc-ai/SDXL-LoRA-slider.90s-anime/resolve/main/90s%20anime.safetensors",
+                 "open_90s_slider.safetensors", "90s anime", "MIT"),
+    "셀채색": ("https://huggingface.co/strkyyy/anime-cel-shaded/resolve/main/anime-cel-shaded.safetensors",
+             "open_cel_shaded.safetensors", "4n1mec3l", "openrail++"),
+    "90년대레트로": ("https://huggingface.co/strkyyy/anime-90s-retro/resolve/main/anime-90s-retro.safetensors",
+                 "open_90s_retro.safetensors", "4n1m390s", "openrail++"),
+}
+TRIG = {v[1]: v[2] for v in OPEN.values()}
+
+def _fetch_open(key, d):
+    import urllib.request
+    url, fn, trig, lic = OPEN[key]
+    dst = os.path.join(d, fn)
+    if os.path.exists(dst) and os.path.getsize(dst) > 1_000_000: return fn
+    tmp = dst + ".part"
+    print("  공개 학습 파일 받는 중:", key, flush=True)
+    req = urllib.request.Request(url, headers={"User-Agent": "jj-art/1.0"})
+    with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f: shutil.copyfileobj(r, f, 1 << 20)
+    with open(tmp, "rb") as f:   # 받은 것이 진짜 학습 파일(safetensors)인지 머리만 확인
+        n = int.from_bytes(f.read(8), "little"); head = f.read(1)
+    if not (0 < n < 50_000_000 and head == b"{"):
+        os.remove(tmp); raise RuntimeError("받은 파일이 학습 파일 형식이 아님: " + key)
+    os.replace(tmp, dst)
+    open(os.path.join(ART, "학습", "공개모델_허가.txt"), "a", encoding="utf-8").write(
+        f"{time.strftime('%Y-%m-%d %H:%M')}\t{key}\t{fn}\t{lic}\t{url}\t{os.path.getsize(dst)}\n")
+    return fn
+
 def lora_name(p=""):
     p = p or os.environ.get("JJ_LORA", "")   # 새 판 비교 시험용(주문서의 「학습파일」 또는 환경 변수). 평소에는 대표가 채택한 판만
     if not p:
         try: p = open(os.path.join(ART, "학습", "채택.txt"), encoding="utf-8").read().strip()
         except Exception: return None
-    if not p or not os.path.exists(p): return None
     d = os.path.join(comfy.COMFY, "models", "loras"); os.makedirs(d, exist_ok=True)
+    if p.startswith("공개:") and p[3:] in OPEN: return _fetch_open(p[3:], d)
+    if not os.path.exists(p): return None
     name = os.path.basename(p)
     if not os.path.exists(os.path.join(d, name)): shutil.copyfile(p, os.path.join(d, name))
     return name
 
+def lora_list(o, default, R):
+    """주문서 「학습파일」: 비우면 끔, 하나면 그것, [[파일, 세기], ...] 목록이면 차례로 겹쳐 씀(2026-11-30 우리 판 + 공개 판 섞기)."""
+    v = o.get("학습파일")
+    if v == "": return []
+    if isinstance(v, list):
+        out = []
+        for a, b in v:
+            n = lora_name(a)
+            if n: out.append((n, float(b)))
+        return out
+    n = lora_name(v) if v else default
+    return [(n, float(o.get("학습파일세기") or R.get("학습파일세기", 0.8)))] if n else []
+
 def workflow(o, stage, R, lora):
     S = (R.get("단계") or {}).get(stage) or {"w": 832, "h": 1216, "steps": 28, "cfg": 5.0}
     pos, neg = prompt_of(o, R)
-    if lora: pos = "jjstyle, " + pos        # 학습 파일을 쓸 때는 학습 때 붙인 부름말을 맨 앞에
+    lora = lora or []
+    if lora:   # 학습 파일을 쓸 때는 학습 때 붙인 부름말을 맨 앞에(공개 판은 그 판의 부름말)
+        pos = ", ".join(dict.fromkeys(TRIG.get(n, "jjstyle") for n, _ in lora)) + ", " + pos
     wf = {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": comfy.CKPT}},
         "2": {"class_type": "CLIPTextEncode", "inputs": {"text": pos, "clip": ["1", 1]}},
@@ -65,10 +110,13 @@ def workflow(o, stage, R, lora):
         "6": {"class_type": "VAEDecode", "inputs": {"samples": ["5", 0], "vae": ["1", 2]}},
         "7": {"class_type": "SaveImage", "inputs": {"images": ["6", 0], "filename_prefix": f"jj/{o['id']}_{stage}"}},
     }
-    if lora:   # 우리 그림체 학습 파일
-        w = float(o.get("학습파일세기") or R.get("학습파일세기", 0.8))   # 주문서에서 세기를 따로 줄 수 있음(비교 시험)
-        wf["8"] = {"class_type": "LoraLoader", "inputs": {"model": ["1", 0], "clip": ["1", 1], "lora_name": lora, "strength_model": w, "strength_clip": w}}
-        wf["2"]["inputs"]["clip"] = ["8", 1]; wf["3"]["inputs"]["clip"] = ["8", 1]; wf["5"]["inputs"]["model"] = ["8", 0]
+    m, c = ["1", 0], ["1", 1]
+    for i, (n, w) in enumerate(lora):   # 학습 파일을 차례로 겹침(8, 20, 21 …)
+        k = "8" if i == 0 else str(19 + i)
+        wf[k] = {"class_type": "LoraLoader", "inputs": {"model": m, "clip": c, "lora_name": n, "strength_model": w, "strength_clip": w}}
+        m, c = [k, 0], [k, 1]
+    if lora:
+        wf["2"]["inputs"]["clip"] = c; wf["3"]["inputs"]["clip"] = c; wf["5"]["inputs"]["model"] = m
     pose = o.get("자세")
     if pose and pose != "없음":   # 자세 뼈대 그림(자세선)이 있으면 자세 제어
         p = pose if os.path.isabs(pose) else os.path.join(ART, pose)
@@ -97,7 +145,8 @@ def paint(round_name, stage="초안", only=None):
     for o in orders:
         dst = os.path.join(out, o["id"] + ".png")
         if os.path.exists(dst): continue
-        use = lora_name(o["학습파일"]) if o.get("학습파일") else (None if o.get("학습파일") == "" else lora)   # 주문서에서 시험 판 지정·끄기
+        try: use = lora_list(o, lora, R)   # 주문서에서 시험 판 지정·끄기·겹치기
+        except Exception as e: print("  학습 파일 준비 실패", o["id"], str(e)[:200]); continue
         wf, pos, neg = workflow(o, stage, R, use)
         t = time.time()
         try:
