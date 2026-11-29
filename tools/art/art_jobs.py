@@ -68,7 +68,9 @@ def _hung(r, stale=600):
         with open(lg, "rb") as f:
             f.seek(max(0, n - 4000)); tail = f.read().decode("utf-8", "replace")
     except Exception: return False
-    return "Traceback" in tail
+    # 같은 날 6차: 오류 없이 「첫 걸음 0/전체」에서 16분 넘게 멈춘 일 → 끝부분이 0걸음 표시로 끝나 있어도 매달림으로 본다
+    last = tail.replace("\r", "\n").strip().splitlines()[-3:]
+    return "Traceback" in tail or any("steps:" in l and " 0/" in l for l in last) or (last and last[-1].startswith("epoch 1/"))
 
 def _ensure_watch():
     """요청을 30초마다 보는 감시를 하나만 창 없이 띄워 둔다(대기 처리가 10분마다 살아 있는지 확인) — 2026-11-30 대표 「빨리」."""
