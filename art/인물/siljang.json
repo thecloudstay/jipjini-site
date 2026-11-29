@@ -3,7 +3,7 @@
  "이름": "동네 실장님",
  "상태": "초안",
  "등신": 4.6,
- "지시어": "1boy, (50 years old:1.2), middle-aged man, stocky body, (bald top, short gray hair on sides:1.3), (thin black mustache:1.4), pencil behind ear, (mustard yellow polo shirt:1.4), (beige utility vest over polo shirt:1.4), tape measure on belt, khaki work pants, brown work boots",
+ "지시어": "1boy, mature male, old man, bald, mustache, (yellow polo shirt:1.2), beige vest, khaki pants, brown boots, hands on hips",
  "필수꼬리표": [
   "1boy",
   "mustache",
@@ -31,5 +31,5 @@
   "서기": "standing, hands on hips, confident",
   "몸짓": "scratching head, awkward, rubbing back of head"
  },
- "판": 7
+ "판": 8
 }
