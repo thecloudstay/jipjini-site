@@ -1,29 +1,51 @@
 {
-  "id": "rang",
-  "이름": "새신랑",
-  "상태": "초안",
-  "등신": 5.0,
-  "지시어": "1boy, adult man, tall, slender lanky body, slight slouch, narrow shoulders, oval face, short hair, undercut, swept-up hair, forehead, black hair, rectangular glasses, black-framed eyewear, thin drooping eyebrows, worried, oversized hoodie, hood down, drawstring, kangaroo pocket, sleeves past wrists, sweatpants, slippers, holding phone",
-  "필수꼬리표": ["1boy", "short hair", "swept-up hair", "rectangular glasses", "hoodie", "slender"],
-  "금지꼬리표": ["round glasses", "messy bangs", "bangs", "scar on forehead", "long hair", "ponytail", "sweater", "hair clip", "bob cut", "suit", "cape", "school uniform", "stocky"],
-  "표정": {
-    "기본": "closed mouth, drooping eyebrows, slight frown, looking at viewer",
-    "웃음": "awkward smile, closed mouth, looking at viewer",
-    "크게 웃음": "laughing, closed eyes, wide open mouth, glasses slipping",
-    "놀람": "surprised, wide-eyed, glasses askew, open mouth, raised eyebrows",
-    "충격 흰자 눈": "shocked, opaque glasses, glowing glasses, blank eyes, wide open mouth, shaded face, gag face",
-    "울상": "crying, streaming tears, wavy mouth, slumped shoulders",
-    "화남": "angry, v-shaped eyebrows, shouting, open mouth, glasses glint",
-    "당황 땀": "flustered, multiple sweatdrops, nervous smile, hand on back of head",
-    "멍함": "expressionless, dot eyes, open mouth, crooked glasses",
-    "의심": "suspicious, narrowed eyes, adjusting glasses, finger on glasses",
-    "뿌듯": "smug, proud, smile, chin up, showing phone screen",
-    "졸림": "sleepy, half-closed eyes, eye bags, glasses on forehead, yawning"
-  },
-  "자세": {
-    "서기": "standing, slouching, hands in pocket",
-    "걷기": "walking, looking at phone, small steps",
-    "앉기": "sitting on chair, leaning forward, knees together",
-    "몸짓": "holding phone with both hands, looking at phone, head down"
-  }
+ "id": "rang",
+ "이름": "새신랑",
+ "상태": "초안",
+ "등신": 5.0,
+ "지시어": "1boy, adult man, tall, slender lanky body, slight slouch, narrow shoulders, oval face, short hair, undercut, swept-up hair, forehead, black hair, rectangular glasses, black-framed eyewear, thin drooping eyebrows, navy oversized hoodie, hood down, drawstring, kangaroo pocket, sleeves past wrists, grey sweatpants, black slippers, holding phone",
+ "필수꼬리표": [
+  "1boy",
+  "short hair",
+  "swept-up hair",
+  "rectangular glasses",
+  "hoodie",
+  "slender"
+ ],
+ "금지꼬리표": [
+  "round glasses",
+  "messy bangs",
+  "bangs",
+  "scar on forehead",
+  "long hair",
+  "ponytail",
+  "sweater",
+  "hair clip",
+  "bob cut",
+  "suit",
+  "cape",
+  "school uniform",
+  "stocky"
+ ],
+ "표정": {
+  "기본": "closed mouth, drooping eyebrows, slight frown, looking at viewer",
+  "웃음": "awkward smile, closed mouth, looking at viewer",
+  "크게 웃음": "laughing, closed eyes, wide open mouth, glasses slipping",
+  "놀람": "surprised, wide-eyed, glasses askew, open mouth, raised eyebrows",
+  "충격 흰자 눈": "shocked, opaque glasses, glowing glasses, blank eyes, wide open mouth, shaded face, gag face",
+  "울상": "crying, streaming tears, wavy mouth, slumped shoulders",
+  "화남": "angry, v-shaped eyebrows, shouting, open mouth, glasses glint",
+  "당황 땀": "flustered, multiple sweatdrops, nervous smile, hand on back of head",
+  "멍함": "expressionless, dot eyes, open mouth, crooked glasses",
+  "의심": "suspicious, narrowed eyes, adjusting glasses, finger on glasses",
+  "뿌듯": "smug, proud, smile, chin up, showing phone screen",
+  "졸림": "sleepy, half-closed eyes, eye bags, glasses on forehead, yawning"
+ },
+ "자세": {
+  "서기": "standing, slouching, hands in pocket",
+  "걷기": "walking, looking at phone, small steps",
+  "앉기": "sitting on chair, leaning forward, knees together",
+  "몸짓": "holding phone with both hands, looking at phone, head down"
+ },
+ "판": 2
 }

@@ -1,15 +1,29 @@
 {
-  "판": 1,
-  "공통": "full body, 4-5 head proportion, round shapes, chubby hands, big expressive eyes, thick clean black outlines, uniform line weight, bright primary colors, flat color, 1990s japanese gag manga style, simple white background, masterpiece, high score, great score, absurdres",
-  "빼는말": "chibi, speed lines, halftone, gradient shading, realistic, 3d, photo, nsfw, text, watermark, signature, extra fingers, missing fingers, extra arms, deformed hands, blurry, lowres, worst quality, low quality, blood",
-  "그림자": {"없음": "no shading, cel flat color", "한단계": "simple cel shading, one tone shadow"},
+  "판": 2,
+  "공통": "full body, 4-5 head proportion, round shapes, chubby hands, big expressive eyes, thick clean black outlines, uniform line weight, bright primary colors, flat color, 1990s japanese gag manga style, pure white background, simple background, masterpiece, high score, great score, absurdres",
+  "빼는말": "chibi, speed lines, halftone, gradient shading, realistic, 3d, photo, nsfw, text, watermark, signature, extra fingers, missing fingers, extra arms, deformed hands, blurry, lowres, worst quality, low quality, blood, beige background, gradient background, ground shadow, drop shadow, large breasts, obese, fat, multiple views, character sheet, reference sheet, expression chart",
+  "그림자": {
+    "없음": "no shading, cel flat color",
+    "한단계": "simple cel shading, one tone shadow"
+  },
   "단계": {
-    "초안": {"w": 512, "h": 768, "steps": 10, "cfg": 5.0},
-    "완성": {"w": 832, "h": 1216, "steps": 28, "cfg": 5.0}
+    "초안": {
+      "w": 512,
+      "h": 768,
+      "steps": 10,
+      "cfg": 5.0
+    },
+    "완성": {
+      "w": 832,
+      "h": 1216,
+      "steps": 28,
+      "cfg": 5.0
+    }
   },
   "표본기": "euler_ancestral",
   "일정": "normal",
   "자세세기": 0.6,
   "자세끝": 0.8,
-  "학습파일세기": 0.8
+  "학습파일세기": 0.8,
+  "그림자_기본": "없음"
 }
