@@ -1,0 +1,36 @@
+{
+ "id": "codi",
+ "이름": "집지니 코디",
+ "상태": "초안",
+ "등신": 4.6,
+ "지시어": "1girl, young adult woman, 30s, big head, round face, (short neat bob with side part:1.2), black hair, small earrings, friendly eyes, (dark green blazer:1.4), white shirt, green lanyard with id card, dark gray trousers, white sneakers, holding tablet",
+ "필수꼬리표": [
+  "1girl",
+  "short hair",
+  "blazer",
+  "id card"
+ ],
+ "금지꼬리표": [
+  "glasses",
+  "long hair",
+  "ponytail",
+  "twintails",
+  "school uniform",
+  "skirt",
+  "hoodie",
+  "sweater",
+  "hat"
+ ],
+ "표정": {
+  "기본": "closed mouth, looking at viewer",
+  "웃음": "smile, open mouth, looking at viewer",
+  "놀람": "surprised, wide-eyed, open mouth",
+  "화남": "angry, v-shaped eyebrows, open mouth",
+  "당황 땀": "flustered, nervous smile, sweatdrop"
+ },
+ "자세": {
+  "서기": "standing, holding tablet, showing tablet screen",
+  "몸짓": "explaining, raising index finger"
+ },
+ "판": 5
+}
