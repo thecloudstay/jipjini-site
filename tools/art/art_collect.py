@@ -187,6 +187,7 @@ def openverse(st, limit):
             if st.n >= limit: return
             key = "openverse:" + a.get("id", "")
             if st.has(key): continue
+            if a.get("source") == "wikimedia": continue   # 위키미디어 원본은 공용 수집기가 받음(원본 크기 요청은 429로 막힘)
             if a.get("license") not in ("by", "by-sa", "cc0", "pdm"): st.out("이용 조건"); continue
             if (a.get("width") or 0) < MINW: st.out("작음"); continue
             lic = f"{a.get('license', '')} {a.get('license_version', '') or ''}".strip()
@@ -205,7 +206,7 @@ def aic(st, limit):
             if st.n >= limit: return
             key = "aic:" + str(a.get("id"))
             if st.has(key) or not a.get("is_public_domain") or not a.get("image_id"): continue
-            st.save("aic", key, f"{iiif}/{a['image_id']}/full/1280,/0/default.jpg", a.get("title"), a.get("artist_title"),
+            st.save("aic", key, f"{iiif}/{a['image_id']}/full/843,/0/default.jpg", a.get("title"), a.get("artist_title"),
                     a.get("date_display"), "public domain (CC0)", f"https://www.artic.edu/artworks/{a['id']}", gal)
 
 def met(st, limit):
