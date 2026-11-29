@@ -1,2 +1,0 @@
-429
-{"error":{"message":"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 100 requests per day on Tier 1). Please retry in 2h37m59s or upgrade your tier at https://ai.dev/rate-limit.","code":"too_many_requests"}}
