@@ -1,0 +1,83 @@
+# -*- coding: utf-8 -*-
+r"""미술팀 작업 요청 처리 — 10분마다 도는 대기 처리(plan_queue_worker)가 부른다. 창 없이 띄운다.
+
+총감독(클로드)이 D:\art_train\요청\<이름>.json 을 넣으면 정해진 작업만 실행한다(허용 목록 밖은 무시).
+  {"작업": "첫시험"}                       → painter.py 첫시험 완성
+  {"작업": "그리기", "회차": "고정시험", "단계": "초안"}
+  {"작업": "채점", "회차": "...", "단계": "..."}
+  {"작업": "회차", "회차": "고정시험"}       → loop.py
+  {"작업": "묶음", "인물": "sae"}           → library.py 만들기
+  {"작업": "묶음다시", "인물": "sae", "칸": [3, 7]}
+  {"작업": "학습자료"}                      → make_dataset.py
+  {"작업": "학습"}                          → train_style.bat
+처리한 요청은 요청\끝\ 으로 옮기고, 기록은 D:\art_train\요청\기록\<이름>.txt. 한 번에 하나만 돈다(앞 작업이 살아 있으면 기다림).
+"""
+import glob, json, os, re, shutil, subprocess, time
+
+ART = r"D:\art_train"
+REQ = os.path.join(ART, "요청")
+CODE = os.path.dirname(os.path.abspath(__file__))
+EPY = r"C:\comfy\ComfyUI_windows_portable\python_embeded\python.exe"
+RUNNING = os.path.join(REQ, "진행중.json")
+FLAGS = (0x00000008 | 0x00000200 | 0x08000000) if os.name == "nt" else 0
+SAFE = re.compile(r"^[0-9A-Za-z가-힣_\-]{1,40}$")
+
+def _alive(pid):
+    try:
+        out = subprocess.run(["tasklist", "/FI", f"PID eq {int(pid)}", "/NH"], capture_output=True, text=True, errors="ignore",
+                             timeout=20, creationflags=0x08000000).stdout
+        return str(pid) in out
+    except Exception:
+        return False
+
+def _cmd(j):
+    w = j.get("작업"); rn = j.get("회차", "고정시험"); st = j.get("단계", "초안"); pid = j.get("인물", "")
+    for v in (rn, st, pid):
+        if v and not SAFE.match(str(v)): return None
+    py = lambda *a: [EPY, "-u", os.path.join(CODE, a[0])] + list(a[1:])
+    if w == "첫시험": return py("painter.py", "첫시험", "완성")
+    if w == "그리기": return py("painter.py", rn, st)
+    if w == "채점": return py("scorer.py", rn, st)
+    if w == "회차": return py("loop.py", rn)
+    if w == "묶음주문" and pid: return py("library.py", "주문", pid)
+    if w == "묶음" and pid: return py("library.py", "만들기", pid)
+    if w == "묶음다시" and pid: return py("library.py", "다시", pid, *[str(int(k)) for k in j.get("칸", [])])
+    if w == "학습자료": return py("make_dataset.py")
+    if w == "학습": return ["cmd", "/c", os.path.join(ART, "train_style.bat")]
+    return None
+
+def run():
+    try:
+        import sys; sys.path.insert(0, CODE); import game_check
+        if game_check.gaming(): return "게임 중이라 쉼"
+    except Exception: pass
+    os.makedirs(os.path.join(REQ, "끝"), exist_ok=True); os.makedirs(os.path.join(REQ, "기록"), exist_ok=True)
+    if os.path.exists(RUNNING):
+        try:
+            r = json.load(open(RUNNING, encoding="utf-8"))
+            if _alive(r.get("pid", 0)): return "진행 중"
+            r["끝난때"] = time.strftime("%Y-%m-%d %H:%M:%S")
+            open(os.path.join(REQ, "기록", "끝난작업.jsonl"), "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
+        except Exception: pass
+        try: os.remove(RUNNING)
+        except Exception: pass
+    for p in sorted(glob.glob(os.path.join(REQ, "*.json")), key=os.path.getmtime):
+        if os.path.basename(p) == "진행중.json": continue
+        name = os.path.basename(p)[:-5]
+        try: j = json.load(open(p, encoding="utf-8"))
+        except Exception: j = {}
+        cmd = _cmd(j)
+        shutil.move(p, os.path.join(REQ, "끝", os.path.basename(p)))
+        if not cmd:
+            open(os.path.join(REQ, "기록", name + ".txt"), "a", encoding="utf-8").write("허용되지 않은 요청이라 무시함\n"); continue
+        lf = open(os.path.join(REQ, "기록", name + ".txt"), "a", encoding="utf-8")
+        lf.write(f"=== {time.strftime('%Y-%m-%d %H:%M:%S')} 시작 {j}\n"); lf.flush()
+        pr = subprocess.Popen(cmd, cwd=CODE, stdout=lf, stderr=subprocess.STDOUT, creationflags=FLAGS, close_fds=True,
+                              env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1"))
+        json.dump({"이름": name, "요청": j, "pid": pr.pid, "시작": time.strftime("%Y-%m-%d %H:%M:%S")},
+                  open(RUNNING, "w", encoding="utf-8"), ensure_ascii=False)
+        return "시작 " + name
+    return "없음"
+
+if __name__ == "__main__":
+    print(run())
