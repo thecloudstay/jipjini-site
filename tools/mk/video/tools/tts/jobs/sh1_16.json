@@ -1,0 +1,8 @@
+{
+ "out": "sh1_16",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "의심스럽게 눈을 가늘게 뜨듯.",
+ "text": "이천만 원에 전부? 요즘 시세에?"
+}

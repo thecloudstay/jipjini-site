@@ -1,0 +1,8 @@
+{
+ "out": "sh4_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "무겁고 조용하게, 한참 망설이다.",
+ "text": "얘야, 엄마가 할 말이 있다."
+}

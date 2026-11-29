@@ -1,0 +1,8 @@
+{
+ "out": "sh4_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "조용하고 먹먹하게.",
+ "text": "어머님 목소리가 처음으로 떨렸다."
+}

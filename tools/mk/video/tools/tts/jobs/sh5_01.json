@@ -1,0 +1,8 @@
+{
+ "out": "sh5_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "경기 시작을 알리듯 힘차게.",
+ "text": "견적서 한 줄 대 우리 집 숫자."
+}

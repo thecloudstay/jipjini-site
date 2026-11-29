@@ -1,0 +1,8 @@
+{
+ "out": "sh5_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "또박또박 감탄하며.",
+ "text": "공간 열일곱 곳, 실내 칠십오 점 오 제곱미터."
+}

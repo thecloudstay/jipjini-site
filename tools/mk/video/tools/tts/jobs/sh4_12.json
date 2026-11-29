@@ -1,0 +1,8 @@
+{
+ "out": "sh4_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "정신이 번쩍 든 듯 빠르게.",
+ "text": "잠깐. 추가금 천이백에 어머님 팔백까지?"
+}

@@ -1,0 +1,8 @@
+{
+ "out": "sh4_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "잔잔하다가 끝에 살짝 불길하게.",
+ "text": "그렇게 훈훈하게 끝나는 줄 알았다."
+}

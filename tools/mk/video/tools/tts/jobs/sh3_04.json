@@ -1,0 +1,8 @@
+{
+ "out": "sh3_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "불길한 예감, 천천히.",
+ "text": "그런데 거실 벽에 못 보던 게 붙어 있었다."
+}

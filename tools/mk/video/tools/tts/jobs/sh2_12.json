@@ -1,0 +1,8 @@
+{
+ "out": "sh2_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "놀라서 멍하게.",
+ "text": "쾅쾅쾅. 우리 집 벽이 사라졌다."
+}

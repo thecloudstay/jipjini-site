@@ -1,0 +1,8 @@
+{
+ "out": "sh4_18",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "시청자에게 진지하게 묻듯.",
+ "text": "여러분이라면 어떻게 하실 거예요?"
+}

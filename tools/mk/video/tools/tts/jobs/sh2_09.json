@@ -1,0 +1,8 @@
+{
+ "out": "sh2_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "오싹하다는 듯 떨면서.",
+ "text": "그리고 읽고 답 없음. 단톡방 체감 영하 사십 도."
+}

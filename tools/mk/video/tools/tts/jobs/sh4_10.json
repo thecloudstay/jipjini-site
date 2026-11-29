@@ -1,0 +1,8 @@
+{
+ "out": "sh4_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "울먹이며 길게.",
+ "text": "엄마아."
+}

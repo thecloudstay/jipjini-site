@@ -1,0 +1,8 @@
+{
+ "out": "sh2_16",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "억울하고 답답하게.",
+ "text": "어디에 얼마냐고 물어도, 원래 그래요 뿐이었다."
+}

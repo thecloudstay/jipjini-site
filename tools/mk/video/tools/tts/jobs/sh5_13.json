@@ -1,0 +1,8 @@
+{
+ "out": "sh5_13",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "기분 좋게 웃으며.",
+ "text": "집지니 아자스. 이제 단톡방도 평화다."
+}

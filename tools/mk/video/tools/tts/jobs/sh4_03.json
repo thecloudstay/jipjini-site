@@ -1,0 +1,8 @@
+{
+ "out": "sh4_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "털어놓듯 작게.",
+ "text": "실장님한테 팔백만 원 먼저 보냈다."
+}

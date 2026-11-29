@@ -1,0 +1,8 @@
+{
+ "out": "sh3_14",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "혀를 차며 의미심장하게.",
+ "text": "너희 둘 다 블루투스캥이잖니."
+}

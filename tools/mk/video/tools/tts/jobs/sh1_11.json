@@ -1,0 +1,8 @@
+{
+ "out": "sh1_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "당연하다는 듯 웃으면서 여유롭게.",
+ "text": "아들 생일이잖니. 엄마가 그걸 모르니?"
+}

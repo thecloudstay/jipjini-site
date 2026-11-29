@@ -1,0 +1,8 @@
+{
+ "out": "sh5_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Kore",
+ "prompt": "친절하고 밝게.",
+ "text": "고객 페이지로 어머님도 진행을 같이 보세요."
+}

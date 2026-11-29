@@ -1,0 +1,8 @@
+{
+ "out": "sh5_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "깨달음을 얻은 듯.",
+ "text": "친구 한마디. 싸우지 말고 숫자부터 뽑아."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "sh4_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "장난스럽고 따뜻하게.",
+ "text": "블루투스캥이 뭐 어때서. 엄마가 연결해 줄게."
+}

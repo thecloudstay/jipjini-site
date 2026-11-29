@@ -1,0 +1,8 @@
+{
+ "out": "sh2_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "각오한 듯 담담하게.",
+ "text": "결국 공사 시작. 철거하는 날이 왔다."
+}

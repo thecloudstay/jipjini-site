@@ -1,0 +1,8 @@
+{
+ "out": "sh5_14",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "장난스럽게 웃으며.",
+ "text": "체리몰딩은 안방에만. 이름하여 어머님 존."
+}

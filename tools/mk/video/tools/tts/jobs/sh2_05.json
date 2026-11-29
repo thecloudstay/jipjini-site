@@ -1,0 +1,8 @@
+{
+ "out": "sh2_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "답답하게 한숨.",
+ "text": "몇 제곱미터인지, 뭘 뜯는지 아무것도 없다."
+}

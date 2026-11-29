@@ -1,0 +1,8 @@
+{
+ "out": "sh4_13",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "의심스럽게 따지듯.",
+ "text": "몰딩값을 두 번 낸 거 아니야?"
+}

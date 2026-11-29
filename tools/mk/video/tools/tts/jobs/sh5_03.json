@@ -1,0 +1,8 @@
+{
+ "out": "sh5_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "놀라서 신기하다는 듯.",
+ "text": "평면도 한 장 올렸더니 집지니가 다시 그렸다."
+}

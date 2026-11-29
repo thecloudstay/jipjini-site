@@ -1,0 +1,8 @@
+{
+ "out": "sh3_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "의심 가득, 천천히.",
+ "text": "벽은 멀쩡했다. 너무 멀쩡했다."
+}

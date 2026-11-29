@@ -1,0 +1,8 @@
+{
+ "out": "sh5_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "통쾌하게.",
+ "text": "숫자 앞에선 원래 그래요가 안 통한다."
+}

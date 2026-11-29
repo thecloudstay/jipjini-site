@@ -1,0 +1,8 @@
+{
+ "out": "sh1_13",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "단호하고 빠르게.",
+ "text": "보안 점수 빵 점. 비번부터 바꿨다."
+}

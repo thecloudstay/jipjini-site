@@ -1,0 +1,8 @@
+{
+ "out": "sh1_17",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 태평하게.",
+ "text": "엄마 소개면 설마 무슨 일 있겠어?"
+}

@@ -1,0 +1,8 @@
+{
+ "out": "sh1_14",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "단호하게, 이미 정했다는 말투.",
+ "text": "인테리어는 엄마 단골 실장님한테 맡겨."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "sh5_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "신나서 리듬 있게.",
+ "text": "벽지 면적까지 딸깍. 이백삼십이 제곱미터."
+}

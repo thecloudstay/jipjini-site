@@ -1,0 +1,8 @@
+{
+ "out": "sh3_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "고집스럽고 단호한 시어머니.",
+ "text": "몰딩은 집의 품격이야. 너희가 뭘 알아."
+}

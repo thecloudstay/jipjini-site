@@ -1,0 +1,8 @@
+{
+ "out": "sh5_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "감탄하며 신나게.",
+ "text": "공사 지시 백이십사 건. 한 줄짜리랑 차원이 다르다."
+}

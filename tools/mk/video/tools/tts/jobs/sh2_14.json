@@ -1,0 +1,8 @@
+{
+ "out": "sh2_14",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Algenib",
+ "prompt": "아무렇지 않게 태연하게.",
+ "text": "천이백만 원 더 들겠습니다."
+}

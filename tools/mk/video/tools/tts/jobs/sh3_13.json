@@ -1,0 +1,8 @@
+{
+ "out": "sh3_13",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "공손하지만 물러서지 않는 단호함.",
+ "text": "어머님, 저희 집이에요. 저희가 정할게요."
+}

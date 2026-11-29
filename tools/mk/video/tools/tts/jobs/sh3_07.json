@@ -1,0 +1,8 @@
+{
+ "out": "sh3_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Algenib",
+ "prompt": "머쓱하게 웃으며 변명.",
+ "text": "어머님이 이건 꼭 넣으라고 하셔서요."
+}

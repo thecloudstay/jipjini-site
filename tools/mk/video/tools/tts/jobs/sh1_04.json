@@ -1,0 +1,8 @@
+{
+ "out": "sh1_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "신나서 호들갑, 밝고 빠르게.",
+ "text": "신혼집 계약한 날. 완전 난리자베스!"
+}

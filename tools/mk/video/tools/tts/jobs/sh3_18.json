@@ -1,0 +1,8 @@
+{
+ "out": "sh3_18",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "낮고 의미심장하게.",
+ "text": "그 한마디에 다 이유가 있었다."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "sh4_16",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "허탈하게 웃기게.",
+ "text": "정신 차려 보니 호구 와졌어."
+}

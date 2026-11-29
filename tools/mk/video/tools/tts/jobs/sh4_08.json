@@ -1,0 +1,8 @@
+{
+ "out": "sh4_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "먹먹하게 천천히.",
+ "text": "삼십 년 전 사진 속에 똑같은 몰딩이 있었다."
+}

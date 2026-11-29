@@ -1,0 +1,8 @@
+{
+ "out": "sh3_16",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "고소하다는 듯 장난스럽게.",
+ "text": "남편은 그날 밤 소파 당첨."
+}

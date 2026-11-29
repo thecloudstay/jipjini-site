@@ -1,0 +1,8 @@
+{
+ "out": "sh4_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "다정하고 쑥스럽게.",
+ "text": "너희 힘들까 봐 몰래 보태려고 했지."
+}

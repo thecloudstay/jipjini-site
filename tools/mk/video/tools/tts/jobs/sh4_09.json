@@ -1,0 +1,8 @@
+{
+ "out": "sh4_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "울컥해서 목이 메듯.",
+ "text": "몰딩이 미웠는데 갑자기 눈물이 났다."
+}

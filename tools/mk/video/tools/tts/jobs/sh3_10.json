@@ -1,0 +1,8 @@
+{
+ "out": "sh3_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "충격받아 또박또박.",
+ "text": "추가금 천이백의 정체. 어머님 주문서였다."
+}

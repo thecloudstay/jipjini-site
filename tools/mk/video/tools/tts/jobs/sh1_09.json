@@ -1,0 +1,8 @@
+{
+ "out": "sh1_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "어이없어서 빠르게.",
+ "text": "잠옷 바람으로 얼음. 남편은 이불 속으로 순삭."
+}

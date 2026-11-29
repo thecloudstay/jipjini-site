@@ -1,0 +1,8 @@
+{
+ "out": "sh5_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Kore",
+ "prompt": "차분하게, 단호하게 짚어 주듯.",
+ "text": "몰딩이랑 벽지가 두 번씩 들어갔네요."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "sh1_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "들뜬 새신랑, 자랑하듯 신나게.",
+ "text": "화이트 우드에 호텔 조명. 저장한 사진 그대로!"
+}

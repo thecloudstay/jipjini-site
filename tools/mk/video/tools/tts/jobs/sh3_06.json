@@ -1,0 +1,8 @@
+{
+ "out": "sh3_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "허탈하게 웃으며.",
+ "text": "화이트 우드 어디 가고 체리 하우스가 왔다."
+}

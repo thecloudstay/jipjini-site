@@ -1,0 +1,8 @@
+{
+ "out": "sh5_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Algenib",
+ "prompt": "진땀 빼며 더듬더듬.",
+ "text": "아... 그게... 착각을 했나 봅니다."
+}

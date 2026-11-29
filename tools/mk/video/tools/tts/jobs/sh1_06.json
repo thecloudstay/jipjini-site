@@ -1,0 +1,8 @@
+{
+ "out": "sh1_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "꿈꾸듯 행복하게.",
+ "text": "저장한 사진 삼백 장. 우리 꿈은 완벽했다."
+}

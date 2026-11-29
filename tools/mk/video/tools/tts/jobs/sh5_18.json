@@ -1,0 +1,8 @@
+{
+ "out": "sh5_18",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "밝고 자신 있게.",
+ "text": "견적서가 한 줄이면? 집지니부터 딸깍."
+}

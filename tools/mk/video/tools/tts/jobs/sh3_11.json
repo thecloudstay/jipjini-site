@@ -1,0 +1,8 @@
+{
+ "out": "sh3_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "긴장감 있게 낮게.",
+ "text": "그날 밤 가족회의. 공기가 얼어붙었다."
+}

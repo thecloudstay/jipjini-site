@@ -1,0 +1,8 @@
+{
+ "out": "sh2_13",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Algenib",
+ "prompt": "능청스러운 중년 실장님, 걱정하는 척.",
+ "text": "사모님, 벽을 뜯어 보니 상태가 영 아니네요."
+}

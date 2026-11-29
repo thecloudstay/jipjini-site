@@ -1,0 +1,8 @@
+{
+ "out": "sh5_16",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "웃으면서 단호하게.",
+ "text": "네, 어머님. 딱 거기까지만요."
+}

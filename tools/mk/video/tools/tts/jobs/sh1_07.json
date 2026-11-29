@@ -1,0 +1,8 @@
+{
+ "out": "sh1_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "긴장한 목소리로 낮게 속삭이듯.",
+ "text": "다음 날 아침 일곱 시. 현관문이 열렸다."
+}

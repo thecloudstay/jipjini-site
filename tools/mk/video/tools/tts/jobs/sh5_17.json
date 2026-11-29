@@ -1,0 +1,8 @@
+{
+ "out": "sh5_17",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "신나서 만세 부르듯.",
+ "text": "엄마도 아내도 이기고, 통장도 이겼다."
+}

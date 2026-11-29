@@ -1,0 +1,8 @@
+{
+ "out": "sh1_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "당황해서 조심스럽게, 말끝을 흐리며.",
+ "text": "어머님... 비밀번호는 어떻게 아셨어요?"
+}

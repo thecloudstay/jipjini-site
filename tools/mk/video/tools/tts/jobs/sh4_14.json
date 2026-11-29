@@ -1,0 +1,8 @@
+{
+ "out": "sh4_14",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Algenib",
+ "prompt": "얼버무리며 우물쭈물.",
+ "text": "아, 그건 별도죠. 아마도요?"
+}

@@ -1,0 +1,8 @@
+{
+ "out": "sh5_15",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "슬쩍 떠보듯 장난스럽게.",
+ "text": "거기 자개장도 놓는다?"
+}

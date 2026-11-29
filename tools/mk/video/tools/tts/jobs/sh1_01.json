@@ -1,0 +1,8 @@
+{
+ "out": "sh1_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "지칠 대로 지친 새댁, 한숨 섞어 담담하게.",
+ "text": "공사 이 주 차. 우리 신혼집은 전쟁터다."
+}

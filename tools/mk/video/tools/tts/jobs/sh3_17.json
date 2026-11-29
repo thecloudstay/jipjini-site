@@ -1,0 +1,8 @@
+{
+ "out": "sh3_17",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "고개 갸웃하며 궁금하게.",
+ "text": "근데 왜 하필 블루투스캥이지?"
+}

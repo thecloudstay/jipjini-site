@@ -1,0 +1,8 @@
+{
+ "out": "sh3_15",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "작게 우물쭈물, 웃기게.",
+ "text": "엄마 편도 아내 편도 아닌, 나는 통장 편."
+}

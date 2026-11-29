@@ -1,0 +1,8 @@
+{
+ "out": "sh3_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "계산기 두드리듯 빠르게.",
+ "text": "몰딩 사백오십, 자개장 자리 삼백팔십, 벽지 삼백칠십."
+}

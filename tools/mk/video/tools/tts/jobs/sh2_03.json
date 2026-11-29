@@ -1,0 +1,8 @@
+{
+ "out": "sh2_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "태평하고 느긋하게.",
+ "text": "깔끔하네. 오히려 좋아."
+}

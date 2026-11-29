@@ -1,0 +1,8 @@
+{
+ "out": "sh1_18",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "낮고 의미심장하게, 천천히.",
+ "text": "그 설마가 전쟁의 시작이었다."
+}

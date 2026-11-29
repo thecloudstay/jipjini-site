@@ -1,0 +1,8 @@
+{
+ "out": "sh2_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "황당해서 어이없다는 듯.",
+ "text": "실장님 견적서가 왔다. 줄이 딱 하나다."
+}

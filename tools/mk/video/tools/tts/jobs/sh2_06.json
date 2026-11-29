@@ -1,0 +1,8 @@
+{
+ "out": "sh2_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "조심스럽게 작은 목소리로.",
+ "text": "가족 단톡방에 조심스럽게 물어봤다."
+}

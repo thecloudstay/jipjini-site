@@ -1,0 +1,8 @@
+{
+ "out": "sh5_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Kore",
+ "prompt": "차분하고 믿음직한 코디.",
+ "text": "공정별로 줄을 세워 비교해 볼게요."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "sh1_15",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "자랑스럽게 으쓱하며.",
+ "text": "삼십 년 단골이야. 이천만 원에 다 해 준대."
+}

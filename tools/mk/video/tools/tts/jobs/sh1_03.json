@@ -1,0 +1,8 @@
+{
+ "out": "sh1_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "옛날이야기 들려주듯 천천히, 살짝 뜸 들여서.",
+ "text": "시작은 딱 한 달 전이었다."
+}

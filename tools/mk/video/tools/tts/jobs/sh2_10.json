@@ -1,0 +1,8 @@
+{
+ "out": "sh2_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "진땀 흘리며 눈치 보듯 작게.",
+ "text": "엄마랑 아내 사이. 나는 중립 기어."
+}

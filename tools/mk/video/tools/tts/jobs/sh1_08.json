@@ -1,0 +1,8 @@
+{
+ "out": "sh1_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "밝고 당당한 시어머니, 크고 반갑게.",
+ "text": "얘들아, 엄마 왔다! 반찬 가져왔어."
+}

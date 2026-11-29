@@ -1,0 +1,8 @@
+{
+ "out": "sh2_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "문자를 읽듯 공손하고 조심스럽게.",
+ "text": "어머님, 항목별로 받아 볼 수 있을까요?"
+}

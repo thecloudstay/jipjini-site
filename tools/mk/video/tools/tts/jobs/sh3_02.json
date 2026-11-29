@@ -1,0 +1,8 @@
+{
+ "out": "sh3_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "첩보 영화처럼 속삭이듯.",
+ "text": "퇴근길 현장 잠입. 모자에 마스크까지."
+}

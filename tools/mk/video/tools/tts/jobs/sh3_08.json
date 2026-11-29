@@ -1,0 +1,8 @@
+{
+ "out": "sh3_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Algenib",
+ "prompt": "눈치 보며 덧붙이듯.",
+ "text": "자개장 자리랑 꽃무늬 벽지도요."
+}

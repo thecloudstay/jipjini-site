@@ -1,0 +1,8 @@
+{
+ "out": "sh4_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "아련하게 추억에 잠겨.",
+ "text": "그 몰딩은... 내 신혼집 거실 그대로야."
+}

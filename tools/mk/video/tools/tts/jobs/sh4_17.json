@@ -1,0 +1,8 @@
+{
+ "out": "sh4_17",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "고민하듯 천천히.",
+ "text": "또 단톡방 전쟁? 아니면..."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "sh1_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "작고 민망하게, 기어들어 가는 목소리.",
+ "text": "그걸로 한 게 나였구나."
+}

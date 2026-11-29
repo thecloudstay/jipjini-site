@@ -1,0 +1,8 @@
+{
+ "out": "sh3_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "경악해서 목소리가 뒤집히듯.",
+ "text": "진한 체리색 몰딩. 이거 실화?"
+}

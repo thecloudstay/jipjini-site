@@ -1,0 +1,8 @@
+{
+ "out": "sh5_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "후련하고 기쁘게.",
+ "text": "어머님이 보낸 팔백만 원, 그대로 돌려받았다."
+}

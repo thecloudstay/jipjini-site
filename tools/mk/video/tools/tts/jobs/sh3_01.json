@@ -1,0 +1,8 @@
+{
+ "out": "sh3_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "탐정처럼 결연하게.",
+ "text": "벽이 그렇게 나쁘다고? 직접 보러 갔다."
+}

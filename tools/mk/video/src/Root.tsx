@@ -17,7 +17,12 @@ import {s10} from './toon/s10';
 import {s11} from './toon/s11';
 import {s12} from './toon/s12';
 import {s13} from './toon/s13';
-const EPS = [ep1, ep2, s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13];
+import {sh1} from './toon/sh1';
+import {sh2} from './toon/sh2';
+import {sh3} from './toon/sh3';
+import {sh4} from './toon/sh4';
+import {sh5} from './toon/sh5';
+const EPS = [ep1, ep2, s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, sh1, sh2, sh3, sh4, sh5];
 // 컷 그림이 함수라 속성으로 넘기면 사라진다 → 화마다 감싼 구성 요소를 만든다
 const EPC: Record<string, React.FC> = Object.fromEntries(EPS.map((e) => [e.id, () => <Toon ep={e} />]));
 import {Story, STORY_LEN} from './Story';

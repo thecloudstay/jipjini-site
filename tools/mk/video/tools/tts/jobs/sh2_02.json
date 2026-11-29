@@ -1,0 +1,8 @@
+{
+ "out": "sh2_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "기가 막혀서 또박또박.",
+ "text": "인테리어 일식 이천만 원. 이게 끝."
+}

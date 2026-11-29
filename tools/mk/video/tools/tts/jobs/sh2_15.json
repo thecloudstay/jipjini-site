@@ -1,0 +1,8 @@
+{
+ "out": "sh2_15",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "넋 나간 듯 체념해서.",
+ "text": "이천이 삼천이백. 우리 통장 줴줴이야."
+}

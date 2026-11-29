@@ -1,0 +1,8 @@
+{
+ "out": "sh1_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "허탈하게, 하나씩 세듯이.",
+ "text": "벽은 뜯기고, 단톡방은 얼고, 통장은 울고 있다."
+}

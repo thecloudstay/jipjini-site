@@ -1,0 +1,8 @@
+{
+ "out": "sh2_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "답답해서 따지듯.",
+ "text": "뭐가 들어가는지 하나도 안 적혀 있는데?"
+}
