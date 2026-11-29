@@ -1,9 +1,11 @@
 name: 쇼츠 한 편 만들기
-# mk/episodes/<화>.json 을 main 에 올리면 돈다. "단계": "뽑기" → 음성·배경음·영상·기계 검사까지, "올리기" → 유튜브 올리기.
+# mk/episodes/<화>.json 을 영상 제작 가지 video(또는 main)에 올리면 돈다. "단계": "뽑기" → 음성·배경음·영상·기계 검사까지, "올리기" → 유튜브 올리기 + 홈페이지 분투기 쪽.
 # 팀장(클로드)은 결과(mk/review/*.json, mk/episodes/올림기록.jsonl)만 읽는다.
+# 2026-11-29 대표 「지금 매일 도는 자동 작업들처럼 같은 규칙으로」: 영상 재료(대본·장면·음성·영상)는 video 가지에만 쌓는다. 대화가 본 가지(main)에 합칠 일이 없다.
+#   본 가지에는 이 작업이 만든 홈페이지 쪽(story/ · mk/story/ · 사이트 지도)만 올린다 — 사이트 자동 갱신·도면 자동 공개와 같은 방식. 대화가 쓴 코드는 본 가지로 넘어가지 않는다.
 on:
   push:
-    branches: [main]
+    branches: [main, video]
     paths: ['mk/episodes/*.json']
   workflow_dispatch:
     inputs:
@@ -17,7 +19,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: {ref: main, fetch-depth: 2}
+        with: {ref: '${{ github.ref_name }}', fetch-depth: 0}
       - name: 어느 화인지
         id: ep
         run: |
@@ -71,7 +73,18 @@ jobs:
       - name: 결과 올리기
         if: always()
         run: |
+          BR="${{ github.ref_name }}"
           git config user.name "jipjini-bot"
           git config user.email "bot@jipjini.com"
           git add mk/tts_out mk/review mk/episodes "mk/video/${{ steps.ep.outputs.mp4 }}" tools/mk/video/src/toon tools/mk/video/public/sfx/${{ steps.ep.outputs.id }}_*.wav 2>/dev/null || true
-          git diff --cached --quiet || (git commit -q -m "쇼츠 ${{ steps.ep.outputs.id }} ${{ steps.ep.outputs.stage }} 결과" && git pull -q --rebase origin main && git push -q)
+          git diff --cached --quiet || (git commit -q -m "쇼츠 ${{ steps.ep.outputs.id }} ${{ steps.ep.outputs.stage }} 결과" && git pull -q --rebase origin "$BR" && git push -q origin "HEAD:$BR")
+      - name: 홈페이지 분투기 쪽 (올린 화만 · 본 가지에는 만든 쪽만 올린다)
+        if: success() && steps.ep.outputs.stage == '올리기'
+        run: |
+          git fetch -q origin main
+          git worktree add -q /tmp/site origin/main
+          python3 tools/mk/video/tools/ep/story_add.py "${{ steps.ep.outputs.file }}" /tmp/site | tee -a $GITHUB_STEP_SUMMARY
+          cd /tmp/site
+          python3 tools/story_pages.py && python3 tools/sitemap_build.py
+          git add mk/story story sitemap.xml tools/sitemap_state.json
+          git diff --cached --quiet || (git commit -q -m "분투기 ${{ steps.ep.outputs.id }} 홈페이지 쪽 (자동)" && git push -q origin HEAD:main)

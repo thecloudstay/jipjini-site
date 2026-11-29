@@ -4,7 +4,7 @@
 결과: story/index.html (목록) · story/<화>/index.html (영상 + 줄거리 + 대본 전문 + 용어 풀이)
 유튜브 번호(youtube)가 있는 화만 쪽을 만든다. 영상을 올린 뒤 episodes.json 에 번호를 적고 이 프로그램을 돌린다.
 쪽마다 대본·용어가 달라 서로 닮지 않는다(검색 봇이 새 글로 가져갈 거리)."""
-import json, os, html
+import json, os, html, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 E = html.escape
 HEAD = '''<!DOCTYPE html>
@@ -47,10 +47,13 @@ FOOT = '''
 </html>
 '''
 def main():
-    eps = [e for e in json.load(open(os.path.join(ROOT, 'mk/story/episodes.json'), encoding='utf-8')) if e.get('youtube')]
+    now = datetime.datetime.now(datetime.timezone.utc)
+    # 예약 공개(publishAt) 화는 공개 시각이 지난 뒤에 쪽을 만든다(그 전에는 영상이 비공개라 빈 화면). 매일 사이트 자동 작업이 다시 돌려 준다.
+    eps = [e for e in json.load(open(os.path.join(ROOT, 'mk/story/episodes.json'), encoding='utf-8')) if e.get('youtube') and not (e.get('publishAt') and datetime.datetime.fromisoformat(e['publishAt']) > now)]
     eps.sort(key=lambda e: e['n'])
     for i, e in enumerate(eps):
-        narr = json.load(open(os.path.join(ROOT, f"tools/mk/video/src/toon/{e['id']}_narr.json"), encoding='utf-8'))
+        # 대본: 화 자료에 lines 가 있으면 그것을(영상 제작 가지에서 넘어온 화), 없으면 대본 파일을 읽는다
+        narr = {str(i + 1): {'who': a, 'say': b} for i, (a, b) in enumerate(e['lines'])} if e.get('lines') else json.load(open(os.path.join(ROOT, f"tools/mk/video/src/toon/{e['id']}_narr.json"), encoding='utf-8'))
         url = f"https://jipjini.com/story/{e['n']}/"; img = f"https://i.ytimg.com/vi/{e['youtube']}/hqdefault.jpg"
         title = f"{e['title']} — 신혼집 인테리어 분투기 {e['n']}화"
         ld = '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@type": "VideoObject", "name": title, "description": e['summary'], "thumbnailUrl": img, "uploadDate": e['date'], "embedUrl": f"https://www.youtube.com/embed/{e['youtube']}", "contentUrl": f"https://www.youtube.com/shorts/{e['youtube']}"}, ensure_ascii=False) + '</script>'
