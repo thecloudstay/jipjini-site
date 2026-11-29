@@ -73,6 +73,18 @@ def asr_check(f, narr):
         return [('말 알아듣기', '건너뜀', '음성 인식 모형 없음', '', 'tools/review/읽어보기.md 의 준비 단계를 따른다')]
     x = pcm(f, 16000); s = r.create_stream(); s.accept_waveform(16000, x); r.decode_stream(s)
     heard = re.sub(r'[^가-힣0-9]', '', s.result.text)
+    # 문장 구간 인식(2026-11-29): 45초를 통째로 한 번에 인식하면 문장이 뭉개져 들리는 문장도 「안 들림」으로 나왔다
+    # (4화 1번 통째 0.45 → 구간 0.77). 웹툰 화는 장면 파일의 gap 으로 문장 시작을 계산해 구간마다 따로 인식하고 높은 쪽을 쓴다.
+    seg = {}
+    try:
+        src_tsx = narr.replace('_narr.json', '.tsx'); gaps = [int(g_) for g_ in re.findall(r'\{gap: *(\d+)', open(src_tsx, encoding='utf-8').read())]
+        NN = json.load(open(narr)); t0 = 0
+        for i_, k_ in enumerate(sorted(NN, key=int)):
+            d_ = NN[k_]['dur']; a_, b_ = int(t0 / 30 * 16000), int((t0 + d_ + 9) / 30 * 16000)
+            st = r.create_stream(); st.accept_waveform(16000, x[a_:b_]); r.decode_stream(st)
+            seg[int(k_) - 1] = re.sub(r'[^가-힣0-9]', '', st.result.text)
+            t0 += d_ + (gaps[i_] if i_ < len(gaps) else 0)
+    except Exception: seg = {}
     # 인식기는 숫자를 한글로도 아라비아 숫자로도 적는다 → 읽은 글(say)과 자막(text) 둘 다 견주어 높은 쪽을 쓴다
     N = list(json.load(open(narr)).values()); cl = lambda t: re.sub(r'[^가-힣0-9]', '', t)
     lines = [cl(v.get('say', v['text'])) for v in N]; alts = [cl(v['text']) for v in N]
@@ -80,6 +92,7 @@ def asr_check(f, narr):
     for k, ln in enumerate(lines):
         if len(ln) < 4: continue
         best = max((difflib.SequenceMatcher(None, c, heard[i:i + len(c) + 4]).ratio() for c in {ln, alts[k]} if len(c) >= 4 for i in range(0, max(1, len(heard) - len(c) + 1), 2)), default=0)
+        if k in seg: best = max(best, max(difflib.SequenceMatcher(None, c, seg[k]).ratio() for c in {ln, alts[k]}))
         if best < 0.55: miss.append(f'{k + 1}번 문장({best:.2f})')
     total = difflib.SequenceMatcher(None, ''.join(lines), heard).ratio()
     if miss: return [('말 알아듣기', '수정', f'{len(miss)}문장이 안 들림', ', '.join(miss[:6]), '그 문장에서 배경음·효과음을 줄이거나 음성을 다시 만든다')]
@@ -93,7 +106,8 @@ def source_checks(src, kind):
     if kind == 'story':
         if '재구성' not in s: out.append(('표기', '차단', '「재구성한 이야기」 표기 없음', '', '실제 후기로 보이지 않게 화면에 표기한다'))
         if re.search(r'[0-9,]+만', s) and '예시' not in s: out.append(('표기', '차단', '금액에 「예시」 표기 없음', '', '이야기용 금액·대화에 「예시」를 붙인다'))
-    if 'jipjini.com' not in s and 'Logo' not in s: out.append(('끝 화면', '수정', '로고·jipjini.com 없음', '', '끝 화면에 큰 로고와 주소를 넣는다'))
+    # 웹툰 화(src/toon/*)는 틀 Toon.tsx 가 끝 화면(큰 로고 + jipjini.com)을 그린다 → 화 파일에 글자가 없어도 통과
+    if 'jipjini.com' not in s and 'Logo' not in s and '/toon/' not in src: out.append(('끝 화면', '수정', '로고·jipjini.com 없음', '', '끝 화면에 큰 로고와 주소를 넣는다'))
     if re.search(r'jipjini\.com/[a-z]', s): out.append(('주소', '수정', '뒤 경로가 붙은 주소', '', 'jipjini.com 만 적는다'))
     caps = re.findall(r"cap: '([^']+)'|text=\{?'([^']+)'", s); words = ' '.join(a or b for a, b in caps)
     for w in ['한눈에', '혁신', '완벽', '놀라운', '스마트']:
