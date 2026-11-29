@@ -18,7 +18,7 @@ LOCK = os.path.join(ROOT, "수집중.txt")
 UA = {"User-Agent": "jipjini-art-research/2.0 (style training, license-filtered)", "AIC-User-Agent": "jipjini-art-research"}
 MINW = 512
 COLS = ["키", "수집처", "파일", "제목", "작가", "연도", "이용조건", "출처", "지문", "닮음지문", "가로", "세로", "갈래", "상태", "제외사유", "판", "받은때"]
-G = ("그림체", "구도", "장면", "배경", "움직임", "표정", "몸짓")
+G = ("그림체", "구도", "장면", "배경", "움직임", "표정", "몸짓", "소품")
 
 # 위키미디어 공용: (검색어, 제목·작가에 꼭 있어야 할 낱말, 갈래)
 COMMONS = [
@@ -37,6 +37,7 @@ COMMONS = [
     ("Muybridge Animal Locomotion", ["muybridge"], "움직임|몸짓"), ("Muybridge human figure in motion", ["muybridge"], "움직임|몸짓"),
     ("Charles Le Brun expressions passions", ["le brun", "lebrun"], "표정"), ("Duchenne de Boulogne expression", ["duchenne"], "표정"),
     # 배경·풍경
+    ("Kuniyoshi warrior", ["kuniyoshi", "国芳"], "소품|몸짓|움직임"), ("Yoshitoshi warrior", ["yoshitoshi", "芳年"], "소품|몸짓|움직임"),
     ("Hiroshige landscape", ["hiroshige", "広重"], "배경|구도"), ("Hokusai Thirty-six Views", ["hokusai", "北斎"], "배경|구도"),
 ]
 OPENVERSE = [("japanese cartoon", "그림체"), ("cartoon character expression", "표정"), ("figure drawing pose", "몸짓"),
@@ -44,8 +45,8 @@ OPENVERSE = [("japanese cartoon", "그림체"), ("cartoon character expression",
 AIC = [("Hokusai manga", "몸짓|표정"), ("Kawanabe Kyosai", "장면"), ("Kuniyoshi", "장면"), ("Japanese caricature", "그림체|표정"),
        ("Japanese illustrated book", "그림체"), ("Hiroshige", "배경|구도")]
 MET = [("Hokusai sketchbook", "몸짓|표정"), ("caricature", "표정|장면"), ("figure studies", "몸짓"), ("Hiroshige", "배경|구도"),
-       ("Japanese illustrated book", "그림체"), ("Daumier", "표정|장면")]
-CMA = [("Hokusai", "몸짓|표정"), ("caricature", "표정|장면"), ("figure study", "몸짓"), ("Hiroshige", "배경|구도"), ("Daumier", "표정|장면")]
+       ("Japanese illustrated book", "그림체"), ("Daumier", "표정|장면"), ("arms and armor", "소품"), ("Japanese sword", "소품"), ("samurai armor", "소품|몸짓")]
+CMA = [("Hokusai", "몸짓|표정"), ("caricature", "표정|장면"), ("figure study", "몸짓"), ("Hiroshige", "배경|구도"), ("Daumier", "표정|장면"), ("armor", "소품"), ("sword", "소품")]
 
 BAN = re.compile(r"cosplay|photo(graph)?\b|bookshop|book ?store|\bshop\b|statue|museum building|exhibition|\bdscn|\bimg_|panch|ticket|"
                  r"shunga|春画|erotic|nude|naked|danau|lake toba|poster for sale", re.I)

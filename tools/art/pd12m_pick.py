@@ -25,9 +25,10 @@ MOTION = r"\b(running|jumping|dancing|walking|leaping|falling|throwing|kicking|c
 GESTURE = r"\b(pointing|waving|raising (?:his|her|their) (?:hand|arm)s?|arms (?:raised|crossed|outstretched)|hands on|clapping|bowing|kneeling|sitting|crouching|hugging|shrugging|gesturing)\b"
 FACE = r"\b(smiling|laughing|crying|surprised|shocked|angry|shouting|screaming|frowning|grinning|worried|scared|expression)\b"
 SCENE = r"\b(interior|living room|kitchen|bedroom|bathroom|room with|hallway|staircase|street|alley|market|village|town|city view|house|apartment|shop front|cafe|classroom|office|landscape|harbor|garden|park)\b"
-BAD = r"\b(nude|naked|topless|x-ray|xray|coin|medal|insect|beetle|moth|butterfly specimen|specimen|microscop|fossil|skull|skeleton|bone|map of|manuscript|handwritten|letter written|document|text page|stamp|banknote|herbarium|dead|corpse|blood|gun|rifle|weapon)\b"
-R = {k: re.compile(v, re.I) for k, v in dict(ART=ART, PEOPLE=PEOPLE, MOTION=MOTION, GESTURE=GESTURE, FACE=FACE, SCENE=SCENE, BAD=BAD).items()}
-CAP = {"그림체": 60000, "몸짓": 30000, "움직임": 30000, "표정": 15000, "배경": 40000, "구도": 20000}
+PROP = r"\b(sword|katana|sabre|saber|spear|halberd|lance|bow and arrow|longbow|crossbow|shield|armor|armour|helmet|chainmail|samurai|knight|warrior|soldier|dagger|axe|mace|musket|pistol|rifle|cannon|banner|castle|fortress)\b"
+BAD = r"\b(nude|naked|topless|x-ray|xray|coin|medal|insect|beetle|moth|butterfly specimen|specimen|microscop|fossil|skull|skeleton|bone|map of|manuscript|handwritten|letter written|document|text page|stamp|banknote|herbarium|dead|corpse|blood|gore)\b"
+R = {k: re.compile(v, re.I) for k, v in dict(ART=ART, PROP=PROP, PEOPLE=PEOPLE, MOTION=MOTION, GESTURE=GESTURE, FACE=FACE, SCENE=SCENE, BAD=BAD).items()}
+CAP = {"그림체": 60000, "몸짓": 30000, "움직임": 30000, "표정": 15000, "배경": 40000, "구도": 20000, "소품": 30000}
 
 def _pq():
     try:
@@ -52,6 +53,7 @@ def classify(cap):
     if ppl and R["GESTURE"].search(c): g.append("몸짓")
     if ppl and R["FACE"].search(c): g.append("표정")
     if R["SCENE"].search(c): g.append("배경")
+    if R["PROP"].search(c): g.append("소품")   # 판타지·전투물용 무기·갑옷·성 (2026-11-29 대표 「무기는 필요할 것 같은데」)
     if art and ppl and len(g) >= 2: g.append("구도")
     if not g: return []
     if not art: g.append("사진")
