@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-r"""채점원 — 규격서의 기계 채점 항목으로 그림마다 점수를 매긴다(판 1 기준, 실측 뒤 조정).
+r"""채점원 — 규격서의 기계 채점 항목으로 그림마다 점수를 매긴다(판 2: 채도는 화풍 폴더 실측 기준 — 규격서\\채점기준.json).
 
   python scorer.py <회차> [초안|완성]
 
@@ -16,6 +16,18 @@ ART = r"D:\art_train"
 BAD_TAGS = {"text", "english text", "watermark", "signature", "artist name", "multiple views", "comic", "speech bubble",
             "web address", "dated", "extra arms", "extra legs", "extra fingers", "multiple girls", "multiple boys", "photo (medium)", "realistic"}
 W = {"같은인물": 0.3, "선굵기": 0.2, "단색면": 0.15, "채도": 0.1, "등신": 0.15, "손가락": 0.1}
+
+def ref_rules():
+    """화풍 폴더 실측 기준(measure_ref.py 가 만듦). 없으면 빈 값 → 판 1 기준으로 채점."""
+    try: return json.load(open(os.path.join(ART, "규격서", "채점기준.json"), encoding="utf-8")).get("항목", {})
+    except Exception: return {}
+
+def band_score(v, band, fall):
+    """기준 띠(아래~위) 안이면 1점, 벗어나면 fall 만큼 멀어질 때 0점까지 줄어든다."""
+    lo, hi = band.get("아래"), band.get("위")
+    if lo is None or hi is None: return None
+    if lo <= v <= hi: return 1.0
+    return max(0.0, 1.0 - (lo - v if v < lo else v - hi) / fall)
 
 def person(pid):
     try: return json.load(open(os.path.join(ART, "규격서", "인물", pid + ".json"), encoding="utf-8"))
@@ -51,7 +63,10 @@ def color_scores(im):
     cnt = np.sort(np.bincount(idx, minlength=32))[::-1]
     flat = float(cnt[:12].sum() / cnt.sum())                   # 12색 안에 면이 다 들어가면 단색 면
     sat = float(hsv[body, 1].mean())
-    return min(1.0, max(0.0, (flat - 0.75) / 0.2)), min(1.0, sat / 0.45)
+    ref = ref_rules().get("채도")                               # 판 2: 채도는 화풍 폴더 실측 띠가 기준
+    sat_s = band_score(sat, ref, 0.2) if ref else None
+    if sat_s is None: sat_s = min(1.0, sat / 0.45)             # 기준 파일이 없으면 판 1 방식
+    return min(1.0, max(0.0, (flat - 0.75) / 0.2)), sat_s        # 단색 면은 대표 지침(또렷한 셀 채색) 그대로
 
 def pose_scores(pj):
     """오픈포즈 형식 자세 뼈대 → (등신 점수, 손가락 점수, 설명)."""

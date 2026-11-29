@@ -1,0 +1,32 @@
+{
+ "판": 8,
+ "공통": "solo, full body, standing, front view, white background, simple background, retro artstyle, 1980s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+ "빼는말": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background",
+ "그림자": {
+  "없음": "no shading, cel flat color",
+  "한단계": "simple cel shading, one tone shadow"
+ },
+ "단계": {
+  "초안": {
+   "w": 512,
+   "h": 768,
+   "steps": 10,
+   "cfg": 5.0
+  },
+  "완성": {
+   "w": 832,
+   "h": 1216,
+   "steps": 28,
+   "cfg": 5.0
+  }
+ },
+ "표본기": "euler_ancestral",
+ "일정": "normal",
+ "자세세기": 0.5,
+ "자세끝": 0.6,
+ "학습파일세기": 0.8,
+ "그림자_기본": "없음",
+ "_판6_까닭": "2026-11-30 대표 「그림풍이 다 달라」: 인물마다 지시어가 그림체를 끌고 감(나이·주름·피부색 낱말은 사실풍으로, 큰 머리 가중치는 한 인물만 꼬마풍으로). 그래서 얼굴·눈·등신은 공통 묶음 하나로만 정하고, 인물 지시어에는 머리·옷·나이 표시만 남김. 몸 비율은 같은 자세 뼈대(자세/서기_45.png, 4.5등신)로 고정.",
+ "공통_뒤": "masterpiece, high score, great score, absurdres",
+ "_판8_까닭": "2026-11-30 판 6·7에서 얼굴이 여러 개 생김·한 장은 빨간 판으로 망가짐. 원인: 지시어가 70개 넘고 가중치가 많아 엉킴, 「anime screencap」(여러 사람이 나오는 화면 꼬리표)·「same art style for every character」(여러 인물을 뜻함)가 여러 얼굴을 불러옴. 그림 모델 권장대로 짧게(인물 → 그림체 → 품질), 가중치는 옷 색에만 1.2 아래, 빼는 말은 모델 권장 목록으로."
+}
