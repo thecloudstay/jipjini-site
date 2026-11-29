@@ -1,0 +1,8 @@
+{
+ "out": "s02_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 억울하고 기가 막혀서.",
+ "text": "검색했더니, 모르는 말이 일곱 개 더 나왔어요."
+}

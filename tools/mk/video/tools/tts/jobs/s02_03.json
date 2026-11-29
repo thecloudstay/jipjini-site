@@ -1,0 +1,8 @@
+{
+ "out": "s02_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 어이없어서 당황한 듯.",
+ "text": "첫 글을 읽었는데요, 한국말인데 한국말이 아니에요."
+}

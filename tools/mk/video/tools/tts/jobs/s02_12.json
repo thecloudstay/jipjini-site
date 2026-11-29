@@ -1,0 +1,8 @@
+{
+ "out": "s02_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Algenib",
+ "prompt": "인터넷 카페 고수 아저씨, 걸걸하고 무뚝뚝한 말투로, 빠르게. 그래도 한마디 툭 챙겨 주듯.",
+ "text": "초보님, 견적서부터 받아 보세요."
+}

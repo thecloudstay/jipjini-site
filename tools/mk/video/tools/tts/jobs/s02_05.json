@@ -1,0 +1,8 @@
+{
+ "out": "s02_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 진심으로 못 알아듣고 멍하게.",
+ "text": "졸리, 뭐? 졸리면 자야지."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s02_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Algenib",
+ "prompt": "인터넷 카페 고수 아저씨, 걸걸하고 무뚝뚝한 말투로, 빠르게. 귀찮다는 듯 단칼에.",
+ "text": "검색부터 하고 오세요."
+}
