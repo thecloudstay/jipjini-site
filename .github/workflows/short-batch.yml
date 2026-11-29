@@ -33,9 +33,35 @@ jobs:
               ids.append(e['id'])
           print('ids=' + json.dumps(ids))
           P
-  render:
+  voices:
+    # 음성은 분당 10회 한도를 여러 화가 나눠 쓰면 서로 밀려 40분 제한에 잘린다(2026-11-29 1차 묶음에서 10편 중 1편만 나옴).
+    # 그래서 한 작업이 화 순서대로(4화 → 5화 → …) 다 만들고 저장한 뒤에 영상 뽑기로 넘어간다.
     needs: plan
     if: needs.plan.outputs.ids != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: video}
+      - name: 음성 만들기(화 순서대로)
+        env:
+          GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IDS: ${{ needs.plan.outputs.ids }}
+        run: |
+          for id in $(python3 -c "import json,os;print(' '.join(sorted(json.loads(os.environ['IDS']))))"); do
+            echo "== $id"; TTS_ONLY=${id}_ python3 tools/mk/video/tools/tts/google_tts.py
+          done
+      - name: 음성 저장
+        if: always()
+        run: |
+          git config user.name "jipjini-bot"
+          git config user.email "bot@jipjini.com"
+          git add mk/tts_out
+          git diff --cached --quiet || (git commit -q -m "쇼츠 묶음 음성" && git pull -q --rebase origin video && git push -q origin HEAD:video)
+  render:
+    needs: [plan, voices]
+    if: needs.plan.outputs.ids != '[]' && needs.voices.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -46,12 +72,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {ref: video}
-      - name: 음성 만들기(그 화 것만)
-        env:
-          GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TTS_ONLY: ${{ matrix.id }}_
-        run: python3 tools/mk/video/tools/tts/google_tts.py
       - name: 도구 준비
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-nanum > /dev/null
@@ -83,7 +103,7 @@ jobs:
         if: always()
         with: {name: 'ep-${{ matrix.id }}', path: /tmp/out, include-hidden-files: true, retention-days: 3}
   collect:
-    needs: render
+    needs: [plan, render]
     if: always() && needs.plan.outputs.ids != '[]'
     runs-on: ubuntu-latest
     steps:

@@ -6,7 +6,7 @@ name: 쇼츠 한 편 만들기
 on:
   push:
     branches: [main, video]
-    paths: ['mk/episodes/*.json']
+    paths: ['mk/episodes/s*.json', '!mk/episodes/_*']
   workflow_dispatch:
     inputs:
       ep: {description: '화 번호(예: s03)', required: true}
@@ -29,7 +29,7 @@ jobs:
           python3 - "$F" >> $GITHUB_OUTPUT <<'P'
           import json, sys
           e = json.load(open(sys.argv[1], encoding='utf-8'))
-          print('id=' + e['id']); print('stage=' + e.get('단계', '뽑기')); print('mp4=' + e['파일'])
+          print('id=' + e['id']); st = e.get('단계', '뽑기'); print('stage=' + ('건너뜀' if '${{ github.event_name }}' == 'push' and st == '뽑기' else st))  # 뽑기는 묶음 작업이 화 순서대로 맡는다(겹쳐 돌면 음성이 두 번 만들어짐); print('mp4=' + e['파일'])
           P
       - name: 음성 만들기(없는 것만)
         if: steps.ep.outputs.stage == '뽑기'
