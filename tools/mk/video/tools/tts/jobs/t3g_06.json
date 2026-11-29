@@ -1,0 +1,8 @@
+{
+ "out": "t3g_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 에라 모르겠다 하는 말투로.",
+ "text": "그래서 집지니에는, 그냥 가진 걸 다 던져 봤어요."
+}

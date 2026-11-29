@@ -1,0 +1,8 @@
+{
+ "out": "t3g_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 하나씩 세듯 신나게.",
+ "text": "손으로 그린 도면이랑 집 사진, 다른 업체 견적서까지요."
+}

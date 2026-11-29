@@ -1,0 +1,8 @@
+{
+ "out": "t3g_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 허탈하게 한숨 섞어.",
+ "text": "세 번째는, 전화를 아예 안 받아요."
+}
