@@ -116,9 +116,10 @@ class Store:
     def has(self, key): return key in self.keys
     def out(self, why): self.drop[why] = self.drop.get(why, 0) + 1
     def row(self, *v): self.w.writerow(v); self.f.flush()
-    def save(self, src, key, url, title, artist, date, lic, page, gal):
+    def save(self, src, key, url, title, artist, date, lic, page, gal, ban=None):
         hay = f"{title} {artist}"
-        if BAN.search(hay): self.keys.add(key); self.out("금지 낱말"); return False
+        rx = BAN if ban is None else ban   # 자료 묶음(pd12m)은 설명 글에 「사진」이 들어가므로 따로 거른 뒤 ban=False
+        if rx and rx.search(hay): self.keys.add(key); self.out("금지 낱말"); return False
         try: data = get(url)
         except Exception as e: print("  받기 실패", key, e); return False
         h = hashlib.sha1(data).hexdigest()
@@ -133,6 +134,11 @@ class Store:
             self.row(key, src, "", strip(title), strip(artist), strip(date), lic, page, h, d, w, ht, gal, "제외", "닮은 그림 있음", "", when); return False
         folder = os.path.join(ROOT, src); os.makedirs(folder, exist_ok=True)
         fn = f"{src}_{hashlib.md5(key.encode()).hexdigest()[:12]}.jpg"
+        if Image is not None and max(w, ht) > 1600:   # 원본이 큰 것은 긴 변 1600으로 줄여 저장(디스크 절약)
+            try:
+                im = Image.open(io.BytesIO(data)).convert("RGB"); im.thumbnail((1600, 1600))
+                b = io.BytesIO(); im.save(b, "JPEG", quality=90); data = b.getvalue()
+            except Exception: pass
         open(os.path.join(folder, fn), "wb").write(data)
         self.row(key, src, fn, strip(title), strip(artist), strip(date), lic, page, h, d, w, ht, gal, "사용", "", "", when)
         self.keys.add(key); self.hashes.add(h)
@@ -250,7 +256,7 @@ def clean():
         if r["키"] in seen: n += 1; continue
         seen.add(r["키"])
         hay = (r["제목"] + " " + r["작가"]).lower()
-        if r.get("상태") == "사용" and (BAN.search(hay) or (r["수집처"] == "commons" and not any(k in hay for k in needs))):
+        if r.get("상태") == "사용" and r["수집처"] != "pd12m" and (BAN.search(hay) or (r["수집처"] == "commons" and not any(k in hay for k in needs))):
             try: os.remove(os.path.join(ROOT, r["수집처"], r["파일"]))
             except Exception: pass
             r["상태"], r["제외사유"] = "제외", "검색 잡음·금지 낱말"; n += 1
@@ -290,6 +296,11 @@ if __name__ == "__main__":
             try:
                 goal = st.n + share; fn(st, min(goal, limit))
             except Exception as e: print("수집처 오류", fn.__name__, e)
+        try:   # 자유 이용 공개 자료 묶음: 설명 목록을 몇 조각씩 훑고, 후보에서 골고루 받기
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import pd12m_pick
+            pd12m_pick.scan(); pd12m_pick.fetch(st, min(st.n + share * 2, limit + share))
+        except Exception as e: print("자료 묶음 오류", e)
         for fn in (commons, met, cma, aic, openverse):   # 남은 몫 채우기
             if st.n >= limit: break
             try: fn(st, limit)
