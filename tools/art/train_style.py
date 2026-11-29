@@ -39,7 +39,10 @@ def main():
         print("카드 고르기 건너뜀:", e)
     name = "우리그림체_판" + time.strftime("%Y%m%d")
     out = os.path.join(ART, "학습"); os.makedirs(out, exist_ok=True)
-    cmd = [ENV, "-m", "accelerate.commands.launch", "--num_cpu_threads_per_process", "2", "sdxl_train_network.py",
+    # 카드가 둘이라 가속 도구 기본 설정이 「여러 카드 분산」이 되어 윈도에서 멈춤(use_libuv 오류) → 카드 하나·분산 없음으로 못 박음
+    env["USE_LIBUV"] = "0"
+    cmd = [ENV, "-m", "accelerate.commands.launch", "--num_processes", "1", "--num_machines", "1", "--mixed_precision", "bf16",
+           "--dynamo_backend", "no", "--num_cpu_threads_per_process", "2", "sdxl_train_network.py",
            "--pretrained_model_name_or_path", CK, "--train_data_dir", os.path.join(ART, "학습자료"),
            "--output_dir", out, "--output_name", name,
            "--resolution", "1024,1024", "--enable_bucket", "--min_bucket_reso", "512", "--max_bucket_reso", "1536",
