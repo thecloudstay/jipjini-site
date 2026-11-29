@@ -302,6 +302,11 @@ if __name__ == "__main__":
             import pd12m_pick
             pd12m_pick.scan(); pd12m_pick.fetch(st, min(st.n + share * 2, limit + share))
         except Exception as e: print("자료 묶음 오류", e)
+        try:   # 웰컴(키 없음) · 스미스소니언·유로피아나(대표가 D:\art_train\키 에 키를 넣었을 때만)
+            import keyed_sources
+            for kf in keyed_sources.ALL:
+                kf(st, min(st.n + share, limit + share), get)
+        except Exception as e: print("소장품 창구 오류", type(e).__name__)
         for fn in (commons, met, cma, aic, openverse):   # 남은 몫 채우기
             if st.n >= limit: break
             try: fn(st, limit)
