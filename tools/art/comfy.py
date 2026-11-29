@@ -28,8 +28,11 @@ def start(wait=240):
     if alive(): return True
     if not os.path.exists(PY): print("그림생성 프로그램이 설치되어 있지 않습니다:", PY); return False
     log = open(os.path.join(APP, "자동실행_기록.txt"), "a", encoding="utf-8")
+    env = dict(os.environ)
+    big = gpu_uuid("big")          # 카드가 둘이면 큰 카드(3060)만 쓴다. 작은 카드(1050)는 평면도 학습 몫
+    if big: env["CUDA_VISIBLE_DEVICES"] = big
     subprocess.Popen([PY, "-s", os.path.join(COMFY, "main.py"), "--windows-standalone-build", "--listen", "127.0.0.1",
-                      "--port", "8188", "--disable-auto-launch"], cwd=APP, stdout=log, stderr=log, creationflags=NOWIN)
+                      "--port", "8188", "--disable-auto-launch"], cwd=APP, stdout=log, stderr=log, creationflags=NOWIN, env=env)
     t = time.time()
     while time.time() - t < wait:
         if alive(): return True
@@ -89,3 +92,13 @@ def gpu_mem_gb():
         return max(int(x) for x in o) / 1024 if o else 0
     except Exception:
         return 0
+
+def gpu_uuid(want="big"):
+    """카드가 둘 이상이면 메모리가 큰(big)/작은(small) 카드의 고유번호. 하나면 빈 값."""
+    try:
+        o = subprocess.run(["nvidia-smi", "--query-gpu=memory.total,uuid", "--format=csv,noheader,nounits"], capture_output=True,
+                           text=True, timeout=20, creationflags=NOWIN).stdout
+        g = sorted((int(a.strip()), b.strip()) for a, b in (l.split(",", 1) for l in o.strip().splitlines() if "," in l))
+        return "" if len(g) < 2 else (g[-1] if want == "big" else g[0])[1]
+    except Exception:
+        return ""

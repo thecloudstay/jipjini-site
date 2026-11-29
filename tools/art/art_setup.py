@@ -4,7 +4,8 @@ r"""미술팀 도구 설치(창 없이, 한 번만) — 통합 자동 실행이 
  1. 자세·깊이 뽑기 확장 comfyui_controlnet_aux (아파치 2.0) → 그림생성 프로그램 확장 폴더 + 필요한 꾸러미
  2. 자세 제어 모델 controlnet-union-sdxl 프로맥스 (xinsir, 아파치 2.0, 2.5GB)
  3. 그림 꼬리표 모델 wd-vit-tagger-v3 (SmilingWolf, 아파치 2.0) + onnxruntime
- 4. 학습 도구 sd-scripts (kohya, 아파치 2.0) + 파이썬 3.10 환경 + 파이토치 그래픽카드판
+ 4. 배경 지우기 모델 anime-seg isnetis (skytnt, 아파치 2.0, 약 170MB)
+ 5. 학습 도구 sd-scripts (kohya, 아파치 2.0) + 파이썬 3.10 환경 + 파이토치 그래픽카드판
 기록: D:\art_train\설치_기록.txt · 끝나면 D:\art_train\설치_끝.txt
 """
 import os, shutil, subprocess, sys, time, urllib.request, zipfile
@@ -64,6 +65,10 @@ def step_tagger():
     fetch("https://huggingface.co/SmilingWolf/wd-vit-tagger-v3/resolve/main/selected_tags.csv", os.path.join(TG, "selected_tags.csv"))
     return run([EPY, "-s", "-m", "pip", "install", "-q", "onnxruntime"])
 
+def step_seg():
+    d = r"D:\art_train\모델\anime-seg"; os.makedirs(d, exist_ok=True)
+    return fetch("https://huggingface.co/skytnt/anime-seg/resolve/main/isnetis.onnx", os.path.join(d, "isnetis.onnx"))
+
 def step_train():
     sd = os.path.join(ART, "sd-scripts")
     if not os.path.exists(os.path.join(sd, "sdxl_train_network.py")):
@@ -96,7 +101,7 @@ if __name__ == "__main__":
     open(LOCK, "w").write(str(os.getpid()))
     res = {}
     try:
-        for name, fn in (("자세·깊이 확장", step_aux), ("꼬리표 모델", step_tagger), ("자세 제어 모델", step_union), ("학습 도구", step_train)):
+        for name, fn in (("자세·깊이 확장", step_aux), ("꼬리표 모델", step_tagger), ("배경 지우기 모델", step_seg), ("자세 제어 모델", step_union), ("학습 도구", step_train)):
             log("시작:", name)
             try: res[name] = fn()
             except Exception as e: res[name] = False; log("  실패:", name, type(e).__name__, str(e)[:300])

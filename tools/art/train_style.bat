@@ -6,6 +6,8 @@ rem 결과: D:\art_train\학습\우리그림체_판%DATE:~0,4%%DATE:~5,2%%DATE:~
 set ROOT=D:\art_train
 set CK=C:\comfy\ComfyUI_windows_portable\ComfyUI\models\checkpoints\animagine-xl-4.0.safetensors
 set NAME=우리그림체_판%DATE:~0,4%%DATE:~5,2%%DATE:~8,2%
+rem 카드가 둘이면 큰 카드(3060)에서만 학습(작은 카드는 평면도 몫)
+for /f "delims=" %%u in ('C:\comfy\ComfyUI_windows_portable\python_embeded\python.exe -c "import sys;sys.path.insert(0,r'D:\croll\코드');import comfy;print(comfy.gpu_uuid('big') or '')"') do set CUDA_VISIBLE_DEVICES=%%u
 cd /d %ROOT%\sd-scripts
 ..\env\Scripts\python.exe -m accelerate.commands.launch --num_cpu_threads_per_process 2 sdxl_train_network.py ^
  --pretrained_model_name_or_path "%CK%" --train_data_dir "%ROOT%\학습자료" --output_dir "%ROOT%\학습" --output_name %NAME% ^
