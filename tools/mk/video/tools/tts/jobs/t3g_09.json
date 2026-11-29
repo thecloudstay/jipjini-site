@@ -1,0 +1,8 @@
+{
+ "out": "t3g_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 동네 아줌마가 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 가볍고 경쾌하게.",
+ "text": "하고 싶은 공사는, 한 줄만 썼고요."
+}
