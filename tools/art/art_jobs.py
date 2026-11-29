@@ -90,7 +90,7 @@ def run(spawn=True):
         try: os.remove(RUNNING)
         except Exception: pass
     for p in sorted(glob.glob(os.path.join(REQ, "*.json")), key=os.path.getmtime):
-        if os.path.basename(p) == "진행중.json": continue
+        if os.path.basename(p) in ("진행중.json", "감시중.json"): continue   # 2026-11-30: 감시 표시 파일을 요청으로 읽어 「끝」으로 옮기는 바람에 감시가 매번 꺼졌음
         name = os.path.basename(p)[:-5]
         try: j = json.load(open(p, encoding="utf-8"))
         except Exception: j = {}
