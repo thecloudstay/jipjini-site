@@ -3,7 +3,7 @@
  "이름": "시어머니",
  "상태": "초안",
  "등신": 4.6,
- "지시어": "1girl, mature female, 60s, old woman, petite, plump cheeks, big head, round face, (short curly permed hair:1.3), dark brown hair, gray streaks, thin arched eyebrows, small eyes, gentle wrinkles, pearl necklace, (cherry red quilted vest:1.4), cream blouse, black slacks, beige house slippers",
+ "지시어": "1girl, middle-aged woman, 60s, gray-streaked hair, (short curly permed hair:1.3), dark brown hair, gray streaks, pearl necklace, (cherry red quilted vest:1.4), cream blouse, black slacks, beige house slippers",
  "필수꼬리표": [
   "1girl",
   "short hair",
@@ -33,5 +33,5 @@
   "서기": "standing, hands clasped in front",
   "몸짓": "pointing finger, wagging finger, leaning forward"
  },
- "판": 5
+ "판": 6
 }
