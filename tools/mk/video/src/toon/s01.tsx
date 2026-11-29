@@ -50,7 +50,7 @@ export const s01: Ep = {id: 's01', series: '신혼집 인테리어 분투기 · 
   {gap: 4, tag: EX, sfx: [['key3', 4, 0.3], ['key3', 12, 0.3], ['key3', 20, 0.3]], render: (lf, f) => <Panel bg="#F3EFE6" f={f} lf={lf}>
     <ProofCut a={{img: 'tut/cost/05.jpg', s: 2.5, mark: [27, 448, 378, 50], kind: 'box'}} dy={-18} lf={lf} wife="Concerned" hus="Smile" say="설마 사천은 아니겠지" sayAt={30} /></Panel>},
   {gap: 6, tag: EX, say: 'k_heok', sfx: [['thud', 14, 0.6]], render: (lf, f) => <Panel bg="#F3EFE6" f={f} lf={lf}>
-    <ProofCut a={{img: 'tut/cost/09.jpg', s: 2.5, mark: [338, 168, 76, 26], kind: 'hl'}} dy={-146} lf={lf} wife="ConcernedFear" hus="Calm" /></Panel>},
+    <ProofCut a={{img: 'tut/cost/09.jpg', s: 2.5, mark: [338, 168, 94, 26], kind: 'hl'}} dy={-146} lf={lf} wife="ConcernedFear" hus="Calm" /></Panel>},
   {gap: 5, say: 'm_lotofdamage', render: (lf, f) => <Panel bg="#FFD8D8" f={f} lf={lf}>
     <P who={HUS} body="Hoodie" face="ConcernedFear" x={230} y={330} w={580} bob={6} f={lf} />
     <Stamp text="사천?!" x={110} y={60} lf={lf} at={2} size={170} rot={-8} />
