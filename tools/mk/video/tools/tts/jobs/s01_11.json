@@ -1,0 +1,8 @@
+{
+ "out": "s01_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 의미심장하게 낮게.",
+ "text": "아는 사람이 제일 무섭다는 걸, 그때는 몰랐어요."
+}

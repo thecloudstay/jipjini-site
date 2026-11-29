@@ -1,0 +1,8 @@
+{
+ "out": "s01_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 무서운 이야기 하듯 낮게.",
+ "text": "그 말을 들은 우리 통장이, 비명을 질렀어요."
+}

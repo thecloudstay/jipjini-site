@@ -1,0 +1,8 @@
+{
+ "out": "s01_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "전화기 너머 잔소리하는 친정엄마, 빠르고 단호하게. 혀를 차며.",
+ "text": "그러게 엄마가 뭐랬니, 아는 사람한테 맡기라니까!"
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s01_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 대단한 걸 발견한 듯 흥분해서.",
+ "text": "여보! 셀인 카페라는 데가 있대!"
+}

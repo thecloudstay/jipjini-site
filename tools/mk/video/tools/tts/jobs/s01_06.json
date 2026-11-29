@@ -1,0 +1,8 @@
+{
+ "out": "s01_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Charon",
+ "prompt": "다 죽어 가는 낮은 목소리로 떨면서, 불쌍하게. 숨넘어가듯.",
+ "text": "저… 잔고가… 얼마 안 남았는데요…"
+}

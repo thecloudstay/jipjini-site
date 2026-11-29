@@ -1,0 +1,8 @@
+{
+ "out": "s01_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 갑자기 현실로 돌아와 떨떠름하게.",
+ "text": "근데 이 집이 스물일곱 살이에요, 저랑 몇 살 차이도 안 나요."
+}
