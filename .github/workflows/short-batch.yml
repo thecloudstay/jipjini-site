@@ -1,0 +1,113 @@
+name: 쇼츠 묶음 만들기
+# 한 달 치처럼 여러 화를 한꺼번에: mk/episodes/_batch.json {"ids": ["s04", ...]} 을 video 가지에 올리면 돈다.
+# ids 가 비었거나 없으면 "단계":"뽑기" 이면서 영상이 아직 없는 화 전부. 화마다 따로 돌고(동시에 6편), 끝나면 한 번에 모아 video 가지에 남긴다.
+# 유튜브 올리기는 하지 않는다(눈 검사 뒤 「쇼츠 한 편 만들기」의 올리기 단계로).
+on:
+  push:
+    branches: [video]
+    paths: ['mk/episodes/_batch.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: short-batch
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      ids: ${{ steps.p.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: video}
+      - id: p
+        run: |
+          python3 - >> $GITHUB_OUTPUT <<'P'
+          import json, glob, os
+          want = []
+          if os.path.exists('mk/episodes/_batch.json'): want = json.load(open('mk/episodes/_batch.json', encoding='utf-8')).get('ids') or []
+          ids = []
+          for f in sorted(glob.glob('mk/episodes/s*.json')):
+              e = json.load(open(f, encoding='utf-8'))
+              if want and e['id'] not in want: continue
+              if e.get('단계', '뽑기') != '뽑기': continue
+              if not want and os.path.exists('mk/video/' + e['파일']): continue
+              ids.append(e['id'])
+          print('ids=' + json.dumps(ids))
+          P
+  render:
+    needs: plan
+    if: needs.plan.outputs.ids != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        id: ${{ fromJson(needs.plan.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: video}
+      - name: 음성 만들기(그 화 것만)
+        env:
+          GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TTS_ONLY: ${{ matrix.id }}_
+        run: python3 tools/mk/video/tools/tts/google_tts.py
+      - name: 도구 준비
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-nanum > /dev/null
+          pip install -q numpy mido sherpa-onnx pillow
+          curl -sL -o /tmp/asr.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-korean-2024-06-24.tar.bz2 && tar xjf /tmp/asr.tar.bz2 -C /tmp
+      - name: 음성 손질 · 배경음
+        run: |
+          python3 tools/mk/video/tools/ep/voices.py ${{ matrix.id }}
+          bash tools/mk/video/tools/ep/music.sh ${{ matrix.id }}
+          cp tools/mk/fonts/*.woff2 tools/mk/video/public/
+      - name: 영상 뽑기 · 기계 검사
+        working-directory: tools/mk/video
+        env: {JJ_ASR: /tmp/sherpa-onnx-zipformer-korean-2024-06-24}
+        run: |
+          MP4=$(python3 -c "import json;print(json.load(open('../../../mk/episodes/${{ matrix.id }}.json',encoding='utf-8'))['파일'])")
+          npm i --silent --no-audit --no-fund --legacy-peer-deps
+          npx remotion browser ensure
+          npx remotion render src/index.ts Toon-${{ matrix.id }} /tmp/raw.mp4 --log=error
+          L=$(ffmpeg -nostats -i /tmp/raw.mp4 -af ebur128 -f null - 2>&1 | grep -o "I: *-[0-9.]* LUFS" | tail -1 | grep -o "\-[0-9.]*")
+          G=$(python3 -c "print(round(-14.0 - ($L), 2))")
+          ffmpeg -loglevel error -y -i /tmp/raw.mp4 -c:v copy -af "volume=${G}dB,alimiter=limit=0.84:level=false" -c:a aac -b:a 192k -ar 48000 -movflags +faststart "../../../mk/video/$MP4"
+          python3 tools/review/check.py --type story --src src/toon/${{ matrix.id }}.tsx --narr src/toon/${{ matrix.id }}_narr.json "../../../mk/video/$MP4" | tee -a $GITHUB_STEP_SUMMARY || true
+      - name: 결과 묶기
+        if: always()
+        run: |
+          git add -A mk/tts_out mk/review mk/video tools/mk/video/src/toon tools/mk/video/public/sfx/${{ matrix.id }}_*.wav 2>/dev/null || true
+          mkdir -p /tmp/out && git diff --cached --name-only -z | xargs -0 -I{} cp --parents "{}" /tmp/out/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'ep-${{ matrix.id }}', path: /tmp/out, include-hidden-files: true, retention-days: 3}
+  collect:
+    needs: render
+    if: always() && needs.plan.outputs.ids != '[]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: video}
+      - uses: actions/download-artifact@v4
+        with: {path: /tmp/in, pattern: 'ep-*', merge-multiple: true}
+      - name: 모아서 올리기
+        run: |
+          cp -r /tmp/in/. . 2>/dev/null || true
+          python3 - <<'P'
+          import json, glob, os, datetime
+          rows = []
+          for f in sorted(glob.glob('mk/episodes/s*.json')):
+              e = json.load(open(f, encoding='utf-8')); stem = os.path.splitext(e['파일'])[0]
+              r = sorted(glob.glob(f'mk/review/*-{stem}.json'))
+              if not os.path.exists('mk/video/' + e['파일']): rows.append((e['id'], '영상 없음', '', '')); continue
+              d = json.load(open(r[-1], encoding='utf-8')) if r else {}
+              bad = '; '.join(f"{i['항목']}: {i['내용']} {i['시각']}" for i in d.get('항목', []) if i['판정'] in ('수정', '차단'))
+              rows.append((e['id'], d.get('상태', '검사 없음'), f"{d.get('길이', '')}초", bad))
+          open('mk/episodes/_묶음결과.md', 'w', encoding='utf-8').write('# 쇼츠 묶음 결과 ' + datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(timespec='minutes') + '\n\n| 화 | 기계 검사 | 길이 | 걸린 것 |\n|---|---|---|---|\n' + '\n'.join('| ' + ' | '.join(x) + ' |' for x in rows) + '\n')
+          P
+          cat mk/episodes/_묶음결과.md >> $GITHUB_STEP_SUMMARY
+          git config user.name "jipjini-bot"
+          git config user.email "bot@jipjini.com"
+          git add -A mk/tts_out mk/review mk/video mk/episodes tools/mk/video/src/toon tools/mk/video/public/sfx
+          git diff --cached --quiet || (git commit -q -m "쇼츠 묶음 뽑기 결과" && git pull -q --rebase origin video && git push -q origin HEAD:video)

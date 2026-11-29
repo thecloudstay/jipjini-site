@@ -14,7 +14,14 @@ tools: Bash, Read, Write, Edit
 3. `tools/mk/video/tools/tts/jobs/sNN_01.json …` — 문장마다 하나. 목소리 배정은 진행 상황 문서. 숫자는 한글로 풀어 쓴다.
 4. `src/Root.tsx` 에 화 등록.
 5. `mk/episodes/sNN.json` — {"id","단계":"뽑기","파일":"분투기_제NN화_<짧은제목>.mp4","title","description","tags":[3~5개],"publishAt"}. 제목·설명은 `tools/mk/video/tools/youtube/읽어주세요.md` 규칙(첫 줄 완결 문장, 해시태그는 설명에만).
-6. node_modules 가 있으면 `npx tsc --noEmit` 로 그 화 오류 0.
+6. 스스로 뽑아 보고 고친다(팀장·검수가 다시 부르지 않게): tools/mk/video 에서 임시 무음 음성을 만들고
+   `for i in $(seq -w 1 12); do ffmpeg -loglevel error -y -f lavfi -i anullsrc=r=48000:cl=mono -t 1 public/sfx/sNN_$i.wav; done` (끝나면 반드시 지운다)
+   컷마다 끝 프레임을 `npx remotion still src/index.ts Toon-sNN /tmp/st/sNN_k.png --frame=<프레임> --scale=0.4 --log=error --browser-executable=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell` 로 뽑아 Read 로 열어 본다. 글자·도장·인물 겹침, 틀 밖으로 나감, 숫자·합계 가림이 0이 될 때까지 고친다. (node_modules 가 없으면 `npm i --legacy-peer-deps`, 글꼴 `cp ../fonts/*.woff2 public/`, 배경음이 없으면 저장소 뿌리에서 `bash tools/mk/video/tools/ep/music.sh sNN`)
+7. 머리말 주석에 조사 문서(mk/research/2026-11-28-스토리보드-짜는-법.md, mk/research/2026-11-28-효과-쓰는-법.md)와 스토리보드 요약을 적는다(기계 검사 「조사 먼저」).
+
+소리(2026-11-29 대표 「배경음이 난잡해 대화가 안 들린다」): 대사가 많은 화는 느린 곡(talk·calm·sneaky·night·warm·gossip·hope·up) 위주, 빠른 금관 곡(comic·chaos·win)은 대사가 적은 화에만. 밈은 한 화에 4개 이하·음량 0.35 이하·대사와 겹치지 않게(밈 길이 + 4프레임 이상을 gap 으로 비운다). 대사 중 효과음 금지.
+
+여러 화를 한꺼번에 맡으면 화마다 위 파일을 모두 만들고, 월간 기획표(mk/분투기_월간기획.md)의 그 화 줄(제목·줄거리·화자·배경음·밈·예고·안내 단추·예약 시각)을 따른다. 화 정보 파일에는 "story" 항목도 넣는다: {"n": 화 번호, "title": 제목, "summary": 줄거리 한두 문장, "sec": 길이, "terms": [["말","풀이"], ...그 화에 나온 낱말], "cta": ["소제목","설명","/주소","단추 글"]} (mk/episodes/s03.json 을 본보기로).
 
 지킬 것: 컷마다 웃음 장치 하나 이상 · 앞 화와 다른 화자 · 앞 화에서 쓴 밈 되풀이 금지 · 장면 끝에 밈 소리 금지(대사 끝난 자리, 음량 0.45 아래) · 수를 말하면 화면에도 그 수만큼 · 회색 글자 금지 · 외침·전문 용어 대사 최소 · 지어낸 숫자·글은 「이야기용 예시」 표기 · 실제 숫자는 facts.json 만 · check.py 의 금지 소리(BAN) 쓰지 않기.
 
