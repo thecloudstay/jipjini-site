@@ -3,7 +3,7 @@
  "이름": "새신랑",
  "상태": "초안",
  "등신": 4.8,
- "지시어": "1boy, adult man, short hair, undercut, swept-up hair, forehead, black hair, (rectangular black-framed glasses:1.4), (navy blue oversized hoodie:1.3), hood down, drawstring, kangaroo pocket, sleeves past wrists, grey sweatpants, black slippers",
+ "지시어": "1boy, adult man, black hair, short hair, swept-up hair, (rectangular glasses:1.2), black-framed eyewear, (navy blue hoodie:1.2), grey sweatpants, black slippers, hands in pockets",
  "필수꼬리표": [
   "1boy",
   "short hair",
@@ -24,16 +24,7 @@
   "bob cut",
   "suit",
   "cape",
-  "school uniform",
-  "stocky",
-  "2boys",
-  "multiple boys",
-  "extra head",
-  "crowd",
-  "background characters",
-  "tall",
-  "long legs",
-  "hood up"
+  "school uniform"
  ],
  "표정": {
   "기본": "closed mouth, drooping eyebrows, slight frown, looking at viewer",
@@ -55,5 +46,5 @@
   "앉기": "sitting on chair, leaning forward, knees together",
   "몸짓": "holding phone with both hands, looking at phone, head down"
  },
- "판": 7
+ "판": 8
 }

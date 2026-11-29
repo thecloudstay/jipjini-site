@@ -23,16 +23,17 @@ def rules(): return load(os.path.join(ART, "규격서", "지시어.json"), {})
 def person(pid): return load(os.path.join(ART, "규격서", "인물", pid + ".json"), {}) or {}
 
 def prompt_of(o, R):
-    parts = [R.get("공통", "")]
+    # 판 8: 그림 모델 권장 순서 — 인물 꼬리표 → 공통 그림체 → 표정·자세 → 품질 꼬리표(공통_뒤)
+    parts = [person(pid).get("지시어", "") for pid in o.get("인물") or []] + [R.get("공통", "")]
     for pid in o.get("인물") or []:
         p = person(pid)
-        parts.append(p.get("지시어", ""))
         for fld, dic in (("표정", "표정"), ("자세", "자세"), ("몸짓", "자세")):
             v = o.get(fld)
             if v and isinstance(p.get(dic), dict) and v in p[dic]: parts.append(p[dic][v])
     for k in ("표정_꼬리표", "몸짓_꼬리표", "구도_꼬리표", "배경_꼬리표", "지시어_추가"):
         if o.get(k): parts.append(o[k])
     parts.append((R.get("그림자") or {}).get(o.get("그림자") or "없음", ""))
+    parts.append(R.get("공통_뒤", ""))   # 판 8: 그림 모델 권장 순서(인물 → 그림체 → 품질 꼬리표 맨 뒤)
     neg = [R.get("빼는말", "")]
     for pid in o.get("인물") or []:
         neg += person(pid).get("금지꼬리표", [])

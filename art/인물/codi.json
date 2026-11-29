@@ -3,7 +3,7 @@
  "이름": "집지니 코디",
  "상태": "초안",
  "등신": 4.6,
- "지시어": "1girl, young adult woman, 30s, (short neat bob with side part:1.2), (solid black hair:1.2), small earrings, (dark green blazer:1.4), white shirt, green lanyard with id card, dark gray trousers, white sneakers, tablet tucked under arm",
+ "지시어": "1girl, adult woman, black hair, short hair, bob cut, (dark green blazer:1.2), white shirt, lanyard, id card, dark green pants, white sneakers",
  "필수꼬리표": [
   "1girl",
   "short hair",
@@ -34,5 +34,5 @@
   "서기": "standing, holding tablet, showing tablet screen",
   "몸짓": "explaining, raising index finger"
  },
- "판": 7
+ "판": 8
 }
