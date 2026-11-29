@@ -36,17 +36,20 @@ export const Toon: React.FC<{ep: Ep}> = ({ep}) => {
   let k = 0; from.forEach((s, i) => { if (f >= s) k = i; });
   const ended = f >= endAt, cut = ep.cuts[k], lf = f - from[k], N = ep.narr;
   const TURN = from[ep.turn - 1], beat = 1800 / BPM.up, lead = Math.round(beat * 0.25);
-  const tenseV = (x: number) => 0.2 * interpolate(x, [0, 10, TURN - 12, TURN], [0, 1, 1, 0], C);
-  const upV = (x: number) => 0.14 * interpolate(x, [TURN, TURN + 2, endAt, endAt + 20, total - 20, total], [0, 1.2, 1, 1.4, 1.4, 0], C);
+  // 말하는 동안 배경음 낮춤(2026-11-29 대표 「배경음이 난잡해 대화가 안 들린다」): 대사 구간은 0.45배(대사보다 약 21dB 아래), 대사 사이 쉼에서만 원래 크기로 올라온다
+  const duck = (x: number) => ep.cuts.reduce((g, _, i) => Math.min(g, interpolate(x, [from[i] - 8, from[i] - 2, from[i] + N[String(i + 1)].dur, from[i] + N[String(i + 1)].dur + 10], [1, 0.45, 0.45, 1], C)), 1);
+  const tenseV = (x: number) => 0.2 * duck(x) * interpolate(x, [0, 10, TURN - 12, TURN], [0, 1, 1, 0], C);
+  const upV = (x: number) => 0.14 * duck(x) * interpolate(x, [TURN, TURN + 2, endAt, endAt + 20, total - 20, total], [0, 1.2, 1, 1.4, 1.4, 0], C);
   const sounds: JSX.Element[] = [];
   ep.cuts.forEach((c, i) => {
     const s = from[i], d = N[String(i + 1)].dur;
     sounds.push(<Sequence key={'n' + i} from={s}><Audio src={staticFile(`sfx/${ep.pre}${String(i + 1).padStart(2, '0')}.wav`)} volume={1} /></Sequence>);
-    if (i > 0) sounds.push(snd('tok', s, 0.3));
+    if (i > 0) sounds.push(snd('tok', s - 2, 0.18));   // 컷 넘김 소리는 대사 첫머리를 가리지 않게 앞으로·작게
     if (c.say) sounds.push(snd(c.say, s + d - 4, 0.85));
     (c.sfx ?? []).forEach(([n, a, v]) => sounds.push(snd(n, s + a, v ?? 0.5)));
   });
-  sounds.push(snd('thud', TURN, 0.6), snd('whoosh', endAt - 2, 0.35), snd('thud', endAt + 8, 0.5));
+  sounds.push(snd('thud', TURN - 7, 0.4),   // 전환 쿵은 대사 앞 쉼에
+    snd('whoosh', endAt - 2, 0.35), snd('thud', endAt + 8, 0.5));
   return <AbsoluteFill style={{background: '#FFF9EE', fontFamily: 'P', overflow: 'hidden'}}>
     <style>{css}</style>
     {!ended && <>
