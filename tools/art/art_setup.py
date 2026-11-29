@@ -1,0 +1,110 @@
+# -*- coding: utf-8 -*-
+r"""미술팀 도구 설치(창 없이, 한 번만) — 통합 자동 실행이 설치가 끝날 때까지 회차마다 부른다. 끊기면 이어서 한다.
+
+ 1. 자세·깊이 뽑기 확장 comfyui_controlnet_aux (아파치 2.0) → 그림생성 프로그램 확장 폴더 + 필요한 꾸러미
+ 2. 자세 제어 모델 controlnet-union-sdxl 프로맥스 (xinsir, 아파치 2.0, 2.5GB)
+ 3. 그림 꼬리표 모델 wd-vit-tagger-v3 (SmilingWolf, 아파치 2.0) + onnxruntime
+ 4. 학습 도구 sd-scripts (kohya, 아파치 2.0) + 파이썬 3.10 환경 + 파이토치 그래픽카드판
+기록: D:\art_train\설치_기록.txt · 끝나면 D:\art_train\설치_끝.txt
+"""
+import os, shutil, subprocess, sys, time, urllib.request, zipfile
+
+APP = r"C:\comfy\ComfyUI_windows_portable"
+EPY = os.path.join(APP, "python_embeded", "python.exe")
+NODES = os.path.join(APP, "ComfyUI", "custom_nodes")
+CN = os.path.join(APP, "ComfyUI", "models", "controlnet")
+TG = r"D:\art_train\모델\wd-vit-tagger-v3"
+ART = r"D:\art_train"
+SYSPY = r"C:\Users\thecl\AppData\Local\Python\pythoncore-3.15-64\python.exe"
+LOG = os.path.join(ART, "설치_기록.txt")
+DONE = os.path.join(ART, "설치_끝.txt")
+LOCK = os.path.join(ART, "설치중.txt")
+NOWIN = 0x08000000 if os.name == "nt" else 0
+
+def log(*a):
+    s = time.strftime("%H:%M:%S ") + " ".join(str(x) for x in a)
+    print(s, flush=True)
+    with open(LOG, "a", encoding="utf-8") as f: f.write(s + "\n")
+
+def fetch(url, dst):
+    """끊기면 이어 받는다(.part)."""
+    if os.path.exists(dst): return True
+    part = dst + ".part"; have = os.path.getsize(part) if os.path.exists(part) else 0
+    req = urllib.request.Request(url, headers={"User-Agent": "jipjini-art-setup/1.0", **({"Range": f"bytes={have}-"} if have else {})})
+    with urllib.request.urlopen(req, timeout=120) as r, open(part, "ab" if have and r.status == 206 else "wb") as o:
+        while True:
+            b = r.read(1 << 20)
+            if not b: break
+            o.write(b)
+    os.replace(part, dst); return True
+
+def run(cmd, cwd=None, timeout=3600):
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=timeout, creationflags=NOWIN)
+    log("  →", " ".join(str(c) for c in cmd[:6]), "결과", r.returncode, (r.stdout + r.stderr).strip()[-400:])
+    return r.returncode == 0
+
+def step_aux():
+    d = os.path.join(NODES, "comfyui_controlnet_aux")
+    if not os.path.exists(os.path.join(d, "__init__.py")):
+        z = os.path.join(NODES, "aux.zip")
+        fetch("https://github.com/Fannovel16/comfyui_controlnet_aux/archive/refs/heads/main.zip", z)
+        with zipfile.ZipFile(z) as zf: zf.extractall(NODES)
+        if os.path.exists(d): shutil.rmtree(d)
+        os.rename(os.path.join(NODES, "comfyui_controlnet_aux-main"), d); os.remove(z)
+    return run([EPY, "-s", "-m", "pip", "install", "-q", "-r", os.path.join(d, "requirements.txt")])
+
+def step_union():
+    os.makedirs(CN, exist_ok=True)
+    return fetch("https://huggingface.co/xinsir/controlnet-union-sdxl-1.0/resolve/main/diffusion_pytorch_model_promax.safetensors",
+                 os.path.join(CN, "union_sdxl.safetensors"))
+
+def step_tagger():
+    os.makedirs(TG, exist_ok=True)
+    fetch("https://huggingface.co/SmilingWolf/wd-vit-tagger-v3/resolve/main/model.onnx", os.path.join(TG, "model.onnx"))
+    fetch("https://huggingface.co/SmilingWolf/wd-vit-tagger-v3/resolve/main/selected_tags.csv", os.path.join(TG, "selected_tags.csv"))
+    return run([EPY, "-s", "-m", "pip", "install", "-q", "onnxruntime"])
+
+def step_train():
+    sd = os.path.join(ART, "sd-scripts")
+    if not os.path.exists(os.path.join(sd, "sdxl_train_network.py")):
+        z = os.path.join(ART, "sd.zip")
+        fetch("https://github.com/kohya-ss/sd-scripts/archive/refs/heads/main.zip", z)
+        with zipfile.ZipFile(z) as zf: zf.extractall(ART)
+        if os.path.exists(sd): shutil.rmtree(sd)
+        os.rename(os.path.join(ART, "sd-scripts-main"), sd); os.remove(z)
+    env = os.path.join(ART, "env", "Scripts", "python.exe")
+    ok = run([SYSPY, "-m", "pip", "install", "--user", "-q", "uv"])
+    if not os.path.exists(env): ok = run([SYSPY, "-m", "uv", "venv", "--python", "3.10", os.path.join(ART, "env")]) and ok
+    ok = run([SYSPY, "-m", "uv", "pip", "install", "--python", env, "torch==2.6.0", "torchvision==0.21.0",
+              "--index-url", "https://download.pytorch.org/whl/cu124"], timeout=7200) and ok
+    ok = run([SYSPY, "-m", "uv", "pip", "install", "--python", env, "-r", "requirements.txt"], cwd=sd, timeout=3600) and ok
+    run([env, "-c", "from accelerate.utils import write_basic_config; write_basic_config(mixed_precision='bf16')"])
+    for p in ("학습", os.path.join("학습자료", "10_jjstyle"), "logs"): os.makedirs(os.path.join(ART, p), exist_ok=True)
+    return ok
+
+def selftest():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
+            "t,r=tagger.tags(f[0]);print('등급',r,'꼬리표',', '.join(list(t)[:12]))") % os.path.dirname(os.path.abspath(__file__))
+    return run([EPY, "-c", code])
+
+if __name__ == "__main__":
+    os.makedirs(ART, exist_ok=True)
+    if os.path.exists(DONE): sys.exit(0)
+    if os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 3 * 3600: sys.exit(0)
+    if not os.path.exists(EPY): log("그림생성 프로그램이 없어 설치를 미룸"); sys.exit(0)
+    open(LOCK, "w").write(str(os.getpid()))
+    res = {}
+    try:
+        for name, fn in (("자세·깊이 확장", step_aux), ("꼬리표 모델", step_tagger), ("자세 제어 모델", step_union), ("학습 도구", step_train)):
+            log("시작:", name)
+            try: res[name] = fn()
+            except Exception as e: res[name] = False; log("  실패:", name, type(e).__name__, str(e)[:300])
+            log("끝:", name, "성공" if res[name] else "실패")
+        res["꼬리표 시험"] = selftest()
+        if all(res.values()):
+            open(DONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M") + " " + str(res))
+        log("요약:", res)
+    finally:
+        try: os.remove(LOCK)
+        except Exception: pass
