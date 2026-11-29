@@ -60,8 +60,14 @@ def classify(cap):
     return g
 
 def load_state():
-    try: return json.load(open(STATE, encoding="utf-8"))
-    except Exception: return {"done": [], "count": {}, "fetched": 0, "pos": {}}
+    """판 2: 조각마다 갈래 몫(상한÷125)만 고르고 조각 안에서는 고루 섞어 고른다. 판 1 진행(앞 조각에서 상한을 다 채움)은 처음부터 다시."""
+    try: s = json.load(open(STATE, encoding="utf-8"))
+    except Exception: s = {}
+    if s.get("판") != 2:
+        s = {"판": 2, "done": [], "count": {}, "fetched": 0, "pos": {}}
+        try: os.replace(CAND, CAND + ".판1")
+        except Exception: pass
+    return s
 
 def save_state(s): json.dump(s, open(STATE, "w", encoding="utf-8"), ensure_ascii=False)
 
@@ -87,6 +93,9 @@ def scan(n=SCAN_PER_RUN):
             t = pq.read_table(path, columns=["id", "url", "caption", "width", "height", "license", "source"]).to_pylist()
         except Exception as e:
             print("조각 실패", i, e); continue
+        import hashlib
+        t.sort(key=lambda r: hashlib.md5(str(r.get("id")).encode()).hexdigest())   # 조각 안에서 고루 섞기
+        share = {}
         for r in t:
             if min(r.get("width") or 0, r.get("height") or 0) < MINSIDE: continue
             lic = (r.get("license") or "").lower()
@@ -94,8 +103,8 @@ def scan(n=SCAN_PER_RUN):
             g = classify(r.get("caption"))
             if not g: continue
             main = [x for x in g if x != "사진"]
-            if all(s["count"].get(x, 0) >= CAP.get(x, 10**9) for x in main): continue
-            for x in main: s["count"][x] = s["count"].get(x, 0) + 1
+            if all(share.get(x, 0) >= CAP.get(x, 10**9) // SHARDS + 1 for x in main): continue   # 이 조각의 몫을 넘으면 건너뜀
+            for x in main: s["count"][x] = s["count"].get(x, 0) + 1; share[x] = share.get(x, 0) + 1
             w.writerow([r["id"], r["url"], (r.get("caption") or "")[:300], r.get("width"), r.get("height"), r.get("license"), r.get("source"), "|".join(g)])
             added += 1
         f.flush(); s["done"].append(i); save_state(s)
