@@ -16,7 +16,7 @@ ENV = os.path.join(ART, "env", "Scripts", "python.exe")
 SD = os.path.join(ART, "sd-scripts")
 NOWIN = 0x08000000 if os.name == "nt" else 0
 # 2026-11-30 6차: 첫 걸음 전에 16분 멈춤 → 일꾼 0 + 해상도 896·크기 16 으로 메모리 넘침 가능성까지 한 번에 막음
-EPOCHS = int(os.environ.get("JJ_EPOCHS", "8"))      # 108장 × 되풀이 2 × 8 = 약 1,700걸음
+EPOCHS = int(os.environ.get("JJ_EPOCHS", "6"))   # 7차 실측 걸음당 13초(카드 메모리 넘침) → 6바퀴, 2바퀴마다 저장해 중간 판으로 먼저 비교      # 108장 × 되풀이 2 × 8 = 약 1,700걸음
 
 def free_comfy():
     """그림생성 프로그램이 잡고 있는 그래픽카드 메모리를 비운다(안 비우면 학습이 공유 메모리로 넘쳐 몇 배 느려짐)."""
@@ -70,8 +70,11 @@ def main():
            "--learning_rate", "1e-4", "--unet_lr", "1e-4", "--optimizer_type", "Adafactor",
            "--optimizer_args", "scale_parameter=False", "relative_step=False", "warmup_init=False",
            "--lr_scheduler", "cosine", "--lr_warmup_steps", "50", "--train_batch_size", "1",
-           "--max_train_epochs", str(EPOCHS), "--save_every_n_epochs", "4",
-           "--mixed_precision", "bf16", "--save_precision", "fp16", "--gradient_checkpointing", "--sdpa",
+           "--max_train_epochs", str(EPOCHS), "--save_every_n_epochs", "2",
+           "--mixed_precision", "bf16", "--save_precision", "fp16",
+           # 7차: 896·크기 16 으로도 걸음당 13초(정상 1.5~2.5초) — 12GB 카드에서 공유 메모리로 넘친 것.
+           # 바탕 모델 그림 부분을 8비트로 싣고(--fp8_base) 학습 값도 bf16 으로만 들어 메모리를 크게 줄인다
+           "--fp8_base", "--full_bf16", "--gradient_checkpointing", "--sdpa",
            "--cache_latents", "--cache_latents_to_disk", "--cache_text_encoder_outputs", "--seed", "42",
            # 윈도에서는 자료 읽기 일꾼마다 파이썬을 새로 띄워 학습 도구를 다시 불러옴(이 컴퓨터는 처음 불러오기에 10분).
            # 기본 8명이 한꺼번에 불러오느라 첫 걸음 전에 오래 멈춤 → 그림은 미리 계산해 두었으니 일꾼 없이 읽는다

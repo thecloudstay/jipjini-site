@@ -104,6 +104,21 @@ def run(spawn=True):
         if game_check.gaming(): return "게임 중이라 쉼"
     except Exception: pass
     os.makedirs(os.path.join(REQ, "끝"), exist_ok=True); os.makedirs(os.path.join(REQ, "기록"), exist_ok=True)
+    # 「끼어들기」 요청이 있으면 도는 작업을 끝내고 바로 시작한다(2026-11-30: 너무 느린 학습을 고친 판으로 바꿔 걸 때)
+    cut = False
+    for p in glob.glob(os.path.join(REQ, "*.json")):
+        if os.path.basename(p) in ("진행중.json", "감시중.json"): continue
+        try: cut = cut or bool(json.load(open(p, encoding="utf-8")).get("끼어들기"))
+        except Exception: pass
+    if cut and os.path.exists(RUNNING):
+        try:
+            r = json.load(open(RUNNING, encoding="utf-8"))
+            if _alive(r.get("pid", 0)):
+                subprocess.run(["taskkill", "/PID", str(int(r["pid"])), "/T", "/F"], capture_output=True, timeout=30, creationflags=0x08000000)
+                r["정리"] = "끼어들기 요청으로 끝냄"; r["끝난때"] = time.strftime("%Y-%m-%d %H:%M:%S")
+                open(os.path.join(REQ, "기록", "끝난작업.jsonl"), "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
+            os.remove(RUNNING)
+        except Exception: pass
     if os.path.exists(RUNNING):
         try:
             r = json.load(open(RUNNING, encoding="utf-8"))
