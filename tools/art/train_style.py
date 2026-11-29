@@ -107,7 +107,7 @@ def _main():
     # 카드가 둘이라 가속 도구(accelerate launch)가 설정 파일의 「여러 카드 분산」을 따라가 윈도에서 멈춤(use_libuv 오류).
     # 명령 줄로 한 장을 줘도 설정 파일이 이겨서, 가속 도구를 거치지 않고 학습 파일을 바로 실행한다(카드 하나면 이것으로 충분).
     env["USE_LIBUV"] = "0"
-    cmd = [ENV, "sdxl_train_network.py",
+    cmd = [ENV, os.path.join(ART, "jj_train.py"),   # 학습 도구를 감싼 실행 파일(글 이해 부분을 미리 계산 뒤 메모리에서 내림)
            "--pretrained_model_name_or_path", CK, "--train_data_dir", os.path.join(ART, "학습자료"),
            "--output_dir", out, "--output_name", name,
            "--resolution", "896,896", "--enable_bucket", "--min_bucket_reso", "512", "--max_bucket_reso", "1152",
@@ -116,7 +116,7 @@ def _main():
            "--network_module", "networks.lora", "--network_dim", "16", "--network_alpha", "8", "--network_train_unet_only",
            "--learning_rate", "1e-4", "--unet_lr", "1e-4", "--optimizer_type", "Adafactor",
            "--optimizer_args", "scale_parameter=False", "relative_step=False", "warmup_init=False",
-           "--lr_scheduler", "cosine", "--lr_warmup_steps", "50", "--train_batch_size", "1",
+           "--lr_scheduler", "cosine", "--lr_warmup_steps", "50", "--train_batch_size", "2",   # 10차 실측: 카드 12GB 중 7.5GB만 씀 → 한 번에 두 장씩(같은 학습을 약 1.5배 빨리)
            "--max_train_epochs", str(EPOCHS), "--save_every_n_epochs", "2",
            "--mixed_precision", "bf16", "--save_precision", "fp16",
            # 7차: 896·크기 16 으로도 걸음당 13초(정상 1.5~2.5초) — 12GB 카드에서 공유 메모리로 넘친 것.
@@ -148,6 +148,14 @@ def _main():
         rc = pr.wait()
     game_mode(False)                      # 집지니 예약 작업 다시 켬
     snapshot("학습 끝")
+    if rc != 0 and env.get("JJ_FREE_TE", "1") == "1":
+        try: tail = open(log, "rb").read()[-6000:].decode("utf-8", "replace")
+        except Exception: tail = ""
+        if "meta" in tail or "Traceback" in tail:
+            print("글 이해 내리기를 끄고 다시 학습", flush=True)
+            env["JJ_FREE_TE"] = "0"
+            with open(log, "a", encoding="utf-8", errors="replace") as f:
+                rc = subprocess.run(cmd, cwd=SD, env=env, stdout=f, stderr=subprocess.STDOUT, creationflags=NOWIN | 0x00000200).returncode
     print(f"학습 끝: 돌려준 값 {rc} · {(time.time() - t) / 60:.0f}분 · 결과 {os.path.join(out, name + '.safetensors')}")
     return rc
 
