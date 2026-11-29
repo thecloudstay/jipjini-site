@@ -15,6 +15,15 @@ export const WIFE = {hair: 'MediumBangsFilled', accessory: 'None', facialHair: '
 export const HUS = {hair: 'ShortVolumed', accessory: 'GlassRound', facialHair: 'None'};
 export const SELLER = {hair: 'Pomp', accessory: 'SunglassWayfarer', facialHair: 'MoustacheThin'};
 export const CODI = {hair: 'Bun', accessory: 'None', facialHair: 'None'};
+// 연속극 등장인물(2026-11-29 대표 「인물의 다양화」). 한 인물의 머리·안경·수염·옷은 끝까지 같게 둔다.
+export const MOM = {hair: 'GrayBun', accessory: 'GlassButterfly', facialHair: 'None'};        // 친정엄마 — 옷 FurJacket
+export const NEIGHBOR = {hair: 'BunCurly', accessory: 'None', facialHair: 'None'};            // 옆집 아주머니 — 옷 DotJacket
+export const TILEKING = {hair: 'Beanie', accessory: 'GlassAviator', facialHair: 'FullMedium'}; // 셀인 카페 고수 「타일왕」 — 옷 Geek
+export const LOCAL = {hair: 'BaldTop', accessory: 'None', facialHair: 'MoustacheThin'};       // 동네 실장님 — 옷 PoloSweater
+export const GUIDE = {hair: 'ShortMessy', accessory: 'GlassClubmaster', facialHair: 'None'};  // 집지니 코디 — 옷 ButtonShirt
+export const FOREMAN = {hair: 'HatHip', accessory: 'None', facialHair: 'FullMedium'};         // 현장 반장님 — 옷 PocketShirt
+export const MANAGER = {hair: 'BaldSides', accessory: 'GlassRoundThick', facialHair: 'None'}; // 관리소장 — 옷 ShirtCoat
+export const DOWN = {hair: 'ShortCurly', accessory: 'None', facialHair: 'None'};              // 아랫집 — 옷 StripedShirt
 export const PRO = {hair: 'ShavedSides', accessory: 'None', facialHair: 'FullMedium'};
 export type PP = {who: any; body: string; face: string; x: number; y: number; w: number; flip?: boolean; pose?: 'bust' | 'full'; bob?: number; f?: number};
 export const P: React.FC<PP> = ({who, body, face, x, y, w, flip, pose = 'bust', bob = 0, f = 0}) =>
