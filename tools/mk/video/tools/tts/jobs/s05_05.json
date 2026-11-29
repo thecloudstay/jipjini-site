@@ -1,0 +1,8 @@
+{
+ "out": "s05_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "불안한 예감이 드는 젊은 남편이 혼잣말하듯, 낮고 담담하게, 빠르게. 말끝을 흐리듯.",
+ "text": "여기까진 부부 사이도 순조로웠다."
+}

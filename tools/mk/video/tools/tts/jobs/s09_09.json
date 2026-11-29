@@ -1,0 +1,8 @@
+{
+ "out": "s09_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "젊은 남편이 수첩을 들여다보며 허탈하게, 담담하고 빠르게.",
+ "text": "수첩의 수량 칸에는 삼십사 평, 그것 하나였다."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s04_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "어이없고 억울한 젊은 남편이 빠르게, 말끝을 올리듯.",
+ "text": "소설이라니. 이건 공포 소설인데."
+}

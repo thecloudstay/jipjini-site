@@ -1,0 +1,8 @@
+{
+ "out": "s13_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "괴담을 들려주는 친정엄마, 한 단계 더 낮추고 소곤소곤, 빠르게. 으스스하게.",
+ "text": "벽을 뜯었더니 물 샌 자국이 나왔다더라."
+}

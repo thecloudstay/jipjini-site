@@ -1,0 +1,8 @@
+{
+ "out": "s08_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "새댁이 요령을 가르쳐 주듯 또박또박 빠르게. 두 문장을 대비해 읽고.",
+ "text": "수량을 계산한 사람은 바로 답한다. 안 한 사람은 말을 돌린다."
+}

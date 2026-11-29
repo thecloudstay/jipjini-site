@@ -1,0 +1,8 @@
+{
+ "out": "s09_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "젊은 남편이 마음을 다잡듯, 담담하고 빠른 말투로. 희망을 조금 섞어.",
+ "text": "다음 가게는 쇼룸이 있대. 샘플을 보면 다르겠지."
+}

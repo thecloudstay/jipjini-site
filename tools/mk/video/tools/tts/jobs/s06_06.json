@@ -1,0 +1,8 @@
+{
+ "out": "s06_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "허탈해서 웃음이 새어 나오는 말투로, 빠르게. 마지막 말끝을 길게 늘이며.",
+ "text": "다 업체 답장. 사장님께 전달해 둔대요."
+}

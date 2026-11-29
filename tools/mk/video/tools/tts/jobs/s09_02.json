@@ -1,0 +1,8 @@
+{
+ "out": "s09_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "젊은 남편이 이야기하듯 담담하고 빠르게. 따뜻한 분위기를 살짝 느끼며.",
+ "text": "첫 번째 업체, 따뜻한 차부터 나왔다."
+}

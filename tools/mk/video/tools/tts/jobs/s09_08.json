@@ -1,0 +1,8 @@
+{
+ "out": "s09_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "젊은 남편이 멍하게 이야기하듯, 담담하고 빠르게. 끝을 늘이며.",
+ "text": "명함이 부채처럼 펼쳐졌고, 차는 식어 갔다."
+}

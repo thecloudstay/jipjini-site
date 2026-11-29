@@ -1,0 +1,8 @@
+{
+ "out": "s06_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "그리운 듯 허탈한 젊은 남편이 혼잣말처럼, 담담하고 빠르게.",
+ "text": "줄자로 잰 칠판 숫자가 차라리 다정했다."
+}

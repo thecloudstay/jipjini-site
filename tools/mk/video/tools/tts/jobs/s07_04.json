@@ -1,0 +1,8 @@
+{
+ "out": "s07_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "친정엄마가 자신만만하게 가슴을 치듯, 빠르고 단호하게. 혀를 차며.",
+ "text": "아는 집 사람 소개해 줄게. 엄마 믿고 맡겨!"
+}

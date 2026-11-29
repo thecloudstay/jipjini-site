@@ -1,0 +1,8 @@
+{
+ "out": "s05_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수첩을 넘겨 보며 어이없어하는 새댁, 담담하고 빠르게. 마지막은 한숨 섞어.",
+ "text": "적은 숫자는 열한 개. 근데 베란다만 세 번 다르게 나왔어."
+}

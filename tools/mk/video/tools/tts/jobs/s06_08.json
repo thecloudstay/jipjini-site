@@ -1,0 +1,8 @@
+{
+ "out": "s06_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "넋이 나간 남편이 담담하게 결과를 읽어 주듯, 빠르게. 마지막 말끝을 허탈하게.",
+ "text": "통장이 기절했다. 답장 세 통, 숫자는 영 개."
+}

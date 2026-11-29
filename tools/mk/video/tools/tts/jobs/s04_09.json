@@ -1,0 +1,8 @@
+{
+ "out": "s04_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Algenib",
+ "prompt": "인터넷 카페 고수 아저씨, 귀찮은 듯 지나가는 말처럼 흘리듯, 낮고 빠르게.",
+ "text": "수량은 도면으로 뽑습니다. 기본이죠."
+}

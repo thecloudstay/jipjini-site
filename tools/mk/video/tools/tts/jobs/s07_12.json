@@ -1,0 +1,8 @@
+{
+ "out": "s07_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "마음을 굳힌 새댁이 공손하지만 단단하게, 가볍고 빠른 말투로.",
+ "text": "일단 우리가 먼저 돌아다녀 볼게요."
+}

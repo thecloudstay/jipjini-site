@@ -1,0 +1,8 @@
+{
+ "out": "s12_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "풀이 죽은 새신랑이 작게 물어보듯, 낮고 빠르게.",
+ "text": "그럼 식기세척기는?"
+}

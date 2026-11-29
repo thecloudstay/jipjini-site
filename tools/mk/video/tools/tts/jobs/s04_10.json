@@ -1,0 +1,8 @@
+{
+ "out": "s04_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "반신반의하며 중얼거리는 젊은 남편, 빠르게.",
+ "text": "도면으로 수량을…? 일단 적어 두자."
+}

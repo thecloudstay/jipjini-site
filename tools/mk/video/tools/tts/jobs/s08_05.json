@@ -1,0 +1,8 @@
+{
+ "out": "s08_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "젊은 남편이 믿기지 않는다는 듯, 담담하고 빠른 말투로. 끝을 살짝 올리며.",
+ "text": "한 줄이라고? 그게 다야?"
+}

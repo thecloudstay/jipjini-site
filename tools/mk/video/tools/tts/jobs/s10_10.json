@@ -1,0 +1,8 @@
+{
+ "out": "s10_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Fenrir",
+ "prompt": "번지르르한 쇼룸 영업 담당이 속사포로 몰아붙이듯, 밝고 자신만만하게. 식은땀 흘리며 말을 더듬듯, 점점 작아지게.",
+ "text": "그, 그게요… 음…"
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s11_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 맥이 빠진 듯.",
+ "text": "네 번째는 현장에 와야 안다고 했다."
+}

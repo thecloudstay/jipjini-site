@@ -1,0 +1,8 @@
+{
+ "out": "s06_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Charon",
+ "prompt": "깨어난 통장이 어이없어하며 낮고 떨리는 목소리로 투덜대듯, 빠르게. 비명은 지르지 말고.",
+ "text": "숫자 없는 답장인데도 알림은 세 번 울렸어요."
+}

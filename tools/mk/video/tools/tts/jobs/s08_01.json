@@ -1,0 +1,8 @@
+{
+ "out": "s08_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "비장하게 결심한 새댁이 소매를 걷어붙이듯, 또박또박 힘 있게, 빠르게. 소리 지르지는 말고.",
+ "text": "주말 이틀에 업체 여섯 곳. 발품 작전을 선언했다."
+}

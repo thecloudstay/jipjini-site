@@ -1,0 +1,8 @@
+{
+ "out": "s08_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "젊은 남편이 비장하게 다짐하듯, 담담하고 빠른 말투로. 끝을 힘주어.",
+ "text": "선배님들, 이번엔 줄자로 갑니다."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s13_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "소문을 전하는 친정엄마, 다급하지만 한 단계 낮춰서, 빠르게 속닥이듯.",
+ "text": "이웃집이 철거하고 보니 추가금이 칠백사십만 원 나왔대."
+}

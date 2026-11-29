@@ -1,0 +1,8 @@
+{
+ "out": "s07_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "눈치를 보며 조심스럽게 묻는 젊은 남편이, 담담하고 빠른 말투로.",
+ "text": "그럼 욕실이랑 베란다는 그 안에 들어가요?"
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s07_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "친정엄마가 갑자기 말을 얼버무리며, 시치미 떼듯 가볍고 빠르게.",
+ "text": "그건 가 봐야 알지."
+}

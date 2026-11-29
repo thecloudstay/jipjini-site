@@ -1,0 +1,8 @@
+{
+ "out": "s13_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "막막한 새댁이 한숨 섞어, 담담하고 빠르게. 끝을 허탈하게 늘이며.",
+ "text": "근데 뭐가 나올지 몰라서 한 줄도 못 적겠어."
+}

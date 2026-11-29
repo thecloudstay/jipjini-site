@@ -1,0 +1,8 @@
+{
+ "out": "s11_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 비장하게 결심한 듯.",
+ "text": "그 한 줄로 업체 다섯 곳에 전화했다."
+}

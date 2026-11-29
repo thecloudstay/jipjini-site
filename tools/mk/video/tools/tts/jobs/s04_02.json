@@ -1,0 +1,8 @@
+{
+ "out": "s04_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Algenib",
+ "prompt": "인터넷 카페 고수 아저씨, 걸걸하고 무뚝뚝한 말투로, 빠르게. 냉정하게 한마디 던지듯.",
+ "text": "수량 없는 견적서는 소설입니다."
+}

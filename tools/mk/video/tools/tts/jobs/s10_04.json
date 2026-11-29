@@ -1,0 +1,8 @@
+{
+ "out": "s10_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 불안해하며 속삭이듯.",
+ "text": "그 사이 펜이 남편 손으로 슬금슬금 끌려갔다."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s05_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "발끈해서 소리치듯 빠르게.",
+ "text": "이 점 삼이라니까!"
+}

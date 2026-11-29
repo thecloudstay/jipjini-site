@@ -1,0 +1,8 @@
+{
+ "out": "s13_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "확신에 찬 친정엄마가 혀를 차며, 빠르고 단호하게. 원래의 당당한 목소리로 돌아와서.",
+ "text": "그러니까 아는 사람한테 해야 한다니까."
+}

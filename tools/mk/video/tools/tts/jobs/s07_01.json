@@ -1,0 +1,8 @@
+{
+ "out": "s07_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "영상통화 너머 친정엄마가 목청 높여 단호하게, 혀를 차며 빠르게. 화면 가득 얼굴을 들이민 듯 크게.",
+ "text": "엄마가 뭐랬니! 평당 백만 원이면 끝난다고!"
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s12_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "얼어붙은 새댁이 믿기지 않는 듯, 낮고 느리게 시작해 마지막 숫자에서 힘이 빠지게. 빠르게.",
+ "text": "그날 저녁, 견적서가 도착했다. 총액 육천백만 원."
+}

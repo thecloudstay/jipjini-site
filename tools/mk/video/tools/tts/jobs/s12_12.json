@@ -1,0 +1,8 @@
+{
+ "out": "s12_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "깨달은 새댁이 허탈하게 웃듯, 담담하고 또박또박 빠르게. 말끝을 살짝 늘이며.",
+ "text": "평당 얼마는 단위가 아니라 낚시 미끼였어."
+}

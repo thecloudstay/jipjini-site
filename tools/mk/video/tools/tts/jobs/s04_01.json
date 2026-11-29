@@ -1,0 +1,8 @@
+{
+ "out": "s04_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "방금 올린 글에 알림이 떠서 살짝 불안하고 궁금한 새댁, 낮은 목소리로 빠르게.",
+ "text": "견적서 석 장 사진을 카페에 올렸더니 알림이 떴다."
+}

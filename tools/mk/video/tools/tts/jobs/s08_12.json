@@ -1,0 +1,8 @@
+{
+ "out": "s08_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "새댁이 긴장해서 숨을 삼키듯, 속삭이듯 낮게 빠르게. 끝을 길게 끌며 여운을 남기고.",
+ "text": "첫 번째 업체, 문을 열었더니…"
+}

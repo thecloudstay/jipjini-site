@@ -1,0 +1,8 @@
+{
+ "out": "s09_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Orus",
+ "prompt": "친절한 동네 실장님이 웃으며 슬쩍 넘기듯, 부드럽고 느긋하게 빠르게. 말끝을 올리며.",
+ "text": "현장 보고 말씀드리죠. 일단 평수만 불러 주시죠?"
+}

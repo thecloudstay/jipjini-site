@@ -1,0 +1,8 @@
+{
+ "out": "s04_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "어이없다는 듯 담담하고 빠르게, 말끝을 흐리듯.",
+ "text": "근데 우리 욕실은 내 걸음으로 세 걸음 반인데."
+}

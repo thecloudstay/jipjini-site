@@ -1,0 +1,8 @@
+{
+ "out": "s04_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "마음을 다잡고 비장하게, 이야기하듯 빠르게.",
+ "text": "그래서 견적서를 다시 뒤졌다. 제곱미터를 찾아서."
+}

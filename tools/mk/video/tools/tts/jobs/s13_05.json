@@ -1,0 +1,8 @@
+{
+ "out": "s13_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "괴담을 들려주는 친정엄마, 더 낮고 느리게 소곤소곤. 으스스하게.",
+ "text": "배관도 낡아서 싹 갈았대."
+}

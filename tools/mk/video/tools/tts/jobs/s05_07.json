@@ -1,0 +1,8 @@
+{
+ "out": "s05_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "어리둥절하다가 슬슬 열받는 젊은 남편, 빠르게 되묻듯.",
+ "text": "아닌데? 이 점 사 미터인데?"
+}

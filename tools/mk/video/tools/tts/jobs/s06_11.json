@@ -1,0 +1,8 @@
+{
+ "out": "s06_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Charon",
+ "prompt": "억울하고 불쌍한 통장이 낮고 떨리는 목소리로 하소연하듯, 빠르게. 비명은 지르지 말고.",
+ "text": "저는 떨고 싶은데 떨 숫자가 없어요."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s11_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 고개를 갸웃하는 듯.",
+ "text": "두 번째 업체는 이십이 제곱미터라고 했다."
+}

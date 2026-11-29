@@ -1,0 +1,8 @@
+{
+ "out": "s12_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "들뜬 새신랑이 벌써 쇼핑하는 기분으로, 신나서 가볍고 빠르게.",
+ "text": "남는 돈으로 식기세척기 사자."
+}

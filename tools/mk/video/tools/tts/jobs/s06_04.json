@@ -1,0 +1,8 @@
+{
+ "out": "s06_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "어이없다는 듯 담담하고 빠른 말투로, 업체 답장을 그대로 읽어 주듯.",
+ "text": "가 업체 답장. 방문하시면 안내해 드린대요."
+}

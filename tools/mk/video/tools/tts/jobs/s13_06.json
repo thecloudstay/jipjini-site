@@ -1,0 +1,8 @@
+{
+ "out": "s13_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "괴담 막바지의 친정엄마, 가장 낮고 느린 목소리로 한 글자씩 또박또박. 으스스하게.",
+ "text": "그 집 통장은 며칠을 못 일어났단다."
+}

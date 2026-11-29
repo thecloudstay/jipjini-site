@@ -1,0 +1,8 @@
+{
+ "out": "s13_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "조심스럽게 속마음을 흘리는 새신랑이 목소리를 낮추고 작게, 빠르게. 말끝을 흐리며.",
+ "text": "그 아는 사람이 문제일 수도 있잖아요."
+}

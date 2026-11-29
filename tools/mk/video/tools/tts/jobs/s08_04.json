@@ -1,0 +1,8 @@
+{
+ "out": "s08_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "새댁이 비밀을 알려 주듯 살짝 낮추고, 빠르게. 끝을 힘주어 끊고.",
+ "text": "질문 목록은 단 한 줄이다."
+}

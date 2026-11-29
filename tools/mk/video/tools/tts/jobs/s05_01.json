@@ -1,0 +1,8 @@
+{
+ "out": "s05_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "의욕에 불타는 새댁, 씩씩하고 힘차게 빠르게.",
+ "text": "그러니까 재자! 줄자 줘 봐."
+}

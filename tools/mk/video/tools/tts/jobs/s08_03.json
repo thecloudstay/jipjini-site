@@ -1,0 +1,8 @@
+{
+ "out": "s08_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "새댁이 신나서 이야기하듯, 또박또박 빠르게. 자랑하듯 가볍게.",
+ "text": "종이 지도에 업체마다 동그라미를 쳤다."
+}

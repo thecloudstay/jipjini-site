@@ -1,0 +1,8 @@
+{
+ "out": "s04_12",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "허탈한 젊은 남편이 한숨 섞어 담담하게, 빠르게. 말끝을 툭 떨어뜨리듯.",
+ "text": "그럼 우리 집 욕실 타일이 몇 제곱미터인지, 우리도 모르잖아."
+}

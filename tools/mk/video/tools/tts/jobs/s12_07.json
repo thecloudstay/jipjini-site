@@ -1,0 +1,8 @@
+{
+ "out": "s12_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "돋보기로 작은 글씨를 읽어 내는 새댁이 목소리를 낮추고 또박또박, 빠르게. 마지막 말은 허탈하게.",
+ "text": "맨 밑에 개미만 한 글씨. 욕실, 주방, 샷시 별도."
+}

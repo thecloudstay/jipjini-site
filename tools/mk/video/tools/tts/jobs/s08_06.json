@@ -1,0 +1,8 @@
+{
+ "out": "s08_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "새댁이 비장하게 한 글자씩 또박또박, 힘 있게 빠르게. 소리 지르지는 말고.",
+ "text": "수량은 얼마로 보셨나요."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s07_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "계산해 보며 조심스럽게 되묻는 새댁이, 가볍고 빠른 말투로. 마지막 말끝을 살짝 올리며.",
+ "text": "엄마, 우리 집 서른네 평이에요. 곱하면 삼천사백만 원이요?"
+}

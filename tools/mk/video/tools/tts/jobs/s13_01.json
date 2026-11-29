@@ -1,0 +1,8 @@
+{
+ "out": "s13_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "전화기 너머 다급하게 속보를 전하는 친정엄마, 높고 빠르게 숨을 몰아쉬며.",
+ "text": "얘들아, 큰일 났다!"
+}

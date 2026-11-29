@@ -1,0 +1,8 @@
+{
+ "out": "s07_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "몰래 속삭이는 젊은 남편이 낮은 목소리로 조심스럽게, 빠르게. 말끝에 장난기를 살짝.",
+ "text": "음소거 눌렀다. 엄마는 모르신다."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s05_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "기분 좋게 메모하며 흥얼거리듯 가볍고 빠르게.",
+ "text": "세로 이 점 일 미터. 순조롭다."
+}

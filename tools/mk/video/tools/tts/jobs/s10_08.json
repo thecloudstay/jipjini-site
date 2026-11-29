@@ -1,0 +1,8 @@
+{
+ "out": "s10_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 정신이 번쩍 든 듯, 조용히.",
+ "text": "잠깐, 견적서 수량 칸이 비어 있었다."
+}

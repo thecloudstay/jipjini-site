@@ -1,0 +1,8 @@
+{
+ "out": "s05_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "자신 있게 외치듯 빠르게, 단호하게.",
+ "text": "이제 높이! 이 점 삼 미터!"
+}

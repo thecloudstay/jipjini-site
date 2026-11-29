@@ -1,0 +1,8 @@
+{
+ "out": "s05_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "이마를 맞고 넋이 나간 젊은 남편이 중계하듯, 담담하고 어이없게, 빠르게.",
+ "text": "줄자가 스스로 튕겨서 내 이마를 노렸다."
+}

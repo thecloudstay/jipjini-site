@@ -1,0 +1,8 @@
+{
+ "out": "s08_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "새댁이 엄숙한 척 낮고 차분하게, 웃음을 참으며 빠르게.",
+ "text": "출발 전에 형광펜 세 자루 영정 앞에 묵념했다."
+}

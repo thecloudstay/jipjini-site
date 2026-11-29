@@ -1,0 +1,8 @@
+{
+ "out": "s07_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "뭔가 깨달은 새댁이 혼잣말처럼, 가볍고 빠른 말투로. 차분하게.",
+ "text": "평당 백만 원에는 면적도, 개수도 없네."
+}

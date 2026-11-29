@@ -1,0 +1,8 @@
+{
+ "out": "s12_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "어이없어 허탈한 새댁이 계산기와 견적서를 번갈아 보듯, 담담하고 빠르게. 끝을 살짝 늘이며 한숨 섞어.",
+ "text": "계산기는 사천팔십만 원, 견적서는 육천백만 원이었다."
+}

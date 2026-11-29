@@ -1,0 +1,8 @@
+{
+ "out": "s09_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Orus",
+ "prompt": "능글맞은 동네 실장님이 어깨를 토닥이듯 따뜻하고 느긋하게, 말끝을 올리며 빠르게. 자신만만하게.",
+ "text": "다 맞춰 드리죠. 믿고 맡기시죠?"
+}

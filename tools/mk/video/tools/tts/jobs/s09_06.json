@@ -1,0 +1,8 @@
+{
+ "out": "s09_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "새댁이 조심스럽게 되묻듯, 또박또박 빠르게. 점점 작아지는 목소리로.",
+ "text": "도배는 몇 제곱미터로 보셨는지만이라도요."
+}

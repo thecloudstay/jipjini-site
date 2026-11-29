@@ -1,0 +1,8 @@
+{
+ "out": "s04_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "깨달은 듯 담담하고 멍하게, 빠르게.",
+ "text": "우리는 물량은 안 보고 값만 보고 있었다."
+}

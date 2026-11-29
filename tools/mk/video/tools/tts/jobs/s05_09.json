@@ -1,0 +1,8 @@
+{
+ "out": "s05_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "지치고 허탈한 젊은 남편이 읊조리듯 빠르게. 마지막 말은 체념하며.",
+ "text": "십 센티미터 때문에 삼십 분을 싸웠다."
+}

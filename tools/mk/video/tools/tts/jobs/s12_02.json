@@ -1,0 +1,8 @@
+{
+ "out": "s12_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "억울한 새댁이 기억을 되짚으며, 또박또박 빠르게. 소리 지르지는 말고.",
+ "text": "상담 때 들었다. 평당 백이십만 원이면 된다고."
+}

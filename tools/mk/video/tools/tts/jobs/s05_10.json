@@ -1,0 +1,8 @@
+{
+ "out": "s05_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Charon",
+ "prompt": "겁먹은 통장이 낮고 떨리는 목소리로, 울먹이듯 하소연. 소리 지르지 말고 억울하고 불쌍하게, 빠르게.",
+ "text": "싸우시는 건 좋은데, 새 줄자는 사지 마세요."
+}

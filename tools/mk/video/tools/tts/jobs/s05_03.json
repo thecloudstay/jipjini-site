@@ -1,0 +1,8 @@
+{
+ "out": "s05_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "이마를 문지르며 해맑게 측정 결과를 읽는 젊은 남편, 빠르게.",
+ "text": "욕실 바닥, 가로 일 점 육 미터."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s07_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "친정엄마가 확신에 차서 잔소리하듯, 빠르고 단호하게. 같은 말을 되풀이하는 말투로.",
+ "text": "우리 때는 다 그렇게 했어. 평당 백이면 돼."
+}

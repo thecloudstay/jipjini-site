@@ -1,0 +1,8 @@
+{
+ "out": "s10_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "넋이 반쯤 나간 젊은 남편이 어이없다는 듯, 담담하고 빠른 말투로 이야기하듯. 홀린 듯 들뜬 목소리로.",
+ "text": "여보, 칠 퍼센트면 사실상 공짜 아니야?"
+}

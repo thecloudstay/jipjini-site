@@ -1,0 +1,8 @@
+{
+ "out": "s07_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "친정엄마가 의기양양하게, 빠르고 단호하게. 혀를 차며 흡족하게.",
+ "text": "그렇지! 거봐, 간단하지?"
+}

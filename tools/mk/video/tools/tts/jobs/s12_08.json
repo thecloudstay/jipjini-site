@@ -1,0 +1,8 @@
+{
+ "out": "s12_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "기가 막힌 새댁이 하나씩 짚어 가듯, 또박또박 빠르게. 소리 지르지는 말고.",
+ "text": "욕실, 주방, 샷시를 뺀 가격이 평당 백이십만 원."
+}

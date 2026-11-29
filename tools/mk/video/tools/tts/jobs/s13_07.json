@@ -1,0 +1,8 @@
+{
+ "out": "s13_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Charon",
+ "prompt": "잔뜩 쫄아서 목소리가 떨리는 통장이 이불 속에서 속삭이듯, 낮게, 빠르게. 비명은 지르지 말고.",
+ "text": "저, 이불 속으로 들어가도 될까요?"
+}

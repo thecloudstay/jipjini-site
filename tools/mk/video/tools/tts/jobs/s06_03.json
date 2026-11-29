@@ -1,0 +1,8 @@
+{
+ "out": "s06_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Charon",
+ "prompt": "잔뜩 쫄아서 목소리가 떨리는 통장이 억울하게 하소연하듯, 낮은 목소리로, 빠르게. 비명은 지르지 말고.",
+ "text": "답장이 사흘이나 걸렸는데 숫자는 하나도 없네요."
+}

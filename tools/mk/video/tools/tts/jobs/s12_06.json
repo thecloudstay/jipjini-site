@@ -1,0 +1,8 @@
+{
+ "out": "s12_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "멍해진 새신랑이 어이없다는 듯, 담담하고 빠르게. 끝을 허탈하게 늘이며.",
+ "text": "이천이십만 원은 어디로 갔지?"
+}

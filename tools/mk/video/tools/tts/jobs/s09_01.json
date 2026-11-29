@@ -1,0 +1,8 @@
+{
+ "out": "s09_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "넋이 반쯤 나간 젊은 남편이 허탈하게, 담담하고 빠른 말투로. 끝을 길게 늘이며.",
+ "text": "상담 삼십 분. 수량 칸엔 평수 하나뿐이었다."
+}

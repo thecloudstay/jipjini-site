@@ -1,0 +1,8 @@
+{
+ "out": "s12_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "신이 난 새댁이 들떠서 밝고 가볍게, 빠르게. 정답을 찾은 듯.",
+ "text": "서른네 평이면 사천팔십만 원! 만세를 불렀다."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s13_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Charon",
+ "prompt": "체념한 통장이 낮은 목소리로 억울하게 하소연하듯, 빠르게. 비명은 지르지 말고.",
+ "text": "목록 맨 위에 제 이름 적어 주세요."
+}

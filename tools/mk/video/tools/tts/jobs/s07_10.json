@@ -1,0 +1,8 @@
+{
+ "out": "s07_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "깨달음을 얻은 새댁이 허탈하게 웃으며, 빠르고 또렷하게. 마지막 말끝을 길게 늘이며.",
+ "text": "수량 없는 숫자는 숫자가 아니라 기분이구나."
+}

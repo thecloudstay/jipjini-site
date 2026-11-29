@@ -1,0 +1,8 @@
+{
+ "out": "s04_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "찾다가 점점 불안해지는 젊은 남편, 중얼거리듯 빠르게. 마지막은 허탈하게.",
+ "text": "제곱미터, 제곱미터… 어, 하나도 없네."
+}

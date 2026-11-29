@@ -1,0 +1,8 @@
+{
+ "out": "s10_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Fenrir",
+ "prompt": "번지르르한 쇼룸 영업 담당이 속사포로 몰아붙이듯, 밝고 자신만만하게. 최고조로 신나서 외치듯.",
+ "text": "지금 서명하면 십 퍼센트! 오늘이 마지막!"
+}

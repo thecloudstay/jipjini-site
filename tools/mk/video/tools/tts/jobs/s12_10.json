@@ -1,0 +1,8 @@
+{
+ "out": "s12_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "체념한 새댁이 한숨 섞어 낮고 짧게, 빠르게. 마음의 준비에서 목소리가 가라앉게.",
+ "text": "도배랑, 마음의 준비."
+}

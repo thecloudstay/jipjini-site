@@ -1,0 +1,8 @@
+{
+ "out": "s09_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "어이없어서 헛웃음 나오는 새댁이 낮게, 또박또박 빠르게. 비꼬듯이.",
+ "text": "답은 한 개도 못 받았는데 칠팔천은 받았네."
+}

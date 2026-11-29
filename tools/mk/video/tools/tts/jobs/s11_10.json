@@ -1,0 +1,8 @@
+{
+ "out": "s11_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 기가 막힌 듯.",
+ "text": "그 두 곳의 숫자마저 서로 달랐다."
+}

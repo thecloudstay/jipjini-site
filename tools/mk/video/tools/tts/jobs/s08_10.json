@@ -1,0 +1,8 @@
+{
+ "out": "s08_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "새댁이 활기차게 신이 나서, 또박또박 빠르게. 아침 공기처럼 상쾌하게.",
+ "text": "토요일 아침 아홉 시, 체력 백 퍼센트."
+}

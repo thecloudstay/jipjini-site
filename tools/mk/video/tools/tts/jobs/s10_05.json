@@ -1,0 +1,8 @@
+{
+ "out": "s10_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Fenrir",
+ "prompt": "번지르르한 쇼룸 영업 담당이 속사포로 몰아붙이듯, 밝고 자신만만하게. 더 몰아붙이며, 말끝을 올리며.",
+ "text": "내일은 없어요! 칠 퍼센트까지 해 드릴게요!"
+}

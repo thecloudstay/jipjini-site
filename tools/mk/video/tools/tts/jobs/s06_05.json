@@ -1,0 +1,8 @@
+{
+ "out": "s06_05",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "허탈함이 조금 더 올라온 담담하고 빠른 말투로, 업체 답장을 그대로 읽어 주듯.",
+ "text": "나 업체 답장. 현장마다 달라서 어렵대요."
+}

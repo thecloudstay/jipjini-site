@@ -1,0 +1,8 @@
+{
+ "out": "s12_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "순진하게 묻는 새신랑이 정말 궁금하다는 듯, 담담하고 빠르게.",
+ "text": "그럼 그 가격에 뭐가 들어 있는데?"
+}

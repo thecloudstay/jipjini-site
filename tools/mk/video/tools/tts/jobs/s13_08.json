@@ -1,0 +1,8 @@
+{
+ "out": "s13_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "결심한 새신랑이 펜을 쥐고, 담담하게 또박또박 빠르게.",
+ "text": "추가금이 언제 나오는지 목록부터 만들자."
+}

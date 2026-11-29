@@ -1,0 +1,8 @@
+{
+ "out": "s05_11",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "허탈하게 진실을 깨달은 젊은 남편이 한숨 섞어 담담하게, 빠르게.",
+ "text": "알고 보니 나는 바닥부터, 여보는 문턱 위부터 쟀다."
+}

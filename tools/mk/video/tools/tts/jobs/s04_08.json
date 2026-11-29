@@ -1,0 +1,8 @@
+{
+ "out": "s04_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "깨달았다는 듯 담담하고 어이없게, 빠르게.",
+ "text": "사과가 몇 개인지 안 보고 값만 비교한 셈이네."
+}

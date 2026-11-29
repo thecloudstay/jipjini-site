@@ -1,0 +1,8 @@
+{
+ "out": "s04_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Algenib",
+ "prompt": "인터넷 카페 고수 아저씨, 걸걸하고 무뚝뚝하게 가르쳐 주듯, 빠르게.",
+ "text": "물량은 면적과 개수. 비교는 그 숫자로 하는 겁니다."
+}
