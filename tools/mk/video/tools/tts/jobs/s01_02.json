@@ -1,0 +1,8 @@
+{
+ "out": "s01_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 소리치듯 신나서.",
+ "text": "여보, 우리 이제 집주인이야!"
+}

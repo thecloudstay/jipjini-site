@@ -1,0 +1,8 @@
+{
+ "out": "s01_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 아무 생각 없이 해맑게.",
+ "text": "괜찮아, 인테리어 하면 되지! 한 천만 원이면 되겠지?"
+}

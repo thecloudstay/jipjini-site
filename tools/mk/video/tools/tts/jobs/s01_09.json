@@ -1,0 +1,8 @@
+{
+ "out": "s01_09",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 비명 지르듯 경악하며.",
+ "text": "사, 사천?! 천만 원 아니었어?!"
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s01_08",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 믿기지 않아 한 글자씩 또박또박.",
+ "text": "턴키로 맡기면, 추정 사천만 원이래요."
+}

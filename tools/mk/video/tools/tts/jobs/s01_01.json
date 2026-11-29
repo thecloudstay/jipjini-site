@@ -1,0 +1,8 @@
+{
+ "out": "s01_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 감격해서 울먹이며.",
+ "text": "드디어 우리 집 계약한 날이에요, 저 그날 울었잖아요."
+}
