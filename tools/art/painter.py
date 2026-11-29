@@ -39,8 +39,8 @@ def prompt_of(o, R):
         neg += person(pid).get("금지꼬리표", [])
     return ", ".join(x.strip(" ,") for x in parts if x), ", ".join(x.strip(" ,") for x in neg if x)
 
-def lora_name():
-    p = os.environ.get("JJ_LORA", "")   # 새 판 비교 시험용(기술 감독). 평소에는 대표가 채택한 판만
+def lora_name(p=""):
+    p = p or os.environ.get("JJ_LORA", "")   # 새 판 비교 시험용(주문서의 「학습파일」 또는 환경 변수). 평소에는 대표가 채택한 판만
     if not p:
         try: p = open(os.path.join(ART, "학습", "채택.txt"), encoding="utf-8").read().strip()
         except Exception: return None
@@ -53,6 +53,7 @@ def lora_name():
 def workflow(o, stage, R, lora):
     S = (R.get("단계") or {}).get(stage) or {"w": 832, "h": 1216, "steps": 28, "cfg": 5.0}
     pos, neg = prompt_of(o, R)
+    if lora: pos = "jjstyle, " + pos        # 학습 파일을 쓸 때는 학습 때 붙인 부름말을 맨 앞에
     wf = {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": comfy.CKPT}},
         "2": {"class_type": "CLIPTextEncode", "inputs": {"text": pos, "clip": ["1", 1]}},
@@ -65,7 +66,7 @@ def workflow(o, stage, R, lora):
         "7": {"class_type": "SaveImage", "inputs": {"images": ["6", 0], "filename_prefix": f"jj/{o['id']}_{stage}"}},
     }
     if lora:   # 우리 그림체 학습 파일
-        w = float(R.get("학습파일세기", 0.8))
+        w = float(o.get("학습파일세기") or R.get("학습파일세기", 0.8))   # 주문서에서 세기를 따로 줄 수 있음(비교 시험)
         wf["8"] = {"class_type": "LoraLoader", "inputs": {"model": ["1", 0], "clip": ["1", 1], "lora_name": lora, "strength_model": w, "strength_clip": w}}
         wf["2"]["inputs"]["clip"] = ["8", 1]; wf["3"]["inputs"]["clip"] = ["8", 1]; wf["5"]["inputs"]["model"] = ["8", 0]
     pose = o.get("자세")
@@ -96,7 +97,8 @@ def paint(round_name, stage="초안", only=None):
     for o in orders:
         dst = os.path.join(out, o["id"] + ".png")
         if os.path.exists(dst): continue
-        wf, pos, neg = workflow(o, stage, R, lora)
+        use = lora_name(o["학습파일"]) if o.get("학습파일") else (None if o.get("학습파일") == "" else lora)   # 주문서에서 시험 판 지정·끄기
+        wf, pos, neg = workflow(o, stage, R, use)
         t = time.time()
         try:
             res = comfy.run(wf)
@@ -105,7 +107,7 @@ def paint(round_name, stage="초안", only=None):
         imgs = [x for n in res.values() for x in (n.get("images") or [])]
         if not imgs: print("  결과 없음", o["id"]); continue
         shutil.move(comfy.out_path(imgs[0]), dst)
-        json.dump({"주문": o, "단계": stage, "지시어": pos, "빼는말": neg, "학습파일": lora, "걸린초": round(time.time() - t, 1)},
+        json.dump({"주문": o, "단계": stage, "지시어": pos, "빼는말": neg, "학습파일": use, "걸린초": round(time.time() - t, 1)},
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
         print(f"  {done}. {o['id']} ({stage}) {time.time() - t:.0f}초")
