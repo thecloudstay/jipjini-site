@@ -1,0 +1,8 @@
+{
+ "out": "q01_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Charon",
+ "prompt": "현장 경력 많은 반장님, 낮고 믿음직한 목소리, 군더더기 없이 빠르게. 경고하듯 또박또박.",
+ "text": "나중에 이건 견적에 없었다, 하고 추가금이 붙어요."
+}

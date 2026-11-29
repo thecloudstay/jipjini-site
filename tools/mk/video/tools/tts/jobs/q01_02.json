@@ -1,0 +1,8 @@
+{
+ "out": "q01_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Charon",
+ "prompt": "현장 경력 많은 반장님, 낮고 믿음직한 목소리, 군더더기 없이 빠르게. 담담하게 풀어 주듯.",
+ "text": "일식은 한 덩어리란 뜻이에요. 얼마나 뜯는지는 안 적힌 거죠."
+}

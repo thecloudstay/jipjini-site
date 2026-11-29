@@ -1,0 +1,8 @@
+{
+ "out": "q01_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Kore",
+ "prompt": "궁금한 게 많은 젊은 집주인, 솔직하고 빠른 말투로. 견적서를 들이밀며 어리둥절하게.",
+ "text": "견적서에 철거 일식, 삼백만 원. 이게 뭐예요?"
+}
