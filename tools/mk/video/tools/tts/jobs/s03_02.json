@@ -1,0 +1,8 @@
+{
+ "out": "s03_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "눈이 반짝이는 새댁이 신나서 확신에 차, 가볍고 빠른 말투로. 정답을 찾았다는 듯 밝게.",
+ "text": "그럼 제일 싼 데로 하면 되지?"
+}

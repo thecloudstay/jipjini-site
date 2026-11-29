@@ -1,0 +1,8 @@
+{
+ "out": "s03_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "답답함을 꾹 누른 젊은 남편이 곱씹듯 담담하게, 빠르게.",
+ "text": "싼 이유도, 비싼 이유도 어디에도 안 적혀 있었다."
+}
