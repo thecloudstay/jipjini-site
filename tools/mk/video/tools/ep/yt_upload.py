@@ -38,7 +38,12 @@ H = {'Authorization': 'Bearer ' + tok}
 def api(method, path, body=None, soft=True):
     h = dict(H); data = None
     if body is not None: h['Content-Type'] = 'application/json; charset=UTF-8'; data = json.dumps(body).encode()
-    return call(urllib.request.Request('https://www.googleapis.com/youtube/v3/' + path, data=data, method=method, headers=h), soft=soft)
+    import time
+    for k in range(5):   # 재생목록 넣기는 409 「작업 중단」·5xx 가 자주 잠깐 난다 → 기다렸다 다시
+        r = call(urllib.request.Request('https://www.googleapis.com/youtube/v3/' + path, data=data, method=method, headers=h), soft=soft)
+        if not (isinstance(r, dict) and r.get('_실패') in (409, 500, 503)): return r
+        time.sleep(4 * (k + 1))
+    return r
 def note(kind, **kw):
     rec = {'때': now(), 'id': e['id'], '일': kind, **kw}; open(EXTRA, 'a', encoding='utf-8').write(json.dumps(rec, ensure_ascii=False) + '\n'); print(json.dumps(rec, ensure_ascii=False)); extra.append(rec)
 
