@@ -34,7 +34,7 @@ export const s02: Ep = {id: 's02', series: '신혼집 인테리어 분투기 · 
   {gap: 4, render: (lf, f) => <Panel bg="#1F2A44" f={f} lf={lf}>
     <P who={TILEKING} body="Turtleneck" face="Serious" x={200} y={300} w={620} bob={2} f={lf} />
     <Stamp text="타일왕" x={70} y={60} lf={lf} at={2} size={110} rot={-6} color="#FFD43B" />
-    <Stamp text="(카페 15년 차)" x={560} y={110} lf={lf} at={14} size={48} rot={5} color="#ADB5BD" />
+    <Stamp text="(카페 15년 차)" x={560} y={110} lf={lf} at={14} size={48} rot={5} color="#fff" />
     {['덧방', '철거', '졸리컷', '무몰딩'].map((w, i) => <Stamp key={w} text={w} x={[60, 720, 40, 690][i]} y={[330, 300, 620, 600][i]} lf={lf} at={22 + i * 14} size={76} rot={[-12, 10, 8, -9][i]} color="#fff" />)}</Panel>},
   {gap: 5, sfx: [['m_bruh', 62, 0.4]], render: (lf, f) => <Panel bg="#FFE1C4" f={f} lf={lf}>
     <P who={HUS} body="Hoodie" face="Blank" x={230} y={330} w={580} />
@@ -61,7 +61,7 @@ export const s02: Ep = {id: 's02', series: '신혼집 인테리어 분투기 · 
   {gap: 6, sfx: [['timp', 20, 0.3]], render: (lf, f) => <Panel bg="#243353" f={f} lf={lf}>
     <P who={WIFE} body="Sweater" face="Solemn" x={250} y={340} w={540} />
     <Stamp text="공정 10개+" x={90} y={90} lf={lf} at={30} size={110} rot={-6} color="#FFD43B" />
-    <Stamp text="(복선 2)" x={650} y={260} lf={lf} at={44} size={56} rot={8} color="#ADB5BD" /></Panel>},
+    <Stamp text="(복선 2)" x={650} y={260} lf={lf} at={44} size={56} rot={8} color="#fff" /></Panel>},
   {gap: 10, render: (lf, f) => <Panel bg="#DDF3E4" f={f} lf={lf}>
     <P who={TILEKING} body="Turtleneck" face="Smile" x={200} y={300} w={620} bob={2} f={lf} />
     <Bubble text={'초보님,\n견적서부터!'} x={300} y={50} f={lf} at={4} size={62} />
