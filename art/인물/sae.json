@@ -3,7 +3,7 @@
  "이름": "새댁",
  "상태": "초안",
  "등신": 4.3,
- "지시어": "1girl, adult woman, petite, short stature, small compact body, slim, big head, round face, chubby cheeks, bob cut, chin-length hair, blunt bangs, flipped hair ends, half updo, claw clip, brown hair, thick straight eyebrows, big round eyes, cream cable-knit sweater, loose sweater, sleeves rolled up, (mint green wide cropped pants:1.2), pink slippers, holding highlighter",
+ "지시어": "1girl, adult woman, petite, short stature, small compact body, slim, big head, round face, chubby cheeks, bob cut, chin-length hair, blunt bangs, flipped hair ends, half updo, claw clip, brown hair, thick straight eyebrows, big round eyes, (cream white cable-knit sweater:1.2), loose sweater, sleeves rolled up, mint wide cropped pants, pink slippers, holding highlighter",
  "필수꼬리표": [
   "1girl",
   "bob cut",
@@ -45,5 +45,5 @@
   "앉기": "sitting on floor, indian style, papers on lap",
   "몸짓": "pointing forward, arm outstretched, leaning forward"
  },
- "판": 2
+ "판": 4
 }
