@@ -43,7 +43,7 @@ def _cmd(j):
     if w == "묶음" and pid: return py("library.py", "만들기", pid)
     if w == "묶음다시" and pid: return py("library.py", "다시", pid, *[str(int(k)) for k in j.get("칸", [])])
     if w == "학습자료": return py("make_dataset.py")
-    if w == "학습": return ["cmd", "/c", os.path.join(ART, "train_style.bat")]
+    if w == "학습": return [EPY, "-u", os.path.join(ART, "train_style.py")]   # 2026-11-30: 배치 파일을 거치면 Ctrl+C 에 「일괄 작업을 끝내시겠습니까」로 끊겨 바로 실행
     return None
 
 WATCH = os.path.join(REQ, "감시중.json")

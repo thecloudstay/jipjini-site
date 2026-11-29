@@ -65,7 +65,7 @@ def pick_card():
 
 def kill_cmdline(pattern):
     """명령 줄에 pattern 이 들어간 프로세스를 창 없이 끈다(파워셸)."""
-    ps = ("Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*" + pattern + "*' } | "
+    ps = ("Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*" + pattern + "*' -and $_.ProcessId -ne $PID -and $_.Name -ne 'powershell.exe' } | "
           "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; $_.ProcessId }")
     try:
         o = subprocess.run(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps], capture_output=True, text=True,
@@ -75,6 +75,17 @@ def kill_cmdline(pattern):
         print("프로세스 끄기 건너뜀:", pattern, e, flush=True)
 
 def main():
+    # 9차: 시작 19초 만에 「^C 일괄 작업을 끝내시겠습니까」로 죽음 — 어딘가에서 온 Ctrl+C 가 배치 파일·이 실행기를 끊음
+    # (5·6차에 실행기만 먼저 죽고 학습이 남던 것도 같은 원인으로 봄). 실행기는 Ctrl+C 를 무시하고, 학습은 따로 묶어 전달되지 않게 한다.
+    import signal
+    for sg in ("SIGINT", "SIGBREAK"):
+        if hasattr(signal, sg): signal.signal(getattr(signal, sg), signal.SIG_IGN)
+    try:
+        return _main()
+    finally:
+        game_mode(False)                  # 어떤 식으로 끝나든 집지니 예약 작업을 다시 켠다
+
+def _main():
     for p, what in ((ENV, "학습용 파이썬"), (os.path.join(SD, "sdxl_train_network.py"), "학습 도구"), (CK, "바탕 모델")):
         if not os.path.exists(p): print("없음:", what, p); return 1
     # 2026-11-30 5차: 학습이 0걸음에서 10분 넘게 멈춤. 그림생성 프로그램이 카드 메모리 8.9GB를 쥐고 있어 학습이 공유 메모리로 넘친 것으로 봄.
@@ -121,7 +132,7 @@ def main():
     print("학습 시작:", time.strftime("%H:%M:%S"), "· 기록:", log, flush=True)
     t = time.time()
     with open(log, "w", encoding="utf-8", errors="replace") as f:
-        pr = subprocess.Popen(cmd, cwd=SD, env=env, stdout=f, stderr=subprocess.STDOUT, creationflags=NOWIN)
+        pr = subprocess.Popen(cmd, cwd=SD, env=env, stdout=f, stderr=subprocess.STDOUT, creationflags=NOWIN | 0x00000200)   # 새 묶음: Ctrl+C 가 학습까지 가지 않게
         last, size, snap = time.time(), 0, time.time()
         while pr.poll() is None:
             if time.time() - snap > 300: snapshot("학습 중"); snap = time.time()   # 5분마다 자원 기록                     # 오류가 찍힌 뒤 기록이 10분 넘게 멈추면 매달린 것 → 끝냄
