@@ -2,8 +2,8 @@
  "id": "rang",
  "이름": "새신랑",
  "상태": "초안",
- "등신": 5.0,
- "지시어": "1boy, adult man, tall, slender lanky body, slight slouch, narrow shoulders, oval face, short hair, undercut, swept-up hair, forehead, black hair, rectangular glasses, black-framed eyewear, thin drooping eyebrows, navy oversized hoodie, hood down, drawstring, kangaroo pocket, sleeves past wrists, grey sweatpants, black slippers, holding phone",
+ "등신": 4.8,
+ "지시어": "1boy, adult man, slightly taller than average, slim body, (4.5 head proportion:1.2), big head, slight slouch, narrow shoulders, oval face, short hair, undercut, swept-up hair, forehead, black hair, rectangular glasses, black-framed eyewear, thin drooping eyebrows, (navy blue oversized hoodie:1.3), hood down, drawstring, kangaroo pocket, sleeves past wrists, grey sweatpants, black slippers, holding phone",
  "필수꼬리표": [
   "1boy",
   "short hair",
@@ -47,5 +47,5 @@
   "앉기": "sitting on chair, leaning forward, knees together",
   "몸짓": "holding phone with both hands, looking at phone, head down"
  },
- "판": 2
+ "판": 4
 }
