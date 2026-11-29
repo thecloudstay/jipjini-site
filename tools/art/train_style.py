@@ -68,7 +68,7 @@ def main():
             if time.time() - last > 600:
                 with open(log, "rb") as g:
                     g.seek(max(0, n - 4000)); tail = g.read().decode("utf-8", "replace")
-                if "Traceback" in tail or "Error" in tail:
+                if "Traceback" in tail:   # 경고 문구의 Error 는 보지 않음
                     subprocess.run(["taskkill", "/PID", str(pr.pid), "/T", "/F"], capture_output=True, creationflags=NOWIN)
                     print("오류 뒤 매달려 끝냄"); break
         rc = pr.wait()

@@ -50,17 +50,25 @@ WATCH = os.path.join(REQ, "감시중.json")
 
 def _hung(r, stale=600):
     """2026-11-30: 학습이 오류(Traceback)로 끝났는데 자식 프로세스가 매달려 대기열 전체가 멈춘 일이 있었음.
-    학습 기록이 10분 넘게 그대로이고 끝부분에 오류가 찍혀 있으면 매달린 것으로 본다(학습 작업만)."""
+    학습 기록이 10분 넘게 한 글자도 늘지 않고 끝부분에 Traceback 이 찍혀 있으면 매달린 것으로 본다(학습 작업만).
+    고침(같은 날): 윈도는 쓰는 중인 파일의 수정 시각을 바로 바꾸지 않아, 수정 시각으로 재면 멀쩡히 도는 학습을 죽였음.
+    그래서 파일 크기가 늘었는지를 진행중.json 에 적어 두고 잰다. 경고 문구의 「Error」는 보지 않는다."""
     if (r.get("요청") or {}).get("작업") != "학습": return False
     logs = glob.glob(os.path.join(ART, "학습", "*_기록.txt"))
     if not logs: return False
     lg = max(logs, key=os.path.getmtime)
-    if time.time() - os.path.getmtime(lg) < stale: return False
+    n = os.path.getsize(lg)
+    if r.get("기록크기") != n:
+        r["기록크기"], r["크기때"] = n, time.time()
+        try: json.dump(r, open(RUNNING, "w", encoding="utf-8"), ensure_ascii=False)
+        except Exception: pass
+        return False
+    if time.time() - r.get("크기때", time.time()) < stale: return False
     try:
         with open(lg, "rb") as f:
-            f.seek(max(0, os.path.getsize(lg) - 4000)); tail = f.read().decode("utf-8", "replace")
+            f.seek(max(0, n - 4000)); tail = f.read().decode("utf-8", "replace")
     except Exception: return False
-    return "Traceback" in tail or "Error" in tail
+    return "Traceback" in tail
 
 def _ensure_watch():
     """요청을 30초마다 보는 감시를 하나만 창 없이 띄워 둔다(대기 처리가 10분마다 살아 있는지 확인) — 2026-11-30 대표 「빨리」."""
