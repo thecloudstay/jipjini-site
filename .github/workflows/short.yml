@@ -56,7 +56,10 @@ jobs:
           npm i --silent --no-audit --no-fund --legacy-peer-deps
           npx remotion browser ensure
           npx remotion render src/index.ts Toon-${{ steps.ep.outputs.id }} /tmp/raw.mp4 --log=error
-          ffmpeg -loglevel error -y -i /tmp/raw.mp4 -c:v copy -af "acompressor=threshold=-20dB:ratio=2:attack=10:release=120,loudnorm=I=-14:TP=-1.5:LRA=9" -c:a aac -b:a 192k -ar 48000 -movflags +faststart "../../../mk/video/${{ steps.ep.outputs.mp4 }}"
+          # 마무리 음량: 전체를 같은 폭으로만 올리거나 내린다(구간마다 따로 키우는 방식은 대사 사이 배경음을 부풀려 난잡해진다)
+          L=$(ffmpeg -nostats -i /tmp/raw.mp4 -af ebur128 -f null - 2>&1 | grep -o "I: *-[0-9.]* LUFS" | tail -1 | grep -o "\-[0-9.]*")
+          G=$(python3 -c "print(round(-14.0 - ($L), 2))")
+          ffmpeg -loglevel error -y -i /tmp/raw.mp4 -c:v copy -af "volume=${G}dB,alimiter=limit=0.84:level=false" -c:a aac -b:a 192k -ar 48000 -movflags +faststart "../../../mk/video/${{ steps.ep.outputs.mp4 }}"
       - name: 기계 검사
         if: steps.ep.outputs.stage == '뽑기'
         working-directory: tools/mk/video
