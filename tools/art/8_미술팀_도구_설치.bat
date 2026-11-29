@@ -18,8 +18,15 @@ if not exist "%EPY%" (
   echo 그림생성 프로그램이 아직 없습니다. 2_그림생성_설치.bat 을 먼저 실행하세요.
   pause & exit /b
 )
-choice /c YN /m "진행할까요"
-if errorlevel 2 exit /b
+
+echo 설치를 시작합니다. 몇 분~수십 분 걸립니다. 진행 기록: D:\art_train\설치_기록.txt
+if not exist D:\art_train mkdir D:\art_train
+call :main > "D:\art_train\설치_기록.txt" 2>&1
+type "D:\art_train\설치_기록.txt"
+pause
+exit /b
+
+:main
 
 echo [1/4] 자세·깊이 뽑기 확장
 if not exist "%NODES%\comfyui_controlnet_aux\__init__.py" (
@@ -54,10 +61,9 @@ echo.
 echo 시험: 모은 그림 한 장에 꼬리표 달기 (그래픽카드 없이)
 "%EPY%" -c "import sys;sys.path.insert(0,r'D:\croll\코드');import glob,tagger;f=(glob.glob(r'D:\art_train\data\commons\*.jpg')+glob.glob(r'D:\art_train\data\aic\*.jpg'))[:1];print('그림:',f);t,r=tagger.tags(f[0]) if f else ({},'');print('등급:',r);print('꼬리표:',', '.join(list(t)[:15]))"
 echo.
-echo 설치 끝. 이 화면 사진을 클로드에게 보내 주세요. 이제 매시간 자동 실행이 모은 그림에 꼬리표를 답니다.
-pause
-exit /b
+echo 설치 끝. 이제 매시간 자동 실행이 모은 그림에 꼬리표를 답니다.
+exit /b 0
 :fail
 echo.
-echo 실패. 이 화면 사진을 클로드에게 보내 주세요. 다시 실행하면 받은 데부터 이어 합니다.
-pause
+echo 실패. 다시 실행하면 받은 데부터 이어 합니다.
+exit /b 1
