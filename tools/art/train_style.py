@@ -15,6 +15,7 @@ CK = r"C:\comfy\ComfyUI_windows_portable\ComfyUI\models\checkpoints\animagine-xl
 ENV = os.path.join(ART, "env", "Scripts", "python.exe")
 SD = os.path.join(ART, "sd-scripts")
 NOWIN = 0x08000000 if os.name == "nt" else 0
+# 2026-11-30 6차: 첫 걸음 전에 16분 멈춤 → 일꾼 0 + 해상도 896·크기 16 으로 메모리 넘침 가능성까지 한 번에 막음
 EPOCHS = int(os.environ.get("JJ_EPOCHS", "8"))      # 108장 × 되풀이 2 × 8 = 약 1,700걸음
 
 def free_comfy():
@@ -62,10 +63,10 @@ def main():
     cmd = [ENV, "sdxl_train_network.py",
            "--pretrained_model_name_or_path", CK, "--train_data_dir", os.path.join(ART, "학습자료"),
            "--output_dir", out, "--output_name", name,
-           "--resolution", "1024,1024", "--enable_bucket", "--min_bucket_reso", "512", "--max_bucket_reso", "1536",
+           "--resolution", "896,896", "--enable_bucket", "--min_bucket_reso", "512", "--max_bucket_reso", "1152",
            "--caption_extension", ".txt",
            # 설명 글 섞기(shuffle_caption)는 글 미리 계산(cache_text_encoder_outputs)과 함께 쓸 수 없어 뺐음
-           "--network_module", "networks.lora", "--network_dim", "32", "--network_alpha", "16", "--network_train_unet_only",
+           "--network_module", "networks.lora", "--network_dim", "16", "--network_alpha", "8", "--network_train_unet_only",
            "--learning_rate", "1e-4", "--unet_lr", "1e-4", "--optimizer_type", "Adafactor",
            "--optimizer_args", "scale_parameter=False", "relative_step=False", "warmup_init=False",
            "--lr_scheduler", "cosine", "--lr_warmup_steps", "50", "--train_batch_size", "1",
