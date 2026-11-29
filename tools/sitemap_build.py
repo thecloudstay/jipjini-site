@@ -16,13 +16,33 @@ try:
         DIRTY.add(ln[3:].strip().strip('"'))
 except Exception: pass
 
-def lastmod(rel):
+# 2026-11-29 수정일을 「내용이 실제로 바뀐 날」로: 단지 쪽 3,800여 개가 본문 속 날짜 글자(「2026-11-28 기준」)만 매일 바뀌어
+#   전부 「오늘 수정」으로 나갔고, 색인 알림(IndexNow)도 매일 3,800건씩 다시 나갔다. 네이버는 하루 20~95쪽만 가져가므로 새 쪽이 차례를 못 받는다.
+#   → 날짜 글자를 뺀 본문 지문이 같으면 예전 수정일을 그대로 둔다.
+import hashlib, json
+HSTATE = os.path.join(ROOT, "tools", "sitemap_state.json")
+try: HS = json.load(open(HSTATE, encoding="utf-8"))
+except Exception: HS = {}
+def content_date(rel, fallback):
+    try: t = open(os.path.join(ROOT, rel), encoding="utf-8", errors="ignore").read()
+    except Exception: return fallback
+    t = re.sub(r"\d{4}-\d{2}-\d{2}|\d{4}\. ?\d{1,2}\. ?\d{1,2}\.?", "", t)
+    h = hashlib.md5(t.encode("utf-8")).hexdigest()[:16]
+    old = HS.get(rel)
+    if old and old[0] == h: return old[1]
+    d = fallback if not old else datetime.date.today().isoformat()   # 처음 보는 쪽은 기존 계산값, 지문이 바뀐 쪽은 오늘
+    HS[rel] = [h, d]; return d
+
+def _lastmod_raw(rel):
     if rel in DIRTY: return datetime.date.today().isoformat()   # 아직 반영 전인 변경은 오늘
     try:
         out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", rel], cwd=ROOT, capture_output=True, text=True, timeout=30).stdout.strip()
         if re.match(r"^\d{4}-\d{2}-\d{2}$", out): return out
     except Exception: pass
     return datetime.date.fromtimestamp(os.path.getmtime(os.path.join(ROOT, rel))).isoformat()
+
+def lastmod(rel):
+    return content_date(rel, _lastmod_raw(rel))
 
 def main():
     rows = []
@@ -45,6 +65,7 @@ def main():
     p = os.path.join(ROOT, "sitemap.xml")
     old = open(p, encoding="utf-8").read() if os.path.exists(p) else ""
     if xml != old: open(p, "w", encoding="utf-8").write(xml)
+    json.dump(HS, open(HSTATE, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"사이트 지도 {len(rows)}쪽" + ("" if xml != old else " (변경 없음)"))
 
 if __name__ == "__main__":

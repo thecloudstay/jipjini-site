@@ -30,7 +30,10 @@ def main():
     st = json.load(open(STATE)) if os.path.exists(STATE) else {}
     sent = st.get("urls", {})
     urls = list(cur) if "--all" in sys.argv else [u for u, d in cur.items() if sent.get(u) != d]
-    urls = urls[:10000]
+    # 2026-11-29 하루에 보내는 수를 줄인다: 네이버가 하루 20~95쪽만 가져가는데 매일 3,800건을 알리면 새 쪽·고친 쪽이 묻힌다.
+    #   본문·사례 쪽을 앞에, 단지 쪽은 뒤에 두고 하루 300건까지만. 못 보낸 쪽은 다음 날 이어서 나간다(보낸 기록에 없으므로).
+    urls.sort(key=lambda u: "/apt/" in u)
+    urls = urls[:10000] if "--all" in sys.argv else urls[:300]
     if not urls: print("바뀐 쪽 없음"); return
     body = json.dumps({"host": HOST, "key": k, "keyLocation": f"{SITE}{k}.txt", "urlList": urls}).encode()
     results = {}

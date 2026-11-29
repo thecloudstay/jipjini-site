@@ -23,6 +23,6 @@ jobs:
       - run: python3 tools/indexnow.py || echo "IndexNow 실패 — 다음 날 다시"
       - run: |
           git config user.name "jipjini-bot"; git config user.email "thecloudstay@gmail.com"
-          git add -A apt data/acb/leak.json data/apt/find.json data/apt-costs.json data/apt-costs.csv sitemap.xml tools/indexnow_state.json
+          git add -A apt data/acb/leak.json data/apt/find.json data/apt-costs.json data/apt-costs.csv sitemap.xml tools/indexnow_state.json tools/sitemap_state.json
           git commit -m "아파트별 공사비 쪽 다시 만듦" || echo "바뀐 것 없음"
           git pull --rebase -q && git push
