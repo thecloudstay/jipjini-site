@@ -26,10 +26,27 @@ def free_comfy():
     except Exception as e:
         print("그림생성 프로그램 메모리 비우기 건너뜀(꺼져 있음):", type(e).__name__)
 
+def kill_cmdline(pattern):
+    """명령 줄에 pattern 이 들어간 프로세스를 창 없이 끈다(파워셸)."""
+    ps = ("Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*" + pattern + "*' } | "
+          "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; $_.ProcessId }")
+    try:
+        o = subprocess.run(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps], capture_output=True, text=True,
+                           timeout=60, creationflags=NOWIN).stdout.split()
+        if o: print("끈 프로세스", pattern, o, flush=True)
+    except Exception as e:
+        print("프로세스 끄기 건너뜀:", pattern, e, flush=True)
+
 def main():
     for p, what in ((ENV, "학습용 파이썬"), (os.path.join(SD, "sdxl_train_network.py"), "학습 도구"), (CK, "바탕 모델")):
         if not os.path.exists(p): print("없음:", what, p); return 1
+    # 2026-11-30 5차: 학습이 0걸음에서 10분 넘게 멈춤. 그림생성 프로그램이 카드 메모리 8.9GB를 쥐고 있어 학습이 공유 메모리로 넘친 것으로 봄.
+    # 메모리 비우기 요청만으로는 부족해서, 학습 동안은 그림생성 프로그램을 아예 끈다(그릴 때 painter 가 다시 켬).
+    # 앞선 학습이 남아 있으면 같이 끈다(두 학습이 카드를 나눠 쓰지 않게).
     free_comfy()
+    kill_cmdline("sdxl_train_network")
+    kill_cmdline("ComfyUI\\main.py")
+    time.sleep(10)
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
     try:
         sys.path.insert(0, CODE); import comfy
