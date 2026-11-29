@@ -1,0 +1,20 @@
+{
+ "id": "neighbor",
+ "이름": "옆집 아주머니",
+ "상태": "초안",
+ "지시어": "1girl, mature female, plump, short wavy brown hair, (pink floral apron:1.2), purple cardigan, grey pants, slippers, holding smartphone, gossiping",
+ "필수꼬리표": [],
+ "금지꼬리표": [
+  "glasses",
+  "long hair",
+  "young",
+  "school uniform"
+ ],
+ "표정": {
+  "기본": "smile, looking at viewer",
+  "웃음": "grin, open mouth",
+  "놀람": "surprised, open mouth"
+ },
+ "자세": {},
+ "판": 8
+}
