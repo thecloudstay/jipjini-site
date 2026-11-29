@@ -27,6 +27,42 @@ def free_comfy():
     except Exception as e:
         print("그림생성 프로그램 메모리 비우기 건너뜀(꺼져 있음):", type(e).__name__)
 
+GAME = os.path.join(os.path.dirname(CODE), "game_on.txt")
+
+def game_mode(on):
+    """학습하는 동안 「게임 모드」를 켜 둔다 → 10분 처리기가 평면도 수집·변환·학습 같은 집지니 예약 작업을 멈춰 램·처리기를 비운다.
+    끝나면 off 로 적어 다시 켠다(game_check.flag_on 이 off 를 꺼짐으로 읽음)."""
+    try: open(GAME, "w", encoding="utf-8").write(("on 학습 " if on else "off 학습끝 ") + time.strftime("%Y-%m-%d %H:%M"))
+    except Exception as e: print("게임 모드 표시 실패:", e, flush=True)
+
+def snapshot(tag):
+    """램·카드·처리기를 많이 쓰는 프로세스를 기록에 남긴다(무엇이 자원을 쥐는지 다음에 바로 보이게)."""
+    out = os.path.join(ART, "학습", "자원_기록.txt")
+    ps = ("$p = Get-CimInstance Win32_Process | Sort-Object WorkingSetSize -Descending | Select-Object -First 15; "
+          "$p | ForEach-Object { '{0,8:N0}MB  {1,-28} {2}' -f ($_.WorkingSetSize/1MB), $_.Name, (($_.CommandLine + '') -replace '\\s+',' ').Substring(0, [Math]::Min(150, ($_.CommandLine + '').Length)) }; "
+          "$os = Get-CimInstance Win32_OperatingSystem; '빈 램 {0:N1}GB / {1:N1}GB' -f ($os.FreePhysicalMemory/1MB), ($os.TotalVisibleMemorySize/1MB)")
+    try:
+        a = subprocess.run(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps], capture_output=True, timeout=90, creationflags=NOWIN).stdout
+        g = subprocess.run(["nvidia-smi", "--query-gpu=index,name,memory.used,memory.total,utilization.gpu", "--format=csv,noheader"],
+                           capture_output=True, timeout=30, creationflags=NOWIN).stdout
+        g2 = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader"],
+                            capture_output=True, timeout=30, creationflags=NOWIN).stdout
+        txt = "\n".join(x.decode("utf-8", "replace") if isinstance(x, bytes) else x for x in (a, g, g2))
+        with open(out, "a", encoding="utf-8") as f: f.write(f"\n===== {time.strftime('%H:%M:%S')} {tag}\n{txt}\n")
+    except Exception as e:
+        print("자원 기록 실패:", e, flush=True)
+
+def pick_card():
+    """3060(가장 큰 카드)의 고유번호. 버스 순서로 고정해 다른 카드에 잘못 실리지 않게."""
+    try:
+        o = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,uuid", "--format=csv,noheader,nounits"], capture_output=True, text=True,
+                           timeout=30, creationflags=NOWIN).stdout
+        g = [l.split(",") for l in o.strip().splitlines() if l.count(",") >= 2]
+        g = sorted(g, key=lambda x: ("3060" in x[0], int(x[1].strip() or 0)))
+        return g[-1][2].strip(), g[-1][0].strip()
+    except Exception as e:
+        print("카드 고르기 실패:", e, flush=True); return "", ""
+
 def kill_cmdline(pattern):
     """명령 줄에 pattern 이 들어간 프로세스를 창 없이 끈다(파워셸)."""
     ps = ("Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*" + pattern + "*' } | "
@@ -45,16 +81,16 @@ def main():
     # 메모리 비우기 요청만으로는 부족해서, 학습 동안은 그림생성 프로그램을 아예 끈다(그릴 때 painter 가 다시 켬).
     # 앞선 학습이 남아 있으면 같이 끈다(두 학습이 카드를 나눠 쓰지 않게).
     free_comfy()
+    game_mode(True)                       # 집지니 예약 작업을 쉬게 함(10분 처리기가 읽음)
+    kill_cmdline("chrome-headless-shell")  # 수집용 화면 없는 브라우저(처리기 28%·램 1GB 넘게 씀)
     kill_cmdline("sdxl_train_network")
     kill_cmdline("ComfyUI\\main.py")
     time.sleep(10)
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
-    try:
-        sys.path.insert(0, CODE); import comfy
-        big = comfy.gpu_uuid("big")
-        if big: env["CUDA_VISIBLE_DEVICES"] = big; print("학습 카드:", big)
-    except Exception as e:
-        print("카드 고르기 건너뜀:", e)
+    uid, nm = pick_card()
+    env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
+    if uid: env["CUDA_VISIBLE_DEVICES"] = uid
+    print("학습 카드:", nm, uid, flush=True)
     name = "우리그림체_판" + time.strftime("%Y%m%d")
     out = os.path.join(ART, "학습"); os.makedirs(out, exist_ok=True)
     # 카드가 둘이라 가속 도구(accelerate launch)가 설정 파일의 「여러 카드 분산」을 따라가 윈도에서 멈춤(use_libuv 오류).
@@ -74,18 +110,21 @@ def main():
            "--mixed_precision", "bf16", "--save_precision", "fp16",
            # 7차: 896·크기 16 으로도 걸음당 13초(정상 1.5~2.5초) — 12GB 카드에서 공유 메모리로 넘친 것.
            # 바탕 모델 그림 부분을 8비트로 싣고(--fp8_base) 학습 값도 bf16 으로만 들어 메모리를 크게 줄인다
-           "--fp8_base", "--full_bf16", "--gradient_checkpointing", "--sdpa",
+           # 8차: 8비트 변환 단계에서 램이 모자라 죽음 → 빼고, 모델을 램 대신 카드로 바로 싣는다(--lowram)
+           "--full_bf16", "--lowram", "--gradient_checkpointing", "--sdpa",
            "--cache_latents", "--cache_latents_to_disk", "--cache_text_encoder_outputs", "--seed", "42",
            # 윈도에서는 자료 읽기 일꾼마다 파이썬을 새로 띄워 학습 도구를 다시 불러옴(이 컴퓨터는 처음 불러오기에 10분).
            # 기본 8명이 한꺼번에 불러오느라 첫 걸음 전에 오래 멈춤 → 그림은 미리 계산해 두었으니 일꾼 없이 읽는다
            "--max_data_loader_n_workers", "0"]
+    snapshot("학습 직전")
     log = os.path.join(out, name + "_기록.txt")
     print("학습 시작:", time.strftime("%H:%M:%S"), "· 기록:", log, flush=True)
     t = time.time()
     with open(log, "w", encoding="utf-8", errors="replace") as f:
         pr = subprocess.Popen(cmd, cwd=SD, env=env, stdout=f, stderr=subprocess.STDOUT, creationflags=NOWIN)
-        last, size = time.time(), 0
-        while pr.poll() is None:                     # 오류가 찍힌 뒤 기록이 10분 넘게 멈추면 매달린 것 → 끝냄
+        last, size, snap = time.time(), 0, time.time()
+        while pr.poll() is None:
+            if time.time() - snap > 300: snapshot("학습 중"); snap = time.time()   # 5분마다 자원 기록                     # 오류가 찍힌 뒤 기록이 10분 넘게 멈추면 매달린 것 → 끝냄
             time.sleep(30); f.flush()
             n = os.path.getsize(log)
             if n != size: size, last = n, time.time(); continue
@@ -96,6 +135,8 @@ def main():
                     subprocess.run(["taskkill", "/PID", str(pr.pid), "/T", "/F"], capture_output=True, creationflags=NOWIN)
                     print("오류 뒤 매달려 끝냄"); break
         rc = pr.wait()
+    game_mode(False)                      # 집지니 예약 작업 다시 켬
+    snapshot("학습 끝")
     print(f"학습 끝: 돌려준 값 {rc} · {(time.time() - t) / 60:.0f}분 · 결과 {os.path.join(out, name + '.safetensors')}")
     return rc
 
