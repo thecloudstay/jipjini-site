@@ -47,7 +47,7 @@ def run(cmd, cwd=None, timeout=3600):
 def step_aux():
     d = os.path.join(NODES, "comfyui_controlnet_aux")
     if not os.path.exists(os.path.join(d, "__init__.py")):
-        z = os.path.join(NODES, "aux.zip")
+        z = os.path.join(NODES, "cn_aux_dl.zip")   # 「aux」는 윈도우 예약 이름이라 파일로 저장되지 않음(00:36 실패 원인)
         fetch("https://github.com/Fannovel16/comfyui_controlnet_aux/archive/refs/heads/main.zip", z)
         with zipfile.ZipFile(z) as zf: zf.extractall(NODES)
         if os.path.exists(d): shutil.rmtree(d)
