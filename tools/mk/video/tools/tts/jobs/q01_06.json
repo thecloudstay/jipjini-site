@@ -1,0 +1,8 @@
+{
+ "out": "q01_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Charon",
+ "prompt": "현장 경력 많은 반장님, 낮고 믿음직한 목소리, 군더더기 없이 빠르게. 비법을 알려 주듯 힘주어.",
+ "text": "한마디만 하세요. 면적이랑 수량 적어 주세요."
+}

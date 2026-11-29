@@ -1,0 +1,8 @@
+{
+ "out": "q01_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Kore",
+ "prompt": "궁금한 게 많은 젊은 집주인, 솔직하고 빠른 말투로. 아직 감이 안 와서.",
+ "text": "그게 왜 문제예요?"
+}
