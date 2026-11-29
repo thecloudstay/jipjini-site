@@ -6,6 +6,9 @@ rem 결과: D:\art_train\학습\우리그림체_판%DATE:~0,4%%DATE:~5,2%%DATE:~
 set ROOT=D:\art_train
 set CK=C:\comfy\ComfyUI_windows_portable\ComfyUI\models\checkpoints\animagine-xl-4.0.safetensors
 set NAME=우리그림체_판%DATE:~0,4%%DATE:~5,2%%DATE:~8,2%
+rem 2026-11-30: 그림생성 프로그램이 잡고 있는 그래픽카드 메모리를 먼저 비운다(안 비우면 12GB 카드에서 학습이 공유 메모리로 넘쳐 몇 배 느려짐)
+C:\comfy\ComfyUI_windows_portable\python_embeded\python.exe -c "import urllib.request,json;urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8188/free',data=json.dumps({'unload_models':True,'free_memory':True}).encode(),headers={'Content-Type':'application/json'}),timeout=20)" 2>nul
+ping -n 9 127.0.0.1 >nul
 rem 카드가 둘이면 큰 카드(3060)에서만 학습(작은 카드는 평면도 몫)
 for /f "delims=" %%u in ('C:\comfy\ComfyUI_windows_portable\python_embeded\python.exe -c "import sys;sys.path.insert(0,r'D:\croll\코드');import comfy;print(comfy.gpu_uuid('big') or '')"') do set CUDA_VISIBLE_DEVICES=%%u
 cd /d %ROOT%\sd-scripts
