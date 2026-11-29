@@ -71,7 +71,10 @@ def main():
            "--lr_scheduler", "cosine", "--lr_warmup_steps", "50", "--train_batch_size", "1",
            "--max_train_epochs", str(EPOCHS), "--save_every_n_epochs", "4",
            "--mixed_precision", "bf16", "--save_precision", "fp16", "--gradient_checkpointing", "--sdpa",
-           "--cache_latents", "--cache_latents_to_disk", "--cache_text_encoder_outputs", "--seed", "42"]
+           "--cache_latents", "--cache_latents_to_disk", "--cache_text_encoder_outputs", "--seed", "42",
+           # 윈도에서는 자료 읽기 일꾼마다 파이썬을 새로 띄워 학습 도구를 다시 불러옴(이 컴퓨터는 처음 불러오기에 10분).
+           # 기본 8명이 한꺼번에 불러오느라 첫 걸음 전에 오래 멈춤 → 그림은 미리 계산해 두었으니 일꾼 없이 읽는다
+           "--max_data_loader_n_workers", "0"]
     log = os.path.join(out, name + "_기록.txt")
     print("학습 시작:", time.strftime("%H:%M:%S"), "· 기록:", log, flush=True)
     t = time.time()
