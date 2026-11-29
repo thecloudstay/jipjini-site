@@ -1,0 +1,77 @@
+name: 쇼츠 한 편 만들기
+# mk/episodes/<화>.json 을 main 에 올리면 돈다. "단계": "뽑기" → 음성·배경음·영상·기계 검사까지, "올리기" → 유튜브 올리기.
+# 팀장(클로드)은 결과(mk/review/*.json, mk/episodes/올림기록.jsonl)만 읽는다.
+on:
+  push:
+    branches: [main]
+    paths: ['mk/episodes/*.json']
+  workflow_dispatch:
+    inputs:
+      ep: {description: '화 번호(예: s03)', required: true}
+permissions:
+  contents: write
+concurrency: tts
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 2}
+      - name: 어느 화인지
+        id: ep
+        run: |
+          F=$(git -c core.quotepath=false log -5 --name-only --format= -- 'mk/episodes/*.json' | grep -v '^$' | head -1)
+          [ -n "${{ inputs.ep }}" ] && F="mk/episodes/${{ inputs.ep }}.json"
+          echo "file=$F" >> $GITHUB_OUTPUT
+          python3 - "$F" >> $GITHUB_OUTPUT <<'P'
+          import json, sys
+          e = json.load(open(sys.argv[1], encoding='utf-8'))
+          print('id=' + e['id']); print('stage=' + e.get('단계', '뽑기')); print('mp4=' + e['파일'])
+          P
+      - name: 음성 만들기(없는 것만)
+        if: steps.ep.outputs.stage == '뽑기'
+        env:
+          GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 tools/mk/video/tools/tts/google_tts.py
+      - name: 도구 준비
+        if: steps.ep.outputs.stage == '뽑기'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-nanum > /dev/null
+          pip install -q numpy mido sherpa-onnx pillow
+          curl -sL -o /tmp/asr.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-korean-2024-06-24.tar.bz2 && tar xjf /tmp/asr.tar.bz2 -C /tmp
+      - name: 음성 손질 · 배경음
+        if: steps.ep.outputs.stage == '뽑기'
+        run: |
+          python3 tools/mk/video/tools/ep/voices.py ${{ steps.ep.outputs.id }}
+          bash tools/mk/video/tools/ep/music.sh ${{ steps.ep.outputs.id }}
+          cp tools/mk/fonts/*.woff2 tools/mk/video/public/
+      - name: 영상 뽑기
+        if: steps.ep.outputs.stage == '뽑기'
+        working-directory: tools/mk/video
+        run: |
+          npm i --silent --no-audit --no-fund --legacy-peer-deps
+          npx remotion browser ensure
+          npx remotion render src/index.ts Toon-${{ steps.ep.outputs.id }} /tmp/raw.mp4 --log=error
+          ffmpeg -loglevel error -y -i /tmp/raw.mp4 -c:v copy -af "acompressor=threshold=-20dB:ratio=2:attack=10:release=120,loudnorm=I=-14:TP=-1.5:LRA=9" -c:a aac -b:a 192k -ar 48000 -movflags +faststart "../../../mk/video/${{ steps.ep.outputs.mp4 }}"
+      - name: 기계 검사
+        if: steps.ep.outputs.stage == '뽑기'
+        working-directory: tools/mk/video
+        env: {JJ_ASR: /tmp/sherpa-onnx-zipformer-korean-2024-06-24}
+        run: |
+          python3 tools/review/check.py --type story --src src/toon/${{ steps.ep.outputs.id }}.tsx --narr src/toon/${{ steps.ep.outputs.id }}_narr.json "../../../mk/video/${{ steps.ep.outputs.mp4 }}" | tee -a $GITHUB_STEP_SUMMARY || true
+      - name: 유튜브 올리기
+        if: steps.ep.outputs.stage == '올리기'
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python3 tools/mk/video/tools/ep/yt_upload.py "${{ steps.ep.outputs.file }}" | tee -a $GITHUB_STEP_SUMMARY
+      - name: 결과 올리기
+        if: always()
+        run: |
+          git config user.name "jipjini-bot"
+          git config user.email "bot@jipjini.com"
+          git add mk/tts_out mk/review mk/episodes "mk/video/${{ steps.ep.outputs.mp4 }}" tools/mk/video/src/toon tools/mk/video/public/sfx/${{ steps.ep.outputs.id }}_*.wav 2>/dev/null || true
+          git diff --cached --quiet || (git commit -q -m "쇼츠 ${{ steps.ep.outputs.id }} ${{ steps.ep.outputs.stage }} 결과" && git pull -q --rebase origin main && git push -q)

@@ -1,0 +1,8 @@
+{
+ "out": "s03_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "비장하게 결심한 새댁이 소매를 걷어붙이듯, 또박또박 힘 있게, 빠르게. 소리 지르지는 말고.",
+ "text": "형광펜 가져와. 같은 항목끼리 칠해 보자."
+}

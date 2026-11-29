@@ -1,0 +1,8 @@
+{
+ "out": "s03_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "허탈한 젊은 남편이 한숨 섞어 담담하게, 빠르게. 말끝을 툭 떨어뜨리듯.",
+ "text": "몇 제곱미터인지, 몇 개인지는 어디에도 없었다."
+}

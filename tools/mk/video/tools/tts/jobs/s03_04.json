@@ -1,0 +1,8 @@
+{
+ "out": "s03_04",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "어이없고 황당한 젊은 남편이 항목을 읽다가 마지막에 믿기지 않는다는 듯 되묻는 말투로, 빠르게.",
+ "text": "철거 일식, 기타 잡비. 잡비가 구백만 원이라고?"
+}
