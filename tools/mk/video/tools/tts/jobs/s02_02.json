@@ -1,0 +1,8 @@
+{
+ "out": "s02_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 근거 없는 자신감으로.",
+ "text": "여보, 우리도 이제 전문가야!"
+}

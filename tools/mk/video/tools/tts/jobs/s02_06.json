@@ -1,0 +1,8 @@
+{
+ "out": "s02_06",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 조심조심 용기 내서.",
+ "text": "용기 내서 질문을 올렸어요. 반셀프가 뭔가요?"
+}

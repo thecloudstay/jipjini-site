@@ -1,0 +1,8 @@
+{
+ "out": "s02_10",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 단순하게 신나서.",
+ "text": "그럼 반셀프 하면 싸지는 거네? 하자!"
+}

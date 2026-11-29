@@ -1,0 +1,8 @@
+{
+ "out": "s02_01",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 신나서 자랑하듯.",
+ "text": "셀프 인테리어 카페에 가입했어요. 회원이 어마어마하더라고요."
+}
