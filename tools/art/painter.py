@@ -24,7 +24,7 @@ def person(pid): return load(os.path.join(ART, "규격서", "인물", pid + ".js
 
 def prompt_of(o, R):
     # 판 8: 그림 모델 권장 순서 — 인물 꼬리표 → 공통 그림체 → 표정·자세 → 품질 꼬리표(공통_뒤)
-    parts = [person(pid).get("지시어", "") for pid in o.get("인물") or []] + [R.get("공통", "")]
+    parts = [person(pid).get("지시어", "") for pid in o.get("인물") or []] + [o.get("공통") or R.get("공통", "")]   # 사람이 아닌 그림(동물·식물·소품)은 주문서의 「공통」으로 바꿔 씀
     for pid in o.get("인물") or []:
         p = person(pid)
         for fld, dic in (("표정", "표정"), ("자세", "자세"), ("몸짓", "자세")):
