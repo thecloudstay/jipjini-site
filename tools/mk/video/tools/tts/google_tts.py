@@ -10,6 +10,7 @@ OUT = 'mk/tts_out'; os.makedirs(OUT, exist_ok=True)
 if not KEY and not GKEY: sys.exit('GOOGLE_TTS_KEY / GEMINI_API_KEY 비밀값이 없습니다')
 for jf in sorted(glob.glob('tools/mk/video/tools/tts/jobs/*.json')):
     j = json.load(open(jf, encoding='utf-8')); name = j['out']
+    if os.environ.get('TTS_ONLY') and not name.startswith(os.environ['TTS_ONLY']): continue   # 묶음 제작: 그 화 것만
     if os.path.exists(f'{OUT}/{name}.mp3') or os.path.exists(f'{OUT}/{name}.wav'): continue
     if j.get('engine') == 'gemini_api':   # 제미나이 API(Interactions) — 감정·말투는 style 에 짧게
         if not GKEY: open(f'{OUT}/{name}.txt', 'w', encoding='utf-8').write('GEMINI_API_KEY 비밀값 없음\n'); print('실패', name, '키 없음'); continue
