@@ -48,6 +48,20 @@ def _cmd(j):
 
 WATCH = os.path.join(REQ, "감시중.json")
 
+def _hung(r, stale=600):
+    """2026-11-30: 학습이 오류(Traceback)로 끝났는데 자식 프로세스가 매달려 대기열 전체가 멈춘 일이 있었음.
+    학습 기록이 10분 넘게 그대로이고 끝부분에 오류가 찍혀 있으면 매달린 것으로 본다(학습 작업만)."""
+    if (r.get("요청") or {}).get("작업") != "학습": return False
+    logs = glob.glob(os.path.join(ART, "학습", "*_기록.txt"))
+    if not logs: return False
+    lg = max(logs, key=os.path.getmtime)
+    if time.time() - os.path.getmtime(lg) < stale: return False
+    try:
+        with open(lg, "rb") as f:
+            f.seek(max(0, os.path.getsize(lg) - 4000)); tail = f.read().decode("utf-8", "replace")
+    except Exception: return False
+    return "Traceback" in tail or "Error" in tail
+
 def _ensure_watch():
     """요청을 30초마다 보는 감시를 하나만 창 없이 띄워 둔다(대기 처리가 10분마다 살아 있는지 확인) — 2026-11-30 대표 「빨리」."""
     try:
@@ -83,7 +97,10 @@ def run(spawn=True):
     if os.path.exists(RUNNING):
         try:
             r = json.load(open(RUNNING, encoding="utf-8"))
-            if _alive(r.get("pid", 0)): return "진행 중"
+            if _alive(r.get("pid", 0)):
+                if not _hung(r): return "진행 중"
+                subprocess.run(["taskkill", "/PID", str(int(r["pid"])), "/T", "/F"], capture_output=True, timeout=30, creationflags=0x08000000)
+                r["정리"] = "학습 오류 뒤 매달린 프로세스를 끝냄"
             r["끝난때"] = time.strftime("%Y-%m-%d %H:%M:%S")
             open(os.path.join(REQ, "기록", "끝난작업.jsonl"), "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
         except Exception: pass

@@ -59,7 +59,19 @@ def main():
     print("학습 시작:", time.strftime("%H:%M:%S"), "· 기록:", log, flush=True)
     t = time.time()
     with open(log, "w", encoding="utf-8", errors="replace") as f:
-        rc = subprocess.run(cmd, cwd=SD, env=env, stdout=f, stderr=subprocess.STDOUT, creationflags=NOWIN).returncode
+        pr = subprocess.Popen(cmd, cwd=SD, env=env, stdout=f, stderr=subprocess.STDOUT, creationflags=NOWIN)
+        last, size = time.time(), 0
+        while pr.poll() is None:                     # 오류가 찍힌 뒤 기록이 10분 넘게 멈추면 매달린 것 → 끝냄
+            time.sleep(30); f.flush()
+            n = os.path.getsize(log)
+            if n != size: size, last = n, time.time(); continue
+            if time.time() - last > 600:
+                with open(log, "rb") as g:
+                    g.seek(max(0, n - 4000)); tail = g.read().decode("utf-8", "replace")
+                if "Traceback" in tail or "Error" in tail:
+                    subprocess.run(["taskkill", "/PID", str(pr.pid), "/T", "/F"], capture_output=True, creationflags=NOWIN)
+                    print("오류 뒤 매달려 끝냄"); break
+        rc = pr.wait()
     print(f"학습 끝: 돌려준 값 {rc} · {(time.time() - t) / 60:.0f}분 · 결과 {os.path.join(out, name + '.safetensors')}")
     return rc
 
