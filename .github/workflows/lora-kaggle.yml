@@ -97,10 +97,11 @@ jobs:
                   || echo "없음 0"; }
           read -r S0 V0 <<< "$(ver)"; echo "올리기 전: $S0 판 $V0"
           if [ "$S0" != "없음" ]; then
-            kaggle datasets version -p /tmp/kg/dataset -m "${{ steps.cfg.outputs.name }}" -r skip -d -q
+            kaggle datasets version -p /tmp/kg/dataset -m "${{ steps.cfg.outputs.name }}" -r skip -d -q 2>&1 | tee /tmp/ds.txt
           else
-            kaggle datasets create -p /tmp/kg/dataset -r skip -q          # -u 를 주지 않으면 비공개
+            kaggle datasets create -p /tmp/kg/dataset -r skip -q 2>&1 | tee /tmp/ds.txt          # -u 를 주지 않으면 비공개
           fi
+          if grep -qi "error\|invalid\|denied\|401\|403" /tmp/ds.txt; then echo "::error::데이터셋 올리기 거절: $(head -c 300 /tmp/ds.txt)"; exit 1; fi   # 거절을 30분 기다리지 않고 바로 알림
           for i in $(seq 1 60); do
             sleep 30
             read -r S V <<< "$(ver)"
