@@ -42,7 +42,8 @@ def _cap_ok():
 def ask(ref, path, model=MODEL):
     p, d = _cap_ok()
     if d["요청"] >= DAY_CAP: raise RuntimeError("하루 상한에 닿음")
-    body = {"model": model, "max_tokens": 300, "messages": [{"role": "user", "content": [_img(ref), _img(path), {"type": "text", "text": ASK}]}]}
+    # 2026-11-30: 최신 모델은 「생각」이 기본으로 켜져 있고 그 분량도 max_tokens 에 들어간다. 300 으로 잡았더니 답이 나오기 전에 끊겨 전부 읽기 실패였음.
+    body = {"model": model, "max_tokens": 3000, "messages": [{"role": "user", "content": [_img(ref), _img(path), {"type": "text", "text": ASK}]}]}
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"content-type": "application/json", "anthropic-version": "2023-06-01", "x-api-key": _key()})
     try:
         r = json.loads(urllib.request.urlopen(req, timeout=120).read())
@@ -56,6 +57,7 @@ def ask(ref, path, model=MODEL):
     try: v = json.loads(txt[a:b + 1])
     except Exception: v = {"판정": "읽기실패", "이유": txt[:200]}
     v["넣은토큰"], v["나온토큰"] = u.get("input_tokens", 0), u.get("output_tokens", 0)
+    if r.get("stop_reason") == "max_tokens": v["끊김"] = True
     return v
 
 def main(folder, model=MODEL):
