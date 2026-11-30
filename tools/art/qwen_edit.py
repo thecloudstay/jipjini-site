@@ -508,6 +508,8 @@ def ep_cand_prompt(g):
     """기준 없는 인물의 기준 후보 지시문(1번 = 새댁 기준, 그림체 참고)."""
     pose = "centered, facing the viewer" if g.get("인물") in EP_THING else "standing straight, facing the viewer, neutral relaxed pose"
     ratio = "" if g.get("인물") in EP_THING else EP_RATIO
+    if ratio: ratio += (" Follow the stick figure in <image2> exactly for the body: the head is as large as the stick figure's head circle and "
+                        "the shoulders, hips, knees and feet sit at the same heights as in <image2>. Do not draw the stick figure.")   # 글만으로는 6등신으로 끌려감 → 4.5등신 뼈대를 같이 줌
     return EP_CAND + _ep_fix(g.get("기준지시문") or g.get("지시문")) + ratio + f" Full body, {pose}, plain white background."   # 기준지시문: 표정 없는 생김새 묘사(기준 그림은 무표정이 좋음)
 
 def ep_plan(order, rn, art=ART, exists=os.path.exists):
@@ -524,8 +526,8 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
     for w in missing:
         p = ep_cand_prompt(first[w])
         for i in range(1, int(order.get("장수") or 3) + 1):
-            nm = f"{w}_{'다시' if w in redo else ''}후보{i}"   # 다시 뽑는 인물은 이름을 달리해 옛 후보를 덮지 않고, 「이미 있음」으로 건너뛰지도 않게
-            cjobs.append({"이름": nm, "dst": os.path.join(cand, nm + ".png"), "ref": sae, "pose": None, "prompt": p,
+            nm = f"{w}_{'등신' if w in redo else ''}후보{i}"; stand = _ep_pose("서기", art); stand = stand if (w not in EP_THING and exists(stand)) else None   # 다시 뽑는 인물은 이름을 달리해 옛 후보를 덮지 않고, 「이미 있음」으로 건너뛰지도 않게
+            cjobs.append({"이름": nm, "dst": os.path.join(cand, nm + ".png"), "ref": sae, "pose": stand, "prompt": p,
                           "seed": EP_SEED + i, "기록": {"인물": w, "종류": "기준후보", "원래항목": first[w].get("id")}})
     mjobs, skipped = [], []
     for g in items:
