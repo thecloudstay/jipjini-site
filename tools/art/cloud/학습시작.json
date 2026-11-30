@@ -1,0 +1,5 @@
+{
+  "bundle": "test",
+  "steps": 20,
+  "메모": "이 파일의 bundle(props/bg/test)·steps 를 바꿔 main 에 올리면 학습이 시작됨"
+}

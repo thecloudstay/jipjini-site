@@ -1,0 +1,90 @@
+name: 그림체 학습(모달, 무료 30달러 안)
+# 저절로 돌지 않음: 손으로 실행하거나 tools/art/cloud/학습시작.json 을 바꿔 올릴 때만.
+# 필요한 비밀값: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET (GITHUB_TOKEN 은 자동)
+# 공개 저장소라 자료(lora-data)와 결과(lora-*) 릴리스는 모두 「초안」(쓰기 권한자만 보임)으로 둔다.
+# 비용 안전장치: budget.py (월 25달러에서 멈춤, 시작 전 최대 요금 판정) + modal_train.py (L4 고정, 3시간 강제 종료, 동시 1개)
+on:
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: '묶음: props(소품+동물) / bg(배경) / test(연결 시험: 가짜 5장·20걸음)'
+        required: true
+        default: test
+      steps:
+        description: '목표 걸음 수(시험은 20 고정)'
+        required: false
+        default: '1200'
+  push:
+    branches: [main]
+    paths: ['tools/art/cloud/학습시작.json']
+permissions:
+  contents: write
+concurrency:
+  group: lora-modal          # 동시 실행 1개(뒤에 온 것은 줄 서서 기다림)
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - name: 설정 읽기
+        id: cfg
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            B=$(python3 -c "import json;print(json.load(open('tools/art/cloud/학습시작.json',encoding='utf-8'))['bundle'])")
+            S=$(python3 -c "import json;print(json.load(open('tools/art/cloud/학습시작.json',encoding='utf-8')).get('steps',1200))")
+          else
+            B="${{ github.event.inputs.bundle }}"; S="${{ github.event.inputs.steps }}"
+          fi
+          case "$B" in props|bg|test) ;; *) echo "묶음 이름 오류: $B"; exit 1;; esac
+          if [ "$B" = test ]; then S=20; MAX=1200; else MAX=10800; fi
+          N="jjprop_${B}_$(date -u +%Y%m%d-%H%M)"
+          echo "bundle=$B" >> "$GITHUB_OUTPUT"; echo "steps=$S" >> "$GITHUB_OUTPUT"
+          echo "max=$MAX" >> "$GITHUB_OUTPUT"; echo "name=$N" >> "$GITHUB_OUTPUT"
+          echo "묶음 $B · 걸음 $S · 최대 ${MAX}초 · 이름 $N"
+      - name: 열쇠 확인
+        run: |
+          [ -n "$MODAL_TOKEN_ID" ] && [ -n "$MODAL_TOKEN_SECRET" ] || { echo "모달 열쇠(비밀값) 없음 — 시작 안 함"; exit 1; }
+      - name: 무료 한도 판정(넘으면 시작 안 함)
+        run: python3 tools/art/cloud/budget.py check "${{ steps.cfg.outputs.name }}" "${{ steps.cfg.outputs.max }}"
+      - name: 자료 준비
+        run: |
+          mkdir -p data
+          if [ "${{ steps.cfg.outputs.bundle }}" = test ]; then
+            pip install -q pillow && python3 tools/art/cloud/make_test_data.py data
+          else
+            gh release download lora-data -R "$GITHUB_REPOSITORY" -p "${{ steps.cfg.outputs.bundle }}.zip" -D /tmp/zip --clobber
+            unzip -q /tmp/zip/${{ steps.cfg.outputs.bundle }}.zip -d data
+          fi
+          echo "그림 수: $(find data -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' | wc -l)"
+      - name: 장부에 최대 요금 예약
+        run: |
+          python3 tools/art/cloud/budget.py reserve "${{ steps.cfg.outputs.name }}" "${{ steps.cfg.outputs.max }}"
+          bash tools/art/cloud/push_ledger.sh "학습 예약 ${{ steps.cfg.outputs.name }}"
+      - name: 학습(모달 L4)
+        id: run
+        run: |
+          pip install -q modal
+          T0=$(date +%s); echo "t0=$T0" >> "$GITHUB_OUTPUT"
+          modal run tools/art/cloud/modal_train.py --data-dir data --name "${{ steps.cfg.outputs.name }}" \
+            --steps "${{ steps.cfg.outputs.steps }}" $([ "${{ steps.cfg.outputs.bundle }}" = test ] && echo --test)
+      - name: 장부 정산(실제 걸린 시간)
+        if: always() && steps.run.outputs.t0 != ''
+        run: |
+          SEC=$(( $(date +%s) - ${{ steps.run.outputs.t0 }} ))
+          python3 tools/art/cloud/budget.py settle "${{ steps.cfg.outputs.name }}" "$SEC" "${{ steps.run.outcome == 'success' && '끝' || '실패' }}"
+          bash tools/art/cloud/push_ledger.sh "학습 정산 ${{ steps.cfg.outputs.name }}"
+      - name: 결과를 릴리스로
+        if: steps.run.outcome == 'success'
+        run: |
+          N="${{ steps.cfg.outputs.name }}"; D="out/$N"
+          ls -la "$D"
+          gh release create "lora-$N" "$D"/* -R "$GITHUB_REPOSITORY" --title "$N" --draft \
+            --notes "모달 L4 학습 결과 · 학습 파일(중간 판 포함) · 시험 그림(같은 씨앗, jjprop 있음/없음) · $(cat $D/train_minutes.txt 2>/dev/null)분"
