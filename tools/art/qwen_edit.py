@@ -480,6 +480,9 @@ EP_SHOT = {"전신": " Full body shot, the whole figure from head to feet visibl
 EP_KEEP = (" Keep the character from <image1> exactly the same: same face, same hairstyle and hair color, same clothes and colors, "
            "same body proportions, and the same art style, line weight and coloring as <image1>. Plain white background.")
 EP_POSE = ", matching the stick-figure pose in <image2>. Do not draw the stick figure."
+EP_TOGETHER = (" Keep both characters exactly the same as in their reference images: the first character is the one in <image1> and the second character is the one in <image2> — "
+               "same faces, same hairstyles and hair colors, same clothes and colors, same short stylized body proportions (about 4.5 heads tall), the man slightly taller than the woman. "
+               "Draw both of them together in one single picture, in the same art style, line weight and coloring as <image1>. Exactly two people, no extra people, no text.")
 EP_CAND = "Draw a completely different character in exactly the same art style, line weight and coloring as <image1>. Do not draw the girl from <image1>. "
 EP_CAND2 = ("Keep the drawing in <image1> exactly as it is: the same thick bold black outlines of the same width, the same head shape and head size, "
             "the same very large glossy eyes with the same big highlights and thick upper eyelid line, the same tiny nose and mouth, the same hands, "
@@ -509,6 +512,8 @@ def ep_prompt(g, has_pose):
         return ("Keep the character from <image1> exactly the same: same face, same hairstyle and hair color, same body proportions, same pose, "
                 "and the same art style, line weight and coloring as <image1>. Only change the clothes to: " + g["옷"].strip().rstrip(".") +
                 ". Draw the new clothes in the same thick-outline flat cel style. Full body, plain white background.")
+    if g.get("함께"):   # 두 인물을 한 그림에: 1번 그림 = 이 항목의 인물 기준, 2번 그림 = 「함께」 인물 기준(뼈대 자리를 씀). 지시문에서 <image1>·<image2> 로 부른다
+        return say + EP_SHOT.get(g.get("구도") or "", "") + EP_TOGETHER
     if has_pose: say = say.rstrip().rstrip(".") + EP_POSE
     return say + EP_SHOT.get(g.get("구도") or "", "") + EP_KEEP
 
@@ -546,7 +551,7 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
         if w in EP_NOPERSON: ref, pose = sae, None
         else:
             if w in missing: skipped.append(gid); continue
-            ref = _ep_ref(w, art); pp = _ep_pose(g.get("자세"), art); pose = pp if (pp and exists(pp)) else None
+            ref = _ep_ref(w, art); pp = _ep_ref(g["함께"], art) if g.get("함께") else _ep_pose(g.get("자세"), art); pose = pp if (pp and exists(pp)) else None
         mjobs.append({"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": ref, "pose": pose, "prompt": ep_prompt(g, bool(pose)),
                       "seed": EP_SEED, "인물항목": w not in EP_NOPERSON, "입벌림": bool(g.get("입벌림변형")), "기록": {"인물": w, "뼈대": pose}})
     return {"out": out, "cand": cand, "후보": cjobs, "본": mjobs, "건너뜀": skipped, "기준없음": missing}
