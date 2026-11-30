@@ -1,0 +1,8 @@
+{
+ "out": "s01L_16",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 과한 낙관. 과하게 밝고 힘차게. 배에 힘을 주고 한 낱말씩 끊어 친다.",
+ "text": "정감 가잖아! 연륜이야, 연륜!"
+}

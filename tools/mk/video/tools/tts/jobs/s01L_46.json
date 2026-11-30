@@ -1,0 +1,8 @@
+{
+ "out": "s01L_46",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 지침. 지쳐서 한숨 섞어 느리게. 속말.",
+ "text": "엄마의 아는 사람은 늘 아는 사람의 아는 사람이다."
+}

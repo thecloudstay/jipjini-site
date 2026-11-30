@@ -1,0 +1,8 @@
+{
+ "out": "s01L_44",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "전화기 너머 잔소리하는 친정엄마, 빠르고 단호하게. 아주 빠르게. 호통. 숨넘어가듯 빠르게 몰아붙인다.",
+ "text": "말도 안 돼! 그러게 엄마가 뭐랬니,"
+}

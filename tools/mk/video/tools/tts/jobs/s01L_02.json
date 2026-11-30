@@ -1,0 +1,8 @@
+{
+ "out": "s01L_02",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 느릿하게. 경악·말문 막힘. 숨이 걸려 말이 끊긴다. 둘째 「사」는 늘이다가 정지한다.",
+ "text": "사… 사—"
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s01L_17",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 천천히. 혼잣말·걱정. 혼잣말로 작게, 숨을 섞어서.",
+ "text": "저 난간은 왜 기울었지…"
+}
