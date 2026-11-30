@@ -3,7 +3,7 @@
  "이름": "새댁",
  "상태": "초안",
  "등신": 4.3,
- "지시어": "1girl, young woman, petite, brown hair, bob cut, blunt bangs, grey eyes, (thick black eyebrows:1.3), (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, slim",
+ "지시어": "1girl, young woman, petite, chestnut brown hair, bob cut, blunt bangs, grey eyes, (thick black eyebrows:1.3), (cream turtleneck cable-knit sweater, oversized sweater, long sleeves:1.2), (mint green jogger pants, cuffed pants:1.2), (pink fluffy slippers:1.1), slim",
  "필수꼬리표": [
   "1girl",
   "bob cut",
@@ -38,10 +38,20 @@
   "red eyes",
   "realistic proportions",
   "tall female",
-  "long legs"
+  "long legs",
+  "clenched hands",
+  "fist",
+  "sandals",
+  "sneakers",
+  "shoes",
+  "jeans",
+  "skirt",
+  "v-neck",
+  "orange hair",
+  "black hair"
  ],
  "표정": {
-  "기본": "closed mouth, looking at viewer",
+  "기본": "closed mouth, looking at viewer, arms at sides, relaxed hands",
   "웃음": "smile, open mouth, looking at viewer",
   "크게 웃음": "laughing, ^_^, closed eyes, wide open mouth, head tilted back",
   "놀람": "surprised, wide-eyed, raised eyebrows, :o",
@@ -61,8 +71,18 @@
   "몸짓": "pointing forward, arm outstretched, leaning forward"
  },
  "판": 9,
- "참고그림": "규격서/인물/sae_색견본.png",
- "참고세기": 0.5,
- "참고방식": "얼굴",
- "_판9_까닭": "2026-11-30 대표 지적(판12): 얼굴 규격·눈썹 모양·눈 색·몸매가 그림마다 바뀜 → 눈 색·굵은 검은 눈썹을 인물 지시어에 고정, 몸매 금지어, 대표 채택 그림을 얼굴 참고·색 견본으로 / 판13: 뼈대 없이 그려 어른 7~8등신·실사풍으로 자람 → 모든 자세에 4.5등신 뼈대, adult woman→young woman, petite"
+ "_판9_까닭": "2026-11-30 대표 지적(판12): 얼굴 규격·눈썹 모양·눈 색·몸매가 그림마다 바뀜 → 눈 색·굵은 검은 눈썹을 인물 지시어에 고정, 몸매 금지어, 대표 채택 그림을 얼굴 참고·색 견본으로 / 판13: 뼈대 없이 그려 어른 7~8등신·실사풍으로 자람 → 모든 자세에 4.5등신 뼈대, adult woman→young woman, petite / 판14: 옷·신발·주먹이 그림마다 달라짐 → 옷·신발·손을 구체 낱말로 고정, 대표가 고른 판14 윙크를 기준 그림으로 얼굴 0.5 + 전신 0.35 겹쳐 참고",
+ "참고들": [
+  {
+   "그림": "규격서/인물/sae_기준.png",
+   "방식": "얼굴",
+   "세기": 0.5
+  },
+  {
+   "그림": "규격서/인물/sae_기준.png",
+   "방식": "전신",
+   "세기": 0.35,
+   "끝": 0.6
+  }
+ ]
 }

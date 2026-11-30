@@ -202,36 +202,29 @@ def workflow(o, stage, R, lora):
                     "max_size": 1024, "feather": 5, "noise_mask": True, "force_inpaint": True, "bbox_threshold": 0.5, "bbox_dilation": 10,
                     "bbox_crop_factor": 3.0, "drop_size": 10, "wildcard": "", "cycle": 1}}
         wf["7"]["inputs"]["images"] = ["42", 0]
-    ref = o.get("참고그림")
-    if ref is None and o.get("인물"):   # 인물 기본 참고 그림(대표 채택 그림) — 얼굴·눈썹·눈 색을 컷마다 같게
-        P = person(o["인물"][0]); ref = P.get("참고그림")
-        if ref: o = dict(o, 참고방식=o.get("참고방식", P.get("참고방식", "얼굴")), 참고세기=o.get("참고세기", P.get("참고세기", 0.5)))   # 2026-11-30: 그림 참고 어댑터 — 설정표 그림을 주면 같은 인물로 그림
-    if ref and comfy.has_node("IPAdapterAdvanced"):
-        rp = ref if os.path.isabs(ref) else os.path.join(ART, ref)
-        if os.path.exists(rp):
-            face = o.get("참고방식") == "얼굴"
-            wf["30"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(rp)}}
-            wf["31"] = {"class_type": "IPAdapterModelLoader", "inputs": {"ipadapter_file":
-                        "ip-adapter-plus-face_sdxl_vit-h.safetensors" if face else "ip-adapter-plus_sdxl_vit-h.safetensors"}}
-            wf["32"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"}}
-            wf["33"] = {"class_type": "IPAdapterAdvanced", "inputs": {"model": m, "ipadapter": ["31", 0], "image": ["30", 0],
-                        "clip_vision": ["32", 0], "weight": float(o.get("참고세기", 0.6)), "weight_type": "linear",
-                        "combine_embeds": "concat", "start_at": 0.0, "end_at": float(o.get("참고끝", 0.8)), "embeds_scaling": "V only"}}
-            wf["5"]["inputs"]["model"] = ["33", 0]
-    pose = o.get("자세")
-    if pose and pose != "없음":   # 자세 뼈대 그림(자세선)이 있으면 자세 제어
-        p = pose if os.path.isabs(pose) else os.path.join(ART, pose)
-        if os.path.exists(p) and os.path.exists(os.path.join(comfy.COMFY, "models", "controlnet", comfy.UNION)):
-            wf["10"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(p)}}
-            wf["11"] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": comfy.UNION}}
-            cn = ["11", 0]
-            if comfy.has_node("SetUnionControlNetType"):
-                wf["12"] = {"class_type": "SetUnionControlNetType", "inputs": {"control_net": ["11", 0], "type": o.get("제어종류", "openpose")}}
-                cn = ["12", 0]
-            wf["13"] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": ["2", 0], "negative": ["3", 0], "control_net": cn,
-                        "image": ["10", 0], "strength": float(R.get("자세세기", 0.6)), "start_percent": 0.0, "end_percent": float(R.get("자세끝", 0.8)),
-                        "vae": ["1", 2]}}
-            wf["5"]["inputs"]["positive"] = ["13", 0]; wf["5"]["inputs"]["negative"] = ["13", 1]
+    # 그림 참고 어댑터(여러 장 겹치기) — 2026-11-30 대표 「옷·주먹·신발까지 그림마다 달라짐, 외형 유지력」(판14)
+    refs = o.get("참고들")
+    if refs is None and o.get("참고그림"):
+        refs = [{"그림": o["참고그림"], "방식": o.get("참고방식", "전신"), "세기": o.get("참고세기", 0.6)}]
+    if refs is None and o.get("인물"):
+        P = person(o["인물"][0]); refs = P.get("참고들") or ([{"그림": P["참고그림"], "방식": P.get("참고방식", "얼굴"), "세기": P.get("참고세기", 0.5)}] if P.get("참고그림") else [])
+    if refs and comfy.has_node("IPAdapterAdvanced"):
+        cur = wf["5"]["inputs"]["model"]
+        wf["32"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"}}
+        for i, r in enumerate(refs):
+            rp = r["그림"] if os.path.isabs(r["그림"]) else os.path.join(ART, r["그림"])
+            if not os.path.exists(rp): continue
+            face = r.get("방식") == "얼굴"; k = 60 + i * 3
+            wf[str(k)] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(rp)}}
+            wf[str(k + 1)] = {"class_type": "IPAdapterModelLoader", "inputs": {"ipadapter_file":
+                              "ip-adapter-plus-face_sdxl_vit-h.safetensors" if face else "ip-adapter-plus_sdxl_vit-h.safetensors"}}
+            wf[str(k + 2)] = {"class_type": "IPAdapterAdvanced", "inputs": {"model": cur, "ipadapter": [str(k + 1), 0], "image": [str(k), 0],
+                              "clip_vision": ["32", 0], "weight": float(r.get("세기", 0.5)), "weight_type": "linear", "combine_embeds": "concat",
+                              "start_at": 0.0, "end_at": float(r.get("끝", 0.8)), "embeds_scaling": "V only"}}
+            cur = [str(k + 2), 0]
+        wf["5"]["inputs"]["model"] = cur
+        if "42" in wf:   # 얼굴 고침 단계도 같은 참고를 받게(얼굴만 다시 그릴 때 참고가 빠지면 얼굴이 다시 흔들림)
+            wf["50" if "50" in wf else "42"]["inputs"]["model"] = cur
     return wf, pos, neg
 
 def paint(round_name, stage="초안", only=None):
