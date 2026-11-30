@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 330
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN || secrets.KAGGLE_KEY }}   # 대표가 KAGGLE_KEY 이름으로 넣어 둔 것도 받음
       KAGGLE_USER: chanyoungparkjoker
       KERNEL: chanyoungparkjoker/jj-lora-train
       DATASET: chanyoungparkjoker/jj-lora-data
