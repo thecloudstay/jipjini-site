@@ -1,18 +1,129 @@
 {
  "설명": "장소·상황에 따라 저절로 지켜야 하는 생활 규칙(한국 생활 관습 기준). 그림 지시문에 자동으로 붙이고, 검수 항목으로도 쓴다. 2026-11-30 대표 「집 안에서는 신발 벗고 집 밖에서는 신어야지」.",
  "장소": {
-  "집안": {"낱말": ["거실", "방", "소파", "식탁", "주방", "창가", "침실", "living room", "sofa", "bedroom", "kitchen", "window"],
-           "신발": "indoors at home: nobody wears outdoor shoes; feet are in socks or soft indoor slippers only",
-           "검수": ["집 안인데 운동화·구두를 신고 있지 않은가"]},
-  "현관": {"낱말": ["현관", "entrance hall", "front door"],
-           "신발": "at the home entrance: people standing inside the home are in socks or indoor slippers, outdoor shoes are lined up on the entrance floor by the door",
-           "검수": ["집 안쪽에 선 사람이 신발을 신고 있지 않은가", "벗어 둔 신발이 현관 바닥에 있는가"]},
-  "집밖": {"낱말": ["아파트 외관", "골목", "거리", "복도", "building exterior", "street", "alley", "apartment building"],
-           "신발": "outdoors: everyone wears outdoor shoes such as sneakers, never indoor slippers or bare feet",
-           "검수": ["밖인데 실내 슬리퍼·맨발이 아닌가"]},
-  "가게·사무실": {"낱말": ["부동산", "사무실", "가게", "카페", "은행", "office", "shop", "cafe", "bank"],
-           "신발": "inside an office or shop: everyone wears outdoor shoes such as sneakers, never indoor home slippers",
-           "검수": ["사무실·가게인데 집 슬리퍼를 신고 있지 않은가"]}
+  "집안": {
+   "낱말": [
+    "거실",
+    "방",
+    "소파",
+    "식탁",
+    "주방",
+    "창가",
+    "침실",
+    "living room",
+    "sofa",
+    "bedroom",
+    "kitchen",
+    "window"
+   ],
+   "신발": "indoors at home: nobody wears outdoor shoes; feet are in socks or soft indoor slippers only",
+   "검수": [
+    "집 안인데 운동화·구두를 신고 있지 않은가"
+   ]
+  },
+  "현관": {
+   "낱말": [
+    "현관",
+    "entrance hall",
+    "front door"
+   ],
+   "신발": "at the home entrance: people standing inside the home are in socks or indoor slippers, outdoor shoes are lined up on the entrance floor by the door",
+   "검수": [
+    "집 안쪽에 선 사람이 신발을 신고 있지 않은가",
+    "벗어 둔 신발이 현관 바닥에 있는가"
+   ]
+  },
+  "집밖": {
+   "낱말": [
+    "아파트 외관",
+    "골목",
+    "거리",
+    "복도",
+    "building exterior",
+    "street",
+    "alley",
+    "apartment building"
+   ],
+   "신발": "outdoors: everyone wears outdoor shoes such as sneakers, never indoor slippers or bare feet",
+   "검수": [
+    "밖인데 실내 슬리퍼·맨발이 아닌가"
+   ]
+  },
+  "가게·사무실": {
+   "낱말": [
+    "부동산",
+    "사무실",
+    "가게",
+    "카페",
+    "은행",
+    "office",
+    "shop",
+    "cafe",
+    "bank"
+   ],
+   "신발": "inside an office or shop: everyone wears outdoor shoes such as sneakers, never indoor home slippers",
+   "검수": [
+    "사무실·가게인데 집 슬리퍼를 신고 있지 않은가"
+   ]
+  }
  },
- "인물신발": {"sae": {"밖": "white sneakers", "안": "pink soft indoor slippers"}, "sin": {"밖": "white sneakers", "안": "grey socks, no shoes"}, "엄마": {"밖": "beige flat shoes", "안": "white socks, no shoes"}}
+ "인물신발": {
+  "sae": {
+   "밖": "white sneakers",
+   "안": "pink soft indoor slippers"
+  },
+  "sin": {
+   "밖": "white sneakers",
+   "안": "grey socks, no shoes"
+  },
+  "엄마": {
+   "밖": "beige flat shoes",
+   "안": "white socks, no shoes"
+  }
+ },
+ "동작": {
+  "설명": "움직임이 물리에 어긋나지 않게 하는 규칙. 영상 지시문에 자동으로 붙이고 열쇠 그림을 고를 때 지킨다. 2026-11-30 대표 「실내인데 우주인처럼 공중에 떠 있네」.",
+  "원칙": [
+   "열쇠 그림(구간의 첫·끝 그림)은 발이 바닥에 닿은 안정된 자세만 쓴다. 공중 자세·휘두르는 중간 자세는 구간 가운데에서만 나오게 한다",
+   "뛰기는 움츠림 → 솟음 → 꼭대기 → 내려옴 → 무릎 굽혀 받음 다섯 박자. 공중에 머무는 시간은 0.4~0.6초",
+   "배경과 바닥은 인물이 움직여도 그대로. 그림자는 발밑에 붙어 다닌다",
+   "들고 있던 물건은 놓는 동작 없이 사라지지 않는다"
+  ],
+  "낱말": {
+   "뛰기": {
+    "찾는말": [
+     "jump",
+     "jumps",
+     "jumping",
+     "leap",
+     "점프",
+     "폴짝"
+    ],
+    "붙일글": "He bends his knees first, jumps up only once, stays in the air for less than half a second, then comes straight back down and lands on the floor with bent knees and both feet flat on the ground; gravity is normal, nobody floats or hovers, the floor and background do not move."
+   },
+   "달리기": {
+    "찾는말": [
+     "run",
+     "runs",
+     "running",
+     "달려"
+    ],
+    "붙일글": "Each foot touches the floor in turn with a clear contact, the body bobs up and down slightly with each step, no sliding or gliding."
+   },
+   "앉기": {
+    "찾는말": [
+     "sit",
+     "sits",
+     "sitting",
+     "앉"
+    ],
+    "붙일글": "The body lowers onto the seat with its weight, the cushion presses down slightly; nobody hovers above the seat."
+   }
+  },
+  "검수": [
+   "구간의 끝 그림에서 발이 바닥에 닿아 있는가",
+   "공중에 0.6초 넘게 떠 있지 않은가",
+   "배경·바닥이 밀리거나 늘어나지 않는가"
+  ]
+ }
 }

@@ -17,7 +17,12 @@ def rule(text, who=(), place=None):
     per = [f"the {'woman' if w == 'sae' else 'man' if w == 'sin' else 'older woman'} wears {R['인물신발'][w][side]}" for w in who if w in R["인물신발"]]
     say = " Footwear rule (this overrides the footwear in the reference images): " + v["신발"] + ("; " + "; ".join(per) if per else "") + "."
     return say, p, v["검수"]
+def motion(text):
+    """영상 지시문에 붙일 동작 규칙 글(뛰기·달리기·앉기 낱말이 있으면)과 검수 항목."""
+    t = (text or "").lower(); add = [v["붙일글"] for v in R["동작"]["낱말"].values() if any(w.lower() in t for w in v["찾는말"])]
+    return (" " + " ".join(add) if add else ""), R["동작"]["검수"]
 if __name__ == "__main__":
+    m = motion("the man jumps high with joy"); assert "lands on the floor" in m[0] and motion("she smiles")[0] == ""
     a = rule("... Background: an evening apartment living room with a low sofa", ["sae", "sin"]); assert a[1] == "집안" and "no shoes" in a[0]
     b = rule("she looks up at a tall old gray apartment building", ["sae"]); assert b[1] == "집밖" and "sneakers" in b[0]
     c = rule("Background: a small real estate office with a desk", ["sae", "sin"]); assert c[1] == "가게·사무실"
