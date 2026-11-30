@@ -10,6 +10,16 @@
 자료 폴더 규칙(집 train_style.py 와 같음):
   <자료>/10_props/그림.png + 그림.txt   ← 폴더 앞 숫자 = 되풀이 수
 설명 글(.txt) 맨 앞에 부름말(jjprop)이 없으면 붙여서 씀(글 미리 계산과 섞기는 함께 못 써서 섞기 없음).
+
+2026-12-01 캐글 동시 학습(카드 두 장·묶음 여러 개)용으로 넓힘 — 모달 호출은 기본값 그대로라 바뀌는 것 없음:
+  base_path      : 바탕 모델을 이미 받아 둔 경로(여러 프로세스가 같은 파일을 같이 읽음 — 받기 한 번)
+  keep_work      : 작업 폴더를 지우지 않음(다시 돌릴 때 잠재값·글 조건 미리 계산분을 그대로 씀)
+  te_cache_disk  : 글 조건 미리 계산을 디스크에 둠
+  data_workers   : 자료 읽기 일꾼 수(잠재값을 디스크에 미리 계산하면 0~1이면 충분)
+  fp8_base       : 바탕 모델 본체를 8비트로 올림(카드 한 장에 두 개 돌릴 때만, 실측 전 시험 설정)
+  sample_size    : 시험 그림 크기(없으면 resolution)
+  oom_first      : 일반 메모리가 모자라면 이 학습이 먼저 끊기게(주 프로세스 보호)
+단독 실행: python lora_cloud_core.py <일감.json>  (캐글 주 프로세스가 묶음마다 따로 띄움)
 """
 import json
 import os
@@ -45,6 +55,13 @@ DEFAULTS = {
         "{t}, retro 1990s anime, cel shading, pastel colors, a bankbook and a ballpoint pen on a desk, simple background",
     ],
     "negative": "lowres, bad anatomy, text, watermark, signature, blurry, 3d, photo",
+    "base_path": "",
+    "keep_work": False,
+    "te_cache_disk": False,
+    "data_workers": 2,
+    "fp8_base": False,
+    "sample_size": 0,
+    "oom_first": False,
 }
 
 IMG_EXT = {".png", ".jpg", ".jpeg", ".webp"}
@@ -54,10 +71,19 @@ def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def sh(cmd, cwd=None, timeout=None):
+def _oom_first():
+    """리눅스 메모리 부족 처리기가 이 프로세스부터 끊게(주 프로세스·다른 묶음 보호). 올리기만 하므로 권한 필요 없음."""
+    try:
+        with open("/proc/self/oom_score_adj", "w") as fh:
+            fh.write("1000")
+    except OSError:
+        pass
+
+
+def sh(cmd, cwd=None, timeout=None, oom_first=False):
     """명령 실행. timeout(초)을 넘기면 끊고 False(그때까지 저장된 중간 판은 남음). 정상 끝이면 True."""
     log("$ " + " ".join(map(str, cmd)))
-    p = subprocess.Popen(list(map(str, cmd)), cwd=cwd)
+    p = subprocess.Popen(list(map(str, cmd)), cwd=cwd, preexec_fn=_oom_first if oom_first else None)
     try:
         rc = p.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -119,12 +145,13 @@ def epochs_for(cfg, subsets):
 def write_prompts(cfg, path: Path):
     """같은 씨앗으로 부름말 있음/없음 한 쌍씩."""
     rows = []
+    sz = int(cfg.get("sample_size") or cfg["resolution"])
     for i, p in enumerate(cfg["sample_prompts"]):
         seed = cfg["seed"] + i
         with_t = p.format(t=cfg["trigger"])
         without = p.replace("{t}, ", "").format(t="")
         for txt in (with_t, without):
-            rows.append(f"{txt} --n {cfg['negative']} --w 896 --h 896 --s {cfg['sample_steps']} --l 6 --d {seed}")
+            rows.append(f"{txt} --n {cfg['negative']} --w {sz} --h {sz} --s {cfg['sample_steps']} --l 6 --d {seed}")
     path.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
@@ -135,19 +162,33 @@ def run(cfg_in: dict, data_dir: str, work_dir: str, base_dir: str, sd_dir: str,
     cfg = dict(DEFAULTS)
     cfg.update({k: v for k, v in cfg_in.items() if v not in (None, "")})
     work = Path(work_dir)
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True)
+    if not cfg["keep_work"]:
+        shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True, exist_ok=True)
     out_dir = Path(out_dir) if out_dir else work / "output"
     shutil.rmtree(out_dir, ignore_errors=True)
     out_dir.mkdir(parents=True)
     log("설정: " + json.dumps(cfg, ensure_ascii=False))
 
-    from huggingface_hub import hf_hub_download
-    base = hf_hub_download(cfg["base_repo"], cfg["base_file"], local_dir=base_dir,
-                           token=os.environ.get("HF_TOKEN") or None)
+    if cfg["base_path"] and Path(cfg["base_path"]).is_file():
+        base = cfg["base_path"]                      # 주 프로세스가 한 번 받아 둔 것을 같이 읽음
+    else:
+        from huggingface_hub import hf_hub_download
+        base = hf_hub_download(cfg["base_repo"], cfg["base_file"], local_dir=base_dir,
+                               token=os.environ.get("HF_TOKEN") or None)
     log(f"바탕 모델: {base}")
 
-    subsets = prepare_data(Path(data_dir), work / "data", cfg["trigger"])
+    if cfg["keep_work"] and (work / "data").is_dir():
+        subsets = []                                 # 다시 돌리기: 이미 만든 자료·미리 계산분 그대로
+        for d in sorted(p for p in (work / "data").iterdir() if p.is_dir()):
+            m = re.match(r"^(\d+)_(.+)$", d.name)
+            n = sum(1 for f in d.iterdir() if f.suffix.lower() in IMG_EXT)
+            if m and n:
+                subsets.append((d, int(m.group(1)), n))
+    else:
+        subsets = []
+    if not subsets:
+        subsets = prepare_data(Path(data_dir), work / "data", cfg["trigger"])
     toml = work / "dataset.toml"
     write_dataset_toml(cfg, subsets, toml)
     prompts = work / "prompts.txt"
@@ -167,11 +208,17 @@ def run(cfg_in: dict, data_dir: str, work_dir: str, base_dir: str, sd_dir: str,
             f"--max_train_epochs={ep}", f"--save_every_n_epochs={save_every}",
             f"--mixed_precision={cfg['mixed_precision']}", "--save_precision=fp16", "--no_half_vae",
             "--gradient_checkpointing", "--sdpa", f"--seed={cfg['seed']}",
-            "--max_data_loader_n_workers=2",
+            f"--max_data_loader_n_workers={int(cfg['data_workers'])}",
             f"--sample_prompts={prompts}", f"--sample_every_n_epochs={save_every}",
             "--sample_at_first", "--sample_sampler=euler_a"]
+    if cfg["te_cache_disk"]:
+        args.append("--cache_text_encoder_outputs_to_disk")
+    if cfg["keep_work"]:
+        args.append("--skip_cache_check")            # 다시 돌릴 때 미리 계산분 검사 생략
+    if cfg["fp8_base"]:
+        args.append("--fp8_base")
     t0 = time.time()
-    finished = sh(args, cwd=sd_dir, timeout=max_train_sec)
+    finished = sh(args, cwd=sd_dir, timeout=max_train_sec, oom_first=cfg["oom_first"])
     minutes = (time.time() - t0) / 60
     cfg["epochs"] = ep
     cfg["finished"] = finished          # False = 시간 한도로 끊김(마지막 중간 판까지만)
@@ -179,3 +226,14 @@ def run(cfg_in: dict, data_dir: str, work_dir: str, base_dir: str, sd_dir: str,
     (out_dir / "train_minutes.txt").write_text(f"{minutes:.1f}\n")
     log(f"학습 끝: {minutes:.1f}분")
     return out_dir
+
+
+def _main_cli():
+    """캐글 주 프로세스가 묶음마다 띄우는 단독 실행. 일감 json: cfg·data_dir·work_dir·base_dir·sd_dir·out_dir·max_train_sec."""
+    job = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    run(job["cfg"], data_dir=job["data_dir"], work_dir=job["work_dir"], base_dir=job["base_dir"],
+        sd_dir=job["sd_dir"], out_dir=job.get("out_dir"), max_train_sec=job.get("max_train_sec"))
+
+
+if __name__ == "__main__":
+    _main_cli()

@@ -4,7 +4,10 @@
 
   python3 hours.py check  <이름> <최대초> [--quota <캐글 quota json 파일>]  → 시작 가능 0, 멈춤 2
   python3 hours.py reserve <이름> <최대초>             → 최대 시간을 「예약」으로 먼저 올림(도중에 죽어도 크게 잡힌 채 남음)
-  python3 hours.py settle  <이름> <실제초> [상태]      → 예약을 실제 시간으로 바꿈
+  python3 hours.py settle  <이름> <실제초> [상태] [--quota-before <json> --quota-after <json>]
+                                                       → 예약을 실제 시간으로 바꿈(셈 기준은 실행 시간 그대로).
+                                                         전후 quota 를 주면 캐글이 실제로 깎은 시간도 함께 적음
+                                                         (카드 두 장 실행이 시간을 한 배로 깎는지 두 배로 깎는지 장부에서 바로 확인)
   python3 hours.py quota   <캐글 quota json 파일>      → 그래픽 카드 할당 확인: 있음 0, 없음 3(휴대폰 인증 필요), 못 읽음 4
 
 규칙:
@@ -103,10 +106,19 @@ def main():
         save(d)
         print(f"예약 {name}: {need:.1f}시간")
     elif act == "settle":
-        state = sys.argv[4] if len(sys.argv) > 4 else "끝"
+        state = sys.argv[4] if len(sys.argv) > 4 and not sys.argv[4].startswith("--") else "끝"
+        extra = {}
+        if "--quota-before" in sys.argv and "--quota-after" in sys.argv:
+            q0 = read_quota(sys.argv[sys.argv.index("--quota-before") + 1])
+            q1 = read_quota(sys.argv[sys.argv.index("--quota-after") + 1])
+            if isinstance(q0, tuple) and isinstance(q1, tuple) and None not in (q0[0], q1[0]):
+                delta = round(q1[0] - q0[0], 2)
+                extra = {"캐글_깎인시간": delta, "깎인비율": round(delta / need, 2) if need > 0 else None}
+                print(f"캐글이 깎은 시간 {delta:.2f}시간 · 실행 시간 {need:.2f}시간 · 비율 {extra['깎인비율']}"
+                      " (1 근처 = 실행 시간 기준, 2 근처 = 카드 수만큼)")
         for r in reversed(d["runs"]):
             if r["name"] == name and r["state"] == "예약":
-                r.update({"state": state, "minutes": round(sec / 60, 1), "hours": round(need, 3)})
+                r.update({"state": state, "minutes": round(sec / 60, 1), "hours": round(need, 3), **extra})
                 break
         else:
             print(f"예약 없음(주가 바뀌었을 수 있음): {name}")
