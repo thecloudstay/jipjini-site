@@ -481,6 +481,9 @@ EP_KEEP = (" Keep the character from <image1> exactly the same: same face, same 
            "same body proportions, and the same art style, line weight and coloring as <image1>. Plain white background.")
 EP_POSE = ", matching the stick-figure pose in <image2>. Do not draw the stick figure."
 EP_CAND = "Draw a completely different character in exactly the same art style, line weight and coloring as <image1>. Do not draw the girl from <image1>. "
+EP_RATIO = (" Very important: use exactly the same head-to-body ratio as the girl in <image1> — a stylized character about 4.5 heads tall, "
+            "with a large head that is nearly one quarter of the total height, a short torso and short legs. "
+            "Do not draw realistic tall adult proportions; an adult is shown by face, hair and clothes, not by a taller body.")   # 원인: 「30대 남자」 같은 말이 등신을 6~7로 끌어올림
 EP_BLINK = ("Keep everything in <image1> exactly the same: same pose, same clothes, same framing, same art style. "
             "Only close the eyes, drawn as simple curved closed-eye lines. Plain white background.")
 EP_OPEN = ("Keep everything in <image1> exactly the same: same pose, same clothes, same framing, same art style. "
@@ -504,7 +507,8 @@ def ep_prompt(g, has_pose):
 def ep_cand_prompt(g):
     """기준 없는 인물의 기준 후보 지시문(1번 = 새댁 기준, 그림체 참고)."""
     pose = "centered, facing the viewer" if g.get("인물") in EP_THING else "standing straight, facing the viewer, neutral relaxed pose"
-    return EP_CAND + _ep_fix(g.get("기준지시문") or g.get("지시문")) + f" Full body, {pose}, plain white background."   # 기준지시문: 표정 없는 생김새 묘사(기준 그림은 무표정이 좋음)
+    ratio = "" if g.get("인물") in EP_THING else EP_RATIO
+    return EP_CAND + _ep_fix(g.get("기준지시문") or g.get("지시문")) + ratio + f" Full body, {pose}, plain white background."   # 기준지시문: 표정 없는 생김새 묘사(기준 그림은 무표정이 좋음)
 
 def ep_plan(order, rn, art=ART, exists=os.path.exists):
     """주문 → (기준 후보 일감, 본 그림 일감, 변형 일감 만들 정보, 건너뛴 것, 기준 없는 인물). 파일은 만들지 않는다."""
@@ -514,7 +518,8 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
     for g in items:
         w = g.get("인물")
         if w and w not in EP_NOPERSON and w not in first: first[w] = g
-    missing = [w for w in first if not exists(_ep_ref(w, art))]
+    redo = set(order.get("기준다시") or [])   # 기준이 있어도 후보를 다시 뽑을 인물(본 그림은 건너뜀)
+    missing = [w for w in first if w in redo or not exists(_ep_ref(w, art))]
     cjobs = []
     for w in missing:
         p = ep_cand_prompt(first[w])
