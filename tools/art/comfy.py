@@ -79,6 +79,20 @@ def log_tail(n=25):
             f.seek(0, 2); f.seek(max(0, f.tell() - 6000)); return "\n".join(f.read().decode("utf-8", "replace").splitlines()[-n:])
     except Exception as e: return "기록을 읽지 못함: " + str(e)[:100]
 
+LAST = {}   # 마지막 run 의 시간 나눔(줄 기다림·실제 실행) — 2026-11-30 두 사람 컷 73초 원인 추적용
+def timing(h, t_sent):
+    """작업 기록(history)의 상태 메시지 시각(밀리초)으로 줄 기다림·실행 시간을 나눈다. 못 읽으면 빈 값."""
+    ts = {}
+    for m in ((h or {}).get("status") or {}).get("messages") or []:
+        try:
+            if isinstance(m, (list, tuple)) and len(m) > 1 and isinstance(m[1], dict) and m[1].get("timestamp"): ts.setdefault(m[0], m[1]["timestamp"] / 1000.0)
+        except Exception: pass
+    a, b = ts.get("execution_start"), ts.get("execution_success")
+    out = {}
+    if a: out["줄기다림초"] = round(max(0.0, a - t_sent), 1)
+    if a and b: out["실행초"] = round(b - a, 1)
+    return out
+
 def run(wf, timeout=1800):
     """작업도를 넣고 끝날 때까지 기다린 뒤, 출력 노드별 결과 목록을 돌려준다.
     2026-11-30: 무거운 모델을 올리는 동안 프로그램이 30초 넘게 대답을 못 해 「timed out」으로 실패한 일이 있어, 기다리는 중의 대답 없음은 실패로 치지 않는다."""
@@ -97,6 +111,7 @@ def run(wf, timeout=1800):
         if h and (h.get("status") or {}).get("completed", True) and h.get("outputs") is not None:
             st = (h.get("status") or {}).get("status_str")
             if st == "error": raise RuntimeError("작업 오류: " + json.dumps(h.get("status"), ensure_ascii=False)[:400])
+            LAST.clear(); LAST.update(timing(h, t))
             return h["outputs"]
         time.sleep(1)
     raise TimeoutError("작업 시간이 넘음")

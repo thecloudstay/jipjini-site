@@ -2,6 +2,8 @@
  "id": "rang",
  "이름": "새신랑",
  "상태": "초안",
+ "그림id": "sin",
+ "그림고정": "the man wears square horn-rimmed glasses: thick black rectangular frames with only the lower corners slightly rounded, never round or oval glasses, even where the reference image shows round glasses",
  "등신": 4.8,
  "지시어": "1boy, adult man, black hair, short hair, swept-up hair, (rectangular glasses:1.2), black-framed eyewear, (navy blue hoodie:1.2), grey sweatpants, black slippers, hands in pockets",
  "필수꼬리표": [
