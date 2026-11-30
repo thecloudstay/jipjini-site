@@ -1,0 +1,171 @@
+name: 그림체 학습(캐글 무료 그래픽 카드)
+# 저절로 돌지 않음: 손으로 실행하거나 tools/art/cloud/학습시작_캐글.json 을 바꿔 올릴 때만.
+# 비밀값: KAGGLE_API_TOKEN 하나(캐글 새 방식 열쇠, 대표가 직접 넣음). 캐글 사용자 이름은 비밀이 아니라 아래 env 에 둠.
+# 흐름: ① 자료 → 비공개 데이터셋  ② 커널(비공개·카드 켬·인터넷 켬) 올려 실행  ③ 끝날 때까지 살핌
+#       ④ 결과(학습 파일·시험 그림·기록) → 저장소 「초안」 릴리스(공개 저장소라 초안만, 쓰기 권한자만 보임)
+# 안전장치: 동시 실행 1개(아래 concurrency + 캐글 커널 상태 검사), 한 번 최대 4시간(시험 40분)에서 커널이 스스로 끝냄
+#          (캐글 --timeout + 커널 안 학습 끊기), 주간 장부 25시간(tools/art/cloud/캐글_사용기록.json)에서 새 실행 중단.
+on:
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: '묶음: props(소품+동물) / bg(배경) / test(연결 시험: 가짜 5장·20걸음)'
+        required: true
+        default: test
+      steps:
+        description: '목표 걸음 수(시험은 20 고정)'
+        required: false
+        default: '1200'
+  push:
+    branches: [main]
+    paths: ['tools/art/cloud/학습시작_캐글.json']
+permissions:
+  contents: write
+concurrency:
+  group: lora-kaggle          # 동시 실행 1개(뒤에 온 것은 줄 서서 기다림)
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      KAGGLE_USER: chanyoungparkjoker
+      KERNEL: chanyoungparkjoker/jj-lora-train
+      DATASET: chanyoungparkjoker/jj-lora-data
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - name: 설정 읽기
+        id: cfg
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            B=$(python3 -c "import json;print(json.load(open('tools/art/cloud/학습시작_캐글.json',encoding='utf-8'))['bundle'])")
+            S=$(python3 -c "import json;print(json.load(open('tools/art/cloud/학습시작_캐글.json',encoding='utf-8')).get('steps',1200))")
+          else
+            B="${{ github.event.inputs.bundle }}"; S="${{ github.event.inputs.steps }}"
+          fi
+          case "$B" in props|bg|test) ;; *) echo "묶음 이름 오류: $B"; exit 1;; esac
+          case "$S" in ''|*[!0-9]*) echo "걸음 수 오류: $S"; exit 1;; esac
+          if [ "$B" = test ]; then S=20; MAX=2400; else MAX=14400; fi
+          N="jjprop_${B}_$(date -u +%Y%m%d-%H%M)"
+          { echo "bundle=$B"; echo "steps=$S"; echo "max=$MAX"; echo "name=$N"; } >> "$GITHUB_OUTPUT"
+          echo "묶음 $B · 걸음 $S · 최대 ${MAX}초 · 이름 $N"
+      - name: 열쇠 확인(값은 찍지 않음)
+        run: |
+          [ -n "$KAGGLE_API_TOKEN" ] || { echo "::error::캐글 열쇠(비밀값 KAGGLE_API_TOKEN) 없음 — 시작 안 함"; exit 1; }
+      - name: 캐글 명령줄 도구(판 고정)
+        # 2.2.5 는 six 의존을 빠뜨려 함께 설치(2026-11-30 확인). 새 방식 열쇠·quota·--accelerator 모두 이 판에 있음
+        run: pip install -q "kaggle==2.2.5" "six==1.17.0" && kaggle --version
+      - name: 그래픽 카드 할당 확인(휴대폰 인증)
+        run: |
+          kaggle quota --format json > /tmp/quota.json 2>/tmp/quota.err || true
+          set +e; python3 tools/art/cloud/kaggle/hours.py quota /tmp/quota.json; rc=$?; set -e
+          if [ $rc -eq 3 ]; then echo "::error::캐글 그래픽 카드 할당 없음 — 휴대폰 인증 필요(캐글 설정 → 휴대폰 인증)"; exit 1; fi
+          if [ $rc -eq 4 ]; then grep -qi "phone\|verif" /tmp/quota.err && { echo "::error::휴대폰 인증 필요"; exit 1; }; true; fi
+      - name: 동시 실행 확인
+        run: |
+          st="$(kaggle kernels status "$KERNEL" 2>&1 || true)"; echo "$st"
+          case "${st,,}" in *running*|*queued*) echo "::error::캐글 커널이 이미 돌고 있음 — 시작 안 함"; exit 1;; esac
+      - name: 주간 시간 판정(25시간)
+        run: python3 tools/art/cloud/kaggle/hours.py check "${{ steps.cfg.outputs.name }}" "${{ steps.cfg.outputs.max }}" --quota /tmp/quota.json
+      - name: 자료 준비(우리가 만든 그림만)
+        run: |
+          mkdir -p data
+          if [ "${{ steps.cfg.outputs.bundle }}" = test ]; then
+            pip install -q pillow && python3 tools/art/cloud/make_test_data.py data
+          else
+            gh release download lora-data -R "$GITHUB_REPOSITORY" -p "${{ steps.cfg.outputs.bundle }}.zip" -D /tmp/zip --clobber
+            python3 -I tools/art/cloud/kaggle/unzip_safe.py "/tmp/zip/${{ steps.cfg.outputs.bundle }}.zip" data   # 윈도 압축 뒤빗금 경로 처리
+          fi
+          python3 -c "import shutil;shutil.make_archive('/tmp/data','zip','data')"
+          python3 -I tools/art/cloud/kaggle/prepare.py --user "$KAGGLE_USER" --name "${{ steps.cfg.outputs.name }}" \
+            --bundle "${{ steps.cfg.outputs.bundle }}" --steps "${{ steps.cfg.outputs.steps }}" \
+            --deadline "${{ steps.cfg.outputs.max }}" --data-zip /tmp/data.zip --out /tmp/kg
+          python3 -c "import json;m=json.load(open('/tmp/kg/kernel/kernel-metadata.json'));assert m['is_private'] is True and m['enable_gpu'] is True and m['enable_internet'] is True;print('커널 설정 확인: 비공개·카드·인터넷')"
+      - name: 장부에 최대 시간 예약
+        run: |
+          python3 tools/art/cloud/kaggle/hours.py reserve "${{ steps.cfg.outputs.name }}" "${{ steps.cfg.outputs.max }}"
+          bash tools/art/cloud/push_ledger.sh "캐글 학습 예약 ${{ steps.cfg.outputs.name }}" tools/art/cloud/캐글_사용기록.json
+      - name: ① 비공개 데이터셋 올리기
+        run: |
+          # 새 판 번호가 올라가고 처리(ready)가 끝난 뒤에야 커널을 올림 — 옛 판이 붙는 것을 막음(커널도 run.json 이름으로 한 번 더 대조)
+          ver() { kaggle datasets status "$DATASET" --format json 2>/dev/null \
+                  | python3 -c "import json,sys;d=json.load(sys.stdin);print(d.get('status',''),d.get('current_version_number') or d.get('currentVersionNumber') or 0)" 2>/dev/null \
+                  || echo "없음 0"; }
+          read -r S0 V0 <<< "$(ver)"; echo "올리기 전: $S0 판 $V0"
+          if [ "$S0" != "없음" ]; then
+            kaggle datasets version -p /tmp/kg/dataset -m "${{ steps.cfg.outputs.name }}" -r skip -d -q
+          else
+            kaggle datasets create -p /tmp/kg/dataset -r skip -q          # -u 를 주지 않으면 비공개
+          fi
+          for i in $(seq 1 60); do
+            sleep 30
+            read -r S V <<< "$(ver)"
+            case "${S,,}" in *error*|*fail*) echo "::error::데이터셋 처리 실패: $S"; exit 1;; esac
+            if [ "${S,,}" = ready ] && [ "${V:-0}" -gt "${V0:-0}" ]; then echo "데이터셋 준비됨: 판 $V"; break; fi
+            [ "$i" -eq 60 ] && { echo "::error::데이터셋 준비 30분 초과($S 판 $V)"; exit 1; }
+          done
+      - name: ② 커널 올려 실행
+        id: run
+        run: |
+          echo "t0=$(date +%s)" >> "$GITHUB_OUTPUT"
+          set +e
+          kaggle kernels push -p /tmp/kg/kernel --accelerator NvidiaTeslaT4 --timeout "${{ steps.cfg.outputs.max }}" 2>&1 | tee /tmp/push.txt
+          set -e
+          if grep -qi "phone\|verif" /tmp/push.txt; then echo "::error::휴대폰 인증 필요(캐글 설정 → 휴대폰 인증)"; exit 1; fi
+          if grep -qi "error\|denied\|invalid" /tmp/push.txt || ! grep -qi "push" /tmp/push.txt; then echo "::error::커널 올리기 실패"; exit 1; fi
+      - name: ③ 끝날 때까지 살피기
+        id: wait
+        run: |
+          LIMIT=$(( ${{ steps.cfg.outputs.max }} + 2700 ))   # 줄 서는 시간·정리 여유 45분
+          T0=${{ steps.run.outputs.t0 }}; last=""
+          sleep 60
+          while true; do
+            st="$(kaggle kernels status "$KERNEL" 2>&1 || true)"; low="${st,,}"
+            [ "$st" != "$last" ] && echo "$(date -u +%H:%M) $st"; last="$st"
+            case "$low" in
+              *"has status"*) ;;
+              *) sleep 60; continue;;              # 잠깐 끊긴 응답은 다시 물음
+            esac
+            case "$low" in
+              *complete*) echo "state=complete" >> "$GITHUB_OUTPUT"; break;;
+              *error*|*cancel*) echo "state=error" >> "$GITHUB_OUTPUT"; break;;
+            esac
+            if [ $(( $(date +%s) - T0 )) -gt $LIMIT ]; then echo "state=timeout" >> "$GITHUB_OUTPUT"; break; fi
+            sleep 60
+          done
+      - name: ④ 결과 받기
+        id: res
+        if: always() && steps.run.outputs.t0 != ''
+        run: |
+          mkdir -p /tmp/res
+          kaggle kernels output "$KERNEL" -p /tmp/res -o -q || true
+          find /tmp/res -type f -printf '%P %s\n' | head -100
+          if [ -n "$(find /tmp/res -name GPU_NONE.txt)" ] || grep -rqsi "phone verif" /tmp/res --include='*.log'; then
+            echo "::error::커널에 그래픽 카드가 붙지 않음 — 휴대폰 인증 필요"
+          fi
+          R=$(find /tmp/res -name result.json | head -1); R=${R:-/tmp/res/none}
+          ST=$(python3 -c "import json,sys;print(json.load(open('$R',encoding='utf-8')).get('state','없음'))" 2>/dev/null || echo 없음)
+          echo "커널 결과 상태: $ST"; echo "state=$ST" >> "$GITHUB_OUTPUT"
+      - name: 장부 정산(올린 때부터 끝까지 — 줄 선 시간 포함한 넉넉한 값)
+        if: always() && steps.run.outputs.t0 != ''
+        run: |
+          SEC=$(( $(date +%s) - ${{ steps.run.outputs.t0 }} ))
+          python3 tools/art/cloud/kaggle/hours.py settle "${{ steps.cfg.outputs.name }}" "$SEC" "${{ steps.res.outputs.state || '실패' }}"
+          bash tools/art/cloud/push_ledger.sh "캐글 학습 정산 ${{ steps.cfg.outputs.name }}" tools/art/cloud/캐글_사용기록.json
+      - name: 결과를 초안 릴리스로
+        if: always() && steps.run.outputs.t0 != ''
+        run: |
+          N="${{ steps.cfg.outputs.name }}"; ST="${{ steps.res.outputs.state }}"
+          mkdir -p /tmp/rel
+          find /tmp/res -type f \( -name '*.safetensors' -o -name '*.png' -o -name '*.json' -o -name '*.txt' -o -name '*.log' \) \
+            -exec cp -f {} /tmp/rel/ \;
+          ls -la /tmp/rel
+          [ -n "$(ls -A /tmp/rel)" ] || { echo "받은 결과 없음"; exit 1; }
+          if [ "$ST" = "끝" ] || [ "$ST" = "시간한도로끊김" ]; then TAG="lora-$N"; else TAG="lora-fail-$N"; fi
+          gh release create "$TAG" /tmp/rel/* -R "$GITHUB_REPOSITORY" --title "$N ($ST)" --draft \
+            --notes "캐글 T4 학습 · 상태 $ST · 학습 파일(중간 판 포함) · 시험 그림(같은 씨앗, jjprop 있음/없음) · 기록"
+          [ "$TAG" = "lora-$N" ] || exit 1

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-소품·동물·배경 그림체 학습(로라) — 클라우드(모달) 컨테이너 안에서 도는 핵심 (2026-11-30)
+소품·동물·배경 그림체 학습(로라) — 클라우드(모달·캐글) 안에서 도는 핵심 (2026-11-30)
 
 바탕 모델: 애니마진 4.0 (cagliostrolab/animagine-xl-4.0 의 animagine-xl-4.0.safetensors, 6.94GB)
   근거: tools/art/comfy.py CKPT, tools/art/train_style.py CK 가 같은 파일을 씀 → 집 학습판과 같은 바탕.
@@ -36,7 +36,7 @@ DEFAULTS = {
     "optimizer": "AdamW8bit",
     "scheduler": "cosine",
     "warmup_steps": 50,
-    "mixed_precision": "bf16",       # L4 는 bf16 지원
+    "mixed_precision": "bf16",       # L4 는 bf16 지원. 캐글 T4 는 bf16 이 없어 fp16 으로 덮어씀
     "seed": 42,
     "sample_steps": 28,
     "sample_prompts": [
@@ -54,9 +54,23 @@ def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def sh(cmd, cwd=None):
+def sh(cmd, cwd=None, timeout=None):
+    """명령 실행. timeout(초)을 넘기면 끊고 False(그때까지 저장된 중간 판은 남음). 정상 끝이면 True."""
     log("$ " + " ".join(map(str, cmd)))
-    subprocess.run(list(map(str, cmd)), cwd=cwd, check=True)
+    p = subprocess.Popen(list(map(str, cmd)), cwd=cwd)
+    try:
+        rc = p.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        log(f"시간 한도 {timeout:.0f}초 도달 — 학습을 끊음(중간 판은 남음)")
+        p.terminate()
+        try:
+            p.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            p.kill()
+        return False
+    if rc != 0:
+        raise subprocess.CalledProcessError(rc, cmd)
+    return True
 
 
 def prepare_data(src: Path, dst: Path, trigger: str):
@@ -114,14 +128,18 @@ def write_prompts(cfg, path: Path):
     path.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
-def run(cfg_in: dict, data_dir: str, work_dir: str, base_dir: str, sd_dir: str) -> Path:
+def run(cfg_in: dict, data_dir: str, work_dir: str, base_dir: str, sd_dir: str,
+        out_dir: str = None, max_train_sec: float = None) -> Path:
+    """out_dir: 결과 폴더(없으면 work_dir/output). 캐글은 저장되는 /kaggle/working 아래로 바로 씀.
+    max_train_sec: 학습 명령이 이 초를 넘으면 끊음(캐글 한 번 최대 시간 안에서 스스로 끝내기)."""
     cfg = dict(DEFAULTS)
     cfg.update({k: v for k, v in cfg_in.items() if v not in (None, "")})
     work = Path(work_dir)
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    out_dir = work / "output"
-    out_dir.mkdir()
+    out_dir = Path(out_dir) if out_dir else work / "output"
+    shutil.rmtree(out_dir, ignore_errors=True)
+    out_dir.mkdir(parents=True)
     log("설정: " + json.dumps(cfg, ensure_ascii=False))
 
     from huggingface_hub import hf_hub_download
@@ -153,9 +171,10 @@ def run(cfg_in: dict, data_dir: str, work_dir: str, base_dir: str, sd_dir: str) 
             f"--sample_prompts={prompts}", f"--sample_every_n_epochs={save_every}",
             "--sample_at_first", "--sample_sampler=euler_a"]
     t0 = time.time()
-    sh(args, cwd=sd_dir)
+    finished = sh(args, cwd=sd_dir, timeout=max_train_sec)
     minutes = (time.time() - t0) / 60
     cfg["epochs"] = ep
+    cfg["finished"] = finished          # False = 시간 한도로 끊김(마지막 중간 판까지만)
     (out_dir / "train_config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
     (out_dir / "train_minutes.txt").write_text(f"{minutes:.1f}\n")
     log(f"학습 끝: {minutes:.1f}분")
