@@ -80,7 +80,7 @@ def main():
     shutil.copy2(a.data_zip, ds / "data.zip")
     (ds / "dataset-metadata.json").write_text(json.dumps({
         "title": DATASET_SLUG, "id": f"{a.user}/{DATASET_SLUG}",
-        "licenses": [{"name": "other"}   # 2026-11-30: "copyright-authors" 는 캐글이 「Please select a valid license」로 거절 — 비공개 자체 자료는 other]}, indent=2), encoding="utf-8")
+        "licenses": [{"name": "other"}]}, indent=2), encoding="utf-8")   # 2026-11-30: "copyright-authors" 는 캐글이 「Please select a valid license」로 거절 — 비공개 자체 자료는 other
 
     src = (HERE / "kernel_main.py").read_text(encoding="utf-8")
     assert src.count('"__RUN_NAME__"') == 1 and src.count("DEADLINE_SEC = 14400") == 1
