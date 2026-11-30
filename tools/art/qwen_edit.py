@@ -176,6 +176,119 @@ TESTS = [  # (이름, 뼈대, 바꿀 것)
     ("옆걷기", "자세/옆걷기_45.png", "Make her walk to the right seen from the side, relaxed face"),
 ]
 
+# ── 몰아서 처리(2026-11-30 대표 「당장 끊고 다시해」) ─────────────────────────────────────────────
+# 글 읽는 모델과 본체를 장마다 번갈아 올리지 않게, ① 읽기를 전부 먼저 끝내 파일로 두고 ② 본체만 올린 채 전부 그린다.
+KEEP2 = ("Keep the character from image 1 exactly the same: same face, same hairstyle and hair color, same sweater, same pants, same slippers, "
+         "same body proportions, and the same art style, line weight and coloring as image 1. Plain white background, full body.")
+TE25 = "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+
+def _key(*parts):
+    import hashlib
+    h = hashlib.sha1()
+    for x in parts:
+        if x and os.path.exists(str(x)): x = f"{x}|{os.path.getsize(x)}|{int(os.path.getmtime(x))}"
+        h.update(str(x).encode("utf-8")); h.update(b"\0")
+    return "c" + h.hexdigest()[:20]
+
+def _cond_dir(): return os.path.join(comfy.COMFY, "output", "jj_cond")
+
+def wf_read(ref, pose, prompt, key, te=TE25):
+    """읽기만: 글 읽는 모델 + 기준 그림(+둘째 그림) → 읽은 결과를 파일로."""
+    wf = {"2": {"class_type": "CLIPLoader", "inputs": {"clip_name": te, "type": "qwen_image", "device": "default"}},
+          "3": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
+          "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}},
+          "14": {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": ["4", 0], "upscale_method": "lanczos", "megapixels": 1.0}}}
+    img = {"image1": ["14", 0]}
+    if pose:
+        wf["5"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(pose)}}; img["image2"] = ["5", 0]
+    wf["6"] = {"class_type": "TextEncodeQwenImageEditPlus", "inputs": dict(img, clip=["2", 0], vae=["3", 0], prompt=prompt)}
+    wf["20"] = {"class_type": "JJSaveCond", "inputs": {"conditioning": ["6", 0], "name": key}}
+    return wf
+
+def wf_draw(ref, key, seed, diff, extra=()):
+    """그리기만: 본체 + 4걸음 학습 파일 + 읽어 둔 결과. 글 읽는 모델은 올리지 않는다(4걸음은 빼는 말을 안 씀)."""
+    LT = "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
+    wf = {"1": {"class_type": "UNETLoader", "inputs": {"unet_name": diff, "weight_dtype": "default"}},
+          "3": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
+          "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}},
+          "14": {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": ["4", 0], "upscale_method": "lanczos", "megapixels": 1.0}},
+          "15": {"class_type": "VAEEncode", "inputs": {"pixels": ["14", 0], "vae": ["3", 0]}},
+          "21": {"class_type": "JJLoadCond", "inputs": {"name": key}},
+          "17": {"class_type": "FluxKontextMultiReferenceLatentMethod", "inputs": {"conditioning": ["21", 0], "reference_latents_method": "index_timestep_zero"}},
+          "10": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": LT, "strength_model": 1.0}}}
+    model = ["10", 0]
+    for i, (ln, lw) in enumerate(extra):
+        wf[str(30 + i)] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": model, "lora_name": ln.replace("/", os.sep), "strength_model": lw}}; model = [str(30 + i), 0]
+    wf["11"] = {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": model, "shift": 3.1}}
+    wf["12"] = {"class_type": "CFGNorm", "inputs": {"model": ["11", 0], "strength": 1.0}}
+    wf["7"] = {"class_type": "KSampler", "inputs": {"model": ["12", 0], "positive": ["17", 0], "negative": ["17", 0], "latent_image": ["15", 0], "seed": seed,
+               "steps": 4, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}}
+    wf["8"] = {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["3", 0]}}
+    wf["9"] = {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": "jj/qwen2511"}}
+    return wf
+
+def _put_node():
+    """읽은 결과 보관 노드를 그림 프로그램에 넣는다(바뀌었으면 껐다 켬). 켜져 있던 옛 작업은 멈추고 비운다."""
+    import painter
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jj_cond_node.py"); dst = os.path.join(comfy.COMFY, "custom_nodes", "jj_cond_node.py")
+    if not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read():
+        shutil.copyfile(src, dst); painter.restart_comfy(); time.sleep(5); print("  읽은 결과 보관 노드를 넣고 그림 프로그램을 다시 켬", flush=True)
+    elif comfy.alive():
+        for path, data in (("/interrupt", {}), ("/queue", {"clear": True})):
+            try: comfy._req(path, data)
+            except Exception: pass
+
+def run_batch(jobs, diff, te=TE25):
+    """jobs: [{이름, dst, ref, pose(없으면 None), prompt, extra, 기록}] → 읽기 전부 → 그리기 전부. 시간은 읽기·그리기로 나눠 적는다."""
+    t0 = time.time(); n_read = 0
+    for j in jobs:
+        j["key"] = _key(j["prompt"], j["ref"], j.get("pose"), te)
+        if os.path.exists(j["dst"]): continue
+        if os.path.exists(os.path.join(_cond_dir(), j["key"] + ".pt")): j["읽기초"] = 0.0; continue   # 같은 지시문·같은 그림은 다시 안 읽음
+        t = time.time()
+        try: comfy.run(wf_read(j["ref"], j.get("pose"), j["prompt"], j["key"], te), timeout=3600); n_read += 1
+        except Exception as e: print("  읽기 실패", j["이름"], str(e)[:400], flush=True); j["실패"] = True; continue
+        j["읽기초"] = round(time.time() - t, 1); print(f"  읽기 {j['이름']} {j['읽기초']:.0f}초", flush=True)
+    print(f"  ── 읽기 끝: 새로 읽은 것 {n_read}개, {time.time() - t0:.0f}초", flush=True)
+    t1 = time.time(); n = 0
+    for j in jobs:
+        if os.path.exists(j["dst"]) or j.get("실패"): continue
+        t = time.time()
+        try:
+            res = comfy.run(wf_draw(j["ref"], j["key"], 20003, diff, j.get("extra") or ()), timeout=3600)
+            imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
+            if not imgs: print("  결과 없음", j["이름"]); continue
+            shutil.move(comfy.out_path(imgs[0]), j["dst"]); n += 1
+            rec = dict(j.get("기록") or {}, 지시어=j["prompt"], 본체=diff, 글읽는모델=te, 걸음=4, 읽기초=j.get("읽기초"), 그리기초=round(time.time() - t, 1), 방식="몰아서")
+            json.dump(rec, open(j["dst"][:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+            print(f"  그리기 {j['이름']} {time.time() - t:.0f}초", flush=True)
+        except Exception as e: print("  그리기 실패", j["이름"], str(e)[:400], flush=True)
+    print(f"  ── 그리기 끝: {n}장, {time.time() - t1:.0f}초 / 전체 {time.time() - t0:.0f}초", flush=True)
+
+def main_batch(rn):
+    """판27: 판22(감정·자세 8장)와 판26(우리 그림 고치기 6장)을 몰아서 처리로 다시. 지시문은 새 기준 그림(판20-2)을 그대로 따르게 고침."""
+    import art_setup
+    if not os.path.exists(art_setup.Q25DONE):
+        if not art_setup.step_qwen2511(): return
+    diff = open(art_setup.Q25DONE, encoding="utf-8").read().strip()
+    _put_node()
+    if not comfy.start(): return
+    ref = os.path.join(ART, "규격서", "인물", "sae_기준.png")
+    out = os.path.join(ART, "결과", rn, "완성"); os.makedirs(out, exist_ok=True)
+    lic = {"허가": "Apache 2.0 — 상업 가능"}
+    jobs = []
+    for name, pose, what in TESTS:
+        pp = os.path.join(ART, pose); has = os.path.exists(pp)
+        prompt = f"{what}, matching the stick-figure pose in image 2. Do not draw the stick figure. {KEEP2}" if has else f"{what}. {KEEP2}"
+        jobs.append({"이름": name, "dst": os.path.join(out, f"{rn}-새댁-{name}.png"), "ref": ref, "pose": pp if has else None, "prompt": prompt, "기록": dict(lic, 뼈대=pose)})
+    for name, src in FIX_SRC:
+        sp = os.path.join(ART, src)
+        if not os.path.exists(sp): continue
+        shutil.copyfile(sp, os.path.join(out, f"{rn}-새댁-{name}-원본.png"))
+        jobs.append({"이름": name + "-고침", "dst": os.path.join(out, f"{rn}-새댁-{name}-고침.png"), "ref": ref, "pose": sp, "prompt": FIX_SAY, "기록": dict(lic, 원본=src)})
+    run_batch(jobs, diff)
+
+
 def main(rn="판17_큐원"):
     import art_setup
     if not os.path.exists(art_setup.QWDONE):
@@ -204,4 +317,4 @@ def main(rn="판17_큐원"):
 
 if __name__ == "__main__":
     _rn = sys.argv[1] if len(sys.argv) > 1 else "판17_큐원"
-    main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
+    main_batch(_rn) if "몰아" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
