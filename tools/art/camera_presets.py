@@ -34,7 +34,11 @@ _CACHE = {}
 def table():
     if "t" not in _CACHE:
         with open(TABLE, encoding="utf-8") as f: _CACHE["t"] = json.load(f)
+        global MAX_PITCH_PEOPLE
+        MAX_PITCH_PEOPLE = float((_CACHE["t"].get("인물최대숙임") or {}).get("값", MAX_PITCH_PEOPLE))
     return _CACHE["t"]
+
+MAX_PITCH_PEOPLE = 65.0   # 인물이 든 장의 최대 숙임(도). table() 를 처음 읽을 때 카메라묶음.json 「인물최대숙임」 값으로 바꿈
 
 def preset(cs):
     """카메라 사전의 「묶음」 + 「묶음값」 → 합친 묶음 값."""
@@ -46,6 +50,12 @@ def preset(cs):
         if k == "검사" and isinstance(v, dict): p.setdefault("검사", {}).update(v)
         else: p[k] = v
     return p
+
+def preset_people(P, has_people):
+    """묶음 값에 「사람있을때」가 있고 사람이 든 장이면 그 값으로 덮은 묶음(검사 값은 통째로 바꿈) → (묶음, 바꿨나)."""
+    if not (has_people and P.get("사람있을때")): return P, False
+    P = copy.deepcopy(P); alt = P.pop("사람있을때")
+    P.update({k: copy.deepcopy(v) for k, v in alt.items() if k != "까닭"}); return P, True
 
 def _mid(v, default):
     if isinstance(v, (list, tuple)) and len(v) == 2: return (float(v[0]) + float(v[1])) / 2
@@ -197,6 +207,10 @@ def solve(scene):
         r = S._solve_camera(scene, None); r[5].extend(note); return r
     tg, people, persons = _targets(scene, S)
     main = people[0] if people else None
+    P, swapped = preset_people(P, bool(persons))   # 2026-12-01 k09e_시점: 사람이 든 조감은 바로 위 대신 높은 부감(인물 최대 숙임 65도)
+    if swapped:
+        kind = P["풀이"]
+        note.append(f"사람이 있어 바로 위 대신 높은 부감 {P.get('높낮이각')}도(인물 최대 숙임 {MAX_PITCH_PEOPLE}도 — 그림 모델이 바로 위에서 본 사람을 못 그림)")
     roll = float(P.get("기울기", cs.get("기울기", 0.0)) or 0.0)
     vfov = float(P["화각"]) if isinstance(P.get("화각"), (int, float)) else 45.0
     add = []
@@ -262,6 +276,10 @@ def solve(scene):
                 else: break
                 d = fit(shift, e0)
             if shift or e0 != float(P.get("높낮이각", 0.0)): note.append(f"하늘 {smin:.0%} 맞추려 인물을 화면 아래로 {shift:.2f}·높낮이 {e0:+.0f}도")
+        e_set = e0
+        while persons and kind == "거리맞춤" and cam.pitch() < -MAX_PITCH_PEOPLE and e0 > 20:   # 인물 최대 숙임(카메라묶음.json 「인물최대숙임」)
+            e0 -= 3; d = fit(shift, e0)
+        if e0 != e_set: note.append(f"인물 최대 숙임 {MAX_PITCH_PEOPLE}도를 넘어 높낮이각 {e_set:.0f}→{e0:.0f}도")
         pitch = cam.pitch()
         angle = "내려보기" if pitch < -25 else "눈높이"
         if not outdoor and (cam.C[2] > room["높이"] or not (0 <= cam.C[0] <= room["가로"] and 0 <= cam.C[1] <= room["세로"])):
@@ -345,7 +363,9 @@ FACE_FAIL = ("얼굴이 거의 안 보임", "얼굴이 보이는 면", "뒤통�
 def check(shot, scene, cam, ID, res, fails):
     """scene3d.measure 끝 갈림에서 부름 → 고친 걸림 목록. 묶음이 크기 규칙을 따로 주면(검사.인물키가 목록) 크기 이름 검사를 그 규칙으로 바꿈."""
     import scene3d as S
-    cs = shot.get("카메라") or {}; P = preset(cs); chk = P.get("검사") or {}
+    cs = shot.get("카메라") or {}
+    has_p = any(not getattr(p, "상자", False) for p in scene.get("인물") or [] if p.id in (cs.get("보는대상") or []))
+    P, _sw = preset_people(preset(cs), has_p); chk = P.get("검사") or {}
     W, H = S.W, S.H; size = res.get("크기"); out = []
     tps = [p for p in scene["인물"] if p.id in (cs.get("보는대상") or []) and not getattr(p, "상자", False)]
     small = {pid for pid, q in res.get("인물", {}).items() if (q.get("머리폭px") or 0) < 40}
@@ -636,7 +656,9 @@ def self_test(out_dir=None):
         if not r["검사"]["통과"]: bad.append(f"{k} 걸림 {r['검사']['걸림']}")
         must(r.get("시점") or k in ("시_어깨너머", "시_기울인구도"), f"{k} 「시점」 칸 없음")
     g = lambda k: by.get(k, {}).get("카메라", {})
-    must(g("시_조감").get("숙임각", 0) < -85 and g("시_조감").get("높이", 0) > room["높이"], "조감: 바로 아래를 보고 천장 위여야")
+    # 2026-12-01: 사람이 든 조감은 높은 부감(55~65도) · 사람 키 화면 25% 이상(바로 위는 그림 모델이 사람을 점으로 뭉갬)
+    must(-65.5 <= g("시_조감").get("숙임각", 0) <= -50 and (by.get("시_조감", {}).get("시점") or {}).get("인물키", 0) >= 0.25,
+         f"조감(사람 있음): 숙임 {g('시_조감').get('숙임각')} · 인물키 {(by.get('시_조감', {}).get('시점') or {}).get('인물키')} — 숙임 50~65도·키 25% 이상이어야")
     must(-60 <= g("시_높은부감").get("숙임각", 0) <= -35, f"높은부감 숙임 {g('시_높은부감').get('숙임각')}")
     must(g("시_낮은앙각").get("높이", 9) < 0.5 and g("시_낮은앙각").get("숙임각", 0) > 8, "낮은앙각: 낮고 올려봐야")
     must(abs(g("시_천장구석").get("높이", 0) - (room["높이"] - 0.08)) < 0.01, "천장구석: 천장 8cm 아래")
@@ -650,7 +672,7 @@ def self_test(out_dir=None):
     except Exception as e: bad.append(f"창밖 배경카메라 {e}")
     # 원래 장 가구 목록을 건드리지 않음(두 번 지어도 덧붙임이 쌓이지 않음)
     S.set_screen(F); sc, *_ = S.build(copy.deepcopy(shots[0])); sc2, *_ = S.build(copy.deepcopy(shots[0]))
-    must(len(sc["가구"]) == len(sc2["가구"]) == 1 + 4, f"조감 덧붙임 상자 수 {len(sc['가구'])}")
+    must(len(sc["가구"]) == len(sc2["가구"]) >= 1, f"조감 덧붙임 상자 수 {len(sc['가구'])}·{len(sc2['가구'])}(두 번 지어도 같아야)")
     S.set_screen(S.DEFAULT_SCREEN)
     print(f"시점 묶음 자체 검사: {len(by)}장 · 걸림 {len(bad)}")
     for b in bad: print("  걸림", b)

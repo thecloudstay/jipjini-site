@@ -656,9 +656,76 @@ def conform(dolls, drawn, W, H, arr=None, layout_arr=None, refs=None, fitrec=Non
     return res
 
 
-def check(dst, chk_path, layout=None, kps=None, xml=None, refs=None, crop=True):
-    """그린 직후 한 장: 자르기 → 따름 검사. 기록을 <id>.json 의 「화면맞춤」「따름」에 더하고 돌려줌."""
+# ───────────────────────── 점경 컷(2026-12-01 본편 1차 시점판) ─────────────────────────
+# 원인: 대원경 k03a(사람 키 화면 8~12%)에서 「전체:인물수(인형 색 덩어리 3.27%)」로 어긋남, 조감 k09e 는 판단 못 함.
+#  ① 인형 색 덩어리는 「그린 그림에 인형 색이 그대로 남았나」를 보는 것인데, 「다」 방식은 사람을 흰 바탕에 따로 그려 오려 붙이므로
+#     인형 색이 남을 길이 없고, 넓은 배경판의 빨간 차·청록 간판·주황 벽돌이 인형 색과 색상이 같아 덩어리로 잡힘(헛걸림).
+#  ② 머리 자리·크기·방향·팔은 사람 키 100픽셀 안팎에선 자세 인식이 관절을 못 찍어 「판단 못 함」만 늘어남.
+# → 점경 컷(보이는 인형 무리 키가 화면 높이 30% 밑이고 발이 화면 안)은 인물 수와 발 자리만 본다.
+#   합성 기록(qwen_edit 「흰바탕합성」)이 있으면 그것으로(사람별 덩어리 수 = 인형 수, 발 닿는 점이 바닥마스크 안), 없으면 자세 인식 사람 수(많으면 어긋남, 적으면 판단 못 함).
+POINT_H = 0.30   # qwen_edit.POINT_MAX 와 같은 값
+
+def is_point(chk, W=None, H=None):
+    """검수 JSON → 점경 컷인가(보이는 인형 무리 키 < 화면 높이 30%, 모든 보이는 인형의 발이 화면 안)."""
+    sx, sy, W, H, _LW = _scale(chk, W, H)
+    tops, bots = [], []
+    for pid, q in (chk.get("인물") or {}).items():
+        if not ((q.get("화면점유") or 0) > 0.0005 or q.get("발화면안")): continue
+        if not q.get("발화면안"): return False
+        if q.get("머리꼭대기") and q.get("발"): tops.append(q["머리꼭대기"][1] * sy); bots.append(q["발"][1] * sy)
+    return bool(tops) and (max(bots) - min(tops)) < POINT_H * H
+
+def point_dolls(chk):
+    """점경 컷에서 화면에 보이는 인형 id(작은 인형은 dolls_of 의 「화면점유 1%」 문턱에 못 미쳐 빠지므로 따로)."""
+    return [pid for pid, q in (chk.get("인물") or {}).items() if q.get("발화면안") or (q.get("화면점유") or 0) > 0.0005]
+
+def point_conform(dolls, drawn, W, H, comp=None):
+    """점경 컷 따름 검사: 인물 수 · 발 자리만. dolls: 인형 id 목록(point_dolls) 또는 사전."""
+    res = {"점경": True, "인물": {}, "어긋남": [], "판단못함": [], "경고": [], "짝": {}}
+    n = len(dolls)
+    placed = [r for r in ((comp or {}).get("인물") or {}).values() if str(r.get("맞춤", "")).startswith("발 닿는 점")]
+    if comp and placed:
+        ids = [pid for r in placed for pid in (r.get("인물") or [])]
+        res["근거"] = "합성 기록(사람별 덩어리를 발 닿는 점에 붙임)"
+        if len(ids) != n or set(ids) != set(dolls): res["어긋남"].append(f"전체:인물수(합성 {len(ids)} / 인형 {n})")
+        res["인물수"] = f"{'따름' if len(ids) == n else '어긋남'}(합성 {len(ids)} · 인형 {n})"
+        for r in placed:
+            on = r.get("바닥판정")
+            for pid in r.get("인물") or []:
+                res["인물"][pid] = {"발": ("따름" if on == "바닥 위" else "어긋남" if on == "바닥 밖" else "판단 못 함") + f" {on or '-'}"}
+                if on == "바닥 밖": res["어긋남"].append(f"{pid}:발(닿는 점이 바닥마스크 밖)")
+                elif on != "바닥 위": res["판단못함"].append(f"{pid}:발")
+    else:
+        real = [p for p in drawn if len(p.get("점") or {}) >= 4]
+        res["근거"] = "자세 인식 사람 수(합성 기록 없음)"
+        res["인물수"] = f"인형 {n} · 그림 {len(real)}"
+        if len(real) > n: res["어긋남"].append(f"전체:인물수(배치에 없는 사람 {len(real) - n}명)")
+        elif len(real) < n: res["판단못함"].append("전체:인물수(작은 사람을 자세 인식이 다 못 찾음)")
+        for pid in dolls: res["판단못함"].append(f"{pid}:발")
+    res["판정"] = "어긋남" if res["어긋남"] else ("판단 못 함" if (res["판단못함"] and not res["인물"]) else "따름")
+    res["다시"] = bool(res["어긋남"])
+    return res
+
+
+def check(dst, chk_path, layout=None, kps=None, xml=None, refs=None, crop=True, point=None, comp=None):
+    """그린 직후 한 장: 자르기 → 따름 검사. 기록을 <id>.json 의 「화면맞춤」「따름」에 더하고 돌려줌.
+    point: 점경 컷이면 참(없으면 검수 JSON 으로 판단 — is_point). comp: 흰 바탕 합성 기록(점경 컷의 인물 수·발 자리 근거)."""
     W, H = Image.open(dst).size
+    chk0 = load_check(chk_path)
+    if point is None: point = is_point(chk0, W, H)
+    if point:
+        if comp is None:
+            try: comp = (json.load(open(dst[:-4] + ".json", encoding="utf-8")) or {}).get("흰바탕합성")
+            except Exception: comp = None
+        ppl = [] if comp else find_people(dst, kps, xml, save=dst[:-4] + "_자세.json")[0]
+        cf = point_conform(point_dolls(chk0), ppl, W, H, comp)
+        rec = {}
+        try: rec = json.load(open(dst[:-4] + ".json", encoding="utf-8"))
+        except Exception: pass
+        rec["따름"] = dict(cf)
+        with open(dst[:-4] + ".json", "w", encoding="utf-8") as f: json.dump(rec, f, ensure_ascii=False, indent=1)
+        cf["화면맞춤"] = None
+        return cf
     fr = fit(dst, chk_path, kps, xml, refs) if crop else None
     chk = load_check(chk_path)
     if fr is not None: ppl = fr.pop("사람", [])
@@ -839,6 +906,22 @@ def self_test(chk_path=None):
     p = keep_mask(cf, ["sae"], W, H, "/tmp/_가림시험.png"); a = np.asarray(Image.open(p))
     must(a[450, 300] > 200 and a[100, 800] < 10, "가림 그림: 새댁 자리는 흰색, 먼 곳은 검정")
     must(keep_mask(cf, ["sin"], W, H, "/tmp/_x.png") is None, "짝 없는 인물은 가림 못 만듦 → None")
+    # 2026-12-01 점경 컷: 인물 수·발 자리만(인형 색 덩어리·머리·팔 안 봄)
+    cpt = {"화면": [1152, 864], "인물": {"sae": {"머리꼭대기": [500, 600], "발": [500, 690], "발화면안": True, "화면점유": 0.004},
+                                       "sin": {"머리꼭대기": [560, 595], "발": [560, 692], "발화면안": True, "화면점유": 0.004}},
+           "관절": {"sae": {"점": {"0": [500, 610], "10": [500, 688]}}, "sin": {"점": {"0": [560, 605], "10": [560, 690]}}}}
+    cbig = {"화면": [1152, 864], "인물": {"sae": {"머리꼭대기": [500, 100], "발": [500, 800], "발화면안": True, "화면점유": 0.1}}}
+    must(is_point(cpt) and not is_point(cbig) and not is_point({"화면": [1152, 864], "인물": {"sae": {"머리꼭대기": [500, 600], "발": [500, 900], "발화면안": False}}}),
+         "점경 컷 판별: 무리 키 11% · 발 화면 안이면 점경, 큰 사람·발 화면 밖은 아님")
+    dl = point_dolls(cpt)
+    comp = {"인물": {"sae": {"인물": ["sae"], "맞춤": "발 닿는 점 · 사람별", "바닥판정": "바닥 위"}, "sin": {"인물": ["sin"], "맞춤": "발 닿는 점 · 사람별", "바닥판정": "바닥 위"}}}
+    pc = point_conform(dl, [], 1152, 864, comp)
+    must(pc["판정"] == "따름" and not pc["다시"], f"점경: 합성 2명·발 바닥 위면 따름(인형 색 덩어리 안 봄) {pc}")
+    comp2 = {"인물": {"sae": dict(comp["인물"]["sae"], 바닥판정="바닥 밖")}}
+    pc2 = point_conform(dl, [], 1152, 864, comp2)
+    must(pc2["다시"] and any("인물수" in x for x in pc2["어긋남"]) and any("sae:발" in x for x in pc2["어긋남"]), f"점경: 한 명 빠짐·발 바닥 밖은 어긋남 {pc2['어긋남']}")
+    p3 = point_conform(dl, [{"점": {i: (1, 1, 1) for i in range(5)}}], 1152, 864, None)
+    must(p3["판정"] == "판단 못 함" and not p3["다시"], f"점경: 합성 기록 없고 자세 인식이 덜 찾으면 판단 못 함(다시 그리지 않음) {p3}")
     print("자체 검사", "통과" if ok else "실패")
     return ok
 

@@ -190,6 +190,7 @@ def lora_list(o, default, R):
     """주문서 「학습파일」: 비우면 끔, 하나면 그것, [[파일, 세기], ...] 목록이면 차례로 겹쳐 씀(2026-11-30 우리 판 + 공개 판 섞기)."""
     v = o.get("학습파일")
     if v == "": return []
+    if v is None and o.get("종류") == "배경": return []   # 2026-12-01: 배경판은 기본 끔(규격서 기본 「공개:셀채색」 = 허가대장 13번 확인 필요, 본편 1차 k04a 끈 판 ≒ 켠 판)
     if v is None:   # 2026-11-30 대표 채택: 주문서에 없으면 규격서 기본(사람 그림 · 사물/동물/배경 그림 따로)
         v = R.get("기본학습파일_인물" if o.get("인물") else "기본학습파일_사물") or None
     if isinstance(v, list):
@@ -352,6 +353,7 @@ def add_controls(wf, o, R, exists=os.path.exists, union_ok=None):
         if not (p and exists(p)): print(f"  {o.get('id')}: {k} 조건 그림 없음 — 건너뜀 {p}", flush=True); continue
         if not union_ok: print("  유니온 제어망 없음 — 조건 없이 그림", flush=True); break
         b = 80 + i * 4
+        if str(b + 2) in wf: done.append(k); continue   # 2026-12-01: 이미 붙인 조건은 다시 안 붙임(두 번 붙이면 82↔86 이 서로를 가리키는 고리가 됨)
         if "11" not in wf: wf["11"] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": comfy.UNION}}
         wf[str(b)] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(p)}}
         cn = ["11", 0]
@@ -475,6 +477,75 @@ def bg_floor_check(o, path, band=24):
     except Exception as e:
         print("  벽바닥 색 차 재기 실패", str(e)[:120], flush=True); return None
 
+# ── 인쇄물 붙이기(2026-12-01 본편 1차 k03a 간판 가짜 글자) ─────────────────────────────
+# 그림 모델은 빈 간판판만 그리고(bg_orders.plate_fix: 빈 간판 문장 + 글자 빼는 말), 글자는 인쇄물 조판 그림(art/인쇄물/<화>/<id>_<말>.png, 대장 <화>_인쇄물.json)을
+# 3D 가 내보낸 간판 면 네 꼭짓점(배경카메라.json 「붙일면」)에 원근 맞춰 붙인다. 가려진 자리는 3D 면 마스크(<id>_붙임_<인쇄물>.png)로 막는다. 시간대 색 기울임도 같게.
+PRINT_MIN_PX = 40   # 화면에서 이만큼도 안 보이는 면은 건너뜀
+
+def _persp_coeffs(quad, w, h):
+    """화면 네 점(왼위·오른위·오른아래·왼아래) → PIL PERSPECTIVE 계수(출력 화소 → 인쇄물 화소)."""
+    import numpy as np
+    src = [(0, 0), (w, 0), (w, h), (0, h)]; A, B = [], []
+    for (x, y), (u, v) in zip(quad, src):
+        A.append([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.append(u)
+        A.append([0, 0, 0, x, y, 1, -v * x, -v * y]); B.append(v)
+    return [float(c) for c in np.linalg.solve(np.array(A, float), np.array(B, float))]
+
+def print_file(pid, lang="ko", ep="s01L"):
+    """인쇄물 그림 경로(대표 컴퓨터 D:\art_train\인쇄물 → 저장소 art/인쇄물 순)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in (os.path.join(ART, "인쇄물", ep), os.path.join(here, "..", "..", "art", "인쇄물", ep)):
+        p = os.path.join(d, f"{pid}_{lang}.png")
+        if os.path.exists(p): return p
+    return None
+
+def paste_prints(o, im, cam, cam_path, t=None):
+    """배경판(PIL RGB)에 인쇄물을 원근 맞춰 붙임 → (새 그림, 기록 목록)."""
+    import numpy as np
+    from PIL import Image
+    want = (o.get("인쇄물붙이기") or {}) if isinstance(o.get("인쇄물붙이기"), dict) else {}
+    faces = [f for f in (cam.get("붙일면") or []) if f.get("인쇄물") in (want.get("면") or []) and (f.get("화소") or 0) >= PRINT_MIN_PX]
+    if not faces: return im, []
+    W, H = im.size; sw, sh = (cam.get("화면") or [W, H])[:2]; kx, ky = W / float(sw), H / float(sh)
+    base = np.asarray(im).astype(np.float32); rec = []
+    for f in faces:
+        pp = print_file(f["인쇄물"], want.get("언어", "ko"), o.get("화", "s01L"))
+        if not pp: rec.append({"인쇄물": f["인쇄물"], "붙임": False, "까닭": "인쇄물 그림 없음"}); continue
+        pr = Image.open(pp).convert("RGBA"); pw, ph = pr.size
+        quad = [(x * kx, y * ky) for x, y in f["네꼭짓점"]]
+        wp = pr.transform((W, H), Image.PERSPECTIVE, _persp_coeffs(quad, pw, ph), resample=Image.BICUBIC)
+        a = np.asarray(wp).astype(np.float32); al = a[..., 3] / 255.0
+        mp = os.path.join(os.path.dirname(cam_path), f["마스크"]) if (cam_path and f.get("마스크")) else None
+        if mp and os.path.exists(mp):
+            m = np.asarray(Image.open(mp).convert("L").resize((W, H), Image.NEAREST)) > 127
+            from PIL import ImageFilter
+            m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 127   # 면 가장자리 한 화소 넉넉히
+            al = al * m
+        rgb = a[..., :3]
+        if t:
+            try:
+                import bg_orders; rgb = bg_orders.grade_arr(rgb, t)
+            except Exception: pass
+        k = (al * float(o.get("인쇄물진하기", 0.96)))[..., None]
+        base = rgb * k + base * (1 - k)
+        rec.append({"인쇄물": f["인쇄물"], "붙임": True, "화소": int((al > 0.5).sum()), "보임": f.get("보임"), "그림": os.path.basename(pp)})
+    return Image.fromarray(np.clip(base + 0.5, 0, 255).astype(np.uint8)), rec
+
+def paste_only(o, dst):
+    """주문 「원판붙임」(art_train 기준 경로)의 판을 dst 로 옮겨 인쇄물만 붙임(색 기울임·하늘은 원판에 이미 있음). → 기록."""
+    from PIL import Image
+    import bg_orders
+    src = art_path(o["원판붙임"])
+    if not os.path.exists(src): return {"붙임": False, "까닭": f"원판 없음 {src} — 그리지 않음(다시 그리려면 주문에서 「원판붙임」을 뺌)"}
+    cp = art_path(o.get("배경카메라")) if o.get("배경카메라") else _bg_sib(o, "_배경카메라.json")
+    cam = load(cp, {}) if (cp and os.path.exists(cp)) else {}
+    t = bg_orders.time_of(o)
+    im, pr = paste_prints(o, Image.open(src).convert("RGB"), cam, cp, t if bg_orders.TIME_GRADE.get(bg_orders.TIME_ALIAS.get(t, t)) else None)
+    os.makedirs(os.path.dirname(dst), exist_ok=True); im.save(dst)
+    rec = {"주문": o, "원판": src, "마무리": {"인쇄물": pr}, "다시그림": 0}
+    with open(dst[:-4] + ".json", "w", encoding="utf-8") as f: json.dump(rec, f, ensure_ascii=False, indent=1)
+    return {"붙임": True, "인쇄물": [x.get("인쇄물") for x in pr if x.get("붙임")]}
+
 def bg_finish(o, dst):
     """(2026-12-01 0230) 배경판 저장 직후: ① 시간대 색 기울임(bg_orders.grade) ② 하늘을 셀풍 하늘 생성기로 갈아 끼움(sky_gen).
     원인(0110 k04a 오후인데 하늘이 어두운 녹색·검정): 하늘 색을 그림 모델에 맡김. 바깥 = 깊이 0 자리.
@@ -518,6 +589,9 @@ def bg_finish(o, dst):
                     im, r2 = sky_gen.창_하늘(im, m, sky, t, int(o.get("씨앗") or 1), front, 맞은편동=o.get("맞은편동", True)); rec.update(r2)
                 rec.update({"하늘": t, "하늘면적": round(float(m.mean()), 4)})
             elif m is None: rec["하늘"] = "자리 없음(깊이·배경색 그림 없음)"
+        if o.get("인쇄물붙이기") and cam:   # 2026-12-01 간판 글자: 인쇄물 조판 그림을 3D 간판 면에 원근 맞춰
+            im, pr = paste_prints(o, im, cam, cp, t if bg_orders.TIME_GRADE.get(bg_orders.TIME_ALIAS.get(t, t)) else None)
+            rec["인쇄물"] = pr
         im.save(dst)
     except Exception as e: rec["실패"] = str(e)[:200]; print("  배경판 마무리(색 보정·하늘) 실패", o.get("id"), str(e)[:200], flush=True)
     return rec
@@ -557,6 +631,9 @@ def paint(round_name, stage="초안", only=None):
                                           float(d.get("각도", 0)), os.path.join(ddir, o["id"]), float(d.get("과장", 0)))
                 o = dict(o, 자세=pre + ".png", 제어종류="openpose", _인형색=pre + "_색.png")
             except Exception as e: print("  3D 인형 실패", o["id"], str(e)[:200])
+        if o.get("원판붙임"):   # 2026-12-01 본편 3차: 이미 통과한 판(k04a)은 다시 그리지 않고 인쇄물만 붙임
+            r_ = paste_only(o, dst)
+            print(f"  {o['id']}: 원판에 인쇄물만 붙임 {r_}", flush=True); done += bool(r_.get("붙임")); continue
         o = auto_pose(o)
         if o.get("종류") == "배경" or (not o.get("인물") and o.get("깊이")):
             o = bg_prep(o)   # 2026-11-30 대표 「벽과 바닥을 구분」: 재질 문장 · 윤곽에 벽바닥 경계선
@@ -722,13 +799,21 @@ def self_test():
         R = {"단계": {"완성": {"w": 832, "h": 1216, "steps": 28, "cfg": 5.0}}, "빼는말": "x"}
         o = {"id": "배경-k12e", "인물": [], "크기": [1152, 864], "공통": "scenery, no humans", "빼는말_통째": "people",
              "깊이": {"그림": "입체/s01L/식탁/k12e_배경깊이.png", "세기": 0.7, "끝": 0.75}, "윤곽": {"그림": "입체/s01L/식탁/k12e_배경윤곽.png", "세기": 0.35, "끝": 0.5}}
-        wf, pos, neg = workflow(o, "완성", R, [])
+        # 2026-12-01 대표 컴퓨터에서만 「조건이 차례로 이어짐」 실패 — 원인: workflow() 가 안에서 add_controls 를 진짜 파일 검사로 부름.
+        # 작업 공간엔 D:\art_train\입체\…\k12e_배경깊이.png·유니온 제어망이 없어 건너뛰고, 대표 컴퓨터엔 있어 먼저 붙은 뒤 검사가 한 번 더 붙여 82↔86 고리가 됨(comfy.py 판 차이 아님).
+        # → 검사는 조건 없는 주문으로 작업도를 만들고 붙임 + add_controls 는 이미 붙은 조건을 다시 안 붙임(아래 「두 번 불러도 같음」).
+        oc = {k: v for k, v in o.items() if k not in ("깊이", "윤곽")}
+        wf, pos, neg = workflow(oc, "완성", R, [])
         must(wf["4"]["inputs"]["width"] == 1152 and wf["4"]["inputs"]["height"] == 864, "배경판 크기 1152×864")
         got = add_controls(wf, o, R, exists=lambda p: True, union_ok=True)
         must(got == ["깊이", "윤곽"], f"깊이·윤곽 둘 다 붙음 {got}")
         must(wf["81"]["inputs"]["type"] == "depth" and wf["85"]["inputs"]["type"] == "canny/lineart/anime_lineart/mlsd", "유니온 종류 이름")
         must(wf["5"]["inputs"]["positive"] == ["86", 0] and wf["86"]["inputs"]["positive"] == ["82", 0] and wf["82"]["inputs"]["positive"] == ["2", 0], "조건이 차례로 이어짐(지시어 → 깊이 → 윤곽 → 그리기)")
         must(wf["82"]["inputs"]["strength"] == 0.7 and wf["86"]["inputs"]["end_percent"] == 0.5, "주문서 세기·끝")
+        again = add_controls(wf, o, R, exists=lambda p: True, union_ok=True)
+        must(again == ["깊이", "윤곽"] and wf["82"]["inputs"]["positive"] == ["2", 0] and wf["5"]["inputs"]["positive"] == ["86", 0], "두 번 불러도 같음(대표 컴퓨터처럼 파일이 있어 workflow 안에서 먼저 붙은 경우)")
+        must(lora_list({"종류": "배경", "인물": []}, None, {"기본학습파일_사물": "공개:셀채색"}) == [] and lora_list({"인물": []}, None, {}) == [],
+             "배경판은 학습 파일 기본 끔(공개:셀채색 허가대장 13번 확인 전)")
         must(wf["80"]["inputs"]["image"].endswith("k12e_배경깊이.png") and art_path("a/b.png") == os.path.join(ART, "a", "b.png"), "상대 경로는 D:\\art_train 기준")
         wf2, _, _ = workflow({"id": "x", "인물": [], "공통": "a"}, "완성", R, [])
         must(add_controls(wf2, {"id": "x"}, R, exists=lambda p: True, union_ok=True) == [] and "82" not in wf2, "조건 없는 주문은 그대로")
@@ -793,6 +878,19 @@ def self_test():
              f"실내 판: 창 아래쪽까지 그림 모델의 파랑이 남지 않음({f2[140, 90]}) · 수도꼭지 남음({f2[130, 162]}) {fr2}")
         must(fr2.get("창빛") and f2[230, 300].mean() < 0.75 * pl[230, 300].mean() and f2[155, 160].mean() > f2[230, 300].mean(),
              f"실내 동트기 전: 창에서 먼 벽은 어둡게({f2[230, 300]}), 창 바로 아래는 덜 어둡게({f2[155, 160]})")
+        # 2026-12-01 간판: 인쇄물을 3D 면 네 꼭짓점에 원근 맞춰 붙이고, 가려진 자리(면 마스크 밖)는 안 붙임
+        pv = np.zeros((40, 100, 4), np.uint8); pv[..., :3] = (62, 108, 110); pv[..., 3] = 255; pv[10:30, 20:80, :3] = (240, 236, 220)
+        os.makedirs(os.path.join(d, "인쇄물", "s01L"), exist_ok=True); Image.fromarray(pv, "RGBA").save(os.path.join(d, "인쇄물", "s01L", "간판_시험_ko.png"))
+        fm2 = np.zeros((H, W), np.uint8); fm2[50:110, 60:260] = 255; fm2[50:110, 200:260] = 0   # 오른쪽 끝은 앞 물체에 가림
+        Image.fromarray(fm2).save(os.path.join(d, "k03a_붙임_간판_시험.png"))
+        camp = {"화면": [W, H], "붙일면": [{"인쇄물": "간판_시험", "네꼭짓점": [[60, 50], [260, 50], [260, 110], [60, 110]], "마스크": "k03a_붙임_간판_시험.png", "화소": 9000, "보임": 0.7}]}
+        g0 = globals()["print_file"]; globals()["print_file"] = lambda pid, lang="ko", ep="s01L": os.path.join(d, "인쇄물", "s01L", f"{pid}_{lang}.png")
+        try: pim, prc = paste_prints({"인쇄물붙이기": {"면": ["간판_시험"]}}, Image.fromarray(np.full((H, W, 3), 128, np.uint8)), camp, os.path.join(d, "k03a_배경카메라.json"))
+        finally: globals()["print_file"] = g0
+        pa = np.asarray(pim).astype(int)
+        must(prc and prc[0]["붙임"] and pa[80, 130].mean() > 200 and abs(pa[52, 70] - np.array([62, 108, 110])).max() < 20 and pa[80, 230].mean() == 128 and pa[150, 130].mean() == 128,
+             f"인쇄물 붙이기: 간판 면 안 글자 칸 밝게 {pa[80, 130]}, 가장자리 판 색 {pa[52, 70]}, 가린 자리·면 밖은 그대로")
+        must(_persp_coeffs([(0, 0), (10, 0), (10, 5), (0, 5)], 10, 5)[0] == 1.0 or abs(_persp_coeffs([(0, 0), (10, 0), (10, 5), (0, 5)], 10, 5)[0] - 1.0) < 1e-9, "원근 계수: 같은 크기 네모는 그대로")
     finally: comfy.has_node, comfy.to_input = h0, t0
     print("자체 검사", "통과" if ok else "실패")
     return ok

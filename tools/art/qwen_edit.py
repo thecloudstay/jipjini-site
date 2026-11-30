@@ -2016,17 +2016,18 @@ def _ep_follow(mjobs, fast, order):
                 _ep_mark(j["dst"], "흰바탕검사", au)
                 print(f"  흰 바탕 검사 {j['이름']} 시도{k}: 배경 그려짐 {au.get('배경그려짐')} · 인형 색 {au.get('인형색묻음')}" + (f" · 걸림 {au['걸림']}" if au["걸림"] else " · 통과"), flush=True)
             except Exception as e: print(f"  흰 바탕 검사 실패 {j['이름']}: {str(e)[:200]}", flush=True)
+        comp_rec = None
         if white:   # 2026-11-30 「다」: 자리·크기는 합성 때 발 닿는 점으로 맞추므로, 합성한 뒤의 그림을 검사(합성 전 흰 그림의 자리 어긋남으로 다시 그리지 않게)
             try:
                 feet = ep_feet_in_frame({"배치검수": j["배치검수"]}); ppl0 = None
                 if not feet:   # 발이 화면 밖인 컷은 발로 못 맞추므로 예전처럼 머리 크기로 화면 맞춤(자르기)을 먼저 — 찾은 사람(머리)은 합성의 머리 맞춤에 넘김(0330)
                     fr0 = framefit.fit(j["dst"], j["배치검수"], refs=j["_refs"]); ppl0 = fr0.pop("사람", None); _ep_mark(j["dst"], "화면맞춤", fr0)
                 if bp.get("배경판") and os.path.exists(bp["배경판"]):
-                    r = ep_whitecomp(j["dst"], ep_plate_for(j), bp.get("앞가림"), j["배치검수"], bp, people=ppl0)
+                    r = ep_whitecomp(j["dst"], ep_plate_for(j), bp.get("앞가림"), j["배치검수"], bp, people=ppl0); comp_rec = r
                     print(f"  오려 합성 {j['이름']} 시도{k}: {ep_comp_line(r)}", flush=True)
                 else: print(f"  {j['이름']}: 배경판 없음 — 흰 바탕 그대로 검사(배경판 그리기가 먼저 돌아야 함) {bp.get('배경판')}", flush=True)
             except Exception as e: print(f"  오려 합성 실패 {j['이름']}: {str(e)[:300]}", flush=True)
-        try: cf = framefit.check(j["dst"], j["배치검수"], j["기록"].get("배치"), refs=j["_refs"], crop=not white)
+        try: cf = framefit.check(j["dst"], j["배치검수"], j["기록"].get("배치"), refs=j["_refs"], crop=not white, comp=comp_rec)   # 점경 컷은 인물 수·발 자리만(framefit.is_point)
         except Exception as e:
             print("  따름 검사 실패", j["이름"], str(e)[:300], flush=True); j["_tries"].append((0, k, {"판정": "판단 못 함", "까닭": "검사 오류 " + str(e)[:200]})); return False
         fr = cf.get("화면맞춤") or {}
@@ -2074,6 +2075,72 @@ def _ep_follow(mjobs, fast, order):
         with open(os.path.join(os.path.dirname(todo[0]["dst"]), "따름검사_요약.json"), "w", encoding="utf-8") as f: json.dump(summ, f, ensure_ascii=False, indent=1)
     except Exception: pass
     return n_bad
+
+# ───────────────────────── 합성만 다시(2026-12-01 본편 3차) ─────────────────────────
+# 배경판만 다시 그리고(살림 뼈대·간판·밤 색) 인물은 이미 그린 흰 바탕 그림(<원본 폴더>/<id>_흰바탕.png)을 가져와 합성만 다시 한다.
+# 주문 「합성만」: 참 · 「흰바탕가져옴」: [원본 완성 폴더(art_train 기준) …] 앞에서부터 찾음. 항목 「새로그림」: 참이면 그 장만 보통 길(카메라가 바뀐 시점판 k09e 등).
+# 원본이 없으면 그리지 않고 「합성만_요약.json」 의 「원본없음」에 적는다(인물 그림을 몰래 새로 그리지 않음).
+EP_REUSE_DROP = ("흰바탕합성", "배경판대조", "따름", "흰바탕검사", "다시그리기대상", "따름판단못함", "화면맞춤")
+
+def ep_reuse_white(mjobs, order, art=ART, exists=os.path.exists):
+    """→ {"가져옴": [이름], "원본없음": [이름], "새로그림": [이름], "이미있음": [이름]}. 가져온 장은 dst·<id>_흰바탕.png·기록(.json)을 새 폴더에 만듦."""
+    items = {g.get("id"): g for g in order.get("그림") or []}
+    srcs = [p if _isabs(p) else os.path.join(art, p.replace("/", os.sep)) for p in (order.get("흰바탕가져옴") or [])]
+    out = {"가져옴": [], "원본없음": [], "새로그림": [], "이미있음": []}
+    for j in mjobs:
+        g = items.get(j["이름"]) or {}
+        if g.get("새로그림"): j["새로그림"] = True; out["새로그림"].append(j["이름"]); continue
+        if exists(j["dst"]): j["가져옴"] = True; out["이미있음"].append(j["이름"]); continue
+        name = g.get("원본id") or j["이름"]; found = None
+        for d in srcs:
+            w = os.path.join(d, name + "_흰바탕.png"); f = os.path.join(d, name + ".png")
+            if exists(w): found = (w, os.path.join(d, name + ".json")); break
+            rj = _load_json(os.path.join(d, name + ".json")) if exists(f) else None
+            if exists(f) and rj is not None and not rj.get("흰바탕합성"): found = (f, os.path.join(d, name + ".json")); break   # 합성 전에 멈춘 장(흰 바탕 그대로)
+        if not found: j["원본없음"] = True; out["원본없음"].append(j["이름"]); continue
+        os.makedirs(os.path.dirname(j["dst"]), exist_ok=True)
+        shutil.copyfile(found[0], j["dst"][:-4] + "_흰바탕.png"); shutil.copyfile(found[0], j["dst"])
+        rec = _load_json(found[1]) or {}
+        old = {k: rec.pop(k) for k in EP_REUSE_DROP if k in rec}
+        rec["가져옴"] = {"흰바탕": found[0], "원본기록": found[1], "원본따름": (old.get("따름") or {}).get("판정"), "때": time.strftime("%Y-%m-%d %H:%M")}
+        with open(j["dst"][:-4] + ".json", "w", encoding="utf-8") as fh: json.dump(rec, fh, ensure_ascii=False, indent=1)
+        j["가져옴"] = True; out["가져옴"].append(j["이름"])
+    return out
+
+def ep_check_only(jobs):
+    """합성만 다시 한 장의 따름 검사(기록만 — 다시 그리지 않음). 점경 컷은 인물 수·발 자리만."""
+    import framefit
+    ok, bad, unk = [], [], []
+    for j in jobs:
+        if not (j.get("배치검수") and os.path.exists(j["배치검수"]) and os.path.exists(j["dst"])): continue
+        try:
+            rec = _load_json(j["dst"][:-4] + ".json") or {}
+            refs = {w: _ep_ref(w) for w in j.get("인물들") or [] if os.path.exists(_ep_ref(w))}
+            cf = framefit.check(j["dst"], j["배치검수"], (j.get("기록") or {}).get("배치"), refs=refs, crop=False, comp=rec.get("흰바탕합성"))
+            (bad if cf.get("다시") else unk if cf.get("판정") == "판단 못 함" else ok).append(j["이름"])
+            print(f"  따름(기록만) {j['이름']}: {cf.get('판정')}" + (f" · 어긋남 {cf.get('어긋남')}" if cf.get("어긋남") else "") + (" · 점경(인물 수·발 자리만)" if cf.get("점경") else ""), flush=True)
+        except Exception as e: unk.append(j["이름"]); print(f"  따름(기록만) 실패 {j['이름']}: {str(e)[:200]}", flush=True)
+    return {"따름": ok, "어긋남": bad, "판단못함": unk}
+
+def main_recomp(order, rn, plan, fast, t0):
+    """「합성만」 주문: 가져올 수 있는 인물은 가져와 합성만, 「새로그림」 장만 보통 길. 요약은 완성 폴더 합성만_요약.json."""
+    got = ep_reuse_white(plan["본"], order)
+    print(f"  ── 합성만: 흰 바탕 인물 가져옴 {len(got['가져옴'])}장 · 이미 있음 {len(got['이미있음'])} · 새로 그림 {len(got['새로그림'])} · 원본 없음 {len(got['원본없음'])}"
+          + (f" {got['원본없음']}" if got["원본없음"] else ""), flush=True)
+    ep_scenery(order, plan["out"])
+    fresh = [j for j in plan["본"] if j.get("새로그림")]
+    if fresh:
+        n = _ep_batch(fresh, fast, "새로 그림(카메라가 바뀐 장)"); print(f"  ── 새로 그림 {n}장", flush=True)
+        _ep_follow(fresh, fast, order)
+    done = [j for j in plan["본"] if j.get("가져옴") or j.get("새로그림")]
+    ep_bg_finish(done, order, plan["out"])
+    chk = ep_check_only([j for j in done if j.get("가져옴")]) if order.get("합성뒤검사", True) else None
+    summ = dict(got, 따름기록만=chk, 걸린초=round(time.time() - t0, 1),
+                글=f"합성만 다시: 가져옴 {len(got['가져옴']) + len(got['이미있음'])} · 새로 그림 {len(got['새로그림'])} · 원본 없음 {len(got['원본없음'])}")
+    try:
+        with open(os.path.join(plan["out"], "합성만_요약.json"), "w", encoding="utf-8") as fh: json.dump(summ, fh, ensure_ascii=False, indent=1)
+    except Exception: pass
+    print("  ── " + summ["글"] + f" / 전체 {time.time() - t0:.0f}초", flush=True)
 
 def ep_follow_summary(n, ok, n_bad, unk):
     """따름 검사 끝 집계. 「판단 못 함」은 어긋남 0 으로 치지 않고 따로 센다(2026-11-30: 판단 못 함 2장이 「어긋남 남은 것 0장」으로 보고된 것을 고침)."""
@@ -2188,6 +2255,7 @@ def main_episode(rn):
     if only:
         _ep_batch(plan["후보"], fast, "기준 후보"); print(f"  ── 기준만 끝 {time.time() - t0:.0f}초 (골라서 규격서\\인물\\<인물>_기준.png 로 넣을 것)", flush=True); return
     for gid in plan["건너뜀"]: print(f"  {gid}: 기준 없음 — 건너뜀", flush=True)
+    if order.get("합성만"): main_recomp(order, rn, plan, fast, t0); return   # 2026-12-01 본편 3차: 배경판만 다시 + 흰 바탕 인물 가져와 합성만
     ep_scenery(order, plan["out"])   # 사람·소품 없는 풍경 컷: 배경판이 곧 열쇠 그림(큐원 안 거침)
     t1 = time.time(); n = _ep_batch(plan["후보"] + plan["본"], fast, "본 그림")
     print(f"  ── 본 그림 끝 {n}장, {time.time() - t1:.0f}초", flush=True)
@@ -2774,6 +2842,21 @@ def self_test_da():
           {"점": {1: (247, 60), 2: (225, 70), 5: (270, 70), 8: (235, 150), 11: (260, 150), 0: (247, 45), 3: (222, 120)}}]
     sp = _skel_split(cm, pp, 2)
     must(sp is not None and sp[0][90, 205] and sp[0][88, 160] and sp[1][150, 250], "뼈대 나눔: 휴대폰(팔 끝)은 내민 사람 덩어리에(가운데 기둥 자르기면 휴대폰이 잘림)")
+    # 2026-12-01 본편 3차 「합성만」: 흰 바탕 인물을 원본 폴더에서 가져오고(합성한 장은 _흰바탕.png, 합성 전에 멈춘 장은 본 그림), 새로그림 장만 그림
+    rd = tempfile.mkdtemp(prefix="합성만_"); s1 = os.path.join(rd, "결과", "s01L본편_화그림_평가용", "완성"); s2 = os.path.join(rd, "결과", "s01L본편1_화그림_평가용", "완성")
+    nw = os.path.join(rd, "결과", "s01L본편3_화그림_평가용", "완성")
+    for d_ in (s1, s2): os.makedirs(d_, exist_ok=True)
+    Image.new("RGB", (8, 6), (255, 255, 255)).save(os.path.join(s1, "k05a_흰바탕.png")); Image.new("RGB", (8, 6), (9, 9, 9)).save(os.path.join(s1, "k05a.png"))
+    json.dump({"흰바탕합성": {"x": 1}, "따름": {"판정": "따름"}, "씨앗": 7}, open(os.path.join(s1, "k05a.json"), "w", encoding="utf-8"))
+    Image.new("RGB", (8, 6), (250, 250, 250)).save(os.path.join(s2, "k05c.png")); json.dump({"씨앗": 3}, open(os.path.join(s2, "k05c.json"), "w", encoding="utf-8"))
+    jobs = [{"이름": k, "dst": os.path.join(nw, k + ".png")} for k in ("k05a", "k05c", "k10z", "k09e_시점")]
+    od = {"흰바탕가져옴": ["결과/s01L본편_화그림_평가용/완성", "결과/s01L본편1_화그림_평가용/완성"], "그림": [{"id": "k09e_시점", "새로그림": True}]}
+    rr = ep_reuse_white(jobs, od, art=rd)
+    r5 = json.load(open(os.path.join(nw, "k05a.json"), encoding="utf-8"))
+    must(rr["가져옴"] == ["k05a", "k05c"] and rr["원본없음"] == ["k10z"] and rr["새로그림"] == ["k09e_시점"]
+         and np.asarray(Image.open(os.path.join(nw, "k05a.png")))[0, 0, 0] == 255 and os.path.exists(os.path.join(nw, "k05c_흰바탕.png"))
+         and "흰바탕합성" not in r5 and r5["씨앗"] == 7 and r5["가져옴"]["원본따름"] == "따름",
+         f"합성만: 합성한 장은 _흰바탕.png 를, 합성 전 장은 본 그림을 가져오고(옛 합성·따름 기록은 지움), 원본 없는 장은 그리지 않고 적음 {rr}")
     return ok
 
 if __name__ == "__main__":

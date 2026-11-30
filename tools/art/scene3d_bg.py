@@ -26,7 +26,9 @@ scene3d.py 와 같은 카메라(인물 포함해 한 번 푼 카메라)로 다�
   (2026-11-30부터 scene3d.py 의 배치·깊이 그림도 「방.야외」를 따름 — 배경 출력과 배치 그림의 하늘 자리가 같음)
 소품(S3): 가구 항목에 "소품": true 이거나 실행 때 --소품 이름,이름 으로 준 종류는 배경에서 빼고 인형층에 노란 상자로 넣는다.
 
-  python scene3d_bg.py <배치 목록.json> <출력 폴더> [--장 k12e,k04a] [--야외] [--소품 노트북본체,휴대폰]
+  python scene3d_bg.py <배치 목록.json> <출력 폴더> [--장 k12e,k04a] [--야외] [--소품 노트북본체,휴대폰] [--살림 <살림 파일> | --살림끔]
+살림 뼈대(2026-12-01): art/배치_살림/<화>.json 의 장소(목록 파일 이름 <화>_<장소>.json 으로 찾음) 상자를 배경 출력에만 더함(인물을 가리는 상자는 뺌) → 배경카메라.json 「살림」.
+인쇄물 붙일 면(2026-12-01): 간판·돌출간판·준공표지(또는 가구 「인쇄물」 칸) 상자의 카메라 쪽 면 네 꼭짓점 → 배경카메라.json 「붙일면」 + <id>_붙임_<인쇄물>.png.
   python scene3d_bg.py <배치 목록.json> <출력 폴더> --모음표만     (뽑아 둔 폴더에 모음표.png·검수_전체.json 만 다시)
   python scene3d_bg.py --자체검사
 창 없이 뒤에서 도는 작업 줄(art_jobs)이 부르는 것을 전제로 하며, 같은 출력 폴더에 두 번 동시에 돌지 않게 잠금을 건다. 기록: <출력 폴더>\배경출력_기록.txt
@@ -608,6 +610,125 @@ def street_detail(scene, cam, ID, Z, furn, outdoor):
            "길": bool(plan and plan.get("길")), "주차칸": len((plan or {}).get("주차") or [])}
     return {"Z": Z2, "선": e, "칠": paint, "기록": rec}
 
+# ───────────────────────── 살림 뼈대(2026-12-01 본편 1차 「실내가 텅 빔」) ─────────────────────────
+# 원인: 방·현관·거실 배치에 가구 상자가 1~3개뿐이라 배경깊이·윤곽·색 밑그림이 빈 상자(벽·바닥·창) → 색 밑그림 0.9 가 빈 방을 붙잡아 그림도 빈 방.
+# 식탁은 배치 파일에 부엌 살림을 넣어 풀렸음(0020). 방·현관·거실은 3D 감독 배치 파일을 건드리지 않고 art/배치_살림/<화>.json 의 장소별 상자를
+# 배경 출력에만 더한다(의자·거리 소품과 같은 길). 인물을 가리거나 인물 자리에 겹치는 상자는 빼서 인형층·앞가림이 그대로 — 이미 그린 흰 바탕 인물을 다시 씀.
+HOME_CLEAR = 0.35     # 인물 엉덩이(바닥 위 점)에서 상자 가장자리까지 최소 거리(미터)
+HOME_FRONT = 0.25     # 상자가 인물보다 이만큼(미터) 넘게 카메라 쪽이면 「가림」
+HOME_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "art", "배치_살림"))
+
+def home_spec(list_path, path=None):
+    """배치 목록 파일 이름 「<화>_<장소>.json」 → (장소, 살림 사전) 또는 (None, None). path 를 주면 그 파일."""
+    nm = os.path.splitext(os.path.basename(list_path or ""))[0]
+    ep, _, place = nm.partition("_")
+    p = path or os.path.join(HOME_DIR, ep + ".json")
+    if not (place and os.path.exists(p)): return None, None
+    try:
+        with open(p, encoding="utf-8") as f: d = json.load(f)
+    except Exception as e: log("  살림 파일 읽기 실패", p, repr(e)); return None, None
+    sp = (d.get("장소") or {}).get(place)
+    return (place, sp) if sp else (None, None)
+
+def _box_z(fu, cam):
+    """상자 하나만의 카메라 깊이(미터, 안 맞으면 inf)."""
+    dirs = S._rays(cam); C = cam.C; H, W = dirs.shape[:2]
+    ctr, ex, ey, ez, (sx, sy, sz) = _box_frame(fu)
+    o = C - ctr; lo_ = np.array([-sx / 2, -sy / 2, -sz / 2]); hi_ = -lo_
+    ol = np.array([o @ ex, o @ ey, o @ ez]); dl = np.stack([dirs @ ex, dirs @ ey, dirs @ ez], -1)
+    with np.errstate(divide="ignore", invalid="ignore"): t1 = (lo_ - ol) / dl; t2 = (hi_ - ol) / dl
+    tn = np.nanmax(np.minimum(t1, t2), -1); tf = np.nanmin(np.maximum(t1, t2), -1)
+    return np.where((tn <= tf) & (tn > S.NEAR), tn, np.inf)
+
+def _rect_gap(fu, xy):
+    """바닥 위 점 xy 에서 상자 바닥 사각형까지 거리(안이면 0)."""
+    a = math.radians(float(fu.get("방향", 0))); dx, dy = xy[0] - fu["자리"][0], xy[1] - fu["자리"][1]
+    lx, ly = dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)
+    sx, sy = (list(fu.get("크기", [1, 1])) + [1])[:2]
+    return math.hypot(max(0.0, abs(lx) - sx / 2), max(0.0, abs(ly) - sy / 2))
+
+def _boxes_overlap(a, b, pad=0.01):
+    (ca, *_r, sa), (cb, *_q, sb) = _box_frame(a), _box_frame(b)
+    return all(abs(ca[i] - cb[i]) < (sa[i] + sb[i]) / 2 - pad for i in range(3))
+
+def home_props(scene, cam, spec, prop_names=()):
+    """살림 상자 → (넣을 상자 목록, 기록). 인물 자리·시선 가림·잘린 벽·천장 위 카메라·기존 가구와 겹침을 뺌."""
+    if not spec: return [], None
+    room = scene["방"]; RW, RD, RH = room["가로"], room["세로"], room["높이"]; C = cam.C
+    persons = [p for p in scene.get("인물") or [] if hasattr(p, "J") and p.J]
+    hips = [np.asarray(p.J.get("hipm", np.mean([np.asarray(v, float) for v in p.J.values()], 0)), float) for p in persons]
+    _o, _d, _v, _h, ID = S.render(dict(scene, 가구=[]), cam, persons)   # 인물만 — 사람별 실루엣
+    sil = {}
+    for i, p in enumerate(persons):
+        m = (ID >= 1000 + i * 20) & (ID < 1000 + (i + 1) * 20)
+        if m.any(): sil[i] = (m, float(np.linalg.norm(hips[i] - C)))
+    cut_wall = {"서": C[0] < 0.0, "동": C[0] > RW, "남": C[1] < 0.0, "북": C[1] > RD, "천장": C[2] > RH - 0.02, "바닥": False}
+    have = [fu for fu in scene.get("가구") or [] if not is_prop(fu, prop_names)]
+    keep, drop = [], []
+    base_ok = True
+    for it in spec.get("가구") or []:
+        fu = {k: v for k, v in it.items() if k not in ("벽", "얹음")}; fu["_살림"] = True; nm = it.get("종류")
+        why = None
+        if it.get("얹음") and not base_ok: why = "받침 상자를 뺌"
+        elif cut_wall.get(it.get("벽", "바닥")): why = f"카메라가 {it.get('벽')} 밖(그 면이 잘림)"
+        else:
+            ctr, ex, ey, ez, sz3 = _box_frame(fu)
+            q = C - ctr; lq = np.abs([q @ ex, q @ ey, q @ ez])
+            if all(lq[i] < sz3[i] / 2 + 0.25 for i in range(3)): why = "카메라가 상자 속·바로 옆"
+        if why is None and not it.get("얹음") and min((list(fu.get("크기", [1, 1, 1])) + [1])[:3]) > 0.05:   # 얇은 벽 붙이(몰딩·문틀·콘센트)는 겹쳐도 됨
+            hit = [h.get("종류") for h in have if _boxes_overlap(fu, h)]
+            if hit: why = f"이미 있는 가구와 겹침({hit[0]})"
+        if why is None and it.get("벽", "바닥") in ("바닥",):
+            for i, h in enumerate(hips):
+                if float(getattr(persons[i], "base", 0.0) or 0.0) > 0.2: continue   # 가구 위 인형(책상 위 통장)은 바닥 상자와 안 견줌 — 가림은 아래에서 봄
+                if _rect_gap(fu, h[:2]) < HOME_CLEAR: why = f"인물 자리({persons[i].id}) {HOME_CLEAR}m 안"; break
+        if why is None and sil:
+            Zb = _box_z(fu, cam)
+            for i, (m, dp) in sil.items():
+                n = int((m & (Zb < dp - HOME_FRONT)).sum())
+                if n > 0: why = f"{persons[i].id} 를 가림({n}픽셀)"; break
+        if why: drop.append([nm, why])
+        else: keep.append(fu)
+        if not it.get("얹음"): base_ok = why is None
+    rec = {"넣음": [k.get("종류") for k in keep], "뺌": drop}
+    return keep, rec
+
+def recolor(furn, table):
+    """배경 출력용 가구 색 덮기(「색덮기」: 종류 → 색). 원래 목록은 그대로."""
+    if not table: return list(furn)
+    return [dict(fu, 색=list(table[fu.get("종류")])) if fu.get("종류") in table and not fu.get("_살림") else fu for fu in furn]
+
+# ───────────────────────── 인쇄물 붙일 면(2026-12-01 본편 1차 k03a 간판 가짜 글자) ─────────────────────────
+# 원인: 간판 글자를 그림 모델에 맡김 → 뭉개진 가짜 글자. 배경판에는 빈 간판판만 그리게 하고(빼는 말에 글자), 인쇄물 조판 그림(art/인쇄물/<화>/*.png)을
+# 이 면의 네 꼭짓점(화면 좌표)에 원근 맞춰 painter 마무리에서 붙인다. 보이는 화소는 <id>_붙임_<인쇄물>.png(흰색 = 그 면이 보이는 자리).
+PRINT_KIND = {"간판": "간판_부동산", "돌출간판": "돌출간판_부동산", "준공표지": "준공표지_아파트"}
+
+def print_faces(furn, cam, ID, sid, out_dir):
+    """가구 중 인쇄물이 붙는 상자(「인쇄물」 칸 또는 PRINT_KIND)의 카메라 쪽 넓은 면 → 기록 목록. 마스크 그림도 저장."""
+    out = []; H, W = ID.shape
+    for fi, fu in enumerate(furn):
+        pid = fu.get("인쇄물") or PRINT_KIND.get(str(fu.get("종류") or ""))
+        if not pid: continue
+        ctr, ex, ey, ez, (sx, sy, sz) = _box_frame(fu)
+        if sx <= sy: n, half, wv, rax, face = ex, sx / 2, sy, ey, 0   # 얇은 쪽이 x → 면은 ±ex, 너비는 y 쪽
+        else: n, half, wv, rax, face = ey, sy / 2, sx, ex, 1
+        if (cam.C - ctr) @ n < 0: n = -n
+        fc = ctr + n * half
+        r = np.cross(-n, ez); r = r / (np.linalg.norm(r) + 1e-9)
+        pts = [fc - r * wv / 2 + ez * sz / 2, fc + r * wv / 2 + ez * sz / 2, fc + r * wv / 2 - ez * sz / 2, fc - r * wv / 2 - ez * sz / 2]
+        uv = [cam.proj(p) for p in pts]
+        if not all(np.isfinite(u) and z > S.NEAR for u, v, z in uv): continue
+        m = ID == 100 + fi * 3 + face; npx = int(m.sum())
+        if npx < 40: continue
+        poly = Image.new("L", (W, H), 0)
+        from PIL import ImageDraw
+        ImageDraw.Draw(poly).polygon([(u, v) for u, v, z in uv], fill=255); area = max(1, int((np.asarray(poly) > 0).sum()))
+        fn = f"{sid}_붙임_{pid}.png"; Image.fromarray(np.where(m, 255, 0).astype(np.uint8)).save(os.path.join(out_dir, fn))
+        out.append({"인쇄물": pid, "종류": fu.get("종류"), "네꼭짓점": [[round(float(u), 2), round(float(v), 2)] for u, v, z in uv],
+                    "차례": "왼위·오른위·오른아래·왼아래(인쇄물 그림 기준)", "마스크": fn, "보임": round(npx / area, 3), "화소": npx,
+                    "실물크기m": [round(float(wv), 3), round(float(sz), 3)]})
+    return out
+
 def apply_paint(img, paint):
     out = img.astype(np.float32).copy()
     for c, m in paint: out[m] = c[m]
@@ -626,7 +747,10 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
         chairs = auto_chairs(scene, pn)
         deco = shot.get("거리꾸밈", True) and od   # 2026-12-01: 바깥 장 거리 꾸밈(주차된 차·화단 상자, 건물 창 줄, 차선)
         street = street_props(scene, cam, shot) if deco else []
-        scene_bg = dict(scene, 가구=list(scene.get("가구") or []) + chairs + street)   # 배경만: 앉은 인물 밑 의자·거리 소품 포함
+        hspec = HOME.get("spec") if shot.get("살림", True) else None   # 2026-12-01 살림 뼈대(배경만)
+        home, hrec = home_props(scene, cam, hspec, pn) if (hspec and not od) else ([], None)
+        base_f = recolor(scene.get("가구") or [], (hspec or {}).get("색덮기")) if hspec else list(scene.get("가구") or [])
+        scene_bg = dict(scene, 가구=base_f + chairs + street + home)   # 배경만: 앉은 인물 밑 의자·거리 소품·살림 포함
         dep, edge, _ID, _Z = bg_render_z(scene_bg, cam, od, pn)
         det = street_detail(scene_bg, cam, _ID, _Z, list(_LAST_FURN), od) if deco else None
         if det is not None:
@@ -638,6 +762,7 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
         pcol = HELD_COL if (scene.get("인물") and shot.get("든소품회색", True)) else PROP_COL
         rgba, vis, sil, front, full = doll_layers(scene, cam, pn, pcol)
         sid = str(shot.get("id") or "장"); pre = os.path.join(out_dir, sid)
+        signs = print_faces(list(_LAST_FURN), cam, _ID, sid, out_dir)   # 2026-12-01 간판: 인쇄물 붙일 면
         cpl = color_plate(_ID, list(_LAST_FURN), shot.get("재질"), od)
         if det is not None: cpl = apply_paint(cpl, det["칠"])
         Image.fromarray(cpl).save(pre + "_배경색.png")
@@ -660,6 +785,7 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
                 "바닥경계y": epts, "바닥면적": round(float(fm.mean()), 4), "발닿는점": feet_rec, "발검사": {"통과": not feet_fail, "걸림": feet_fail},
                 "재질": shot.get("재질"), "인물방향": facing_record(scene, cam, sc_bg["가구"]),
                 "앉은자리": seat_points(scene, cam, chairs), "자동의자": [{k: v for k, v in c.items()} for c in chairs],
+                "살림": (dict(hrec, 장소=HOME.get("place"), 지시어=(hspec or {}).get("지시어")) if hrec else None), "붙일면": signs,
                 "거리꾸밈": (dict(det["기록"], 거리소품=sorted(set(o["종류"] for o in street)), 차=sum(1 for o in street if o["종류"] == "주차된차" and o["크기"][2] > 0.7))
                              if det is not None else None)}
         with open(pre + "_배경카메라.json", "w", encoding="utf-8") as f: json.dump(camj, f, ensure_ascii=False, indent=1)
@@ -674,18 +800,27 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
         except Exception as e: log("  검수 파일에 발 검사 못 씀", repr(e))
         info = {"id": sid, "야외": od, "같은카메라": bool(same), "배경면적": float((dep > 0).mean()), "인형면적": float(vis.mean()),
                 "앞가림면적": float(front.mean()), "바닥면적": camj["바닥면적"], "발검사": camj["발검사"], "소품": camj["소품"], "배경에둔소품": camj["배경에둔소품"], "검사": chk}
+        if hrec: log(f"  {sid}: 살림 {len(hrec['넣음'])}개 넣음 · 뺌 {len(hrec['뺌'])}개 " + "; ".join(f"{a} — {b}" for a, b in hrec["뺌"][:6]))
+        if signs: log(f"  {sid}: 붙일 면 " + ", ".join(f"{x['인쇄물']} {x['화소']}픽셀(보임 {x['보임']})" for x in signs))
         log(f"  {sid}: 야외 {od} · 같은 카메라 {same} · 배경 {info['배경면적']:.2f} · 바닥 {info['바닥면적']:.2f} · 인형 {info['인형면적']:.3f} · 앞가림 {info['앞가림면적']:.3f} · 발 {'통과' if not feet_fail else '걸림 ' + ' / '.join(feet_fail)}")
         return info
     finally: S.set_screen(prev)
 
-def run(list_path, out_dir, ids=None, outdoor=None, prop_names=()):
+HOME = {}   # 이번 실행의 살림 뼈대 {"place": 장소, "spec": 사전}(run 이 채움)
+
+def run(list_path, out_dir, ids=None, outdoor=None, prop_names=(), home=None):
+    """home: 살림 파일 경로(없으면 art/배치_살림/<화>.json 를 목록 파일 이름으로 찾음), False 면 끔."""
     global _LOG
     os.makedirs(out_dir, exist_ok=True); _LOG = os.path.join(out_dir, "배경출력_기록.txt")
+    HOME.clear()
+    if home is not False:
+        pl, sp = home_spec(list_path, home if isinstance(home, str) else None)
+        if sp: HOME.update(place=pl, spec=sp)
     try:
         with Lock(out_dir):
             shots = S.load_shots(list_path)
             if ids: shots = [s for s in shots if s.get("id") in ids]
-            log("배경 전용 출력 시작", list_path, f"{len(shots)}장")
+            log("배경 전용 출력 시작", list_path, f"{len(shots)}장" + (f" · 살림 뼈대 「{HOME['place']}」 {len(HOME['spec'].get('가구') or [])}개" if HOME else ""))
             out = [run_one(s, out_dir, outdoor, prop_names) for s in shots]
             if not ids: contact_sheet(shots, out_dir)
             log("끝", f"{len(out)}장")
@@ -809,6 +944,25 @@ def self_test(out_dir=None):
     S.set_screen(S.DEFAULT_SCREEN)
     st2 = dict(st, 거리꾸밈=False, id="거리끔"); p3 = os.path.join(out_dir, "거리끔.json"); json.dump([st2], open(p3, "w", encoding="utf-8"), ensure_ascii=False); run(p3, out_dir)
     must(json.load(open(os.path.join(out_dir, "거리끔_배경카메라.json"), encoding="utf-8"))["거리꾸밈"] is None, "거리꾸밈 false 면 끔")
+    # 2026-12-01 살림 뼈대: 배경에만 더하고(인형층 그대로) 인물 자리·가림·잘린 벽 상자는 뺌 · 간판 면 네 꼭짓점
+    hs = dict(inner, id="살림", 가구=list(inner["가구"]) + [{"종류": "간판", "자리": [2.5, 3.97], "크기": [1.2, 0.04, 0.4], "바닥": 1.8, "인쇄물": "간판_시험"}])
+    lp = os.path.join(out_dir, "시험_방.json"); json.dump([hs], open(lp, "w", encoding="utf-8"), ensure_ascii=False)
+    hp = os.path.join(out_dir, "살림.json")
+    json.dump({"장소": {"방": {"가구": [{"종류": "이삿짐상자", "자리": [4.5, 3.6], "크기": [0.5, 0.4, 0.4], "벽": "바닥"},
+                                     {"종류": "가리는상자", "자리": [1.8, 1.0], "크기": [0.4, 0.4, 1.2], "벽": "바닥"},
+                                     {"종류": "발밑상자", "자리": [1.8, 1.7], "크기": [0.3, 0.3, 0.2], "벽": "바닥"},
+                                     {"종류": "천장등", "자리": [2.5, 2.0], "크기": [1.0, 0.2, 0.06], "바닥": 2.34, "벽": "천장"}],
+                               "색덮기": {"식탁": [10, 20, 30]}, "지시어": "Moving boxes."}}}, open(hp, "w", encoding="utf-8"), ensure_ascii=False)
+    run(lp, out_dir + "_살림", home=hp); run(lp, out_dir + "_살림끔", home=False)
+    hc = json.load(open(os.path.join(out_dir + "_살림", "살림_배경카메라.json"), encoding="utf-8"))
+    dr = {a: b for a, b in hc["살림"]["뺌"]}
+    must("이삿짐상자" in hc["살림"]["넣음"] and "발밑상자" in dr and ("가리는상자" in dr) and "천장등" in hc["살림"]["넣음"], f"살림: 넣음 {hc['살림']['넣음']} · 뺌 {hc['살림']['뺌']}")
+    same_l = np.array_equal(np.asarray(Image.open(os.path.join(out_dir + "_살림", "살림_인형층.png"))), np.asarray(Image.open(os.path.join(out_dir + "_살림끔", "살림_인형층.png"))))
+    diff_c = not np.array_equal(np.asarray(Image.open(os.path.join(out_dir + "_살림", "살림_배경색.png"))), np.asarray(Image.open(os.path.join(out_dir + "_살림끔", "살림_배경색.png"))))
+    must(same_l and diff_c, "살림: 인형층은 그대로(흰 바탕 인물 다시 씀), 배경 색 밑그림은 바뀜")
+    sg = hc.get("붙일면") or []
+    must(sg and sg[0]["인쇄물"] == "간판_시험" and sg[0]["네꼭짓점"][0][0] < sg[0]["네꼭짓점"][1][0] and sg[0]["네꼭짓점"][0][1] < sg[0]["네꼭짓점"][3][1]
+         and os.path.exists(os.path.join(out_dir + "_살림", sg[0]["마스크"])), f"간판 면: 네 꼭짓점(왼위가 오른위보다 왼쪽, 위가 아래보다 위) · 마스크 {sg[:1]}")
     print("자체 검사", "통과" if ok else "실패", flush=True)
     return ok
 
@@ -820,7 +974,10 @@ if __name__ == "__main__":
     if "--장" in a: ids = set(a[a.index("--장") + 1].split(","))
     if "--야외" in a: od = True
     if "--소품" in a: props = tuple(x for x in a[a.index("--소품") + 1].split(",") if x)
+    home = None
+    if "--살림" in a: home = a[a.index("--살림") + 1]
+    if "--살림끔" in a: home = False
     if "--모음표만" in a:   # 이미 뽑은 폴더에 모음표·검수_전체만 다시
         contact_sheet(S.load_shots(a[0]), a[1]); sys.exit(0)
-    r = run(a[0], a[1], ids, od, props)
+    r = run(a[0], a[1], ids, od, props, home)
     sys.exit(0 if r else 1)

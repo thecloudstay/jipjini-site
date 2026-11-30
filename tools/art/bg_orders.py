@@ -304,7 +304,8 @@ TIME_GRADE = {
     "동트기전": {"채도": 0.55, "곱": (0.64, 0.68, 0.84), "섞음": ((40, 48, 96), 0.12), "창빛": ((0.90, 0.90, 1.00), 0.85)},
     "새벽": {"채도": 0.65, "곱": (0.70, 0.74, 0.88), "섞음": ((56, 66, 110), 0.12), "창빛": ((0.94, 0.94, 1.02), 0.75)},
     "새벽3시": {"채도": 0.6, "곱": (0.52, 0.56, 0.74), "섞음": ((24, 30, 66), 0.18), "창빛": None},
-    "밤": {"채도": 0.6, "곱": (0.52, 0.56, 0.74), "섞음": ((24, 30, 66), 0.18), "창빛": None},
+    # 2026-12-01 본편 1차 k01c 방(밤): 0.52~0.74 곱 + 남색 18% 는 인물 층에도 같이 걸려 얼굴이 안 보일 만큼 어두움 → 불 켠 실내 밤(밝기 약 25% 내림 + 푸른 쪽)
+    "밤": {"채도": 0.75, "곱": (0.74, 0.77, 0.90), "섞음": ((30, 36, 72), 0.10), "창빛": None},
     "아침": {"채도": 1.0, "곱": (1.0, 1.0, 1.02), "섞음": None, "창빛": None},
     "낮": None,
     "오후": {"채도": 1.0, "곱": (1.04, 1.0, 0.93), "섞음": ((255, 226, 180), 0.05), "창빛": None},
@@ -352,6 +353,48 @@ def grade(img, t, glow=None):
     if glow is not None and glow.shape != (im.size[1], im.size[0]):
         glow = np.asarray(Image.fromarray((glow * 255).astype(np.uint8)).resize(im.size, Image.BILINEAR)).astype(np.float32) / 255.0
     return Image.fromarray((grade_arr(np.asarray(im).astype(np.float32), t, glow) + 0.5).astype(np.uint8))
+
+# ───────────────────────── 본편 3차 배경판 고침(2026-12-01) ─────────────────────────
+# ① 공개 학습 파일 「공개:셀채색」(허가대장 13번 「확인 필요」)은 배경판 주문의 기본에서 뺌 — 본편 1차 k04a 끈 판이 켠 판과 거의 같음(끈 것이 기본).
+#    주문에 「학습파일」을 [] 로 적어 painter 의 규격서 기본값(기본학습파일_사물)도 타지 않게 한다.
+# ② 살림 뼈대(scene3d_bg 「살림」): 3D 에 넣은 살림을 글로도(배경카메라.json 「살림」.지시어 — 3D 에 실제로 들어간 것만 말하도록 장소 문장).
+#    옛 「참고토큰」(빈 방 시절 판)은 빈 방으로 끌어당기므로 살림 장소에서는 뺌.
+# ③ 간판(배경카메라.json 「붙일면」): 그림 모델에는 빈 간판만 — 지시어 「글자 없는 빈 판」 + 빼는 말에 글자 낱말. 글자는 painter 마무리가 인쇄물 조판 그림을 원근 맞춰 붙임.
+BG_LORA_OFF = ("공개:셀채색",)
+BLANK_SIGN = "Every signboard and plaque is a plain blank panel in flat color with nothing written on it."
+TEXT_NEG = "text, letters, words, writing, hangul, kanji, chinese characters, numbers, logo, signage text, gibberish text"
+
+def lora_off(v):
+    """주문 「학습파일」에서 허가 확인 전 공개 파일을 뺀 목록(없으면 [] = 끔)."""
+    if not isinstance(v, list): return []
+    return [it for it in v if (it if isinstance(it, str) else (it or [None])[0]) not in BG_LORA_OFF]
+
+def plate_fix(o, cam=None):
+    """배경판 주문 한 건 + 3D 배경카메라(json 사전) → 고친 주문(원래 것은 그대로). build 와 본편 3차 도구가 같이 씀."""
+    o = dict(o); cam = cam or {}
+    o["학습파일"] = lora_off(o.get("학습파일"))
+    if not o["학습파일"]:
+        o["_허가"] = "학습 파일 없음 — 공개:셀채색(허가대장 13번 확인 필요)은 배경판 기본에서 뺌(2026-12-01)"
+        o.pop("_시험", None); o.pop("_시험_까닭", None)
+    say = o.get("지시어_추가") or ""
+    home = cam.get("살림") or {}
+    if home.get("넣음"):
+        if home.get("지시어") and home["지시어"] not in say: say = (say.rstrip() + " " + home["지시어"]).strip()
+        if o.get("참고토큰"): o["_참고토큰뺌"] = o.pop("참고토큰").get("그림") if isinstance(o.get("참고토큰"), dict) else True
+    signs = [x for x in cam.get("붙일면") or [] if (x.get("화소") or 0) >= 40]
+    if signs or cam.get("야외"):
+        if BLANK_SIGN not in say: say = (say.rstrip() + " " + BLANK_SIGN).strip()
+        ng = o.get("빼는말_통째")
+        if ng and "gibberish text" not in ng: o["빼는말_통째"] = ng.rstrip(", ") + ", " + TEXT_NEG
+    if signs: o["인쇄물붙이기"] = {"언어": o.get("인쇄물붙이기", {}).get("언어", "ko") if isinstance(o.get("인쇄물붙이기"), dict) else "ko",
+                               "면": [x["인쇄물"] for x in signs]}
+    if TIME_ALIAS.get(o.get("시간대"), o.get("시간대")) == "밤" and not cam.get("야외"):   # 밤 실내: 지시어 어둠 낱말 + 색 기울임이 겹쳐 얼굴이 안 보이던 것(본편 1차 k01c)
+        for a, b in NIGHT_SOFT: say = re.sub(a, b, say)
+    o["지시어_추가"] = say
+    return o
+
+NIGHT_SOFT = [(r"\bdark room at night\b", "a room at night with soft lamp light"), (r"\brest of the room dim blue-gray\b", "the rest of the room in soft cool blue-gray light, still clearly visible"),
+              (r"\bdim\b", "soft"), (r"\bdark\b(?! brown| navy| gray| green| wood)", "quiet")]
 
 def cam_say(pitch):
     """배경카메라 숙임각(도, +면 올려봄) → 배경 지시어의 카메라 높이 낱말. 2026-12-01 k04a: 카메라를 낮춰 올려보게 바꿨는데 지시어에 「eye level」이 남으면 어긋남."""
@@ -429,7 +472,7 @@ def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=
         ng = PLACE_NEG.get(pl)
         if ng and o.get("빼는말_통째") and ng not in o["빼는말_통째"]: o["빼는말_통째"] = o["빼는말_통째"].rstrip(", ") + ", " + ng
         if not src: miss.append(k)
-        plates.append(o)
+        plates.append(plate_fix(o, cm))
     for g in items:
         k = g["id"]; pl = place_dir.get(k)
         if k not in use: miss.append(k); continue
@@ -602,6 +645,17 @@ def self_test():
     must(gw[55, 2].mean() < 0.72 * wall[0, 0].mean() and gw[55, 2][2] >= gw[55, 2][1] >= gw[55, 2][0] and sat(gw[55, 2]) < sat(wall[0, 0]),
          f"동트기 전: 창에서 먼 벽은 밝기 0.72 배 밑·초록이 빠지고 푸른 쪽 {gw[55, 2]}")
     must(gw[27, 45].mean() > gw[55, 2].mean() + 12 and gl[15, 45] == 1.0 and gl[55, 2] < 0.3, f"동트기 전: 창 바로 아래 벽이 먼 벽보다 밝음 {gw[27, 45]} > {gw[55, 2]}")
+    # 2026-12-01 본편 3차: 학습 파일 끔 기본 · 살림 문장·참고토큰 뺌 · 빈 간판 + 글자 빼는 말 · 밤 색 기울임 완화
+    o0 = {"id": "s01L-배경-방-밤-k01c", "학습파일": [["공개:셀채색", 0.85]], "_시험": True, "지시어_추가": "a small room", "빼는말_통째": "text, people", "참고토큰": {"그림": "결과/옛/판.png"}}
+    f1 = plate_fix(o0, {"살림": {"넣음": ["이삿짐상자"], "지시어": "Moving-in details: boxes."}})
+    must(f1["학습파일"] == [] and "_시험" not in f1 and "Moving-in details" in f1["지시어_추가"] and "참고토큰" not in f1 and o0.get("참고토큰"), f"배경판: 셀채색 끔·살림 문장·옛 참고토큰 뺌(원래 주문 그대로) {f1.get('_허가')}")
+    f2 = plate_fix(dict(o0, 학습파일=[["우리:배경", 0.6], ["공개:셀채색", 0.85]]), {"붙일면": [{"인쇄물": "간판_부동산", "화소": 900}], "야외": True})
+    must(f2["학습파일"] == [["우리:배경", 0.6]] and BLANK_SIGN in f2["지시어_추가"] and "gibberish text" in f2["빼는말_통째"] and f2["인쇄물붙이기"]["면"] == ["간판_부동산"] and f2.get("참고토큰"),
+         "간판 컷: 빈 간판 문장 + 글자 빼는 말 + 붙일 인쇄물, 살림 없으면 참고토큰 그대로, 다른 학습 파일은 둠")
+    f3 = plate_fix(dict(o0, 시간대="밤", 지시어_추가="dark room at night, rest of the room dim blue-gray, thick dark brown outlines"), {})
+    must("dark room" not in f3["지시어_추가"] and "dim" not in f3["지시어_추가"] and "dark brown outlines" in f3["지시어_추가"], f"밤 실내: 어둠 낱말을 누그러뜨림(색 기울임과 겹치지 않게) {f3['지시어_추가']}")
+    gn = np.asarray(grade(Image.fromarray(np.full((4, 4, 3), 200, np.uint8)), "밤")).astype(int)[0, 0]
+    must(gn.mean() > 140 and gn[2] > gn[0], f"밤(불 켠 실내): 얼굴이 보일 밝기(200 → {gn}) · 푸른 쪽")
     print("자체 검사", "통과" if ok else "실패")
     return ok
 
