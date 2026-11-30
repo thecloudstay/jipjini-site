@@ -505,6 +505,10 @@ def ep_prompt(g, has_pose):
     if who in EP_NOPERSON:
         tail = " Plain white background, the object centered." if who == "소품" else " Fill the whole frame, no people."
         return "Do not draw any person. In exactly the same art style, line weight and coloring as <image1>: " + say + tail
+    if g.get("옷"):   # 옷만 갈아입히기: 얼굴·머리·몸·자세·그림체는 그대로, 옷만 바꿈
+        return ("Keep the character from <image1> exactly the same: same face, same hairstyle and hair color, same body proportions, same pose, "
+                "and the same art style, line weight and coloring as <image1>. Only change the clothes to: " + g["옷"].strip().rstrip(".") +
+                ". Draw the new clothes in the same thick-outline flat cel style. Full body, plain white background.")
     if has_pose: say = say.rstrip().rstrip(".") + EP_POSE
     return say + EP_SHOT.get(g.get("구도") or "", "") + EP_KEEP
 
