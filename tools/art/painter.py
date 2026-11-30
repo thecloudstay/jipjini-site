@@ -280,6 +280,7 @@ def workflow(o, stage, R, lora):
                             "image": ["14", 0], "strength": float(R.get("마네킹세기", 0.45)), "start_percent": 0.0,
                             "end_percent": float(R.get("마네킹끝", 0.6)), "vae": ["1", 2]}}
                 wf["5"]["inputs"]["positive"] = ["16", 0]; wf["5"]["inputs"]["negative"] = ["16", 1]
+    add_controls(wf, o, R)   # 2026-11-30 배경판: 주문서 「깊이」「윤곽」 조건(자세 없이도)
     # 그림 참고 어댑터(여러 장 겹치기) — 2026-11-30 대표 「옷·주먹·신발까지 그림마다 달라짐, 외형 유지력」(판14)
     refs = o.get("참고들")
     if refs is None and o.get("참고그림"):
@@ -321,6 +322,39 @@ def workflow(o, stage, R, lora):
             wf["74"] = {"class_type": "LatentFromBatch", "inputs": {"samples": ["5", 0], "batch_index": 0, "length": 1}}   # 기준 그림 칸은 버리고 그린 그림만
             wf["6"]["inputs"]["samples"] = ["74", 0]
     return wf, pos, neg
+
+# 배경판 그리기(2026-11-30 art/배경/_s01L_연결설계.md P1): scene3d_bg.py 의 배경 전용 깊이·윤곽을 조건으로 건다.
+# 지금까지 깊이는 「자세」 옆 _깊이.png + 마네킹 켰을 때만 걸렸음 → 주문서 「깊이」「윤곽」 {"그림", "세기", "끝"} 이 있으면 자세와 상관없이 같은 유니온 제어망으로.
+# 윤곽 그림은 검은 바탕 흰 선(윤곽 조건 입력 형식). 경로가 상대면 D:\art_train 기준(P5).
+CTRL_TYPE = {"깊이": "depth", "윤곽": "canny/lineart/anime_lineart/mlsd"}   # ComfyUI comfy/cldm/control_types.py UNION_CONTROLNET_TYPES 이름 그대로
+CTRL_DEF = {"깊이": (0.7, 0.75), "윤곽": (0.35, 0.5)}
+
+def art_path(p): return p if (not p or os.path.isabs(p)) else os.path.join(ART, p.replace("/", os.sep))
+
+def add_controls(wf, o, R, exists=os.path.exists, union_ok=None):
+    """주문서 「깊이」「윤곽」 조건을 이어 붙인다. 붙인 종류 목록을 돌려줌(기록용). 그림 파일이 없으면 건너뛰고 알림."""
+    if union_ok is None: union_ok = os.path.exists(os.path.join(comfy.COMFY, "models", "controlnet", comfy.UNION))
+    done = []
+    for i, k in enumerate(("깊이", "윤곽")):
+        c = o.get(k)
+        if not c: continue
+        c = c if isinstance(c, dict) else {"그림": c}
+        p = art_path(c.get("그림"))
+        if not (p and exists(p)): print(f"  {o.get('id')}: {k} 조건 그림 없음 — 건너뜀 {p}", flush=True); continue
+        if not union_ok: print("  유니온 제어망 없음 — 조건 없이 그림", flush=True); break
+        b = 80 + i * 4
+        if "11" not in wf: wf["11"] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": comfy.UNION}}
+        wf[str(b)] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(p)}}
+        cn = ["11", 0]
+        if comfy.has_node("SetUnionControlNetType"):
+            wf[str(b + 1)] = {"class_type": "SetUnionControlNetType", "inputs": {"control_net": ["11", 0], "type": CTRL_TYPE[k]}}; cn = [str(b + 1), 0]
+        s0, e0 = CTRL_DEF[k]
+        wf[str(b + 2)] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": wf["5"]["inputs"]["positive"], "negative": wf["5"]["inputs"]["negative"],
+                          "control_net": cn, "image": [str(b), 0], "strength": float(c.get("세기", s0)), "start_percent": float(c.get("시작", 0.0)),
+                          "end_percent": float(c.get("끝", e0)), "vae": ["1", 2]}}
+        wf["5"]["inputs"]["positive"] = [str(b + 2), 0]; wf["5"]["inputs"]["negative"] = [str(b + 2), 1]
+        done.append(k)
+    return done
 
 def paint(round_name, stage="초안", only=None):
     orders = load(os.path.join(ART, "주문", round_name + ".json"), [])
@@ -395,6 +429,7 @@ def paint(round_name, stage="초안", only=None):
         json.dump({"주문": o, "단계": stage, "지시어": pos, "빼는말": neg, "학습파일": use, "걸린초": round(time.time() - t, 1),
                    "얼굴고침": "42" in wf, "참고": [wf[k]["inputs"]["weight"] for k in wf if wf[k]["class_type"] == "IPAdapterAdvanced"],
                    "자세뼈대": (o.get("자세") if "13" in wf else None), "마네킹": "16" in wf, "참고토큰": (wf["73"]["inputs"]["where"] if "73" in wf else None),
+                   "배경조건": [k for k, n in (("깊이", "82"), ("윤곽", "86")) if n in wf],
                    "색맞춤": cm, "얼굴크기_기준대비": (round(ratio, 3) if ratio else None), "다시그림": tries},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
@@ -494,7 +529,36 @@ def restart_comfy():
     ps = "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | ?{ $_.CommandLine -like '*ComfyUI\\main.py*' } | %{ Stop-Process -Id $_.ProcessId -Force }"
     subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, timeout=60, creationflags=0x08000000)
 
+def self_test():
+    """그림 프로그램 없이: 배경판 주문(깊이·윤곽 조건, 1152×864, 인물 없음)의 작업도 조립."""
+    ok = True
+    def must(c, m):
+        nonlocal ok; print(("  통과 " if c else "  실패 ") + m); ok = ok and bool(c)
+    h0, t0 = comfy.has_node, comfy.to_input
+    comfy.has_node = lambda c: c == "SetUnionControlNetType"; comfy.to_input = lambda p: "jj/" + os.path.basename(p)
+    try:
+        R = {"단계": {"완성": {"w": 832, "h": 1216, "steps": 28, "cfg": 5.0}}, "빼는말": "x"}
+        o = {"id": "배경-k12e", "인물": [], "크기": [1152, 864], "공통": "scenery, no humans", "빼는말_통째": "people",
+             "깊이": {"그림": "입체/s01L/식탁/k12e_배경깊이.png", "세기": 0.7, "끝": 0.75}, "윤곽": {"그림": "입체/s01L/식탁/k12e_배경윤곽.png", "세기": 0.35, "끝": 0.5}}
+        wf, pos, neg = workflow(o, "완성", R, [])
+        must(wf["4"]["inputs"]["width"] == 1152 and wf["4"]["inputs"]["height"] == 864, "배경판 크기 1152×864")
+        got = add_controls(wf, o, R, exists=lambda p: True, union_ok=True)
+        must(got == ["깊이", "윤곽"], f"깊이·윤곽 둘 다 붙음 {got}")
+        must(wf["81"]["inputs"]["type"] == "depth" and wf["85"]["inputs"]["type"] == "canny/lineart/anime_lineart/mlsd", "유니온 종류 이름")
+        must(wf["5"]["inputs"]["positive"] == ["86", 0] and wf["86"]["inputs"]["positive"] == ["82", 0] and wf["82"]["inputs"]["positive"] == ["2", 0], "조건이 차례로 이어짐(지시어 → 깊이 → 윤곽 → 그리기)")
+        must(wf["82"]["inputs"]["strength"] == 0.7 and wf["86"]["inputs"]["end_percent"] == 0.5, "주문서 세기·끝")
+        must(wf["80"]["inputs"]["image"].endswith("k12e_배경깊이.png") and art_path("a/b.png") == os.path.join(ART, "a", "b.png"), "상대 경로는 D:\\art_train 기준")
+        wf2, _, _ = workflow({"id": "x", "인물": [], "공통": "a"}, "완성", R, [])
+        must(add_controls(wf2, {"id": "x"}, R, exists=lambda p: True, union_ok=True) == [] and "82" not in wf2, "조건 없는 주문은 그대로")
+        wf3, _, _ = workflow(dict(o, 깊이={"그림": "없음.png"}, 윤곽=None), "완성", R, [])
+        must(add_controls(wf3, dict(o, 깊이={"그림": "없음.png"}, 윤곽=None), R, exists=lambda p: False, union_ok=True) == [], "그림이 없으면 건너뜀")
+        must("42" not in wf, "인물 없는 배경판은 얼굴 고침 안 함")
+    finally: comfy.has_node, comfy.to_input = h0, t0
+    print("자체 검사", "통과" if ok else "실패")
+    return ok
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "자체검사": sys.exit(0 if self_test() else 1)
     if len(sys.argv) > 1 and sys.argv[1] == "받기": fetch_all(); sys.exit(0)
     rn = sys.argv[1] if len(sys.argv) > 1 else "고정시험"
     st = sys.argv[2] if len(sys.argv) > 2 else "초안"

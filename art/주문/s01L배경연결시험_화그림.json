@@ -1,0 +1,327 @@
+{
+ "화": "s01L배경연결시험",
+ "설명": "먼저 돌릴 시험: 안 1컷(k12e 식탁 동트기 전·두 사람)·바깥 1컷(k04a 아파트 앞 오후·두 사람 뒷모습)에 세 방식을 같은 씨앗 2개로 비교. 12장(가·나·다 × 씨앗 2 × 컷 2). 필요한 코드 변경(scene3d 배경 전용 출력, painter 깊이 조건, qwen_edit 합성·되돌리기)이 끝난 뒤 돌림. 배경판 두 장은 후보 4장씩 먼저 그려 눈으로 한 장 고름.",
+ "화면": [
+  1152,
+  864
+ ],
+ "기준만": false,
+ "기준다시": [],
+ "변형끔": true,
+ "따름재시도": 1,
+ "읽기크기": 0,
+ "인물축소": 512,
+ "걸음": 4,
+ "장수": 2,
+ "통과기준": {
+  "배경 안 바뀜": "되돌리기 전 큐원 결과에서 인형 마스크 밖 평균 색차 8/255 이하(A 팔)",
+  "인물 자리": "framefit 통과(기존 기준)",
+  "그림체": "배경 채도 0.10~0.24, 인물 0.17~0.37, 선 굵기 인물과 배경이 한 그림처럼 보임(눈검수)",
+  "삐져나감": "인물 마스크 넓힘 밖 변화 면적 1.5% 이하",
+  "사진 느낌": "바깥 건물 면이 사진 질감이 아님(눈검수)"
+ },
+ "그림": [
+  {
+   "id": "k04a_A1",
+   "인물": "sae",
+   "함께": [
+    "sin"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 전신·뒷모습; 위로 훑음; 장소: 집 밖",
+   "입체": {
+    "배치파일": "배치/s01L_아파트앞.json",
+    "장": "k04a"
+   },
+   "씨앗": 40001,
+   "지시문": "Keep the same two characters as the reference images. Full-body shot from behind, slightly low angle: the woman from <image1> and the man from <image2> stand side by side with their backs to us on a pavement and tilt their heads far back, looking up at a very old gray four-story apartment building with stained walls, a cracked entrance and a leaning balcony railing. Pale pastel colors. Gaze: both look up at the top floors of the building, nobody looks at the camera. Framing rule: show the full figure(s) head to toe inside the frame; do not crop the legs.",
+   "배치검수": "입체/s01L/아파트앞/k04a_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-아파트앞-오후-k04a.png",
+   "배경판방식": "합성",
+   "시험팔": "가",
+   "배치캔버스": true,
+   "인형층": "입체/s01L/아파트앞/k04a_인형층.png",
+   "인형마스크": "입체/s01L/아파트앞/k04a_인형마스크.png",
+   "되돌리기": {
+    "넓힘비율": 0.03,
+    "가장자리": 6,
+    "아래여유": 0.05,
+    "밖변화경고": 0.015
+   }
+  },
+  {
+   "id": "k04a_A2",
+   "인물": "sae",
+   "함께": [
+    "sin"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 전신·뒷모습; 위로 훑음; 장소: 집 밖",
+   "입체": {
+    "배치파일": "배치/s01L_아파트앞.json",
+    "장": "k04a"
+   },
+   "씨앗": 40002,
+   "지시문": "Keep the same two characters as the reference images. Full-body shot from behind, slightly low angle: the woman from <image1> and the man from <image2> stand side by side with their backs to us on a pavement and tilt their heads far back, looking up at a very old gray four-story apartment building with stained walls, a cracked entrance and a leaning balcony railing. Pale pastel colors. Gaze: both look up at the top floors of the building, nobody looks at the camera. Framing rule: show the full figure(s) head to toe inside the frame; do not crop the legs.",
+   "배치검수": "입체/s01L/아파트앞/k04a_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-아파트앞-오후-k04a.png",
+   "배경판방식": "합성",
+   "시험팔": "가",
+   "배치캔버스": true,
+   "인형층": "입체/s01L/아파트앞/k04a_인형층.png",
+   "인형마스크": "입체/s01L/아파트앞/k04a_인형마스크.png",
+   "되돌리기": {
+    "넓힘비율": 0.03,
+    "가장자리": 6,
+    "아래여유": 0.05,
+    "밖변화경고": 0.015
+   }
+  },
+  {
+   "id": "k12e_A1",
+   "인물": "sin",
+   "함께": [
+    "sae"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 허리·눈높이; 눈 감은 판 필요",
+   "입체": {
+    "배치파일": "배치/s01L_식탁.json",
+    "장": "k12e"
+   },
+   "씨앗": 40001,
+   "지시문": "Keep the same two characters as the reference images. Waist-up two-shot, eye level: the man from <image1> with square horn-rimmed glasses stands at the left holding a smartphone out toward the woman with a hopeful wide-eyed grin and sparkles around him; the woman from <image2> sits at the right with her chin on her hand, heavy-lidded and unimpressed. Gaze: the man looks at his wife, the woman looks at him, nobody looks at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "배치검수": "입체/s01L/식탁/k12e_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-식탁-동트기전-k12e.png",
+   "배경판방식": "합성",
+   "시험팔": "가",
+   "배치캔버스": true,
+   "인형층": "입체/s01L/식탁/k12e_인형층.png",
+   "인형마스크": "입체/s01L/식탁/k12e_인형마스크.png",
+   "되돌리기": {
+    "넓힘비율": 0.03,
+    "가장자리": 6,
+    "아래여유": 0.05,
+    "밖변화경고": 0.015
+   },
+   "소품상자": "a thin laptop open on the table, a highlighter pen, a small tape measure and a phone"
+  },
+  {
+   "id": "k12e_A2",
+   "인물": "sin",
+   "함께": [
+    "sae"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 허리·눈높이; 눈 감은 판 필요",
+   "입체": {
+    "배치파일": "배치/s01L_식탁.json",
+    "장": "k12e"
+   },
+   "씨앗": 40002,
+   "지시문": "Keep the same two characters as the reference images. Waist-up two-shot, eye level: the man from <image1> with square horn-rimmed glasses stands at the left holding a smartphone out toward the woman with a hopeful wide-eyed grin and sparkles around him; the woman from <image2> sits at the right with her chin on her hand, heavy-lidded and unimpressed. Gaze: the man looks at his wife, the woman looks at him, nobody looks at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "배치검수": "입체/s01L/식탁/k12e_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-식탁-동트기전-k12e.png",
+   "배경판방식": "합성",
+   "시험팔": "가",
+   "배치캔버스": true,
+   "인형층": "입체/s01L/식탁/k12e_인형층.png",
+   "인형마스크": "입체/s01L/식탁/k12e_인형마스크.png",
+   "되돌리기": {
+    "넓힘비율": 0.03,
+    "가장자리": 6,
+    "아래여유": 0.05,
+    "밖변화경고": 0.015
+   },
+   "소품상자": "a thin laptop open on the table, a highlighter pen, a small tape measure and a phone"
+  },
+  {
+   "id": "k04a_B1",
+   "인물": "sae",
+   "함께": [
+    "sin"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 전신·뒷모습; 위로 훑음; 장소: 집 밖",
+   "입체": {
+    "배치파일": "배치/s01L_아파트앞.json",
+    "장": "k04a"
+   },
+   "씨앗": 40001,
+   "지시문": "Keep the same two characters as the reference images. Full-body shot from behind, slightly low angle: the woman from <image1> and the man from <image2> stand side by side with their backs to us on a pavement and tilt their heads far back, looking up at a very old gray four-story apartment building with stained walls, a cracked entrance and a leaning balcony railing. Pale pastel colors. Gaze: both look up at the top floors of the building, nobody looks at the camera. Framing rule: show the full figure(s) head to toe inside the frame; do not crop the legs.",
+   "배치검수": "입체/s01L/아파트앞/k04a_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-아파트앞-오후-k04a.png",
+   "배경판방식": "참고",
+   "시험팔": "나",
+   "배치캔버스": true,
+   "배치": "입체/s01L/아파트앞/k04a_배치.png"
+  },
+  {
+   "id": "k04a_B2",
+   "인물": "sae",
+   "함께": [
+    "sin"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 전신·뒷모습; 위로 훑음; 장소: 집 밖",
+   "입체": {
+    "배치파일": "배치/s01L_아파트앞.json",
+    "장": "k04a"
+   },
+   "씨앗": 40002,
+   "지시문": "Keep the same two characters as the reference images. Full-body shot from behind, slightly low angle: the woman from <image1> and the man from <image2> stand side by side with their backs to us on a pavement and tilt their heads far back, looking up at a very old gray four-story apartment building with stained walls, a cracked entrance and a leaning balcony railing. Pale pastel colors. Gaze: both look up at the top floors of the building, nobody looks at the camera. Framing rule: show the full figure(s) head to toe inside the frame; do not crop the legs.",
+   "배치검수": "입체/s01L/아파트앞/k04a_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-아파트앞-오후-k04a.png",
+   "배경판방식": "참고",
+   "시험팔": "나",
+   "배치캔버스": true,
+   "배치": "입체/s01L/아파트앞/k04a_배치.png"
+  },
+  {
+   "id": "k12e_B1",
+   "인물": "sin",
+   "함께": [
+    "sae"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 허리·눈높이; 눈 감은 판 필요",
+   "입체": {
+    "배치파일": "배치/s01L_식탁.json",
+    "장": "k12e"
+   },
+   "씨앗": 40001,
+   "지시문": "Keep the same two characters as the reference images. Waist-up two-shot, eye level: the man from <image1> with square horn-rimmed glasses stands at the left holding a smartphone out toward the woman with a hopeful wide-eyed grin and sparkles around him; the woman from <image2> sits at the right with her chin on her hand, heavy-lidded and unimpressed. Gaze: the man looks at his wife, the woman looks at him, nobody looks at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "배치검수": "입체/s01L/식탁/k12e_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-식탁-동트기전-k12e.png",
+   "배경판방식": "참고",
+   "시험팔": "나",
+   "배치캔버스": true,
+   "배치": "입체/s01L/식탁/k12e_배치.png",
+   "소품상자": "a thin laptop open on the table, a highlighter pen, a small tape measure and a phone"
+  },
+  {
+   "id": "k12e_B2",
+   "인물": "sin",
+   "함께": [
+    "sae"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 허리·눈높이; 눈 감은 판 필요",
+   "입체": {
+    "배치파일": "배치/s01L_식탁.json",
+    "장": "k12e"
+   },
+   "씨앗": 40002,
+   "지시문": "Keep the same two characters as the reference images. Waist-up two-shot, eye level: the man from <image1> with square horn-rimmed glasses stands at the left holding a smartphone out toward the woman with a hopeful wide-eyed grin and sparkles around him; the woman from <image2> sits at the right with her chin on her hand, heavy-lidded and unimpressed. Gaze: the man looks at his wife, the woman looks at him, nobody looks at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "배치검수": "입체/s01L/식탁/k12e_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-식탁-동트기전-k12e.png",
+   "배경판방식": "참고",
+   "시험팔": "나",
+   "배치캔버스": true,
+   "배치": "입체/s01L/식탁/k12e_배치.png",
+   "소품상자": "a thin laptop open on the table, a highlighter pen, a small tape measure and a phone"
+  },
+  {
+   "id": "k04a_C1",
+   "인물": "sae",
+   "함께": [
+    "sin"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 전신·뒷모습; 위로 훑음; 장소: 집 밖",
+   "입체": {
+    "배치파일": "배치/s01L_아파트앞.json",
+    "장": "k04a"
+   },
+   "씨앗": 40001,
+   "지시문": "Keep the same two characters as the reference images. Full-body shot from behind, slightly low angle: the woman from <image1> and the man from <image2> stand side by side with their backs to us on a pavement and tilt their heads far back, looking up at a very old gray four-story apartment building with stained walls, a cracked entrance and a leaning balcony railing. Pale pastel colors. Gaze: both look up at the top floors of the building, nobody looks at the camera. Framing rule: show the full figure(s) head to toe inside the frame; do not crop the legs.",
+   "배치검수": "입체/s01L/아파트앞/k04a_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-아파트앞-오후-k04a.png",
+   "배경판방식": "흰바탕",
+   "시험팔": "다",
+   "배치캔버스": true,
+   "인형층": "입체/s01L/아파트앞/k04a_인형층.png",
+   "앞가림": "입체/s01L/아파트앞/k04a_앞가림.png"
+  },
+  {
+   "id": "k04a_C2",
+   "인물": "sae",
+   "함께": [
+    "sin"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 전신·뒷모습; 위로 훑음; 장소: 집 밖",
+   "입체": {
+    "배치파일": "배치/s01L_아파트앞.json",
+    "장": "k04a"
+   },
+   "씨앗": 40002,
+   "지시문": "Keep the same two characters as the reference images. Full-body shot from behind, slightly low angle: the woman from <image1> and the man from <image2> stand side by side with their backs to us on a pavement and tilt their heads far back, looking up at a very old gray four-story apartment building with stained walls, a cracked entrance and a leaning balcony railing. Pale pastel colors. Gaze: both look up at the top floors of the building, nobody looks at the camera. Framing rule: show the full figure(s) head to toe inside the frame; do not crop the legs.",
+   "배치검수": "입체/s01L/아파트앞/k04a_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-아파트앞-오후-k04a.png",
+   "배경판방식": "흰바탕",
+   "시험팔": "다",
+   "배치캔버스": true,
+   "인형층": "입체/s01L/아파트앞/k04a_인형층.png",
+   "앞가림": "입체/s01L/아파트앞/k04a_앞가림.png"
+  },
+  {
+   "id": "k12e_C1",
+   "인물": "sin",
+   "함께": [
+    "sae"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 허리·눈높이; 눈 감은 판 필요",
+   "입체": {
+    "배치파일": "배치/s01L_식탁.json",
+    "장": "k12e"
+   },
+   "씨앗": 40001,
+   "지시문": "Keep the same two characters as the reference images. Waist-up two-shot, eye level: the man from <image1> with square horn-rimmed glasses stands at the left holding a smartphone out toward the woman with a hopeful wide-eyed grin and sparkles around him; the woman from <image2> sits at the right with her chin on her hand, heavy-lidded and unimpressed. Gaze: the man looks at his wife, the woman looks at him, nobody looks at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "배치검수": "입체/s01L/식탁/k12e_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-식탁-동트기전-k12e.png",
+   "배경판방식": "흰바탕",
+   "시험팔": "다",
+   "배치캔버스": true,
+   "인형층": "입체/s01L/식탁/k12e_인형층.png",
+   "앞가림": "입체/s01L/식탁/k12e_앞가림.png",
+   "소품상자": "a thin laptop open on the table, a highlighter pen, a small tape measure and a phone"
+  },
+  {
+   "id": "k12e_C2",
+   "인물": "sin",
+   "함께": [
+    "sae"
+   ],
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 허리·눈높이; 눈 감은 판 필요",
+   "입체": {
+    "배치파일": "배치/s01L_식탁.json",
+    "장": "k12e"
+   },
+   "씨앗": 40002,
+   "지시문": "Keep the same two characters as the reference images. Waist-up two-shot, eye level: the man from <image1> with square horn-rimmed glasses stands at the left holding a smartphone out toward the woman with a hopeful wide-eyed grin and sparkles around him; the woman from <image2> sits at the right with her chin on her hand, heavy-lidded and unimpressed. Gaze: the man looks at his wife, the woman looks at him, nobody looks at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "배치검수": "입체/s01L/식탁/k12e_검수.json",
+   "배경판": "결과/s01L_배경시험/완성/s01L-배경-식탁-동트기전-k12e.png",
+   "배경판방식": "흰바탕",
+   "시험팔": "다",
+   "배치캔버스": true,
+   "인형층": "입체/s01L/식탁/k12e_인형층.png",
+   "앞가림": "입체/s01L/식탁/k12e_앞가림.png",
+   "소품상자": "a thin laptop open on the table, a highlighter pen, a small tape measure and a phone"
+  }
+ ]
+}

@@ -329,7 +329,7 @@ FIX21 = ("Redraw the girl in <image2> so that she is exactly the character from 
          "same pants, same slippers, same body proportions and the same art style and line weight as <image1>. "
          "Keep the pose, gesture, facial expression, props and composition of <image2>. Plain white background.")
 
-def wf_read21(ref, pose, prompt, key, res=1024, te=None, layout=None):
+def wf_read21(ref, pose, prompt, key, res=1024, te=None, layout=None, extra=()):
     wf = {"2": {"class_type": "CLIPLoader", "inputs": {"clip_name": te or TE, "type": "qwen_image", "device": "default"}},
           "3": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
           "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}}}
@@ -338,6 +338,9 @@ def wf_read21(ref, pose, prompt, key, res=1024, te=None, layout=None):
         wf["5"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(pose)}}; enc["images.image_2"] = ["5", 0]
     if layout:   # scene3d.py 배치 안내 그림(입체 배치 → 2D 씌우기)
         wf["7"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(layout)}}; enc[f"images.image_{3 if pose else 2}"] = ["7", 0]
+    n = 1 + bool(pose) + bool(layout)
+    for i, x in enumerate(extra or ()):   # 덧붙임 참고 그림(배경판 참고 방식 B: <image4>). 읽기 노드는 16장까지 받음(nodes_qwen.py Autogrow image_1~16)
+        wf[str(40 + i)] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(x)}}; enc[f"images.image_{n + 1 + i}"] = [str(40 + i), 0]
     wf["6"] = {"class_type": "TextEncodeQwenImage21", "inputs": enc}
     wf["20"] = {"class_type": "JJSaveCond", "inputs": {"conditioning": ["6", 0], "name": key}}
     wf["22"] = {"class_type": "JJSaveLatent", "inputs": {"latent": ["6", 2], "name": key}}
@@ -673,13 +676,44 @@ def ep_with(g):
     f = [w for w in f if w and w not in EP_NOPERSON]
     return f[0] if f else None
 
+# ── 배경판 2단계(2026-11-30 대표 「가」 선택, art/배경/_s01L_연결설계.md 3·4항) ───────────────────────────
+# 주문 항목 「배경판방식」: "합성"(A 권고: 배경판 + 인형층 합성 캔버스 → 인형만 인물로 → 인형 마스크 밖을 배경판으로 되돌림)
+#                       "참고"(B: 기존 회색 배치캔버스 + 배경판을 덧붙임 참고 그림으로) · "흰바탕"(C: 흰 바탕 + 인형층 → 인물만 그려 오려 배경판 위에 합성)
+# 배경판이 있는 장은 지시문의 「Background: …」 문장을 뺀다(배경은 배경판이 정함. k12e 는 식탁인데 「dim living room」이라 적혀 있던 것도 함께 사라짐).
+EP_BG_DROP = re.compile(r"\s*(Background[^:.]{0,30}:[^.]*\.|Keep the painted background[^.]*\.|Only replace the flat colored figures[^.]*\.|<image\d> is the finished[^.]*\.)")
+EP_CANVAS_BG = (" <image1> is a finished hand-painted background board with flat colored placeholder figures placed on it. "
+                "Keep the background of <image1> exactly as it is: the same place, furniture, window, walls, colors, light and brush style — do not redraw, move, restyle, recolor or add anything in it. "
+                "Only replace the flat {first} figure with the character from <image2>{second}: same face, hairstyle, clothes and colors, same art style, line weight and flat cel coloring as <image2>, "
+                "each at the same position and size with the same body direction, head direction and pose as the figure it replaces. "
+                "Keep the same camera and framing, do not zoom out. A character may cast one small hard-edged shadow on the floor right under the feet. "
+                "Do not leave any flat colored shapes, no extra people, no text.")
+EP_CANVAS_WHITE = (" <image1> shows flat colored placeholder figures on a pure white background. "
+                   "Replace the flat {first} figure with the character from <image2>{second}: same face, hairstyle, clothes and colors, same art style, line weight and flat cel coloring as <image2>, "
+                   "each at the same position and size with the same body direction, head direction and pose as the figure it replaces. Keep the same framing, do not zoom out. "
+                   "Everything else stays pure white: no background, no floor, no furniture, no shadow, no flat colored shapes, no extra people, no text.")
+EP_BG_REF = (" {t} is the finished hand-painted background board of this exact place and camera: draw the place with the same furniture, window, walls, colors, light, "
+             "brush style and line style as {t}.")
+EP_PROPS = " Turn the small flat yellow boxes into the props described above, drawn in the same thick-outline flat cel style."
+EP_RETRO_FIG = EP_RETRO[:EP_RETRO.index(" The background is")] + " Keep the whole picture bright and airy with pale, slightly faded pastel colors and light skin tones."   # 인물 쪽 마감만(배경은 배경판)
+
+def ep_bg_mode(g):
+    m = g.get("배경판방식"); return m if m in ("합성", "참고", "흰바탕") else None
+
 def ep_canvas(g, two):
-    say = ep_unphoto(ep_canvas_feet((g.get("지시문") or "").strip(), g))
+    mode = ep_bg_mode(g)
+    say = (g.get("지시문") or "").strip()
+    if mode: say = EP_BG_DROP.sub("", say).strip()
+    say = ep_unphoto(ep_canvas_feet(say, g))
     say = say.replace("<image2>", "<image3>").replace("<image1>", "<image2>").replace("the reference images", "<image2> and <image3>" if two else "<image2>").replace("the reference image", "<image2>")
     who = ep_who(g)
     first = ep_doll_color(who[0], g) if who else "colored"
     second = f" and the flat {ep_doll_color(who[1], g)} figure with the character from <image3>" if (two and len(who) > 1) else ""
-    return say.rstrip() + EP_CANVAS1.format(first=first, second=second) + ep_looks(g) + ep_retro(g)
+    sp = g.get("소품상자")   # true 또는 소품 이름 글(예: "a laptop on the table, a smartphone")
+    props = (f" Turn the small flat yellow boxes into {sp.strip().rstrip('.')}, drawn in the same thick-outline flat cel style." if isinstance(sp, str) and sp.strip() else EP_PROPS if sp else "")
+    if mode == "합성": return say.rstrip() + EP_CANVAS_BG.format(first=first, second=second) + props + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
+    if mode == "흰바탕": return say.rstrip() + EP_CANVAS_WHITE.format(first=first, second=second) + props + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
+    tail = EP_BG_REF.format(t="<image4>" if two else "<image3>") if mode == "참고" else ""
+    return say.rstrip() + EP_CANVAS1.format(first=first, second=second) + tail + ep_looks(g) + ep_retro(g)
 
 def ep_prompt(g, has_pose, has_layout=False):
     """본 그림 한 장의 지시문(그림 프로그램 없이 조립만). has_layout: 「배치」(scene3d 안내 그림)가 붙음 — 구도 글(EP_SHOT)은 빼고 배치를 따름."""
@@ -756,13 +790,25 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
         lay = g.get("배치"); lay = (lay if os.path.isabs(lay) else os.path.join(art, lay)) if lay else None; lay = lay if (lay and exists(lay)) else None
         chk = g.get("배치검수"); chk = (chk if os.path.isabs(chk) else os.path.join(art, chk)) if chk else None   # 있으면 그린 직후 화면 맞춤·따름 검사(framefit)
         extra = {"인물들": ep_who(g), "배치검수": chk}
+        mode = ep_bg_mode(g)
+        if mode in ("합성", "흰바탕"):   # 캔버스는 그리기 직전에 만든다(배경판이 앞 작업에서 그려지므로) — 여기서는 경로만
+            ap = lambda q: (q if os.path.isabs(q) else os.path.join(art, q)) if q else None
+            plate, layer = ap(g.get("배경판")), ap(g.get("인형층"))
+            if not layer or not exists(layer): skipped.append(gid); print(f"  {gid}: 인형층 없음 — 건너뜀 {layer}", flush=True); continue
+            lay = os.path.join(art, "임시", "배경판합성", f"{gid}_{'합성' if mode == '합성' else '흰바탕'}캔버스.png")
+            g = dict(g, 배치캔버스=True)
+            extra["배경판"] = {"방식": mode, "배경판": plate, "인형층": layer, "인형마스크": ap(g.get("인형마스크")), "앞가림": ap(g.get("앞가림")),
+                             "되돌리기": g.get("되돌리기") or {}, "캔버스": lay}
+        if mode == "참고":
+            ap = lambda q: (q if os.path.isabs(q) else os.path.join(art, q)) if q else None
+            extra["덧참고"] = [ap(g.get("배경판"))]; extra["배경판"] = {"방식": mode, "배경판": ap(g.get("배경판"))}
         if lay and not ep_with(g): pose = None   # 몸·자세는 배치 그림 안에 이미 있음(2D 뼈대와 겹치면 서로 다툼)
         if lay and g.get("배치캔버스"):   # 배치 그림을 「고칠 그림」(첫째 자리)으로, 인물 기준 그림은 둘째·셋째 자리로(2026-11-30: 셋째 참고 자리로 넣었더니 구도를 안 따름)
             two = bool(ep_with(g)) and bool(pose)
             p = ep_canvas(g, two)
             mjobs.append(dict(extra, **{"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": lay, "pose": ref, "layout": pose if two else None, "prompt": p,
                           "seed": EP_SEED, "인물항목": w not in EP_NOPERSON, "입벌림": bool(g.get("입벌림변형")), "배경": ep_has_bg(p),
-                          "기록": {"인물": w, "배치": lay, "방식": "배치캔버스"}}))
+                          "기록": {"인물": w, "배치": lay, "방식": "배치캔버스", "배경판방식": mode}}))
             continue
         p = ep_prompt(g, bool(pose), bool(lay))
         mjobs.append(dict(extra, **{"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": ref, "pose": pose, "layout": lay, "prompt": p,
@@ -781,6 +827,159 @@ def blank_canvas(w, h, art=ART, make=True):
         from PIL import Image
         os.makedirs(os.path.dirname(p), exist_ok=True); Image.new("RGB", (w, h), (255, 255, 255)).save(p)
     return p
+
+BG_REF_SIDE = 768   # 배경판 참고(B) 그림을 읽기 전에 줄일 긴 변(인물 기준 512 보다 크게 — 가구·창 모양을 읽게)
+
+def ep_compose(plate, layer, out, size=None):
+    """배경판(없으면 흰 바탕) 위에 인형층(RGBA)을 얹은 캔버스. 배경판 크기가 다르면 인형층 크기로 맞춤."""
+    from PIL import Image
+    L = Image.open(layer).convert("RGBA"); W, H = size or L.size
+    base = Image.open(plate).convert("RGB").resize((W, H), Image.LANCZOS) if plate else Image.new("RGB", (W, H), (255, 255, 255))
+    if L.size != (W, H): L = L.resize((W, H), Image.NEAREST)
+    base.paste(L, (0, 0), L); os.makedirs(os.path.dirname(out), exist_ok=True); base.save(out)
+    return out
+
+def _grow(m, r):
+    """흑백 마스크(bool)를 r 픽셀 넓힘(넘파이만 — 그림 프로그램 밖 꾸러미 없이). 네모·십자를 번갈아 팔각형 꼴."""
+    import numpy as np
+    m = m.copy()
+    for i in range(int(r)):
+        n = m.copy()
+        n[1:] |= m[:-1]; n[:-1] |= m[1:]; n[:, 1:] |= m[:, :-1]; n[:, :-1] |= m[:, 1:]
+        if i % 2:
+            n[1:, 1:] |= m[:-1, :-1]; n[:-1, :-1] |= m[1:, 1:]; n[1:, :-1] |= m[:-1, 1:]; n[:-1, 1:] |= m[1:, :-1]
+        m = n
+    return m
+
+def ep_keep_alpha(mask_path, W, H, grow=0.03, feather=6, down=0.05):
+    """되돌리기 가중치(0 = 배경판, 1 = 큐원 결과). 인형 마스크를 아래로 down(화면 높이 비율)만큼 늘여 발밑 그림자 자리를 남기고,
+    짧은 변 × grow(최소 16픽셀) 넓힌 뒤 가장자리 feather 픽셀을 부드럽게."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    m = np.asarray(Image.open(mask_path).convert("L").resize((W, H), Image.NEAREST)) > 127
+    d = int(round(down * H)); md = m.copy()
+    for s_ in range(1, d + 1): md[s_:] |= m[:-s_]
+    r = max(16, int(round(grow * min(W, H))))
+    g = _grow(md, r)
+    a = Image.fromarray(np.where(g, 255, 0).astype(np.uint8)).filter(ImageFilter.GaussianBlur(max(0.5, feather / 2)))
+    return np.asarray(a).astype(np.float32) / 255.0
+
+def ep_revert(dst, plate, mask_path, grow=0.03, feather=6, down=0.05, warn=0.015, warn_diff=8 / 255):
+    """A 방식 마무리: 큐원 결과에서 인형 마스크(넓힘) 밖을 배경판 원본으로 되돌림. 되돌리기 전 그림은 <id>_되돌리기전.png.
+    기록: 밖평균색차(0~1, 기준 8/255 이하) · 밖변화면적(화면 대비, 기준 1.5% 이하 — 인물이 마스크 밖으로 삐져나간 정도) · 경고."""
+    import numpy as np
+    from PIL import Image
+    pre = dst[:-4] + "_되돌리기전.png"
+    src = pre if os.path.exists(pre) else dst   # 다시 돌 때는 되돌리기 전 그림에서(두 번 덮지 않게)
+    R = Image.open(src).convert("RGB"); W, H = R.size
+    if src == dst: R.save(pre)
+    P = np.asarray(Image.open(plate).convert("RGB").resize((W, H), Image.LANCZOS)).astype(np.float32)
+    A = np.asarray(R).astype(np.float32)
+    a = ep_keep_alpha(mask_path, W, H, grow, feather, down)
+    out_ = a < 0.01
+    diff = np.abs(A - P).mean(-1) / 255.0
+    md = float(diff[out_].mean()) if out_.any() else 0.0
+    spill = float(((diff > 0.16) & out_).sum() / (W * H))
+    res = A * a[..., None] + P * (1 - a[..., None])
+    Image.fromarray(np.clip(res + 0.5, 0, 255).astype(np.uint8)).save(dst)
+    rec = {"밖평균색차": round(md, 4), "밖평균색차_255": round(md * 255, 1), "밖변화면적": round(spill, 4), "되돌린면적": round(float(out_.mean()), 3),
+           "넓힘비율": grow, "가장자리": feather, "아래여유": down, "경고": bool(md > warn_diff or spill > warn)}
+    _ep_mark(dst, "되돌리기", rec)
+    return rec
+
+def _alpha_of(im):
+    """C 방식: 흰 바탕 인물 그림의 투명도. 1순위 애니 인물 분리(cutout.py, 아파치 2.0), 없으면 흰색이 아닌 곳."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    try:
+        import cutout
+        if os.path.exists(cutout.MODEL): return np.asarray(cutout.mask(im)).astype(np.float32) / 255.0, "인물분리"
+    except Exception as e: print("  인물 분리 실패 — 흰색 기준으로", str(e)[:150], flush=True)
+    a = np.asarray(im.convert("RGB")).astype(int); m = (a.min(-1) < 238)
+    m = np.asarray(Image.fromarray(np.where(m, 255, 0).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1)))   # 한 픽셀 줄여 흰 테두리 안 남게
+    return m.astype(np.float32) / 255.0, "흰색기준"
+
+def ep_whitecomp(dst, plate, front_path, chk_path, shade=0.8):
+    """C 방식 마무리: 흰 바탕 인물 그림을 오려 배경판 위에 합성. 가구가 앞에 있는 자리(앞가림)는 배경판이 이김, 발밑에 납작한 그림자 한 단계.
+    원래 그림은 <id>_흰바탕.png."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    pre = dst[:-4] + "_흰바탕.png"
+    src = pre if os.path.exists(pre) else dst
+    im = Image.open(src).convert("RGB"); W, H = im.size
+    if src == dst: im.save(pre)
+    P = Image.open(plate).convert("RGB").resize((W, H), Image.LANCZOS)
+    a, how = _alpha_of(im)
+    if front_path and os.path.exists(front_path):
+        f = np.asarray(Image.open(front_path).convert("L").resize((W, H), Image.NEAREST)) > 127
+        a = a * (~f)
+    n_sh = 0
+    try:   # 발밑 그림자: 검수 JSON 의 발 자리(화면 안인 사람만), 폭 = 머리 폭 × 1.1
+        ck = json.load(open(chk_path, encoding="utf-8")); sw, sh = (ck.get("화면") or [W, H])[:2]; kx, ky = W / sw, H / sh
+        sm = Image.new("L", (W, H), 0); d = ImageDraw.Draw(sm)
+        for v in (ck.get("인물") or {}).values():
+            if not v.get("발화면안") or not v.get("발"): continue
+            x, y = v["발"][0] * kx, v["발"][1] * ky; rw = 0.55 * (v.get("머리폭px") or 120) * kx; rh = rw * 0.18
+            d.ellipse((x - rw, y - rh, x + rw, y + rh), fill=255); n_sh += 1
+        Pa = np.asarray(P).astype(np.float32); s = np.asarray(sm) > 0; Pa[s] *= shade; P = Image.fromarray(Pa.astype(np.uint8))
+    except Exception as e: print("  그림자 실패", str(e)[:120], flush=True)
+    A = np.asarray(im).astype(np.float32); B = np.asarray(P).astype(np.float32)
+    out = A * a[..., None] + B * (1 - a[..., None])
+    Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8)).save(dst)
+    rec = {"오리기": how, "인물면적": round(float((a > 0.5).mean()), 3), "그림자": n_sh}
+    _ep_mark(dst, "흰바탕합성", rec)
+    return rec
+
+def ep_bg_finish(mjobs, order, out_dir):
+    """배경판 방식 장의 마무리(되돌리기·오려 합성)와 방식별 비교표."""
+    done = []
+    for j in mjobs:
+        bp = j.get("배경판") or {}
+        if not bp or not os.path.exists(j["dst"]): continue
+        try:
+            if bp["방식"] == "합성" and bp.get("인형마스크") and os.path.exists(bp["인형마스크"]):
+                rv = bp.get("되돌리기") or {}
+                r = ep_revert(j["dst"], bp["배경판"], bp["인형마스크"], float(rv.get("넓힘비율", 0.03)), float(rv.get("가장자리", 6)),
+                              float(rv.get("아래여유", 0.05)), float(rv.get("밖변화경고", 0.015)))
+                print(f"  되돌리기 {j['이름']}: 밖 평균 색차 {r['밖평균색차_255']}/255 · 밖 변화 면적 {r['밖변화면적'] * 100:.2f}%{' · 경고' if r['경고'] else ''}", flush=True)
+            elif bp["방식"] == "흰바탕" and bp.get("배경판") and os.path.exists(bp["배경판"]):
+                r = ep_whitecomp(j["dst"], bp["배경판"], bp.get("앞가림"), j.get("배치검수"))
+                print(f"  오려 합성 {j['이름']}: {r}", flush=True)
+            done.append(j)
+        except Exception as e: print(f"  배경판 마무리 실패 {j['이름']}: {str(e)[:300]}", flush=True)
+    if done:
+        try: print("  비교표:", ep_compare(done, os.path.join(out_dir, "비교표_배경판방식.png")), flush=True)
+        except Exception as e: print("  비교표 실패", str(e)[:200], flush=True)
+
+EP_MODE_ORDER = (("합성", "가: 배경판+인형 합성(권고)"), ("참고", "나: 배경판 참고만"), ("흰바탕", "다: 흰 바탕 인물 합성"))
+def ep_compare(jobs, out, cell=(480, 360)):
+    """방식별 나란히: 줄 = 컷·씨앗, 칸 = 배경판 | 가 | 나 | 다. 아래에 되돌리기 수치."""
+    from PIL import Image, ImageDraw, ImageFont
+    rows = {}
+    for j in jobs:
+        bp = j["배경판"]; cut = j["이름"].split("_")[0]; seed = j.get("seed")
+        rows.setdefault((cut, seed), {"배경판": bp.get("배경판")})[bp["방식"]] = j
+    font = None
+    for fp in (r"C:\Windows\Fonts\malgun.ttf", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/truetype/nanum/NanumGothic.ttf"):
+        if os.path.exists(fp): font = ImageFont.truetype(fp, 18); break
+    font = font or ImageFont.load_default()
+    cw, ch = cell; top = 34; lab = 26; cols = 1 + len(EP_MODE_ORDER)
+    sheet = Image.new("RGB", (cw * cols, top + (ch + lab) * len(rows)), (255, 255, 255)); d = ImageDraw.Draw(sheet)
+    for c, name in enumerate(["배경판"] + [n for _, n in EP_MODE_ORDER]): d.text((c * cw + 8, 8), name, fill=(28, 31, 27), font=font)
+    for r, ((cut, seed), row) in enumerate(sorted(rows.items(), key=lambda kv: (kv[0][0], kv[0][1] or 0))):
+        y = top + r * (ch + lab)
+        cells = [(row.get("배경판"), f"{cut} 씨앗 {seed}")] + [((row.get(m) or {}).get("dst"), "") for m, _ in EP_MODE_ORDER]
+        for c, (p, note) in enumerate(cells):
+            if p and os.path.exists(p): sheet.paste(Image.open(p).convert("RGB").resize((cw, ch), Image.LANCZOS), (c * cw, y))
+            else: d.rectangle((c * cw, y, (c + 1) * cw - 1, y + ch - 1), outline=(220, 223, 216)); d.text((c * cw + 8, y + 8), "없음", fill=(107, 112, 103), font=font)
+            if c and p:
+                try:
+                    rec = json.load(open(p[:-4] + ".json", encoding="utf-8")); rv = rec.get("되돌리기")
+                    note = (f"밖 색차 {rv['밖평균색차_255']} · 삐짐 {rv['밖변화면적'] * 100:.1f}%" + (" 경고" if rv["경고"] else "")) if rv else ""
+                    ff = (rec.get("따름") or {}).get("판정"); note += (" · 따름 " + ff) if ff else ""
+                except Exception: pass
+            d.text((c * cw + 6, y + ch + 3), note, fill=(28, 31, 27), font=font)
+    sheet.save(out); return out
 
 def ep_variants(mjobs, exists=os.path.exists):
     """본 그림이 그려진 뒤의 변형 일감(눈 감음 전부, 입 벌림은 표시된 것만). 1번 그림 = 본 그림, 뼈대 없음."""
@@ -859,15 +1058,24 @@ def _ep_batch(jobs, fast, label):
         if j.get("흰캔버스"): blank_canvas(*j["흰캔버스"])   # 빈 흰 캔버스 파일을 처음 한 번 만듦
         if side and not j.get("_줄임"):   # 인물축소는 둘째 인물(pose)·셋째 인물(layout) 기준 그림 둘 다에 적용(2026-11-30 확인)
             j["pose"] = _small(j.get("pose"), side); j["layout"] = _small(j.get("layout"), side); j["_줄임"] = True
+            if j.get("덧참고"): j["덧참고"] = [_small(x, BG_REF_SIDE) for x in j["덧참고"]]   # 배경판 참고(B)는 조금 크게
+        bp = j.get("배경판") or {}
+        if bp.get("방식") == "참고" and not all(x and os.path.exists(x) for x in j.get("덧참고") or [None]):
+            print(f"  {j['이름']}: 배경판 없음 — 건너뜀(배경판 그리기가 먼저 돌아야 함) {bp.get('배경판')}", flush=True); j["실패"] = True; continue
+        if bp.get("방식") in ("합성", "흰바탕"):
+            if bp["방식"] == "합성" and not (bp.get("배경판") and os.path.exists(bp["배경판"])):
+                print(f"  {j['이름']}: 배경판 없음 — 건너뜀(배경판 그리기가 먼저 돌아야 함) {bp.get('배경판')}", flush=True); j["실패"] = True; continue
+            try: ep_compose(bp.get("배경판") if bp["방식"] == "합성" else None, bp["인형층"], bp["캔버스"])
+            except Exception as e: print(f"  {j['이름']}: 합성 캔버스 실패 {str(e)[:200]}", flush=True); j["실패"] = True; continue
         if (j.get("기록") or {}).get("방식") == "배치캔버스" and not j.get("_크기봄"):
             j["_크기봄"] = True; sz = _img_size(j["ref"])
             if sz and node21_size(sz[0], sz[1], 0) != tuple(sz): print(f"  {j['이름']}: 배치 그림 {sz[0]}x{sz[1]} 가 32의 배수가 아님 — 캔버스가 {node21_size(sz[0], sz[1], 0)} 로 바뀜(scene3d 화면을 32 배수로)", flush=True)
-        j["key"] = _key(j["prompt"], j["ref"], j.get("pose"), TE, "21", j.get("layout"), res)
+        j["key"] = _key(j["prompt"], j["ref"], j.get("pose"), TE, "21", j.get("layout"), res, *(j.get("덧참고") or ()))
         if os.path.exists(j["dst"]): continue
         if os.path.exists(os.path.join(_cond_dir(), j["key"] + ".pt")) and os.path.exists(os.path.join(_cond_dir(), j["key"] + ".lat.pt")): j["읽기초"] = 0.0; continue
         if warm_r is None: warm_r = ep_warm("읽기") or 0.0
         t = time.time()
-        try: comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], j["key"], res=j["읽기크기"], layout=j.get("layout")), timeout=3600); n_read += 1
+        try: comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], j["key"], res=j["읽기크기"], layout=j.get("layout"), extra=j.get("덧참고") or ()), timeout=3600); n_read += 1
         except Exception as e:
             print("  읽기 실패", j["이름"], str(e)[:500], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True); j["실패"] = True
             _ep_revive(); continue
@@ -1089,6 +1297,7 @@ def main_episode(rn):
     t1 = time.time(); n = _ep_batch(plan["후보"] + plan["본"], fast, "본 그림")
     print(f"  ── 본 그림 끝 {n}장, {time.time() - t1:.0f}초", flush=True)
     _ep_follow(plan["본"], fast, order)   # 배치검수가 있는 장만: 화면 맞춤 → 따름 검사 → 어긋나면 씨앗 바꿔 2번까지
+    ep_bg_finish(plan["본"], order, plan["out"])   # 배경판 방식: 되돌리기(A)·오려 합성(C)·비교표 — 화면 맞춤(자르기) 뒤에 해야 배경판과 자리가 맞음
     if order.get("덧칠"): _ep_retouch(plan["본"], order["덧칠"])
     if order.get("변형끔"): print(f"  ── 변형 끔 / 전체 {time.time() - t0:.0f}초", flush=True); return
     t2 = time.time(); n2 = _ep_batch(ep_variants(plan["본"]), fast, "변형 그림")
@@ -1345,7 +1554,75 @@ def self_test():
     with open(tf, "w", encoding="utf-8") as f: json.dump({"관절": {"엄마": {"색": [232, 92, 64]}}}, f)
     must(ep_doll_color("엄마", {"배치검수": tf}) == "orange-red" and ep_doll_color("엄마") == "purple", "인형 색은 배치 검수에 실제 칠한 색이 먼저(엄마가 주황빨강으로 칠해진 장)")
     must(ep_prompt({"인물": "sin", "고침": "make the glasses square"}, False).startswith("Keep everything in <image1>"), "기준 그림 한 군데 고치기(고침)")
+    ok = self_test_bg() and ok
     print("자체 검사", "통과" if ok else "실패")
+    return ok
+
+def self_test_bg():
+    """배경판 2단계(가·나·다) — 지시문·일감 조립, 합성 캔버스, 되돌리기, 오려 합성, 비교표, 덧붙임 참고 자리."""
+    import tempfile
+    import numpy as np
+    from PIL import Image
+    ok = True
+    def must(c, m):
+        nonlocal ok; print(("  통과 " if c else "  실패 ") + m); ok = ok and bool(c)
+    say = ("Waist-up two-shot, eye level: the man from <image1> with square horn-rimmed glasses stands at the left; the woman from <image2> sits at the right. "
+           "Background: a dim living room before dawn. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.")
+    base = {"인물": "sin", "함께": ["sae"], "지시문": say, "배치검수": "/x/k12e_검수.json", "배경판": "/x/판.png", "씨앗": 40001}
+    order = {"그림": [dict(base, id="k12e_A1", 배경판방식="합성", 인형층="/x/k12e_인형층.png", 인형마스크="/x/k12e_인형마스크.png", 소품상자=True, 되돌리기={"넓힘비율": 0.03}),
+                      dict(base, id="k12e_B1", 배경판방식="참고", 배치="/x/k12e_배치.png", 배치캔버스=True),
+                      dict(base, id="k12e_C1", 배경판방식="흰바탕", 인형층="/x/k12e_인형층.png", 앞가림="/x/k12e_앞가림.png")]}
+    pl = ep_plan(order, "점검", art="/art", exists=lambda q: True); J = {j["이름"]: j for j in pl["본"]}
+    a, b, c = J.get("k12e_A1", {}), J.get("k12e_B1", {}), J.get("k12e_C1", {})
+    must(len(pl["본"]) == 3 and not pl["건너뜀"], "가·나·다 세 일감")
+    must(a["ref"].endswith("k12e_A1_합성캔버스.png") and a["pose"].endswith("sin_기준.png") and a["layout"].endswith("sae_기준.png"), "가: 첫째 = 합성 캔버스, 둘째·셋째 = 두 인물 기준")
+    must("Background:" not in a["prompt"] and "living room" not in a["prompt"] and "Keep the background of <image1> exactly as it is" in a["prompt"], "가: 지시문의 Background 문장을 빼고 「배경은 그대로」")
+    must("flat blue figure with the character from <image2> and the flat orange-red figure with the character from <image3>" in a["prompt"], "가: 신랑(파랑) → <image2>, 새댁(주황빨강) → <image3>")
+    must("into a phone, drawn" in ep_canvas(dict(order["그림"][0], 소품상자="a phone"), True), "소품 이름 글")
+    must(EP_PROPS in a["prompt"] and "square horn-rimmed" in a["prompt"] and "never round" in a["prompt"], "가: 소품 노랑 상자 문장 · 사각 뿔테 고정 문장")
+    must("The background is a hand-painted" not in a["prompt"] and "Turn the plain boxes" not in a["prompt"], "가: 배경을 새로 그리라는 문장 없음")
+    must(a["배경판"]["방식"] == "합성" and a["배경판"]["인형마스크"] == "/x/k12e_인형마스크.png", "가: 되돌리기 정보")
+    must(b["ref"] == "/x/k12e_배치.png" and b["덧참고"] == ["/x/판.png"] and "<image4> is the finished hand-painted background board" in b["prompt"] and "Background:" not in b["prompt"], "나: 회색 배치 캔버스 + 배경판 <image4>")
+    must(c["ref"].endswith("k12e_C1_흰바탕캔버스.png") and "Everything else stays pure white" in c["prompt"], "다: 흰 바탕 + 인형층 캔버스")
+    must(ep_read_plan(a, 1024, 512) == (0, 512) and ep_read_plan(c, 1024, 512) == (0, 512), "가·다: 캔버스 제 크기, 인물 512")
+    h0 = comfy.to_input; comfy.to_input = lambda p: "jj/" + os.path.basename(p)
+    try:
+        wf = wf_read21("/x/c.png", "/x/1.png", "p", "k", res=0, layout="/x/2.png", extra=["/x/판.png"])
+        must(wf["6"]["inputs"]["images.image_4"] == ["40", 0] and wf["40"]["inputs"]["image"] == "jj/판.png", "나: 배경판이 넷째 참고 자리")
+    finally: comfy.to_input = h0
+    # 합성 · 되돌리기 · 오려 합성 · 비교표(작은 그림으로)
+    d = tempfile.mkdtemp(prefix="qbg_"); W, H = 320, 240
+    yy, xx = np.mgrid[0:H, 0:W]
+    plate = np.stack([xx * 255 // W, yy * 255 // H, np.full((H, W), 180)], -1).astype(np.uint8); Image.fromarray(plate).save(os.path.join(d, "판.png"))
+    lay = np.zeros((H, W, 4), np.uint8); lay[60:200, 100:160] = (52, 104, 214, 255); Image.fromarray(lay, "RGBA").save(os.path.join(d, "층.png"))
+    msk = np.where(lay[..., 3] > 0, 255, 0).astype(np.uint8); Image.fromarray(msk).save(os.path.join(d, "마스크.png"))
+    cv = ep_compose(os.path.join(d, "판.png"), os.path.join(d, "층.png"), os.path.join(d, "캔버스.png"))
+    cva = np.asarray(Image.open(cv)); must((cva[100, 130] == (52, 104, 214)).all() and (cva[10, 10] == plate[10, 10]).all(), "합성 캔버스: 인형 자리는 인형, 밖은 배경판")
+    res = plate.astype(int).copy() + 6; res[50:210, 90:170] = (200, 60, 60); res[5:45, 5:65] = 0   # 인물 + 큐원이 배경을 살짝·한 군데 크게 바꿈
+    dst = os.path.join(d, "k12e_A1.png"); Image.fromarray(np.clip(res, 0, 255).astype(np.uint8)).save(dst)
+    with open(dst[:-4] + ".json", "w", encoding="utf-8") as f: json.dump({}, f)
+    r = ep_revert(dst, os.path.join(d, "판.png"), os.path.join(d, "마스크.png"), 0.03, 6, 0.05)
+    out = np.asarray(Image.open(dst)).astype(int)
+    must(np.abs(out[5:45, 5:65] - plate[5:45, 5:65]).max() <= 1 and np.abs(out[230, 10] - plate[230, 10]).max() <= 1, "되돌리기: 마스크 밖은 배경판 원본")
+    must((out[130, 130] == (200, 60, 60)).all(), "되돌리기: 인물 자리는 큐원 결과")
+    must((out[200 + 8, 130] == (200, 60, 60)).all(), "되돌리기: 발 아래 그림자 여유(아래로 늘림) 안은 큐원 결과")
+    must(r["경고"] and r["밖변화면적"] > 0 and os.path.exists(dst[:-4] + "_되돌리기전.png") and json.load(open(dst[:-4] + ".json", encoding="utf-8")).get("되돌리기"), f"되돌리기 기록·경고 {r}")
+    r2 = ep_revert(dst, os.path.join(d, "판.png"), os.path.join(d, "마스크.png"), 0.03, 6, 0.05)
+    must(r2["밖변화면적"] == r["밖변화면적"], "되돌리기를 두 번 돌려도 되돌리기 전 그림에서 다시 셈")
+    wd = os.path.join(d, "k12e_C1.png"); wimg = np.full((H, W, 3), 255, np.uint8); wimg[60:200, 100:160] = (200, 60, 60); Image.fromarray(wimg).save(wd)
+    fr = np.zeros((H, W), np.uint8); fr[150:200, 100:160] = 255; Image.fromarray(fr).save(os.path.join(d, "앞가림.png"))
+    ck = os.path.join(d, "검수.json"); json.dump({"화면": [W, H], "인물": {"sin": {"발": [130, 200], "발화면안": True, "머리폭px": 40}}}, open(ck, "w", encoding="utf-8"))
+    import cutout; m0 = cutout.MODEL; cutout.MODEL = "/없음"
+    try: rc = ep_whitecomp(wd, os.path.join(d, "판.png"), os.path.join(d, "앞가림.png"), ck)
+    finally: cutout.MODEL = m0
+    wo = np.asarray(Image.open(wd)).astype(int)
+    must(np.abs(wo[100, 130] - (200, 60, 60)).max() <= 2 and np.abs(wo[170, 130] - plate[170, 130]).max() <= 2 and np.abs(wo[10, 10] - plate[10, 10]).max() <= 2,
+         "다: 인물은 위에, 앞가림 자리와 밖은 배경판")
+    must(rc["그림자"] == 1 and wo[201, 112].sum() < plate[201, 112].astype(int).sum() and wo[200, 112].sum() <= plate[200, 112].astype(int).sum() + 3, "다: 발밑 그림자 한 단계")
+    jobs = [{"이름": "k12e_A1", "seed": 40001, "dst": dst, "배경판": {"방식": "합성", "배경판": os.path.join(d, "판.png")}},
+            {"이름": "k12e_C1", "seed": 40001, "dst": wd, "배경판": {"방식": "흰바탕", "배경판": os.path.join(d, "판.png")}}]
+    cp = ep_compare(jobs, os.path.join(d, "비교표.png"), cell=(160, 120))
+    must(Image.open(cp).size == (160 * 4, 34 + 120 + 26), "비교표: 배경판 | 가 | 나 | 다, 컷·씨앗마다 한 줄")
     return ok
 
 if __name__ == "__main__":
