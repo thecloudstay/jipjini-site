@@ -113,6 +113,19 @@ def run(spawn=True):
         if game_check.gaming(): return "게임 중이라 쉼"
     except Exception: pass
     os.makedirs(os.path.join(REQ, "끝"), exist_ok=True); os.makedirs(os.path.join(REQ, "기록"), exist_ok=True)
+    # 2026-11-30: 감시와 10분 대기 처리가 같은 초에 들어와 요청 두 개(판24·판25)를 동시에 시작한 일 → 한 번에 하나만 들어오게 잠금
+    lock = os.path.join(REQ, "기록", "잠금.lock")
+    try:
+        if os.path.exists(lock) and time.time() - os.path.getmtime(lock) > 120: os.remove(lock)   # 죽은 잠금은 2분 뒤 치움
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY); os.close(fd)
+    except FileExistsError: return "다른 처리가 보는 중"
+    except Exception: pass
+    try: return _run_locked()
+    finally:
+        try: os.remove(lock)
+        except Exception: pass
+
+def _run_locked():
     # 「끼어들기」 요청이 있으면 도는 작업을 끝내고 바로 시작한다(2026-11-30: 너무 느린 학습을 고친 판으로 바꿔 걸 때)
     cut = False
     for p in glob.glob(os.path.join(REQ, "*.json")):
