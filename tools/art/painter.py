@@ -86,6 +86,8 @@ OPEN = {
     "이악문입": _hot("clenchedteeth1_xl_v10"),
 }
 TRIG = {v[1]: v[2] for v in OPEN.values()}
+FACE_KEYS = ("놀란눈", "감은눈", "윙크", "졸린눈", "걱정눈", "실눈", "찡그린눈", "홍조", "격노", "질림", "의기양양", "얼굴밝힘",
+             "입_아", "입_이", "입_우", "입_에", "입_오", "크게벌린입", "동그란입", "이악문입")
 
 def _fetch_open(key, d):
     import urllib.request
@@ -159,7 +161,27 @@ def workflow(o, stage, R, lora):
         m, c = [k, 0], [k, 1]
     if lora:
         wf["2"]["inputs"]["clip"] = c; wf["3"]["inputs"]["clip"] = c; wf["5"]["inputs"]["model"] = m
-    ref = o.get("참고그림")   # 2026-11-30: 그림 참고 어댑터 — 설정표 그림을 주면 같은 인물로 그림
+    fl = o.get("_얼굴학습") or []
+    if (fl or o.get("인물")) and o.get("얼굴고침", True) and comfy.has_node("FaceDetailer") and comfy.has_node("UltralyticsDetectorProvider"):
+        fm, fc = m, c
+        for i, (n, w) in enumerate(fl):   # 표정 학습 파일은 몸 전체가 아니라 얼굴 고쳐 그리기에만(2026-11-30: 표정마다 골격·얼굴 규격이 바뀌던 원인)
+            k = str(50 + i)
+            wf[k] = {"class_type": "LoraLoader", "inputs": {"model": fm, "clip": fc, "lora_name": n, "strength_model": w, "strength_clip": w}}
+            fm, fc = [k, 0], [k, 1]
+        wf["40"] = {"class_type": "UltralyticsDetectorProvider", "inputs": {"model_name": "bbox/face_yolov8m.pt"}}
+        wf["43"] = {"class_type": "CLIPTextEncode", "inputs": {"text": pos, "clip": fc}}
+        wf["44"] = {"class_type": "CLIPTextEncode", "inputs": {"text": neg, "clip": fc}}
+        wf["42"] = {"class_type": "FaceDetailer", "inputs": {"image": ["6", 0], "model": fm, "clip": fc, "vae": ["1", 2],
+                    "positive": ["43", 0], "negative": ["44", 0], "bbox_detector": ["40", 0],
+                    "seed": int(o.get("씨앗") or 0), "steps": S["steps"], "cfg": S["cfg"], "sampler_name": R.get("표본기", "euler_ancestral"),
+                    "scheduler": R.get("일정", "normal"), "denoise": float(o.get("얼굴고침세기", 0.5)), "guide_size": 512, "guide_size_for": True,
+                    "max_size": 1024, "feather": 5, "noise_mask": True, "force_inpaint": True, "bbox_threshold": 0.5, "bbox_dilation": 10,
+                    "bbox_crop_factor": 3.0, "drop_size": 10, "wildcard": "", "cycle": 1}}
+        wf["7"]["inputs"]["images"] = ["42", 0]
+    ref = o.get("참고그림")
+    if ref is None and o.get("인물"):   # 인물 기본 참고 그림(대표 채택 그림) — 얼굴·눈썹·눈 색을 컷마다 같게
+        P = person(o["인물"][0]); ref = P.get("참고그림")
+        if ref: o = dict(o, 참고방식=o.get("참고방식", P.get("참고방식", "얼굴")), 참고세기=o.get("참고세기", P.get("참고세기", 0.5)))   # 2026-11-30: 그림 참고 어댑터 — 설정표 그림을 주면 같은 인물로 그림
     if ref and comfy.has_node("IPAdapterAdvanced"):
         rp = ref if os.path.isabs(ref) else os.path.join(ART, ref)
         if os.path.exists(rp):
@@ -202,7 +224,11 @@ def paint(round_name, stage="초안", only=None):
     for o in orders:
         dst = os.path.join(out, o["id"] + ".png")
         if os.path.exists(dst): continue
-        try: use = lora_list(o, lora, R)   # 주문서에서 시험 판 지정·끄기·겹치기
+        try:
+            use = lora_list(o, lora, R)   # 주문서에서 시험 판 지정·끄기·겹치기
+            fn = {OPEN[k][1] for k in FACE_KEYS}
+            o = dict(o, _얼굴학습=[x for x in use if x[0] in fn] if comfy.has_node("FaceDetailer") else [])
+            if o["_얼굴학습"]: use = [x for x in use if x[0] not in fn]
         except Exception as e: print("  학습 파일 준비 실패", o["id"], str(e)[:200]); continue
         wf, pos, neg = workflow(o, stage, R, use)
         t = time.time()
@@ -213,6 +239,11 @@ def paint(round_name, stage="초안", only=None):
         imgs = [x for n in res.values() for x in (n.get("images") or [])]
         if not imgs: print("  결과 없음", o["id"]); continue
         shutil.move(comfy.out_path(imgs[0]), dst)
+        for pid in (o.get("인물") or [])[:1]:   # 2026-11-30 대표 「그림마다 색 톤이 조금씩 다르다」
+            sw = os.path.join(ART, "규격서", "인물", pid + "_색견본.png")
+            if os.path.exists(sw) and o.get("색맞춤", True):
+                try: color_match(dst, sw)
+                except Exception as e: print("  색 맞추기 실패", str(e)[:120])
         json.dump({"주문": o, "단계": stage, "지시어": pos, "빼는말": neg, "학습파일": use, "걸린초": round(time.time() - t, 1)},
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
@@ -221,6 +252,36 @@ def paint(round_name, stage="초안", only=None):
     ipt.join()
     if _IP["새로"]: restart_comfy(); print("  그림 프로그램을 껐음 — 다음 그리기 때 참고 어댑터를 읽어 켜짐", flush=True)
     return done
+
+def _lab(rgb):
+    import numpy as np
+    c = rgb / 255.0; c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
+    xyz = c @ np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]]).T
+    xyz /= np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])], 1)
+
+def _rgb(lab):
+    import numpy as np
+    fy = (lab[:, 0] + 16) / 116; fx = fy + lab[:, 1] / 500; fz = fy - lab[:, 2] / 200
+    f = np.stack([fx, fy, fz], 1); xyz = np.where(f ** 3 > 0.008856, f ** 3, (f - 16 / 116) / 7.787) * np.array([0.95047, 1.0, 1.08883])
+    c = xyz @ np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]]).T
+    c = np.where(c > 0.0031308, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - 0.055, 12.92 * c)
+    return np.clip(c * 255, 0, 255)
+
+def color_match(path, swatch, amount=0.7):
+    """그림 전체 색 톤을 색 견본에 맞춘다(색 옮기기 업계 기본 방식: 명도·색 좌표의 평균·퍼짐을 견본에 맞춤).
+    덩어리마다 옮기는 방식은 얼굴이 노랗게 되는 등 엉뚱한 짝을 맺어 버렸다(2026-11-30 시험). 선·흰 바탕은 빼고 잰다."""
+    import numpy as np
+    from PIL import Image
+    im = np.asarray(Image.open(path).convert("RGB")).astype(float)
+    ref = np.asarray(Image.open(swatch).convert("RGB")).reshape(-1, 3).astype(float)
+    keep = lambda a: (a.mean(1) > 60) & (a.min(1) < 235)
+    R = _lab(ref[keep(ref)][::3]); flat = im.reshape(-1, 3); m = keep(flat)
+    S = _lab(flat[m]); mu_s, sd_s = S.mean(0), S.std(0) + 1e-6; mu_r, sd_r = R.mean(0), R.std(0) + 1e-6
+    T = (S - mu_s) * (sd_r / sd_s) + mu_r
+    flat[m] = _rgb(S + amount * (T - S))
+    Image.fromarray(flat.reshape(im.shape).astype("uint8")).save(path)
 
 def fetch_all():
     """빠진 공개 학습 파일을 모두 받는다(하나가 실패해도 나머지는 계속)."""
@@ -236,10 +297,13 @@ def _ip_setup():
     """그림 참고 어댑터가 아직 없으면 깐다(그리는 동안 뒤에서 받음)."""
     try:
         import art_setup
-        if os.path.exists(art_setup.IPDONE): return
-        print("  그림 참고 어댑터 받는 중(그리는 동안 뒤에서)", flush=True)
-        art_setup.step_ipadapter(); _IP["새로"] = True
-        print("  그림 참고 어댑터 받기 끝", flush=True)
+        if not os.path.exists(art_setup.IPDONE):
+            print("  그림 참고 어댑터 받는 중(그리는 동안 뒤에서)", flush=True)
+            art_setup.step_ipadapter(); _IP["새로"] = True
+        if not os.path.exists(art_setup.FDDONE):
+            print("  얼굴 고침 도구 받는 중(그리는 동안 뒤에서)", flush=True)
+            art_setup.step_impact(); _IP["새로"] = True
+            print("  얼굴 고침 도구 받기 끝", flush=True)
     except Exception as e: print("  참고 어댑터 설치 실패", str(e)[:200], flush=True)
 
 def restart_comfy():

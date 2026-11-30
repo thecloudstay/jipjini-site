@@ -109,6 +109,29 @@ def step_ipadapter():
     open(IPDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
     return True
 
+FDDONE = os.path.join(ART, "설치_끝_얼굴고침.txt")
+
+def step_impact():
+    """2026-11-30 대표 「얼굴 규격이 바뀐다·골격이 바뀐다」: 표정 학습 파일을 몸 전체가 아니라 얼굴에만 쓰는 업계 표준 방식(얼굴 찾아 고쳐 그리기).
+    확장 ComfyUI-Impact-Pack(GPL-3.0) + Impact-Subpack(AGPL-3.0, 우리 컴퓨터 도구로만) + 얼굴 찾기 모델 Bingsu/adetailer face_yolov8m(아파치 2.0)."""
+    for repo, br, name in (("ComfyUI-Impact-Pack", "Main", "ComfyUI-Impact-Pack"), ("ComfyUI-Impact-Subpack", "main", "ComfyUI-Impact-Subpack")):
+        d = os.path.join(NODES, name)
+        if not os.path.exists(os.path.join(d, "__init__.py")):
+            z = os.path.join(NODES, name + "_dl.zip")
+            fetch(f"https://github.com/ltdrdata/{repo}/archive/refs/heads/{br}.zip", z)
+            with zipfile.ZipFile(z) as zf: zf.extractall(NODES)
+            if os.path.exists(d): shutil.rmtree(d)
+            os.rename(os.path.join(NODES, f"{repo}-{br}"), d); os.remove(z)
+            log("  확장 설치:", name)
+        rq = os.path.join(d, "requirements.txt")
+        if os.path.exists(rq): run([EPY, "-s", "-m", "pip", "install", "-q", "-r", rq])
+    M = os.path.join(APP, "ComfyUI", "models", "ultralytics", "bbox"); os.makedirs(M, exist_ok=True)
+    pt = os.path.join(M, "face_yolov8m.pt")
+    fetch("https://huggingface.co/Bingsu/adetailer/resolve/main/face_yolov8m.pt", pt)
+    # 안전 불러오기(weights_only)는 끄지 않는다. 불러오기가 막히면 대표 판단을 받는다.
+    open(FDDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
+    return True
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
@@ -117,6 +140,9 @@ def selftest():
 
 if __name__ == "__main__":
     os.makedirs(ART, exist_ok=True)
+    if not os.path.exists(FDDONE):
+        try: step_impact()
+        except Exception as e: log("  실패: 얼굴 고침", type(e).__name__, str(e)[:300])
     if not os.path.exists(IPDONE):   # 앞 설치가 끝났어도 새로 더한 참고 어댑터는 따로 깐다
         try: step_ipadapter()
         except Exception as e: log("  실패: 참고 어댑터", type(e).__name__, str(e)[:300])
