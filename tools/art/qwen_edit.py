@@ -686,15 +686,30 @@ def _ep_revive():
     if not comfy.wait_alive(120):   # 굳었으면 껐다 켜고 다음으로
         import painter; painter.restart_comfy(); time.sleep(5); comfy.start()
 
+READ_RES = 1024     # 읽기 노드의 resolution. 0 이면 참고 그림을 제 크기 그대로(주문서 「읽기크기」)
+REF_SHRINK = 0      # 0 이 아니면 배치캔버스에서 인물 기준 그림을 긴 변 이 크기로 줄인 사본을 넣는다(주문서 「인물축소」). 캔버스는 첫째 그림(배치) 크기를 따른다
+def _small(path, side):
+    """기준 그림을 긴 변 side 로 줄인 사본(32 배수). 2026-11-30 조사: 읽기 노드는 참고 그림마다 같은 크기로 읽으므로 인물 그림이 크면 읽기·그리기가 다 느려진다."""
+    if not side or not path or not os.path.exists(path): return path
+    from PIL import Image
+    d = os.path.join(ART, "임시", "작게"); os.makedirs(d, exist_ok=True)
+    out = os.path.join(d, f"{os.path.splitext(os.path.basename(path))[0]}_{int(os.path.getmtime(path))}_{side}.png")
+    if not os.path.exists(out):
+        im = Image.open(path); w, h = im.size; k = side / max(w, h)
+        im.resize((max(32, round(w * k / 32) * 32), max(32, round(h * k / 32) * 32)), Image.LANCZOS).save(out)
+    return out
+
 def _ep_batch(jobs, fast, label):
     """읽기 전부 → comfy.free() → 그리기 전부. 이미 있는 결과는 건너뛰고, 같은 지시문·같은 그림은 읽은 결과를 재사용."""
     t0 = time.time(); n_read = 0
     for j in jobs:
-        j["key"] = _key(j["prompt"], j["ref"], j.get("pose"), TE, "21", j.get("layout"))
+        if REF_SHRINK and (j.get("기록") or {}).get("방식") == "배치캔버스" and not j.get("_줄임"):
+            j["pose"] = _small(j.get("pose"), REF_SHRINK); j["layout"] = _small(j.get("layout"), REF_SHRINK); j["_줄임"] = True
+        j["key"] = _key(j["prompt"], j["ref"], j.get("pose"), TE, "21", j.get("layout"), READ_RES)
         if os.path.exists(j["dst"]): continue
         if os.path.exists(os.path.join(_cond_dir(), j["key"] + ".pt")) and os.path.exists(os.path.join(_cond_dir(), j["key"] + ".lat.pt")): j["읽기초"] = 0.0; continue
         t = time.time()
-        try: comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], j["key"], layout=j.get("layout")), timeout=3600); n_read += 1
+        try: comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], j["key"], res=READ_RES, layout=j.get("layout")), timeout=3600); n_read += 1
         except Exception as e:
             print("  읽기 실패", j["이름"], str(e)[:500], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True); j["실패"] = True
             _ep_revive(); continue
@@ -849,6 +864,9 @@ def main_episode(rn):
     path = os.path.join(ART, "주문", rn + ".json")
     if not os.path.exists(path): print("  주문 파일 없음:", path, flush=True); return
     with open(path, encoding="utf-8") as f: order = json.load(f)
+    global READ_RES, REF_SHRINK
+    if order.get("읽기크기") is not None: READ_RES = int(order["읽기크기"])
+    if order.get("인물축소"): REF_SHRINK = int(order["인물축소"])
     t0 = time.time()
     plan = ep_plan(order, rn)
     if not os.path.exists(_ep_ref("sae")): print("  새댁 기준 그림 없음 — 멈춤:", _ep_ref("sae"), flush=True); return
