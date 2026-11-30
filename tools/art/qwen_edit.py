@@ -560,7 +560,9 @@ def ep_retro(g): return "" if g.get("_레트로끔") else EP_RETRO
 # 설정표(art/인물/rang.md·rang.json: 사각 뿔테, 둥근 안경 금지)를 「기준 그림보다 앞서는 설정」 문장으로 매 장 붙인다.
 # 대표 컴퓨터 규격서\인물\<id>.json(또는 별칭 파일)에 「그림고정」이 있으면 그것을, 없으면 아래 표를 쓴다. 근본 해결은 기준 그림 안경 고치기(주문 sin기준_안경고침).
 # 2026-11-30 23:23 대표 정정: 「설정이 둥근 테고 뿔테는 아니지!」 → 새신랑 안경은 기준 그림 그대로 둥근 테. 사각 뿔테 문장을 걷어 내고 「항상 씀」만 고정한다.
-EP_LOOK = {"sin": "the man always wears his round thin-rimmed glasses exactly like in the reference image, clearly visible in every picture, never square or rectangular glasses, never without glasses"}
+EP_LOOK = {"sin": "the man always wears his round thin-rimmed glasses exactly like in the reference image, clearly visible in every picture, never square or rectangular glasses, never without glasses",
+           # 2026-12-01 0110 k12e 합성 1: 턱 괸 오른팔 소매가 인형 색(주황빨강)으로 남음 → 의상 색을 고정 문장에(양 소매 포함)
+           "sae": "the woman always wears her cream cable-knit sweater exactly like in the reference image, the whole sweater including both sleeves and cuffs is cream, never red or orange, with mint green pants"}
 EP_LOOK_FILE = {"sin": ("sin", "rang")}   # 그림 id → 규격서 인물 파일 이름 후보(저장소 art/인물/rang.json = 새신랑)
 def ep_look(w, art=None):
     for nm in EP_LOOK_FILE.get(w, (w,)):
@@ -835,8 +837,9 @@ def ep_canvas(g, two):
     second = f" and the flat {ep_doll_color(who[1], g)} figure with the character from <image3>" if (two and len(who) > 1) else ""
     sp = g.get("소품상자")   # true 또는 소품 이름 글(예: "a laptop on the table, a smartphone")
     if mode == "흰바탕" and isinstance(sp, str): sp = ep_strip_props(sp)   # 2026-12-01 k12e: 「on the table」 때문에 큐원이 탁자를 씨앗마다 새로 그림 → 식탁은 배경판, 큐원은 물건만
-    props = (f" Turn the small flat yellow boxes into {sp.strip().rstrip('.')}, drawn in the same thick-outline flat cel style." if isinstance(sp, str) and sp.strip() else EP_PROPS if sp else "")
-    if mode == "흰바탕" and props: props += " Draw only these small objects themselves at the yellow boxes, with nothing under them: no table, no desk, no tablecloth."
+    bx = g.get("소품상자색") or "yellow"   # 2026-12-01 0230: 사람이 든 소품은 회색 상자(노랑이면 노란 휴대폰이 나옴) — 색은 소품 문장이 정함
+    props = (f" Turn the small flat {bx} boxes into {sp.strip().rstrip('.')}, drawn in the same thick-outline flat cel style, with their own natural colors, not {bx}." if isinstance(sp, str) and sp.strip() else EP_PROPS if sp else "")
+    if mode == "흰바탕" and props: props += f" Draw only these small objects themselves at the {bx} boxes, with nothing under them: no table, no desk, no tablecloth."
     things = " and the small objects named here" if (mode == "흰바탕" and props) else ""
     doll = ep_doll_only(g, who)
     if mode == "합성": return say.rstrip() + EP_CANVAS_BG.format(first=first, second=second) + props + doll + ep_facing(g) + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
@@ -1640,6 +1643,9 @@ def _ep_follow(mjobs, fast, order):
                 if bp.get("배경판") and os.path.exists(bp["배경판"]):
                     r = ep_whitecomp(j["dst"], ep_plate_for(j), bp.get("앞가림"), j["배치검수"], bp)
                     print(f"  오려 합성 {j['이름']} 시도{k}: {ep_comp_line(r)}", flush=True)
+                    # 2026-12-01 0110 k04a: 키 배율이 한도 밖(0.71~0.73)인 채로 잘라 붙여 「머리 없는 굽은 몸」이 나감 — 원인 확인 전까지 한도 밖이면 다시 그릴 대상
+                    sc_bad = [w_ for w_ in (r.get("경고") or []) if "한도 밖" in w_]
+                    if sc_bad: au = dict(au or {"걸림": []}); au["걸림"] = list(au.get("걸림") or []) + ["합성 키 배율 한도 밖: " + sc_bad[0][:80]]
                 else: print(f"  {j['이름']}: 배경판 없음 — 흰 바탕 그대로 검사(배경판 그리기가 먼저 돌아야 함) {bp.get('배경판')}", flush=True)
             except Exception as e: print(f"  오려 합성 실패 {j['이름']}: {str(e)[:300]}", flush=True)
         try: cf = framefit.check(j["dst"], j["배치검수"], j["기록"].get("배치"), refs=j["_refs"], crop=not white)
@@ -2262,6 +2268,9 @@ def self_test_da():
          and "orange-red and blue" in pw, "흰 바탕 지시문: 장소 없음 강제 + 인형 색(주황빨강·파랑)은 표시일 뿐")
     pk = ep_plan({"그림": [dict(base, id="k12e_w", 지시문="Waist-up two-shot.", 소품상자="a thin laptop open on the table, a phone")]}, "점검", art="/art", exists=lambda q: True)["본"][0]["prompt"]
     must("on the table" not in pk and "a thin laptop open, a phone" in pk and "no table, no desk, no tablecloth" in pk, "소품 문장: 받침 가구(on the table)를 빼고 물건만")
+    pg = ep_plan({"그림": [dict(base, id="k12e_g", 지시문="Waist-up two-shot.", 소품상자="a black smartphone with a dark screen", 소품상자색="gray")]}, "점검", art="/art", exists=lambda q: True)["본"][0]["prompt"]
+    must("flat gray boxes into a black smartphone" in pg and "not gray" in pg and "yellow" not in pg.split("Turn the small")[1][:200] and "both sleeves and cuffs is cream" in pg,
+         "사람이 든 소품: 회색 상자 문장 + 색은 글로 · 새댁 의상 고정(양 소매 크림)")
     must("round thin-rimmed glasses" in ep_canvas({"인물": "sin", "지시문": "the man with square horn-rimmed glasses smiles."}, False)
          and "square horn-rimmed" not in ep_canvas({"인물": "sin", "지시문": "the man with square horn-rimmed glasses smiles."}, False), "옛 지시문의 사각 뿔테를 둥근 테로(대표 정정)")
     # 2026-12-01 0020 재시험 고침: 바깥 컷 신발(장소 낱말을 지우기 전에 장소를 정함) · 흰 바탕 단계 효과 낱말 빼기

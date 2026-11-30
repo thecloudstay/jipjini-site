@@ -40,6 +40,9 @@ sys.path.insert(0, HERE)
 import scene3d as S
 
 PROP_COL = (240, 210, 40)      # 소품 상자 색(인물 인형 색표에 없는 노랑) — 큐원 지시문 「flat yellow boxes」와 같게
+# 2026-12-01 0110 k12e: 사람이 든 휴대폰을 노랑 상자로 주니 큐원이 노란 휴대폰을 그림(상자 색을 소품 색으로 받음).
+# 사람이 나오는 장의 든 소품은 중립 회색 상자로, 색은 글(bg_orders.PROP_EN)로 정한다. 사람 없는 소품 컷은 노랑 그대로(지시문이 「yellow boxes」).
+HELD_COL = (150, 150, 150)
 OUT_FAR = S.OUT_FAR            # 야외: 바닥을 이 거리(미터)까지 넓혀 지평선까지 이어지게(scene3d 와 같은 값)
 _LOG = None
 
@@ -113,11 +116,33 @@ def bg_render_z(scene, cam, outdoor=False, prop_names=()):
     sc = dict(scene, 방=room, 가구=furn, **({"문": [], "창": []} if outdoor else {}))
     cam_used = cam
     _out, _dep, _v, _h, ID = S.render(sc, cam_used, [])
+    global _LAST_FURN; _LAST_FURN = furn
     # 깊이: 같은 카메라의 광선으로 다시 재서(render 는 Z 를 돌려주지 않음) 배경만으로 정규화
     Z = _zbuf(sc, cam_used)
     valid = (ID >= 0) & np.isfinite(Z)
     inv = np.where(valid, 1.0 / np.maximum(np.where(valid, Z, 1.0), S.NEAR), 0.0)
     return _depth(valid, inv, OUT_GAMMA if outdoor else 1.0), _edges(ID), ID, Z
+
+_LAST_FURN = []
+WIN_COL = (190, 214, 230)   # 색 밑그림의 창(sky_gen.하늘마스크_색 기본값과 같게 — 창밖 하늘 붙일 자리)
+
+def color_plate(ID, furn, mat=None, outdoor=False):
+    """(2026-12-01 0230) 배경 색 밑그림: 인물 없는 배경 ID 를 장소 색표(배치 「재질」 색값 · 가구 「색」)로 평평하게 칠함.
+    원인(0110 식탁 판): 깊이·윤곽은 모양만 주고 색은 그림 모델이 씨앗마다 마음대로 골라 올리브 벽·보라 냉장고·자주 벽이 나옴 →
+    painter 가 이 그림을 밑그림(잡음 제거 세기 1 미만)으로 써서 색 배치를 붙잡는다."""
+    H, W = ID.shape
+    wall = np.array(((mat or {}).get("벽") or {}).get("색값") or (226, 220, 204), float)
+    flo = np.array(((mat or {}).get("바닥") or {}).get("색값") or S.ROOM_COL["바닥"], float)
+    out = np.zeros((H, W, 3), float)
+    out[ID < 0] = (196, 214, 232) if outdoor else wall
+    out[ID == 0] = flo
+    out[ID == 1] = np.minimum(255, wall * 0.25 + 255 * 0.75)
+    for i, k in zip(range(2, 6), (1.0, 0.93, 0.97, 0.9)): out[ID == i] = wall * k
+    out[ID == 10] = (150, 112, 78); out[ID == 11] = WIN_COL
+    for fi, fu in enumerate(furn):
+        c = np.array(fu.get("색") or S.FURN_COL[fi % len(S.FURN_COL)], float)
+        for face, sh in ((0, 0.86), (1, 0.74), (2, 1.0)): out[ID == 100 + fi * 3 + face] = c * sh
+    return np.clip(out + 0.5, 0, 255).astype(np.uint8)
 
 def _zbuf(sc, cam):
     """render 와 같은 면·상자 교차로 카메라 깊이만(인물 없음)."""
@@ -288,8 +313,8 @@ def feet_check(feet, m, tops, Z=None, furn=(), tol=4):
         rec[pid] = r
     return rec, fails
 
-def doll_layers(scene, cam, prop_names=()):
-    """(인형층 RGBA, 보이는 마스크, 가림 무시 실루엣, 앞가림). 소품 상자도 인형층·마스크에 넣는다."""
+def doll_layers(scene, cam, prop_names=(), prop_col=None):
+    """(인형층 RGBA, 보이는 마스크, 가림 무시 실루엣, 앞가림). 소품 상자도 인형층·마스크에 넣는다. prop_col: 소품 상자 색(없으면 노랑)."""
     persons = scene["인물"]
     out, _dep, _v, _h, ID = S.render(scene, cam, persons)   # 배치.png 와 같은 그림(같은 카메라 확인용)
     vis_p = ID >= 1000
@@ -300,7 +325,7 @@ def doll_layers(scene, cam, prop_names=()):
             m = ID == 100 + fi * 3 + face; vis_q |= m; shade[m] = sh
     rgba = np.zeros(ID.shape + (4,), np.uint8)
     rgba[vis_p, :3] = out[vis_p]; rgba[vis_p, 3] = 255
-    pc = np.clip(np.array(PROP_COL, float)[None, :] * shade[vis_q][:, None], 0, 255).astype(np.uint8)
+    pc = np.clip(np.array(prop_col or PROP_COL, float)[None, :] * shade[vis_q][:, None], 0, 255).astype(np.uint8)
     rgba[vis_q, :3] = pc; rgba[vis_q, 3] = 255
     _o2, _d2, _v2, _h2, ID2 = S.render(dict(scene, 가구=[]), cam, persons)
     sil = ID2 >= 1000
@@ -319,8 +344,10 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
         chairs = auto_chairs(scene, pn)
         scene_bg = dict(scene, 가구=list(scene.get("가구") or []) + chairs)   # 배경만: 앉은 인물 밑 의자 포함
         dep, edge, _ID, _Z = bg_render_z(scene_bg, cam, od, pn)
-        rgba, vis, sil, front, full = doll_layers(scene, cam, pn)
+        pcol = HELD_COL if (scene.get("인물") and shot.get("든소품회색", True)) else PROP_COL
+        rgba, vis, sil, front, full = doll_layers(scene, cam, pn, pcol)
         sid = str(shot.get("id") or "장"); pre = os.path.join(out_dir, sid)
+        Image.fromarray(color_plate(_ID, list(_LAST_FURN), shot.get("재질"), od)).save(pre + "_배경색.png")
         Image.fromarray(np.stack([dep] * 3, -1)).save(pre + "_배경깊이.png")
         Image.fromarray(edge).save(pre + "_배경윤곽.png")
         Image.fromarray(rgba, "RGBA").save(pre + "_인형층.png")
@@ -336,7 +363,7 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
         feet_rec, feet_fail = feet_check(feet, fm, tops, _Z, [fu for fu in sc_bg["가구"] if not is_prop(fu, pn)])
         camj = {"id": sid, "화면": [S.W, S.H], "자리": [round(float(x), 4) for x in cam.C], "보는점": [round(float(x), 4) for x in cam.L],
                 "세로화각": round(float(cam.vfov), 3), "가로화각": round(cam.hfov(), 3), "기울기": round(float(cam.roll), 3), "숙임각": round(cam.pitch(), 3),
-                "야외": od, "소품": sorted(set(x for x in held if x)), "배경에둔소품": sorted(set(x for x in rest if x)), "깊이곡선": ("1/거리 제곱근(먼 건물 층 벌림)" if od else "1/거리"),
+                "야외": od, "소품색": ("회색" if pcol == HELD_COL else "노랑"), "소품": sorted(set(x for x in held if x)), "배경에둔소품": sorted(set(x for x in rest if x)), "깊이곡선": ("1/거리 제곱근(먼 건물 층 벌림)" if od else "1/거리"),
                 "바닥경계y": epts, "바닥면적": round(float(fm.mean()), 4), "발닿는점": feet_rec, "발검사": {"통과": not feet_fail, "걸림": feet_fail},
                 "재질": shot.get("재질"), "인물방향": facing_record(scene, cam, sc_bg["가구"]),
                 "앉은자리": seat_points(scene, cam, chairs), "자동의자": [{k: v for k, v in c.items()} for c in chairs]}
@@ -422,8 +449,10 @@ def self_test(out_dir=None):
     must(not np.array_equal(dep_full, dep_bg), "안: 배경 깊이는 인물 포함 깊이와 다름")
     # 소품은 배경에서 빠지고 인형층(노랑)에 들어감
     lay = ld("안_인형층.png"); rgb = lay[..., :3].astype(float)
-    yel = (lay[..., 3] > 0) & (np.abs(rgb[..., 1] / (rgb[..., 0] + 1) - PROP_COL[1] / PROP_COL[0]) < 0.03) & (rgb[..., 2] < 0.3 * rgb[..., 0])   # 노랑 한 빛깔(면 밝기만 다름)
-    must(yel.sum() > 20, f"안: 휴대폰이 인형층에 노란 상자로({yel.sum()}픽셀)")
+    yel = (lay[..., 3] > 0) & (np.abs(rgb[..., 0] - rgb[..., 1]) < 2) & (np.abs(rgb[..., 1] - rgb[..., 2]) < 2) & (rgb[..., 0] < 160) & (rgb[..., 0] > 90)   # 중립 회색(면 밝기만 다름)
+    must(yel.sum() > 20, f"안: 사람이 든 휴대폰은 인형층에 회색 상자로({yel.sum()}픽셀 — 노랑이면 큐원이 노란 휴대폰을 그림)")
+    cp = ld("안_배경색.png"); cjw = json.load(open(os.path.join(out_dir, "안_배경카메라.json"), encoding="utf-8"))
+    must(cp.shape[:2] == (F[1], F[0]) and (np.abs(cp.astype(int) - WIN_COL).max(-1) == 0).mean() > 0.01 and cjw["소품색"] == "회색", "안: 배경 색 밑그림(창 색 자리 있음) · 소품색 기록")
     cj0 = json.load(open(os.path.join(out_dir, "안_배경카메라.json"), encoding="utf-8"))
     must(set(cj0["소품"]) == {"휴대폰"} and cj0["배경에둔소품"] == ["줄자"], f"안: 배경카메라 기록 — 든 소품 {cj0['소품']}, 식탁에 놓인 소품은 배경에 {cj0['배경에둔소품']}")
     sc_t = {"인물": [], "가구": [{"종류": "줄자", "자리": [2.2, 2.7], "크기": [0.07, 0.07, 0.05], "바닥": 0.75, "소품": True}]}

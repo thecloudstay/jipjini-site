@@ -265,7 +265,7 @@ PLACE_FURN.update({
                "and gray asphalt with faded white parking lines in the foreground."})
 
 # 소품 영어 이름(3D 가구 「종류」 → 그림 지시문). 「노트북화면」은 본체와 한 물건이라 따로 말하지 않음.
-PROP_EN = {"노트북본체": "an open laptop", "노트북화면": None, "형광펜": "a highlighter pen", "줄자": "a small tape measure", "휴대폰": "a smartphone",
+PROP_EN = {"노트북본체": "an open laptop", "노트북화면": None, "형광펜": "a highlighter pen", "줄자": "a small tape measure", "휴대폰": "a black smartphone with a dark screen",
            "통장": "a bankbook", "서류": "a few papers", "컵": "a mug", "리모컨": "a TV remote", "열쇠": "a key", "볼펜": "a ballpoint pen", "도면": "a floor plan sheet"}
 
 def props_en(names):
@@ -276,11 +276,44 @@ def props_en(names):
     if not out: return ""
     return out[0] if len(out) == 1 else ", ".join(out[:-1]) + " and " + out[-1]
 
+# ───────────────────────── 장소 색표 · 시간대 색 기울임(2026-12-01 0230) ─────────────────────────
+# 원인(0110 식탁 판: 올리브 벽·보라 냉장고 / 뼈대만 판: 자주 벽·파란 찬장): 깊이·윤곽 조건은 모양만 정하고 색은 정하지 않아 그림 모델이 씨앗마다 색을 고름.
+# → ① 3D 가 장소 색표로 칠한 「배경색」 그림을 밑그림으로(painter 「색밑그림」, 잡음 제거 세기 1 미만) ② 같은 색을 글로도 ③ 시간대 빛은 그린 뒤 색 보정으로 한 번만.
+PLACE_COLORS = {
+    "식탁": "Colors of this kitchen: faded cream wallpaper with a pale green floral pattern, a white refrigerator, cherry-brown wooden cabinets and counter fronts, "
+            "a light beige counter top, a light brown wooden dining table under a pale cream vinyl tablecloth, a yellowish-brown vinyl floor; no purple, no magenta, no saturated blue furniture.",
+    "아파트앞": "Colors of this place: cream and pale apricot concrete walls with brown stains, gray steel railings, brown wooden doors, a light gray sidewalk, medium gray asphalt, "
+              "small green shrubs; no neon, no saturated teal."}
+COLOR_INIT = 0.8   # 색 밑그림 잡음 제거 세기(1 = 밑그림 무시). 낮을수록 색 배치를 더 붙잡고 붓 맛은 줄어듦
+TIME_GRADE = {     # 시간대 → (곱할 색, (섞을 색, 비율)). 그린 뒤 한 번만(지시어의 빛 낱말과 겹쳐 두 번 어두워지지 않게 약하게)
+    "동트기전": ((0.84, 0.88, 1.0), ((64, 74, 118), 0.12)),
+    "새벽": ((0.88, 0.92, 1.0), ((80, 92, 130), 0.10)),
+    "새벽3시": ((0.66, 0.70, 0.88), ((28, 34, 70), 0.16)),
+    "밤": ((0.66, 0.70, 0.88), ((28, 34, 70), 0.16)),
+    "아침": ((1.0, 1.0, 1.02), None),
+    "낮": None,
+    "오후": ((1.04, 1.0, 0.93), ((255, 226, 180), 0.05)),
+    "저녁": ((1.03, 0.93, 0.86), ((240, 150, 110), 0.08)),
+    "일출": ((1.03, 0.96, 0.92), ((255, 190, 150), 0.07)),
+}
+
+def grade(img, t):
+    """배경판 그림(경로 또는 PIL)에 시간대 색 기울임 → PIL(없으면 그대로). 인물 합성 전 배경판에만 건다."""
+    import numpy as np
+    from PIL import Image
+    im = Image.open(img).convert("RGB") if isinstance(img, str) else img.convert("RGB")
+    g = TIME_GRADE.get(TIME_ALIAS.get(t, t))
+    if not g: return im
+    a = np.asarray(im).astype(np.float32) * np.array(g[0], np.float32)
+    if g[1]: c, k = g[1]; a = a * (1 - k) + np.array(c, np.float32) * k
+    return Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8))
+
 def cam_say(pitch):
     """배경카메라 숙임각(도, +면 올려봄) → 배경 지시어의 카메라 높이 낱말. 2026-12-01 k04a: 카메라를 낮춰 올려보게 바꿨는데 지시어에 「eye level」이 남으면 어긋남."""
     if pitch is None: return None
     p = float(pitch)
-    if p >= 10: return "low angle from near the ground looking up, the building towers into the sky with strong upward perspective"
+    if p >= 15: return "low angle from near the ground looking up, the building towers into the sky with strong upward perspective"
+    if p >= 7: return "slightly low angle looking up a little, mild upward perspective, the top of the frame opens to the sky"   # 2026-12-01 0230: 0110 의 19도는 건물이 심하게 기욺 → 온건한 올려보기
     if p <= -15: return "high angle looking down"
     return None
 
@@ -316,6 +349,10 @@ def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=
             o["배경에서_뺀_상자"] = list(cm.get("소품") or [])
             rest = props_en(cm.get("배경에둔소품"))
             if rest and rest not in (o.get("지시어_추가") or ""): o["지시어_추가"] = ((o.get("지시어_추가") or "").rstrip() + f" Small things lying in place: {rest}.").strip()
+        pc = PLACE_COLORS.get(pl)
+        if pc and pc not in (o.get("지시어_추가") or ""): o["지시어_추가"] = ((o.get("지시어_추가") or "").rstrip() + " " + pc).strip()
+        if "소품" in cm or cm.get("야외") is not None:   # 새 3D 출력(배경색 그림 있음)
+            o["색밑그림"] = {"그림": base + "_배경색.png", "세기": COLOR_INIT}
         cs = cam_say(cm.get("숙임각"))
         if cs and o.get("지시어_추가"): o["지시어_추가"] = re.sub(r"\beye level\b", cs, o["지시어_추가"]) if re.search(r"\beye level\b", o["지시어_추가"]) else o["지시어_추가"].rstrip() + f" Camera: {cs}."
         fs = PLACE_FURN.get(pl)
@@ -341,7 +378,7 @@ def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=
         cm = cams.get(k) or {}
         if "소품" in cm and g.get("인물") not in PERSONLESS:   # 사람 컷: 인형층에 실제로 들어간(손에 든) 소품만 문장으로 — 식탁 위 물건은 배경판
             hp = props_en(cm.get("소품"))
-            if hp: it["소품상자"] = hp
+            if hp: it["소품상자"] = hp; it["소품상자색"] = "gray" if cm.get("소품색") == "회색" else "yellow"
             else: it.pop("소품상자", None)
         if cm.get("야외"): it["생활장소"] = "집밖"   # 2026-12-01 k04a 바깥 실내화: 흰 바탕 단계가 장소 낱말을 지워도 신발 규칙이 바깥을 알게
         it.update({"씨앗": int(g.get("씨앗") or seed0), "배경판": plate, "배경판방식": mode, "배치캔버스": True,
@@ -465,13 +502,18 @@ def self_test():
                     {"id": "s01L-배경-아파트앞-오후-o", "컷": ["o"], "지시어_추가": "old apartment, eye level, afternoon"}]}
     po2, fo2, _t2 = build(hwa2, bgo2, cams2, {"a": "식탁", "o": "아파트앞"}, rn="시험2")
     F2 = {x["id"]: x for x in fo2["그림"]}; P2 = {x["컷"][0]: x for x in po2["주문"]}
-    must(F2["a"]["소품상자"] == "a smartphone" and "생활장소" not in F2["a"] and "소품상자" not in F2["o"] and F2["o"]["생활장소"] == "집밖",
+    must(F2["a"]["소품상자"] == "a black smartphone with a dark screen" and "생활장소" not in F2["a"] and "소품상자" not in F2["o"] and F2["o"]["생활장소"] == "집밖",
          f"인물 컷 소품 문장 = 손에 든 것만, 바깥 컷 생활장소 — {F2['a'].get('소품상자')} / {F2['o'].get('생활장소')}")
     must(P2["a"]["배경에서_뺀_상자"] == ["휴대폰"] and "Small things lying in place: an open laptop and a small tape measure." in P2["a"]["지시어_추가"] and "eye level" in P2["a"]["지시어_추가"],
          f"배경판: 놓인 소품은 판이 그림 · 뺀 상자는 든 것만 — {P2['a']['지시어_추가'][-120:]}")
     must("eye level" not in P2["o"]["지시어_추가"] and "looking up" in P2["o"]["지시어_추가"] and "parking lines" in P2["o"]["지시어_추가"],
          "바깥 판: 올려보는 카메라 낱말(숙임 +19도) · 땅 나눔(보도·화단·주차선)")
     must("refrigerator" in P2["a"]["지시어_추가"] and "sink" in P2["a"]["지시어_추가"], "식탁 판: 부엌 살림 문장")
+    must("no purple" in P2["a"]["지시어_추가"] and P2["a"]["색밑그림"]["그림"].endswith("a_배경색.png") and 0 < P2["a"]["색밑그림"]["세기"] < 1, "식탁 판: 장소 색표 문장 + 색 밑그림(3D 배경색)")
+    cams3 = dict(cams2, a=dict(cams2["a"], 소품색="회색")); _p3, fo3, _t3 = build(hwa2, bgo2, cams3, {"a": "식탁", "o": "아파트앞"}, rn="시험3")
+    must({x["id"]: x for x in fo3["그림"]}["a"]["소품상자색"] == "gray" and "black smartphone" in {x["id"]: x for x in fo3["그림"]}["a"]["소품상자"], "사람이 든 소품: 회색 상자 + 색은 글로")
+    gi = np.full((4, 4, 3), 200, np.uint8); ga = np.asarray(grade(Image.fromarray(gi), "동트기 전")).astype(int)[0, 0]
+    must(ga[2] > ga[0] and ga.mean() < 200 and np.array_equal(np.asarray(grade(Image.fromarray(gi), "낮")), gi), f"시간대 색 기울임: 동트기 전은 푸르스름하게 어둡게 {ga}, 낮은 그대로")
     print("자체 검사", "통과" if ok else "실패")
     return ok
 

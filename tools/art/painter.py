@@ -256,6 +256,15 @@ def workflow(o, stage, R, lora):
         wf["19"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["18", 0], "vae": ["1", 2]}}
         wf["5"]["inputs"]["latent_image"] = ["19", 0]
         wf["5"]["inputs"]["denoise"] = float(o.get("인형세기", 1.0))   # 클수록 그림체가 세지고 인형 모양은 덜 남음
+    ci = o.get("색밑그림")   # 2026-12-01 0230 배경판 색이 제멋대로(0110 식탁: 올리브 벽·보라 냉장고) → 3D 가 장소 색표로 칠한 배경색 그림을 밑그림으로
+    cp_ = art_path(ci.get("그림") if isinstance(ci, dict) else ci) if ci else None
+    if cp_ and os.path.exists(cp_) and "17" not in wf:
+        wf["17"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(cp_)}}
+        wf["18"] = {"class_type": "ImageScale", "inputs": {"image": ["17", 0], "upscale_method": "lanczos", "width": S["w"], "height": S["h"], "crop": "center"}}
+        wf["19"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["18", 0], "vae": ["1", 2]}}
+        wf["5"]["inputs"]["latent_image"] = ["19", 0]
+        wf["5"]["inputs"]["denoise"] = float((ci.get("세기") if isinstance(ci, dict) else None) or 0.8)
+    elif ci: print(f"  {o.get('id')}: 색 밑그림 없음 — 색 고정 없이 그림 {cp_}", flush=True)
     pose = o.get("자세")
     if pose and pose != "없음":   # 자세 뼈대 그림(자세선)이 있으면 자세 제어
         p = pose if os.path.isabs(pose) else os.path.join(ART, pose)
@@ -466,6 +475,42 @@ def bg_floor_check(o, path, band=24):
     except Exception as e:
         print("  벽바닥 색 차 재기 실패", str(e)[:120], flush=True); return None
 
+def bg_finish(o, dst):
+    """(2026-12-01 0230) 배경판 저장 직후: ① 시간대 색 기울임(bg_orders.grade) ② 하늘을 셀풍 하늘 생성기로 갈아 끼움(sky_gen.paste_sky).
+    원인(0110 k04a 오후인데 하늘이 어두운 녹색·검정): 하늘 색을 그림 모델에 맡김. 바깥 = 깊이 0 자리, 실내 = 배경색 그림의 창 색 자리 위쪽 45%(아래는 맞은편 동).
+    주문 「색보정」「하늘붙이기」 가 거짓이면 끔. → 기록 사전."""
+    rec = {}
+    try:
+        import bg_orders
+        from PIL import Image
+        t = bg_orders.time_of(o); im = Image.open(dst).convert("RGB")
+        if o.get("색보정", True) and bg_orders.TIME_GRADE.get(t):
+            im = bg_orders.grade(im, t); rec["색보정"] = t
+        if o.get("하늘붙이기", True):
+            import numpy as np, sky_gen
+            cp = art_path(o.get("배경카메라")) if o.get("배경카메라") else _bg_sib(o, "_배경카메라.json")
+            cam = load(cp, {}) if (cp and os.path.exists(cp)) else {}
+            out_ = bool(cam.get("야외")) if cam else bool(o.get("_야외"))
+            m = None
+            if out_:
+                dp = o.get("깊이"); dp = art_path(dp.get("그림") if isinstance(dp, dict) else dp)
+                if dp and os.path.exists(dp): m = np.asarray(sky_gen.하늘마스크_깊이(dp)) > 127; rec["하늘자리"] = "깊이 0"
+            else:
+                ci = o.get("색밑그림"); cp2 = art_path(ci.get("그림") if isinstance(ci, dict) else ci) if ci else _bg_sib(o, "_배경색.png")
+                if cp2 and os.path.exists(cp2):
+                    m = np.asarray(sky_gen.하늘마스크_색(cp2)) > 127
+                    if m.any():
+                        ys = np.nonzero(m.any(1))[0]; cut = int(ys.min() + 0.45 * (ys.max() - ys.min())); m[cut:] = False; rec["하늘자리"] = "창 위쪽 45%"
+            if m is not None and m.mean() > 0.002 and cam.get("자리"):
+                if m.shape != (im.size[1], im.size[0]): m = np.asarray(Image.fromarray(m.astype(np.uint8) * 255).resize(im.size, Image.NEAREST)) > 127
+                방위, 올려, 화각 = sky_gen.카메라_하늘값(dict(cam, 크기=tuple(cam.get("화면") or im.size)))
+                sky, 층, _info = sky_gen.하늘(t, o.get("날씨") or "맑음", 방위, 화각, 올려, im.size, 씨앗=int(o.get("씨앗") or 1))
+                im = sky_gen.paste_sky(im, m, sky, 층=None); rec.update({"하늘": t, "하늘면적": round(float(m.mean()), 4)})
+            elif m is None: rec["하늘"] = "자리 없음(깊이·배경색 그림 없음)"
+        im.save(dst)
+    except Exception as e: rec["실패"] = str(e)[:200]; print("  배경판 마무리(색 보정·하늘) 실패", o.get("id"), str(e)[:200], flush=True)
+    return rec
+
 def paint(round_name, stage="초안", only=None):
     orders = load(os.path.join(ART, "주문", round_name + ".json"), [])
     if isinstance(orders, dict): orders = orders.get("주문", [])
@@ -525,6 +570,7 @@ def paint(round_name, stage="초안", only=None):
             imgs = [x for n in res.values() for x in (n.get("images") or [])]
             if not imgs: print("  결과 없음", o["id"]); break
             shutil.move(comfy.out_path(imgs[0]), dst)
+            fin = bg_finish(o, dst) if (o.get("종류") == "배경" or (not o.get("인물") and o.get("깊이"))) else None
             for pid in (o.get("인물") or [])[:1]:   # 2026-11-30 대표 「그림마다 색 톤이 조금씩 다르다」
                 sw = os.path.join(ART, "규격서", "인물", pid + "_색견본.png")
                 if os.path.exists(sw) and o.get("색맞춤", True):
@@ -554,6 +600,7 @@ def paint(round_name, stage="초안", only=None):
                    "자세뼈대": (o.get("자세") if "13" in wf else None), "마네킹": "16" in wf, "참고토큰": (wf["73"]["inputs"]["where"] if "73" in wf else None),
                    "배경조건": [k for k, n in (("깊이", "82"), ("윤곽", "86")) if n in wf],
                    "재질근거": o.get("_재질근거"), "벽바닥경계": o.get("_경계"), "벽바닥색차": (round(wfd, 1) if wfd is not None else None), "벽바닥다시": wtries, "빈자리": (round(blank, 4) if blank is not None else None), "빈자리다시": btries, "하늘문장": o.get("_하늘"), "씨앗_실제": wf["5"]["inputs"]["seed"],
+                   "색밑그림": (wf["5"]["inputs"]["denoise"] if "19" in wf else None), "마무리": fin,
                    "색맞춤": cm, "얼굴크기_기준대비": (round(ratio, 3) if ratio else None), "다시그림": tries},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
@@ -709,6 +756,18 @@ def self_test():
         two = same.copy(); two[150:] = (130, 132, 138); Image.fromarray(two).save(os.path.join(d, "다른색.png"))
         a1, a2 = bg_floor_check(ob, os.path.join(d, "같은색.png")), bg_floor_check(ob, os.path.join(d, "다른색.png"))
         must(a1 is not None and a1 < BG_WF_MIN <= a2, f"벽·바닥 색 차: 한 색 {a1:.1f}(다시 그림) · 다른 색 {a2:.1f}")
+        # 2026-12-01 0230: 색 밑그림 · 시간대 색 기울임 · 하늘 갈아 끼우기
+        Image.fromarray(np.full((H, W, 3), (204, 210, 180), np.uint8)).save(os.path.join(d, "k04a_배경색.png"))
+        wfc, _p, _n = workflow(dict(ob, 색밑그림={"그림": os.path.join(d, "k04a_배경색.png"), "세기": 0.8}), "완성", {"단계": {"완성": {"w": 320, "h": 240, "steps": 4, "cfg": 5}}}, [])
+        must("19" in wfc and wfc["5"]["inputs"]["latent_image"] == ["19", 0] and wfc["5"]["inputs"]["denoise"] == 0.8, "배경판 색 밑그림: 밑그림 잠재 + 잡음 제거 0.8")
+        dep = np.full((H, W), 120, np.uint8); dep[:60] = 0; Image.fromarray(dep).save(os.path.join(d, "k04a_배경깊이.png"))
+        cj["자리"] = [5.7, 3.5, 0.9]; cj["보는점"] = [5.7, 6.1, 1.4]; cj["세로화각"] = 48.0; cj["화면"] = [W, H]
+        json.dump(cj, open(os.path.join(d, "k04a_배경카메라.json"), "w", encoding="utf-8"))
+        Image.fromarray(np.full((H, W, 3), (20, 60, 40), np.uint8)).save(os.path.join(d, "판.png"))   # 어두운 녹색 하늘(0110 k04a)
+        fr = bg_finish(dict(ob, 씨앗=3), os.path.join(d, "판.png"))
+        fa = np.asarray(Image.open(os.path.join(d, "판.png"))).astype(int)
+        must(fr.get("하늘자리") == "깊이 0" and fa[20, 160, 2] > 150 and fa[20, 160].mean() > 120 and abs(fa[200, 160] - np.array([20, 60, 40]) * 1.0).max() < 25 and fr.get("색보정") == "오후",
+             f"배경판 마무리: 오후 색 기울임 + 깊이 0 자리를 셀풍 하늘로(위 {fa[20, 160]}, 아래 {fa[200, 160]}) {fr}")
     finally: comfy.has_node, comfy.to_input = h0, t0
     print("자체 검사", "통과" if ok else "실패")
     return ok
