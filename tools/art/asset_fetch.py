@@ -140,11 +140,16 @@ def ph_search(q, n=5, get=http_get):
             if all(w in txt for w in ql) and k not in ids: ids.append(k)
     return [(k, models[k]) for k in ids[:n]]
 
+class FormatMissing(RuntimeError):
+    """창고에 우리가 읽는 형식(glTF)이 없는 자산(블렌더·FBX 만 있는 것 등). 다시 받아도 같으므로 건너뛰고 기록만 한다(2026-12-01)."""
+
 def ph_fetch(aid, info, dst, res="1k", textures=False, get=http_get):
     files = get(f"{PH}/files/{urllib.parse.quote(aid)}")
-    g = (files.get("gltf") or {})
+    g = (files.get("gltf") or {}) if isinstance(files, dict) else {}
     r = g.get(res) or g.get("1k") or (g[sorted(g)[0]] if g else None)
-    if not r or "gltf" not in r: raise RuntimeError("glTF 파일 없음")
+    if not r or "gltf" not in r:
+        have = sorted(k for k in (files or {}) if isinstance(files, dict)) if isinstance(files, dict) else []
+        raise FormatMissing("glTF 파일 없음" + (f"(있는 형식: {', '.join(have)[:80]})" if have else ""))
     main = r["gltf"]; got = []
     p = os.path.join(dst, safe_name(os.path.basename(urllib.parse.urlparse(main["url"]).path)))
     open(p, "wb").write(get(main["url"], binary=True)); got.append(p)

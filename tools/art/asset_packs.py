@@ -270,7 +270,7 @@ def do_pack(p, root, lock, opener=_open, get_text=_get_text, ph_get=None, min_fr
     okk, need, why = AF.judge_license(p.get("이용조건"))
     if not okk:
         AF.reject_log(p["창고"], pid, p.get("이용조건"), why, root, {"묶음": True}); return {"상태": "거절", "사유": why}
-    if p.get("방식") == "창구": return do_api_pack(p, root, ph_get, min_free)
+    if p.get("방식") == "창구": return do_api_pack(p, root, ph_get, min_free, lock)
     L = AF.load_ledger(root)
     old = AF.find_rec(L, p["창고"].lower(), pid)
     if old and old.get("종류") == "묶음": return {"상태": "이미있음", "사유": old.get("받은때")}
@@ -339,23 +339,58 @@ def do_pack(p, root, lock, opener=_open, get_text=_get_text, ph_get=None, min_fr
     log(f"  받음 {pid} · {rec['이용조건']} · 파일 {len(got)}개(모형 {len(models)}) · {size / 1024 ** 2:.1f}MB · 뺀 것 {len(skip)}개")
     return {"상태": "받음", "사유": via, "파일수": len(got), "모형수": len(models), "크기MB": round(size / 1024 ** 2, 1), "뺀것": len(skip)}
 
-def do_api_pack(p, root, get=None, min_free=MIN_FREE):
-    """Poly Haven 전체 입체 — asset_fetch 의 ph_fetch 를 자산마다(이미 있는 것은 건너뜀). 한 번에 「한번에」 개수까지만(기본 60) 받고 다음 실행 때 이어 감."""
+# 2026-12-01 고침(decorative_book_set_01 「glTF 파일 없음」 뒤 멈춘 듯 보임). 원인: ① 실패한 자산을 어디에도 적지 않아 실행마다 같은 자산부터 다시 시도하고
+# 「남은 개수」에서도 영영 안 빠져 상태가 늘 「이어감」 ② 받은 자산은 기록에 한 줄도 안 남겨(실패만 찍음) 실패 줄 뒤로 기록이 끊겨 멈춘 것처럼 보임
+# ③ 실패해도 빈 폴더·덜 받은 파일이 남음 ④ 긴 받기 동안 잠금 시각을 갱신하지 않음.
+# → 형식이 다른 자산(FormatMissing)은 바로 「건너뜀」으로 적고 다시 시도하지 않음, 일시 오류는 PH_RETRY 번까지 다음 실행에서 다시,
+#   자산마다 받음·건너뜀을 기록에 찍고, 실패한 폴더는 지우고, 자산마다 잠금 시각을 갱신.
+PH_SKIP_FILE = "polyhaven_건너뜀.json"   # {자산 id: {"사유", "때", "번", "영구"}}
+PH_RETRY = 3
+
+def _ph_skip_load(root):
+    try:
+        with open(os.path.join(root, PH_SKIP_FILE), encoding="utf-8") as f: d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception: return {}
+
+def _ph_skip_save(root, d):
+    p = os.path.join(root, PH_SKIP_FILE); t = p + ".쓰는중"
+    try:
+        with open(t, "w", encoding="utf-8") as f: json.dump(d, f, ensure_ascii=False, indent=1)
+        os.replace(t, p)
+    except Exception as e: log("  건너뜀 기록 못 씀", repr(e)[:120])
+
+def _ph_skipped(s): return bool(s) and (bool(s.get("영구")) or int(s.get("번") or 0) >= PH_RETRY)
+
+def do_api_pack(p, root, get=None, min_free=MIN_FREE, lock=None):
+    """Poly Haven 전체 입체 — asset_fetch 의 ph_fetch 를 자산마다(이미 있는 것·건너뜀 기록에 오른 것은 건너뜀). 한 번에 「한번에」 개수까지만(기본 60) 받고 다음 실행 때 이어 감.
+    한 자산이 실패해도 전체는 멈추지 않는다: 형식이 다른 자산은 건너뜀 기록(polyhaven_건너뜀.json)에 영구로, 일시 오류는 3번까지 다음 실행에서 다시."""
     get = get or AF.http_get
     if p["창고"] != "polyhaven": return {"상태": "실패", "사유": "창구 방식은 polyhaven 만"}
-    models = get(f"{AF.PH}/assets?type=models"); n_new = 0; lim = int(p.get("한번에") or 60); maxf = int(p.get("최대면수") or 400000)
+    try: models = get(f"{AF.PH}/assets?type=models")
+    except Exception as e: return {"상태": "실패", "사유": f"목록 못 받음 {repr(e)[:120]}"}
+    n_new = n_skip = 0; lim = int(p.get("한번에") or 60); maxf = int(p.get("최대면수") or 400000)
     have = {r.get("id") for r in AF.load_ledger(root)["자산"] if r.get("창고") == "polyhaven"}
+    skip = _ph_skip_load(root)
     for aid, info in sorted(models.items()):
-        if AF.safe_name(aid) in have: continue
+        aid_s = AF.safe_name(aid)
+        if aid_s in have or _ph_skipped(skip.get(aid_s)): continue
         if info.get("polycount") and int(info["polycount"]) > maxf: continue
         if n_new >= lim: break
         ok, f = enough_space(root, 200 * 1024 ** 2, min_free)
         if not ok: return {"상태": "멈춤", "사유": f"남은 공간 {f / 1024 ** 3:.1f}GB"}
-        aid_s = AF.safe_name(aid)
+        if lock is not None:
+            try: lock.touch()
+            except Exception: pass
         g = AF.classify([aid, info.get("name") or ""] + list(info.get("categories") or []) + list(info.get("tags") or []))
-        dst = os.path.join(root, "polyhaven", g, aid_s); os.makedirs(dst, exist_ok=True)
+        dst = os.path.join(root, "polyhaven", g, aid_s); new_dir = not os.path.isdir(dst); os.makedirs(dst, exist_ok=True)
         try: rec, files = AF.ph_fetch(aid, info, dst, get=get, res="1k", textures=False)
-        except Exception as e: log("  받기 실패", aid_s, repr(e)[:120]); continue
+        except Exception as e:
+            perm = isinstance(e, AF.FormatMissing) or "glTF 파일 없음" in str(e)
+            s = dict(skip.get(aid_s) or {}); s.update({"사유": str(e)[:200] or repr(e)[:200], "때": time.strftime("%Y-%m-%d %H:%M:%S"), "번": int(s.get("번") or 0) + 1, "영구": bool(perm or s.get("영구"))})
+            skip[aid_s] = s; _ph_skip_save(root, skip); n_skip += 1
+            if new_dir: shutil.rmtree(dst, ignore_errors=True)   # 빈 폴더·덜 받은 파일을 남기지 않음(이번에 만든 폴더만)
+            log(("  건너뜀(형식 다름)" if perm else f"  받기 실패(다음 실행에서 다시 {s['번']}/{PH_RETRY})"), aid_s, s["사유"][:120]); continue
         json.dump(info, open(os.path.join(dst, "정보.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         okk, need, why = AF.judge_license(rec.get("이용조건"))
         rec = dict(rec, 창고="polyhaven", id=aid_s, 갈래=g, 작품=["공통"], 찾은낱말="(전체 받기)", 표기필요=bool(need), 조건판정=why,
@@ -363,9 +398,11 @@ def do_api_pack(p, root, get=None, min_free=MIN_FREE):
                    폴더=os.path.relpath(dst, root), 파일=[os.path.relpath(f, dst) for f in files],
                    크기바이트=sum(os.path.getsize(f) for f in files), 받은때=time.strftime("%Y-%m-%d %H:%M:%S"))
         ledger_edit(root, lambda Lg, rec=rec: Lg["자산"].append(rec) if not AF.find_rec(Lg, "polyhaven", rec["id"]) else None)
-        n_new += 1
-    left = sum(1 for k, v in models.items() if AF.safe_name(k) not in have and not (v.get("polycount") and int(v["polycount"]) > maxf)) - n_new
-    return {"상태": "받음" if left <= 0 else "이어감", "사유": f"이번에 {n_new}개, 남은 {max(0, left)}개"}
+        n_new += 1; log(f"  받음 {n_new}/{lim}", aid_s, g)
+    left = sum(1 for k, v in models.items() if AF.safe_name(k) not in have and not _ph_skipped(skip.get(AF.safe_name(k)))
+               and not (v.get("polycount") and int(v["polycount"]) > maxf)) - n_new
+    perm = sum(1 for v in skip.values() if v.get("영구"))
+    return {"상태": "받음" if left <= 0 else "이어감", "사유": f"이번에 {n_new}개, 이번 건너뜀·실패 {n_skip}개(누적 형식 다름 {perm}개 — {PH_SKIP_FILE}), 남은 {max(0, left)}개"}
 
 # ── 전체 ─────────────────────────────────────────────────────────────────────────
 def run(list_path=None, only=None, group=None, root=None, opener=_open, get_text=_get_text, ph_get=None, min_free=MIN_FREE):
@@ -549,13 +586,25 @@ def self_test():
                                             "big_tree": {"name": "Big Tree", "categories": ["nature"], "tags": ["tree"], "polycount": 900000},
                                             "sword_b": {"name": "Sword B", "categories": ["props"], "tags": ["sword", "medieval"], "polycount": 500}},
            f"{AF.PH}/files/chair_a": {"gltf": {"1k": {"gltf": {"url": "https://dl/c.gltf", "include": {"c.bin": {"url": "https://dl/c.bin"}}}}}},
-           f"{AF.PH}/files/sword_b": {"gltf": {"1k": {"gltf": {"url": "https://dl/s.gltf", "include": {"s.bin": {"url": "https://dl/s.bin"}}}}}}}
-    phget = lambda u, binary=False, **_: b"\0" * 20 if binary else PHF[u]
+           f"{AF.PH}/files/sword_b": {"gltf": {"1k": {"gltf": {"url": "https://dl/s.gltf", "include": {"s.bin": {"url": "https://dl/s.bin"}}}}}},
+           f"{AF.PH}/files/book_c": {"blend": {"1k": {"blend": {"url": "https://dl/b.blend"}}}, "fbx": {}},
+           f"{AF.PH}/files/lamp_d": "망가진 응답"}
+    PHF[f"{AF.PH}/assets?type=models"].update({"book_c": {"name": "Book C", "categories": ["props"], "tags": ["book"], "polycount": 300},
+                                                "lamp_d": {"name": "Lamp D", "categories": ["props"], "tags": ["lamp"], "polycount": 300}})
+    def phget(u, binary=False, **_):
+        if binary: return b"\0" * 20
+        if u.endswith("/files/lamp_d"): raise IOError("잠깐 끊김")
+        return PHF[u]
     api = {"id": "ph_all", "창고": "polyhaven", "이름": "전체", "방식": "창구", "이용조건": "CC0 1.0", "한번에": 1}
-    a1, a2, a3 = [do_api_pack(api, root, phget, 0) for _ in range(3)]
+    a1, a2, a2b, a3 = [do_api_pack(api, root, phget, 0) for _ in range(4)]   # 일시 오류 자산(lamp_d)이 3번 실패해 건너뜀이 될 때까지
     L = AF.load_ledger(root)
-    must(a1["상태"] == "이어감" and a2["상태"] == "받음" and AF.find_rec(L, "polyhaven", "chair_a")["갈래"] == "생활" and AF.find_rec(L, "polyhaven", "sword_b")["갈래"] == "판타지"
+    must(a1["상태"] == "이어감" and a2["상태"] == "이어감" and a2b["상태"] == "이어감" and a3["상태"] == "받음" and AF.find_rec(L, "polyhaven", "chair_a")["갈래"] == "생활" and AF.find_rec(L, "polyhaven", "sword_b")["갈래"] == "판타지"
          and not AF.find_rec(L, "polyhaven", "big_tree") and "0개" in a3["사유"], "Poly Haven 전체: 한 번에 정한 개수씩 이어 받고, 40만 면 넘는 것은 뺌, 갈래 자동")
+    sk = _ph_skip_load(root)
+    must(sk.get("book_c", {}).get("영구") is True and not os.path.exists(os.path.join(root, "polyhaven", "판타지", "book_c")) and not AF.find_rec(L, "polyhaven", "book_c"),
+         f"Poly Haven: glTF 없는 자산(형식 다름)은 멈추지 않고 건너뛰고 영구 기록·빈 폴더 안 남김 {sk.get('book_c')}")
+    must(sk.get("lamp_d", {}).get("번") == PH_RETRY and not sk["lamp_d"].get("영구") and a1["상태"] == "이어감",
+         f"Poly Haven: 일시 오류는 실행마다 다시(3번까지) 뒤 건너뜀, 그동안 다른 자산은 계속 받음 {sk.get('lamp_d')}")
     # 실제 목록 파일 형식
     real = load_list()
     must(all(p.get("이용조건") and p.get("조건주소") and p.get("확인날짜") and p.get("쪽주소") for p in real["묶음"]), "실제 목록: 묶음마다 조건·조건 주소·확인 날짜·쪽 주소")

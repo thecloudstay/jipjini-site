@@ -648,19 +648,40 @@ def ep_who(g):
     return [w for w in [g.get("인물")] + f if w and w not in EP_NOPERSON]
 
 EP_FRAMING_RE = re.compile(r"\s*Framing rule:[^.]*\.")
+EP_FEET_MIN_AREA = 0.006   # 2026-12-01: 0.02 였더니 원경(k04a 0110, 사람마다 화면의 1.7~2%)에서 「발 안 보임」으로 판정돼 신발 규칙이 빠짐. 화면 끝에 걸린 조각만 거름
+
 def ep_feet_in_frame(g):
     """배치 검수 수치로 본다: 화면에 발이 실제로 잡히는 인물이 있는가. 수치를 못 읽으면 None."""
     c = g.get("배치검수")
     if not c: return None
     try:
         with open(c if _isabs(c) else os.path.join(ART, c), encoding="utf-8") as f: ppl = json.load(f).get("인물") or {}
-        return any(bool(v.get("발화면안")) and (v.get("화면점유") or 0) > 0.02 for v in ppl.values())
+        return any(bool(v.get("발화면안")) and (v.get("화면점유") or 0) > EP_FEET_MIN_AREA for v in ppl.values())
     except Exception: return None
 
-def ep_canvas_feet(say, g):
+EP_LIFE_PLACES = ("집안", "현관", "집밖", "가게·사무실")
+
+def ep_life_place(g, text=""):
+    """생활 규칙(신발)의 장소. 2026-12-01 고침(k04a 새댁이 바깥에서 분홍 실내화): 흰 바탕 단계는 지시문의 장소 낱말을 먼저 지우는데(ep_strip_place)
+    신발 규칙은 지운 뒤의 글로 장소를 찾아 장소 없음 → 신발 문장이 안 붙고 기준 그림의 실내화가 그대로 나왔음.
+    차례: 주문 「생활장소」(bg_orders 가 넣음) → 배경카메라.json 「야외」(참이면 집밖) → 지우기 전 지시문 낱말."""
+    v = (g or {}).get("생활장소")
+    if v in EP_LIFE_PLACES: return v
+    bc = (g or {}).get("배경카메라")
+    if not bc and isinstance((g or {}).get("배경판"), dict): bc = g["배경판"].get("배경카메라")
+    if bc:
+        try:
+            with open(bc if _isabs(bc) else os.path.join(ART, bc), encoding="utf-8") as f:
+                if json.load(f).get("야외"): return "집밖"
+        except Exception: pass
+    try:
+        import scene_rules; return scene_rules.place_of(text)
+    except Exception: return None
+
+def ep_canvas_feet(say, g, place=None):
     """배치캔버스: 발이 화면에 잡히는지는 낱말이 아니라 배치 검수 수치로 정한다.
     2026-11-30 원인: 「배치 방식이면 신발 글을 항상」으로 했더니 모델이 신발을 보여 주려고 다시 전신으로 물러남(같은 잘못 두 번째).
-    발이 잡히면 신발 규칙, 안 잡히면 신발 글을 떼고 「이 화면 크기를 지켜라」만 붙인다."""
+    발이 잡히면 신발 규칙, 안 잡히면 신발 글을 떼고 「이 화면 크기를 지켜라」만 붙인다. place: 생활 규칙 장소(ep_life_place — 장소 낱말을 지우기 전에 정함)."""
     feet = ep_feet_in_frame(g)
     try: import scene_rules
     except Exception as e: print("  생활 규칙 불러오기 실패", str(e)[:200], flush=True); return say
@@ -668,7 +689,7 @@ def ep_canvas_feet(say, g):
     if feet:
         if m and "must not be shown" in m.group(0): say = (say[:m.start()] + say[m.end():]).strip()
         if "Footwear rule" in say: return say
-        add, _p, _c = scene_rules.rule("Full body shot. " + say, ep_who(g))
+        add, _p, _c = scene_rules.rule("Full body shot. " + say, ep_who(g), place)
         return say.rstrip() + ("" if "Framing rule" in add else add)
     i = say.find(" Footwear rule")
     if i < 0: i = say.find("Footwear rule")
@@ -787,12 +808,27 @@ def ep_doll_only(g, who):
         if c and c != "colored" and c not in cols: cols.append(c)
     return EP_DOLL_ONLY.format(cols=" and ".join(cols)) if cols else ""
 
+# 2026-12-01 k12e: 「sparkles around him」 같은 화면 효과를 흰 바탕 단계에서 그리면 인형 둘레 밖 그림으로 잡혀(배경 그려짐) 다시 그리기에 걸리고,
+# 오릴 때 반쯤 잘려 남음 → 흰 바탕 단계에서는 효과 낱말을 빼고 기록(효과는 이펙트 층에서 따로 얹음).
+EP_FX_RE = re.compile(r"\s*(?:,\s*|\s+and\s+|\s+with\s+)?(?:(?:little|small|tiny|bright|shiny)\s+)?(?:sparkles?|twinkles?|glitter|speed lines|motion lines|floating hearts?|hearts? floating)"
+                      r"(?:\s+(?:around|above|near|over|behind)\s+(?:him|her|them|his head|her head|their heads))?", re.I)
+
+def ep_strip_fx(say):
+    """→ (효과 뺀 지시문, 뺀 낱말 목록)."""
+    got = [m.group(0).strip(" ,") for m in EP_FX_RE.finditer(say or "")]
+    t = EP_FX_RE.sub("", say or "")
+    t = re.sub(r"\s+([,.])", r"\1", re.sub(r"\s{2,}", " ", t)).strip()
+    return t, got
+
 def ep_canvas(g, two):
     mode = ep_bg_mode(g)
     say = EP_SIN_GLASSES.sub("round thin-rimmed glasses", (g.get("지시문") or "").strip())
     if mode: say = EP_BG_DROP.sub("", say).strip()
-    if mode == "흰바탕" and ep_who(g): say = ep_strip_place(say)   # 사람 없는 소품 컷은 물건 묘사가 곧 장소 낱말과 섞여 있어 그대로(받침 가구만 소품 문장에서 뺌)
-    say = ep_unphoto(ep_canvas_feet(say, g))
+    place = ep_life_place(g, say) if ep_who(g) else None   # 신발 규칙 장소는 장소 낱말을 지우기 전에(k04a 바깥 실내화)
+    if mode == "흰바탕" and ep_who(g):
+        say = ep_strip_place(say)   # 사람 없는 소품 컷은 물건 묘사가 곧 장소 낱말과 섞여 있어 그대로(받침 가구만 소품 문장에서 뺌)
+        say, _fx = ep_strip_fx(say)
+    say = ep_unphoto(ep_canvas_feet(say, g, place))
     say = say.replace("<image2>", "<image3>").replace("<image1>", "<image2>").replace("the reference images", "<image2> and <image3>" if two else "<image2>").replace("the reference image", "<image2>")
     who = ep_who(g)
     first = ep_doll_color(who[0], g) if who else "colored"
@@ -1060,9 +1096,11 @@ def _ref_doll_ratio(who_one, rgbs):
         _REF_LEAK[key] = v
     return _REF_LEAK[key]
 
-def ep_white_audit(src, bp, who=(), chk=None):
+def ep_white_audit(src, bp, who=(), chk=None, save=None):
     """흰 바탕 단계 그림 검사(합성 전). → {"배경그려짐": 남길 영역 밖 비흰색 면적, "인형색묻음": 사람 몸 안 인형 색 비율, "걸림": [...]}.
-    걸림이 있으면 따름 검사와 같이 씨앗을 바꿔 다시 그린다."""
+    걸림이 있으면 따름 검사와 같이 씨앗을 바꿔 다시 그린다.
+    save(2026-12-01, 원인 가르기용): 경로를 주면 걸린 장의 「어디가」 그림을 남김 — 빨강 = 인형 색 화소, 파랑 = 인형 둘레 밖에 그려진 것.
+    기록 「인형색자리」: 인형 색 화소 덩어리가 인형 마스크 안(인형이 덜 바뀜)인지 밖(옷·소품에 묻음)인지 비율."""
     import numpy as np
     from PIL import Image
     im = Image.open(src).convert("RGB"); W, H = im.size; a = np.asarray(im)
@@ -1079,6 +1117,19 @@ def ep_white_audit(src, bp, who=(), chk=None):
         lim = max(COMP_LEAK_MIN, 2.5 * base + 0.002)
         r["인형색묻음"] = round(v, 4); r["인형색한도"] = round(lim, 4)
         if v > lim: r["걸림"].append(f"인형 색 묻음(사람 몸의 {v * 100:.1f}% 가 인형 색 > {lim * 100:.1f}%)")
+    if save and r["걸림"]:
+        try:
+            import numpy as np
+            hit = np.zeros(a.shape[:2], bool)
+            for c in rgbs or []:
+                for k in (1.0, 0.86): hit |= (np.abs(a.astype(np.int16) - (np.array(c) * k).astype(np.int16)).max(-1) <= 26)
+            dm = _mask_of((bp or {}).get("인형마스크"), W, H)
+            if dm is not None and hit.any(): r["인형색자리"] = {"인형마스크안": round(float((hit & dm).sum() / hit.sum()), 3), "밖": round(float((hit & ~dm).sum() / hit.sum()), 3)}
+            out = (a.astype(np.float32) * 0.35 + 165).astype(np.uint8)
+            if keep is not None: out[(a.min(-1) < 235) & ~keep] = (40, 90, 230)
+            out[hit] = (230, 30, 30)
+            Image.fromarray(out).save(save); r["자리그림"] = os.path.basename(save)
+        except Exception as e: r["자리그림실패"] = str(e)[:120]
     return r
 
 def ep_plate_match(dst, plate, bp, shade=COMP_SHADE, tol=8):
@@ -1577,7 +1628,7 @@ def _ep_follow(mjobs, fast, order):
         if white:   # 2026-12-01: 합성 전 흰 바탕 그림 검사 — 배경을 그렸거나(인형 둘레 밖 비흰색) 인형 색이 옷에 묻었으면 다시 그릴 대상
             try:
                 pre = j["dst"][:-4] + "_흰바탕.png"
-                au = ep_white_audit(pre if os.path.exists(pre) else j["dst"], bp, j.get("인물들") or [], j.get("배치검수"))
+                au = ep_white_audit(pre if os.path.exists(pre) else j["dst"], bp, j.get("인물들") or [], j.get("배치검수"), save=j["dst"][:-4] + f"_흰바탕검사{k}.png")
                 _ep_mark(j["dst"], "흰바탕검사", au)
                 print(f"  흰 바탕 검사 {j['이름']} 시도{k}: 배경 그려짐 {au.get('배경그려짐')} · 인형 색 {au.get('인형색묻음')}" + (f" · 걸림 {au['걸림']}" if au["걸림"] else " · 통과"), flush=True)
             except Exception as e: print(f"  흰 바탕 검사 실패 {j['이름']}: {str(e)[:200]}", flush=True)
@@ -2213,6 +2264,20 @@ def self_test_da():
     must("on the table" not in pk and "a thin laptop open, a phone" in pk and "no table, no desk, no tablecloth" in pk, "소품 문장: 받침 가구(on the table)를 빼고 물건만")
     must("round thin-rimmed glasses" in ep_canvas({"인물": "sin", "지시문": "the man with square horn-rimmed glasses smiles."}, False)
          and "square horn-rimmed" not in ep_canvas({"인물": "sin", "지시문": "the man with square horn-rimmed glasses smiles."}, False), "옛 지시문의 사각 뿔테를 둥근 테로(대표 정정)")
+    # 2026-12-01 0020 재시험 고침: 바깥 컷 신발(장소 낱말을 지우기 전에 장소를 정함) · 흰 바탕 단계 효과 낱말 빼기
+    json.dump({"야외": True}, open(os.path.join(d, "밖_배경카메라.json"), "w", encoding="utf-8"))
+    pw2 = ep_canvas(dict(base, 지시문=("Full-body shot from behind: the woman from <image1> and the man from <image2> stand on a pavement looking up at an old building. "
+                                                       "Framing rule: show the full figure(s) head to toe inside the frame; do not crop the legs."), 배경카메라=os.path.join(d, "밖_배경카메라.json")), True)
+    must("Footwear rule" in pw2 and "outdoors" in pw2 and "white sneakers" in pw2 and "slippers;" not in pw2 and "pavement" not in pw2.split("Footwear")[0],
+         "바깥 컷(배경카메라 야외): 장소 낱말을 지워도 신발 규칙은 바깥(운동화)")
+    cs_ = json.load(open(ck, encoding="utf-8")); [v.update(화면점유=0.017) for v in cs_["인물"].values()]; cks = os.path.join(d, "k04a_원경검수.json"); json.dump(cs_, open(cks, "w", encoding="utf-8"))
+    must(ep_feet_in_frame({"배치검수": cks}) is True, "원경(사람마다 화면의 1.7%)도 발이 화면 안이면 신발 규칙 대상")
+    must("outdoors" in ep_canvas(dict(base, 지시문="Full-body shot: the woman from <image1> stands on a pavement in front of an old apartment building. Framing rule: show the full figure(s) head to toe inside the frame.", 배경카메라=None), True),
+         "배경카메라가 없어도 지우기 전 지시문 낱말로 바깥 판정")
+    ks = ("Waist-up two-shot, eye level: the man from <image1> with round glasses stands at the left holding a smartphone out toward the woman with a hopeful wide-eyed grin and sparkles around him; "
+          "the woman from <image2> sits at the right with her chin on her hand.")
+    t, fx = ep_strip_fx(ks)
+    must("sparkle" not in t and "with a hopeful wide-eyed grin;" in t and fx == ["and sparkles around him"], f"흰 바탕 단계: 효과 낱말(반짝이) 빼고 기록 — {t[:160]} / {fx}")
     # 인형 둘레 밖 버림: 흰 그림에 인형에서 먼 곳(왼쪽 위)에 회색 「건물」을 그림 → 최종 그림 그 자리는 배경판
     bimg = wimg.copy(); bimg[0:50, 0:60] = (120, 120, 120); bimg[60:200, 214:218] = (232, 92, 64)   # 건물 + 신랑 소매에 인형 주황빨강
     bd = os.path.join(d, "k04a_b.png"); Image.fromarray(bimg).save(bd)
@@ -2223,8 +2288,9 @@ def self_test_da():
               open(os.path.join(d, "k04a_배경카메라.json"), "w", encoding="utf-8"))
     kr = ep_keep_region(bpk, W, H)
     must(kr is not None and kr[155, 160] and not kr[10, 10] and kr[100, 80], "남길 영역 = 인형 전체 마스크 ∪ 인형층(소품 상자 포함), 넓힘")
-    au = ep_white_audit(bd, bpk, ["sae", "sin"], ck)
+    au = ep_white_audit(bd, bpk, ["sae", "sin"], ck, save=os.path.join(d, "k04a_b_흰바탕검사0.png"))
     must(any("배경 그려짐" in x for x in au["걸림"]) and any("인형 색 묻음" in x for x in au["걸림"]), f"흰 바탕 검사: 배경 그려짐·인형 색 묻음을 잡음 — {au}")
+    must(os.path.exists(os.path.join(d, "k04a_b_흰바탕검사0.png")) and au.get("자리그림"), "걸린 장은 「어디가」 그림(빨강 인형 색·파랑 둘레 밖)을 남김")
     cimg = np.full((H, W, 3), 255, np.uint8); cimg[70:181, 55:71] = (120, 180, 150); cimg[60:200, 205:221] = (150, 190, 120)   # 옷이 인형 색과 다른 깨끗한 그림
     Image.fromarray(cimg).save(os.path.join(d, "k04a_clean.png"))
     au0 = ep_white_audit(os.path.join(d, "k04a_clean.png"), bpk, ["sae", "sin"], ck)

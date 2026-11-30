@@ -55,7 +55,33 @@ class Lock(S.Lock):
     def __init__(self, folder): super().__init__(folder); self.p = os.path.join(folder, ".scene3d_bg.lock")
 
 def is_prop(fu, names=()):
+    if fu.get("_배경소품"): return False   # 가구 위에 놓인 소품 — 배경에 남김(아래 mark_resting)
     return bool(fu.get("소품")) or fu.get("종류") in names or fu.get("이름") in names
+
+HOLD_DIST = 0.25   # 소품 가운데가 어느 인물 손목에서 이 거리(미터) 안이면 「손에 든 것」
+
+def mark_resting(scene, prop_names=()):
+    """(2026-12-01) 소품 중 손에 든 것만 인형층(노랑 상자)으로, 가구·바닥에 놓인 것은 배경에 남긴다 → (새 scene, 든 것 이름들, 놓인 것 이름들).
+    원인(k12e 0020): 식탁 위 노트북·형광펜·줄자까지 인형층으로 빼니 흰 바탕 단계에서 노랑 상자가 받침 없이 허공에 떠 — 큐원이 그 둘레에 탁자를 그리거나
+    (배경 그려짐 7~13%) 휴대폰 옆에 노란 잡물로 남김. 놓인 소품은 배경판이 그리고(같은 장소 컷끼리 같게), 사람은 든 것만 함께 그린다.
+    가구 항목 「손에듦」: true/false 로 직접 정할 수 있음."""
+    furn = []; held, rest = [], []
+    hands = []
+    for p in scene.get("인물") or []:
+        J = getattr(p, "J", None) or {}
+        for k in ("rwri", "lwri"):
+            if k in J: hands.append(np.asarray(J[k], float))
+    for fu in scene.get("가구") or []:
+        if not is_prop(fu, prop_names): furn.append(fu); continue
+        name = fu.get("이름") or fu.get("종류")
+        if fu.get("손에듦") is not None: hold = bool(fu["손에듦"])
+        else:
+            sx, sy, sz = (list(fu.get("크기", [0.1, 0.1, 0.1])) + [0.1])[:3]
+            c = np.array([fu["자리"][0], fu["자리"][1], float(fu.get("바닥", 0.0)) + sz / 2])
+            hold = any(float(np.linalg.norm(c - h)) < HOLD_DIST for h in hands)
+        if hold: furn.append(fu); held.append(name)
+        else: furn.append(dict(fu, _배경소품=True)); rest.append(name)
+    return dict(scene, 가구=furn), held, rest
 
 def _edges(ID, thick=2):
     """다른 덩어리끼리 맞닿는 곳 = 선. 검은 바탕 흰 선(uint8)."""
@@ -288,6 +314,8 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
         scene, cam, *_ = S.build(shot)
         od = bool((shot.get("방") or {}).get("야외")) if outdoor is None else bool(outdoor)
         pn = tuple(prop_names) + tuple(fu.get("종류") for fu in (shot.get("가구") or []) if fu.get("소품"))
+        held, rest = list(pn), []
+        if shot.get("놓인소품배경", True): scene, held, rest = mark_resting(scene, pn)
         chairs = auto_chairs(scene, pn)
         scene_bg = dict(scene, 가구=list(scene.get("가구") or []) + chairs)   # 배경만: 앉은 인물 밑 의자 포함
         dep, edge, _ID, _Z = bg_render_z(scene_bg, cam, od, pn)
@@ -308,7 +336,7 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
         feet_rec, feet_fail = feet_check(feet, fm, tops, _Z, [fu for fu in sc_bg["가구"] if not is_prop(fu, pn)])
         camj = {"id": sid, "화면": [S.W, S.H], "자리": [round(float(x), 4) for x in cam.C], "보는점": [round(float(x), 4) for x in cam.L],
                 "세로화각": round(float(cam.vfov), 3), "가로화각": round(cam.hfov(), 3), "기울기": round(float(cam.roll), 3), "숙임각": round(cam.pitch(), 3),
-                "야외": od, "소품": sorted(set(x for x in pn if x)), "깊이곡선": ("1/거리 제곱근(먼 건물 층 벌림)" if od else "1/거리"),
+                "야외": od, "소품": sorted(set(x for x in held if x)), "배경에둔소품": sorted(set(x for x in rest if x)), "깊이곡선": ("1/거리 제곱근(먼 건물 층 벌림)" if od else "1/거리"),
                 "바닥경계y": epts, "바닥면적": round(float(fm.mean()), 4), "발닿는점": feet_rec, "발검사": {"통과": not feet_fail, "걸림": feet_fail},
                 "재질": shot.get("재질"), "인물방향": facing_record(scene, cam, sc_bg["가구"]),
                 "앉은자리": seat_points(scene, cam, chairs), "자동의자": [{k: v for k, v in c.items()} for c in chairs]}
@@ -323,7 +351,7 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
             with open(jp, "w", encoding="utf-8") as f: json.dump(jr, f, ensure_ascii=False, indent=1)
         except Exception as e: log("  검수 파일에 발 검사 못 씀", repr(e))
         info = {"id": sid, "야외": od, "같은카메라": bool(same), "배경면적": float((dep > 0).mean()), "인형면적": float(vis.mean()),
-                "앞가림면적": float(front.mean()), "바닥면적": camj["바닥면적"], "발검사": camj["발검사"], "소품": camj["소품"], "검사": chk}
+                "앞가림면적": float(front.mean()), "바닥면적": camj["바닥면적"], "발검사": camj["발검사"], "소품": camj["소품"], "배경에둔소품": camj["배경에둔소품"], "검사": chk}
         log(f"  {sid}: 야외 {od} · 같은 카메라 {same} · 배경 {info['배경면적']:.2f} · 바닥 {info['바닥면적']:.2f} · 인형 {info['인형면적']:.3f} · 앞가림 {info['앞가림면적']:.3f} · 발 {'통과' if not feet_fail else '걸림 ' + ' / '.join(feet_fail)}")
         return info
     finally: S.set_screen(prev)
@@ -368,7 +396,8 @@ def self_test(out_dir=None):
         nonlocal ok; print(("  통과 " if c else "  실패 ") + m, flush=True); ok = ok and bool(c)
     F = [1152, 864]
     inner = {"id": "안", "화면": F, "방": {"가로": 5.0, "세로": 4.0, "높이": 2.4},
-             "가구": [{"종류": "식탁", "자리": [2.5, 2.85], "크기": [1.4, 0.8, 0.75]}, {"종류": "휴대폰", "자리": [2.6, 2.7], "크기": [0.07, 0.15, 0.01], "바닥": 0.75}],
+             "가구": [{"종류": "식탁", "자리": [2.5, 2.85], "크기": [1.4, 0.8, 0.75]}, {"종류": "휴대폰", "자리": [2.6, 2.7], "크기": [0.07, 0.15, 0.01], "바닥": 0.75, "손에듦": True},
+                      {"종류": "줄자", "자리": [2.2, 2.7], "크기": [0.07, 0.07, 0.05], "바닥": 0.75, "소품": True}],
              "창": [{"벽": "북", "자리": 2.5, "폭": 1.6, "아래": 0.9, "높이": 1.1}],
              "인물": [{"누구": "sin", "자리": [1.8, 1.55], "몸방향": 61, "자세": "서기", "시선": "sae"}, {"누구": "sae", "자리": [2.5, 3.5], "몸방향": 180, "자세": "앉기", "시선": "sin"}],
              "카메라": {"크기": "허리", "각도": "눈높이", "보는대상": ["sin", "sae"], "방위": 180}}
@@ -395,7 +424,11 @@ def self_test(out_dir=None):
     lay = ld("안_인형층.png"); rgb = lay[..., :3].astype(float)
     yel = (lay[..., 3] > 0) & (np.abs(rgb[..., 1] / (rgb[..., 0] + 1) - PROP_COL[1] / PROP_COL[0]) < 0.03) & (rgb[..., 2] < 0.3 * rgb[..., 0])   # 노랑 한 빛깔(면 밝기만 다름)
     must(yel.sum() > 20, f"안: 휴대폰이 인형층에 노란 상자로({yel.sum()}픽셀)")
-    must(set(json.load(open(os.path.join(out_dir, "안_배경카메라.json"), encoding="utf-8"))["소품"]) == {"휴대폰"}, "안: 배경카메라 기록에 소품 목록")
+    cj0 = json.load(open(os.path.join(out_dir, "안_배경카메라.json"), encoding="utf-8"))
+    must(set(cj0["소품"]) == {"휴대폰"} and cj0["배경에둔소품"] == ["줄자"], f"안: 배경카메라 기록 — 든 소품 {cj0['소품']}, 식탁에 놓인 소품은 배경에 {cj0['배경에둔소품']}")
+    sc_t = {"인물": [], "가구": [{"종류": "줄자", "자리": [2.2, 2.7], "크기": [0.07, 0.07, 0.05], "바닥": 0.75, "소품": True}]}
+    class _P: J = {"rwri": np.array([2.2, 2.65, 0.8]), "lwri": np.array([0.0, 0.0, 0.0])}
+    must(mark_resting(dict(sc_t, 인물=[_P()]))[1] == ["줄자"] and mark_resting(sc_t)[2] == ["줄자"], "손목 0.25m 안 소품은 든 것, 아니면 놓인 것")
     # 야외: 위쪽(하늘)은 0, 아래(길 바닥)는 값 있음, 방 벽 없음
     od = ld("밖_배경깊이.png")[..., 0]; hz = json.load(open(os.path.join(out_dir, "밖_검수.json"), encoding="utf-8")).get("지평선")
     bmask = od > 0

@@ -257,9 +257,36 @@ PLACE_FURN = {"식탁": "The dining table is a square wooden table covered with 
                       "its top is at waist height and its edge is clearly drawn."}
 # 그림 모델(SDXL)은 「not …」을 못 알아듣고 그 낱말을 오히려 그리므로, 빼고 싶은 것은 지시어가 아니라 빼는 말로(아래 PLACE_NEG, 바깥 빈 자리는 painter 가 빼는 말에 「blank white sky」).
 PLACE_NEG = {"식탁": "tiled counter, tiles on the table, kitchen island"}   # 「cabinet」은 상부장(지시어)과 부딪혀 뺌
+# 2026-12-01 0020 재시험: 식탁 판이 휑함(깊이·윤곽에 식탁 상자 하나뿐 — 배치 파일에 부엌 살림 뼈대를 더함) · 아파트앞 땅이 한 가지 황토색 평면.
+PLACE_FURN.update({
+    "식탁": PLACE_FURN["식탁"] + " Behind it a real lived-in kitchen: a white refrigerator in the corner, a long sink counter under the window with a stainless sink, "
+                                 "a dish rack with bowls, a small gas stove, rice cooker and kettle, cherry-colored upper cabinets on both sides of the window.",
+    "아파트앞": "The ground is clearly divided: a light gray square paving-block sidewalk with a low curb along the building, low brick flower beds with small shrubs, "
+               "and gray asphalt with faded white parking lines in the foreground."})
+
+# 소품 영어 이름(3D 가구 「종류」 → 그림 지시문). 「노트북화면」은 본체와 한 물건이라 따로 말하지 않음.
+PROP_EN = {"노트북본체": "an open laptop", "노트북화면": None, "형광펜": "a highlighter pen", "줄자": "a small tape measure", "휴대폰": "a smartphone",
+           "통장": "a bankbook", "서류": "a few papers", "컵": "a mug", "리모컨": "a TV remote", "열쇠": "a key", "볼펜": "a ballpoint pen", "도면": "a floor plan sheet"}
+
+def props_en(names):
+    out = []
+    for n in names or []:
+        e = PROP_EN.get(n, n if re.match(r"^[ -~]+$", str(n)) else None)
+        if e and e not in out: out.append(e)
+    if not out: return ""
+    return out[0] if len(out) == 1 else ", ".join(out[:-1]) + " and " + out[-1]
+
+def cam_say(pitch):
+    """배경카메라 숙임각(도, +면 올려봄) → 배경 지시어의 카메라 높이 낱말. 2026-12-01 k04a: 카메라를 낮춰 올려보게 바꿨는데 지시어에 「eye level」이 남으면 어긋남."""
+    if pitch is None: return None
+    p = float(pitch)
+    if p >= 10: return "low angle from near the ground looking up, the building towers into the sky with strong upward perspective"
+    if p <= -15: return "high angle looking down"
+    return None
 
 # ───────────────────────── 본편 주문 틀 ─────────────────────────
 PERSONLESS = ("없음", "", None)
+GLASSES_OLD = re.compile(r"\bsquare horn-rimmed glasses\b|\bsquare glasses\b|\bhorn-rimmed glasses\b", re.I)
 
 def _rel(*p): return "/".join(x.strip("/") for x in p if x)
 
@@ -284,6 +311,13 @@ def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=
                   "배경카메라": base + "_배경카메라.json", "바닥마스크": base + "_바닥마스크.png", "벽바닥경계": base + "_벽바닥경계.png", "장소": pl})
         if (mats or {}).get(pl) and not o.get("재질"): o["재질"] = mats[pl]
         o.setdefault("시간대", tm)
+        cm = cams.get(k) or {}
+        if "소품" in cm:   # 3D 배경카메라(2026-12-01~): 손에 든 소품만 배경에서 빠짐, 가구에 놓인 소품은 배경판이 그림
+            o["배경에서_뺀_상자"] = list(cm.get("소품") or [])
+            rest = props_en(cm.get("배경에둔소품"))
+            if rest and rest not in (o.get("지시어_추가") or ""): o["지시어_추가"] = ((o.get("지시어_추가") or "").rstrip() + f" Small things lying in place: {rest}.").strip()
+        cs = cam_say(cm.get("숙임각"))
+        if cs and o.get("지시어_추가"): o["지시어_추가"] = re.sub(r"\beye level\b", cs, o["지시어_추가"]) if re.search(r"\beye level\b", o["지시어_추가"]) else o["지시어_추가"].rstrip() + f" Camera: {cs}."
         fs = PLACE_FURN.get(pl)
         if fs and fs not in (o.get("지시어_추가") or ""): o["지시어_추가"] = ((o.get("지시어_추가") or "").rstrip() + " " + fs).strip()
         ng = PLACE_NEG.get(pl)
@@ -302,7 +336,14 @@ def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=
             if pk != k: sc["배경판공유"] = {"원판카메라": f"입체/s01L/{place_dir.get(pk)}/{pk}_배경카메라.json", "덮음": grp["덮음"].get(k)}
             scenery.append(sc); continue
         it = {kk: g[kk] for kk in ("id", "인물", "함께", "지시문", "구도", "입벌림변형", "비고", "장면", "입체", "소품상자") if kk in g}
+        if it.get("지시문"): it["지시문"] = GLASSES_OLD.sub("round glasses", it["지시문"])   # 2026-11-30 23:23 대표 정정: 새신랑 안경은 둥근 테(옛 화그림의 사각 뿔테 문장을 주문에 남기지 않음)
         if g.get("인물") in PERSONLESS: it.update({"인물": "소품", "소품상자": g.get("소품상자") or True})   # 사람 없는 소품 컷: 노랑 상자만 소품으로 그려 오림
+        cm = cams.get(k) or {}
+        if "소품" in cm and g.get("인물") not in PERSONLESS:   # 사람 컷: 인형층에 실제로 들어간(손에 든) 소품만 문장으로 — 식탁 위 물건은 배경판
+            hp = props_en(cm.get("소품"))
+            if hp: it["소품상자"] = hp
+            else: it.pop("소품상자", None)
+        if cm.get("야외"): it["생활장소"] = "집밖"   # 2026-12-01 k04a 바깥 실내화: 흰 바탕 단계가 장소 낱말을 지워도 신발 규칙이 바깥을 알게
         it.update({"씨앗": int(g.get("씨앗") or seed0), "배경판": plate, "배경판방식": mode, "배치캔버스": True,
                    "인형층": base + "_인형층.png", "인형마스크": base + "_인형마스크.png", "인형전체마스크": base + "_인형전체마스크.png",
                    "앞가림": base + "_앞가림.png", "바닥마스크": base + "_바닥마스크.png", "배경카메라": base + "_배경카메라.json",
@@ -396,7 +437,7 @@ def self_test():
     must(blank_ratio(sp) < 0.4, "빈 자리: 이어진 덩어리만")
     must(material_from_md("- 벽: 꽃무늬 벽지\n- 바닥 재질: 장판") == {"벽": {"재질": "꽃무늬 벽지"}, "바닥": {"재질": "장판"}} and material_from_md("- 장면: x") is None, "설정표 md 의 벽·바닥 줄")
     # 주문 틀
-    hwa = {"그림": [{"id": "a", "인물": "sae", "지시문": "x", "입체": {"배치파일": "배치/s01L_식탁.json", "장": "a"}},
+    hwa = {"그림": [{"id": "a", "인물": "sae", "지시문": "the man with square horn-rimmed glasses", "입체": {"배치파일": "배치/s01L_식탁.json", "장": "a"}},
                    {"id": "b", "인물": "sin", "함께": ["sae"], "지시문": "y", "입체": {"배치파일": "배치/s01L_식탁.json", "장": "b"}},
                    {"id": "c", "인물": "없음", "지시문": "z", "입체": {"배치파일": "배치/s01L_식탁.json", "장": "c"}},
                    {"id": "e", "인물": "없음", "지시문": "a laptop", "입체": {"배치파일": "배치/s01L_식탁.json", "장": "e"}},
@@ -408,6 +449,7 @@ def self_test():
     po, fo, tb = build(hwa, bgo, cams, {k: "식탁" for k in cams}, rn="시험", mats={"식탁": {"벽": {"재질": "꽃무늬 벽지"}, "바닥": {"재질": "누런 비닐 장판"}}})
     F = {x["id"]: x for x in fo["그림"]}
     must(tb["컷수"] == 5 and tb["판수"] == 4 and tb["풍경"] == 1 and tb["인물합성"] == 4, f"컷 5 → 판 4(a·b 공유), 풍경 1, 합성 4 — {tb}")
+    must(F["a"]["지시문"] == "the man with round glasses", "옛 지시문의 사각 뿔테 → 둥근 테")
     must(F["e"]["인물"] == "소품" and F["e"]["소품상자"] is True and fo["풍경"][0]["id"] == "c", "사람 없는 컷: 뺀 소품 상자가 있으면 소품 합성, 없으면 풍경")
     must(F["b"]["배경판"].endswith("s01L-배경-식탁-밤-a.png") and F["b"]["배경판공유"]["원판카메라"].endswith("a_배경카메라.json") and "배경판공유" not in F["a"], "공유 컷은 원판 배경판 + 원판 카메라")
     must(all(x["배경판방식"] == "흰바탕" and x["바닥마스크"].endswith("_바닥마스크.png") and x["배경카메라"].endswith("_배경카메라.json") for x in fo["그림"]), "인물 합성 항목: 다 방식·바닥마스크·배경카메라 경로")
@@ -415,6 +457,21 @@ def self_test():
     must(P["s01L-배경-식탁-밤-a"]["컷"] == ["a", "b"] and P["s01L-배경-식탁-밤-a"]["지시어_추가"].startswith("kitchen") and P["s01L-배경-식탁-밤-a"]["배경카메라"].endswith("a_배경카메라.json"), "판 주문: 공유 컷 목록 · 원 배경 주문 글 이어받음 · 배경카메라 경로")
     must(all(x["재질"]["바닥"]["재질"] == "누런 비닐 장판" for x in po["주문"]), "판 주문 「재질」: 배치 파일 공통 재질(3D 배경카메라에 없을 때 대비)")
     must(all(x.get("시간대") in ("밤", "새벽") for x in po["주문"]) and all("tablecloth" in (x.get("지시어_추가") or "") for x in po["주문"]), "판 주문: 시간대 칸 · 식탁 장소 가구 문장")
+    # 2026-12-01: 손에 든 소품만 인물과 · 놓인 소품은 배경판 문장 · 바깥 컷 생활장소 · 올려보는 카메라 낱말
+    cams2 = {"a": dict(c, 소품=["휴대폰"], 배경에둔소품=["노트북본체", "노트북화면", "줄자"], 숙임각=-1.7), "o": dict(c, 자리=[9.0, 9.0, 0.3], 소품=[], 배경에둔소품=[], 야외=True, 숙임각=19.4)}
+    hwa2 = {"그림": [{"id": "a", "인물": "sin", "함께": ["sae"], "지시문": "x", "소품상자": "a thin laptop open on the table, a highlighter pen, a small tape measure and a phone", "입체": {"배치파일": "배치/s01L_식탁.json", "장": "a"}},
+                    {"id": "o", "인물": "sae", "함께": ["sin"], "지시문": "y", "소품상자": "a bag", "입체": {"배치파일": "배치/s01L_아파트앞.json", "장": "o"}}]}
+    bgo2 = {"주문": [{"id": "s01L-배경-식탁-밤-a", "컷": ["a"], "지시어_추가": "kitchen, eye level, night", "배경에서_뺀_상자": ["노트북본체", "휴대폰"]},
+                    {"id": "s01L-배경-아파트앞-오후-o", "컷": ["o"], "지시어_추가": "old apartment, eye level, afternoon"}]}
+    po2, fo2, _t2 = build(hwa2, bgo2, cams2, {"a": "식탁", "o": "아파트앞"}, rn="시험2")
+    F2 = {x["id"]: x for x in fo2["그림"]}; P2 = {x["컷"][0]: x for x in po2["주문"]}
+    must(F2["a"]["소품상자"] == "a smartphone" and "생활장소" not in F2["a"] and "소품상자" not in F2["o"] and F2["o"]["생활장소"] == "집밖",
+         f"인물 컷 소품 문장 = 손에 든 것만, 바깥 컷 생활장소 — {F2['a'].get('소품상자')} / {F2['o'].get('생활장소')}")
+    must(P2["a"]["배경에서_뺀_상자"] == ["휴대폰"] and "Small things lying in place: an open laptop and a small tape measure." in P2["a"]["지시어_추가"] and "eye level" in P2["a"]["지시어_추가"],
+         f"배경판: 놓인 소품은 판이 그림 · 뺀 상자는 든 것만 — {P2['a']['지시어_추가'][-120:]}")
+    must("eye level" not in P2["o"]["지시어_추가"] and "looking up" in P2["o"]["지시어_추가"] and "parking lines" in P2["o"]["지시어_추가"],
+         "바깥 판: 올려보는 카메라 낱말(숙임 +19도) · 땅 나눔(보도·화단·주차선)")
+    must("refrigerator" in P2["a"]["지시어_추가"] and "sink" in P2["a"]["지시어_추가"], "식탁 판: 부엌 살림 문장")
     print("자체 검사", "통과" if ok else "실패")
     return ok
 
