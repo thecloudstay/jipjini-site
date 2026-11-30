@@ -559,8 +559,8 @@ def ep_retro(g): return "" if g.get("_레트로끔") else EP_RETRO
 # 「round glasses」였고, 지시문은 「same face … as <image>」로 기준 그림을 그대로 베끼게 함 → 지시문의 「square horn-rimmed」 한 낱말이 기준 그림에 짐.
 # 설정표(art/인물/rang.md·rang.json: 사각 뿔테, 둥근 안경 금지)를 「기준 그림보다 앞서는 설정」 문장으로 매 장 붙인다.
 # 대표 컴퓨터 규격서\인물\<id>.json(또는 별칭 파일)에 「그림고정」이 있으면 그것을, 없으면 아래 표를 쓴다. 근본 해결은 기준 그림 안경 고치기(주문 sin기준_안경고침).
-EP_LOOK = {"sin": "the man wears square horn-rimmed glasses: thick black rectangular frames with only the lower corners slightly rounded, "
-                  "never round or oval glasses, even where the reference image shows round glasses"}
+# 2026-11-30 23:23 대표 정정: 「설정이 둥근 테고 뿔테는 아니지!」 → 새신랑 안경은 기준 그림 그대로 둥근 테. 사각 뿔테 문장을 걷어 내고 「항상 씀」만 고정한다.
+EP_LOOK = {"sin": "the man always wears his round thin-rimmed glasses exactly like in the reference image, clearly visible in every picture, never square or rectangular glasses, never without glasses"}
 EP_LOOK_FILE = {"sin": ("sin", "rang")}   # 그림 id → 규격서 인물 파일 이름 후보(저장소 art/인물/rang.json = 새신랑)
 def ep_look(w, art=None):
     for nm in EP_LOOK_FILE.get(w, (w,)):
@@ -1829,9 +1829,9 @@ def self_test():
     lj = ep_plan(lo, "점검", exists=lambda q: True)["본"][0]
     must(lj["layout"] and lj["layout"].endswith("통장_기준.png") and "<image3>" in lj["prompt"], "함께가 목록([\"통장\"])이어도 둘째 인물 기준 그림이 들어감")
     sin = ep_canvas({"인물": "sin", "지시문": "Chest-up shot of the man. Background: the stained wall of an old apartment building, softly blurred street."}, False)
-    must("square horn-rimmed" in sin and "never round" in sin and sin.index("square horn-rimmed") < sin.index("Finish it"), "새신랑이 나오면 사각 뿔테 고정 문장(기준 그림보다 앞섬)")
+    must("round thin-rimmed" in sin and "never without" in sin and sin.index("round thin-rimmed") < sin.index("Finish it"), "새신랑이 나오면 둥근 테 고정 문장(기준 그림보다 앞섬)")
     must("stained wall" not in sin and "blurred" not in sin and "simplified painted" in sin, f"배경 사진 낱말을 그린 그림 낱말로: {sin[:200]}")
-    must("square horn-rimmed" not in ep_canvas({"인물": "sae", "지시문": "x."}, False), "새신랑이 없는 장엔 안경 문장 없음")
+    must("round thin-rimmed" not in ep_canvas({"인물": "sae", "지시문": "x."}, False), "새신랑이 없는 장엔 안경 문장 없음")
     must("blurry price-like label" in ep_unphoto("a plain blurry price-like label"), "글자를 못 읽게 하는 흐림은 그대로")
     must("must not look like a photograph" in EP_RETRO and "no lens blur" in EP_RETRO, "레트로 꼬리: 배경도 손그림 포스터컬러 배경판·사진 금지")
     import tempfile
@@ -1851,7 +1851,7 @@ def self_test_bg():
     ok = True
     def must(c, m):
         nonlocal ok; print(("  통과 " if c else "  실패 ") + m); ok = ok and bool(c)
-    say = ("Waist-up two-shot, eye level: the man from <image1> with square horn-rimmed glasses stands at the left; the woman from <image2> sits at the right. "
+    say = ("Waist-up two-shot, eye level: the man from <image1> with round glasses stands at the left; the woman from <image2> sits at the right. "
            "Background: a dim living room before dawn. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.")
     base = {"인물": "sin", "함께": ["sae"], "지시문": say, "배치검수": "/x/k12e_검수.json", "배경판": "/x/판.png", "씨앗": 40001}
     order = {"그림": [dict(base, id="k12e_A1", 배경판방식="합성", 인형층="/x/k12e_인형층.png", 인형마스크="/x/k12e_인형마스크.png", 소품상자=True, 되돌리기={"넓힘비율": 0.03}),
@@ -1864,7 +1864,7 @@ def self_test_bg():
     must("Background:" not in a["prompt"] and "living room" not in a["prompt"] and "Keep the background of <image1> exactly as it is" in a["prompt"], "가: 지시문의 Background 문장을 빼고 「배경은 그대로」")
     must("flat blue figure with the character from <image2> and the flat orange-red figure with the character from <image3>" in a["prompt"], "가: 신랑(파랑) → <image2>, 새댁(주황빨강) → <image3>")
     must("into a phone, drawn" in ep_canvas(dict(order["그림"][0], 소품상자="a phone"), True), "소품 이름 글")
-    must(EP_PROPS in a["prompt"] and "square horn-rimmed" in a["prompt"] and "never round" in a["prompt"], "가: 소품 노랑 상자 문장 · 사각 뿔테 고정 문장")
+    must(EP_PROPS in a["prompt"] and "round thin-rimmed" in a["prompt"] and "never without" in a["prompt"], "가: 소품 노랑 상자 문장 · 둥근 테 고정 문장")
     must("The background is a hand-painted" not in a["prompt"] and "Turn the plain boxes" not in a["prompt"], "가: 배경을 새로 그리라는 문장 없음")
     must(a["배경판"]["방식"] == "합성" and a["배경판"]["인형마스크"] == "/x/k12e_인형마스크.png", "가: 되돌리기 정보")
     must(b["ref"] == "/x/k12e_배치.png" and b["덧참고"] == ["/x/판.png"] and "<image4> is the finished hand-painted background board" in b["prompt"] and "Background:" not in b["prompt"], "나: 회색 배치 캔버스 + 배경판 <image4>")
