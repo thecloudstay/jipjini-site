@@ -1,7 +1,7 @@
 {
- "판": 10,
+ "판": 11,
  "공통": "solo, full body, standing, front view, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
- "빼는말": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, heavy shadows, dark shading, dramatic shadow, high contrast, oversaturated, ground shadow, floor, puddle, shadow on ground, standing on floor",
+ "빼는말": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow",
  "그림자": {
   "없음": "no shading, cel flat color",
   "한단계": "cel shading, anime coloring"
@@ -22,7 +22,7 @@
  },
  "표본기": "euler_ancestral",
  "일정": "normal",
- "자세세기": 0.8,
+ "자세세기": 0.6,
  "자세끝": 0.6,
  "학습파일세기": 0.8,
  "그림자_기본": "한단계",
@@ -42,5 +42,7 @@
  "_판10_고침": "자세세기 0.6→0.8: 표정·효과를 바꿀 때 골격이 흔들리던 것을 자세 뼈대로 더 붙잡음",
  "_판10_고침2": "대표 지적(판14): 그림자 유무·진하기가 그림마다 다름 → 그림자는 한 단계로 조금만, 진한 그림자·과채도 금지",
  "_판10_고침3": "09:49 대표가 판9c-sae(학습 파일 없음)를 새댁 기준점으로 지정 → 인물 그림 기본 학습 파일 끔(사물·배경은 셀 채색 그대로)",
- "_판10_고침4": "판16: 「light shadows」를 바닥 그림자로 읽어 발밑에 색 판·물웅덩이가 생김(판9c에는 없음) → 그림자 낱말을 판9c 때 값으로 되돌리고 바닥 그림자를 빼는 말에 더함"
+ "_판10_고침4": "판16: 「light shadows」를 바닥 그림자로 읽어 발밑에 색 판·물웅덩이가 생김(판9c에는 없음) → 그림자 낱말을 판9c 때 값으로 되돌리고 바닥 그림자를 빼는 말에 더함",
+ "마네킹_기본": false,
+ "_판11_까닭": "2026-11-30 판20 원인 가르기(판9c 방식에 장치를 하나씩만 켬): ①판9c 그대로는 똑같이 다시 나옴 ②참고 그림 어댑터 → 머리색이 밝아지고 주황 띠·굵은 눈썹이 사라지며 슬리퍼 색이 바뀜 ③마네킹 깊이 → 몸이 가늘어지고 바지가 딱 붙음 ④긴 빼는 말 → 눈썹이 사라지고 머리색이 옅어짐 ⑤그림자 낱말 → 바닥에 물웅덩이. 그래서 빼는 말·자세 세기를 판9c 값으로 되돌리고, 참고 어댑터·마네킹은 기본으로 끔(주문서에서 켤 수 있음)."
 }
