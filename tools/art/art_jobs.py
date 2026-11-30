@@ -114,6 +114,12 @@ def watch():
         except Exception: return
         try: run(spawn=False)
         except Exception: pass
+        try:   # 2026-11-30 대표 「평면도는 애니 작업 시 모두 종료」: 작업이 돌거나 기다리는 동안 30초마다 표시를 새로 써서 평면도 쪽이 물러나게 한다(game_check.anime_on)
+            busy = os.path.exists(RUNNING) or any(f.endswith(".json") and f not in ("진행중.json", "감시중.json") for f in os.listdir(REQ))
+            fp = os.path.join(os.path.dirname(CODE), "anime_on.txt")
+            if busy: open(fp, "w", encoding="utf-8").write("on " + time.strftime("%Y-%m-%d %H:%M:%S"))
+            elif os.path.exists(fp) and not open(fp, encoding="utf-8", errors="ignore").read().startswith(("off", "until:")): open(fp, "w", encoding="utf-8").write("off")
+        except Exception: pass
         time.sleep(30)
 
 def run(spawn=True):
