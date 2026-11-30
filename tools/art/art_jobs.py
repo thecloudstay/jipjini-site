@@ -11,6 +11,8 @@ r"""미술팀 작업 요청 처리 — 10분마다 도는 대기 처리(plan_que
   {"작업": "학습자료"}                      → make_dataset.py
   {"작업": "학습"}                          → train_style.py
   {"작업": "인물학습", "인물": "sae"}       → char_lora.py (인물 전용 학습 파일)
+  {"작업": "영상모델받기"}                  → art_setup.py 영상모델
+  {"작업": "영상", "회차": "<이름>"}         → wan_flf.py <이름> (첫 그림 + 끝 그림 → 사이를 채운 영상)
 처리한 요청은 요청\끝\ 으로 옮기고, 기록은 D:\art_train\요청\기록\<이름>.txt. 한 번에 하나만 돈다(앞 작업이 살아 있으면 기다림).
 """
 import glob, json, os, re, shutil, subprocess, time
@@ -52,6 +54,8 @@ def _cmd(j):
     if w == "스타일걷기받기": return py("art_setup.py", "스타일걷기")   # 2026-11-30: 100스타일(CC BY 4.0, 상업 가능) 감정·성격 걷기
     if w == "연구동작받기": return py("art_setup.py", "연구동작")   # 2026-11-30: 사람-물건 동작 자료(오모모, 비상업) 연구용 연결
     if w == "동작도구설치": return py("art_setup.py", "동작도구")   # 2026-11-30: 블렌더·완 2.2 애니메이트·애니독 코드
+    if w == "영상모델받기": return py("art_setup.py", "영상모델")   # 2026-11-30: 완 2.2 그림→영상 A14B 줄인 판 + 4걸음 파일 + GGUF 확장(전부 아파치 2.0)
+    if w == "영상" and j.get("회차"): return py("wan_flf.py", rn)   # 2026-11-30: 열쇠 그림들 → 사이를 채워 한 번에 찍은 듯 이은 영상(주문\<회차>.json)
     if w == "자세모음": return py("pose_import.py", str(int(j.get("장수", 300))))   # 2026-11-30: 공개 자세 그림 모음 → 4.5등신 뼈대   # 2026-11-30: 인물 전용 학습 파일(그리기→고르기→학습)
     if w == "학습": return [EPY, "-u", os.path.join(ART, "train_style.py")]   # 2026-11-30: 배치 파일을 거치면 Ctrl+C 에 「일괄 작업을 끝내시겠습니까」로 끊겨 바로 실행
     return None

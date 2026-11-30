@@ -278,7 +278,7 @@ RESEARCH_CIVITAI = {   # 2026-11-30 대표 「못 썼던 것들 연구용으로 
     "레트로트래시": 1195295, "극적조명": 1105685, "해질녘빛": 1143824, "바람원소": 488713}
 
 def step_research():
-    """시비타이 공개 정보(누리집 프로그램 접속점)로 최신 판 내려받기 주소를 찾아 받는다 → models\loras\연구용\.
+    r"""시비타이 공개 정보(누리집 프로그램 접속점)로 최신 판 내려받기 주소를 찾아 받는다 → models\loras\연구용\.
     받을 때마다 그 모델의 허가 표시(상업 사용 가능 여부)를 함께 적어 둔다 — 연구 결과를 상업에 옮길 때 판단 근거."""
     import json as _j
     d = os.path.join(APP, "ComfyUI", "models", "loras", "연구용"); os.makedirs(d, exist_ok=True)
@@ -606,6 +606,121 @@ def step_app_move():
         except OSError: continue
     return False
 
+# 2026-11-30 첫 그림 + 끝 그림 → 사이를 채운 영상(완 2.2 그림→영상 A14B). 파일 이름·주소는 공식 예제 작업 흐름(video_wan2_2_14B_flf2v)과 각 저장소 목록에서 확인.
+# 허가: 본체 줄인 판 QuantStack(아파치 2.0, 원본 Wan-AI 아파치 2.0) · 글 읽기·영상 압축·4걸음 파일 Comfy-Org 재포장(아파치 2.0, 4걸음 원본 lightx2v/Wan2.2-Lightning 아파치 2.0)
+VM_ROOT = r"D:\comfy_models"
+VM_DONE = os.path.join(ART, "설치_끝_영상모델.txt")
+VM_LOCK = os.path.join(ART, "설치중_영상모델.txt")
+_QS = "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/"
+_CO = "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/"
+VM_FILES = [   # (하위 폴더, 파일 이름, 주소, 어림 크기 바이트 — 저장소 표시값, 실제는 받을 때 머리 정보로 잼)
+    ("unet", "Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf", _QS + "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf", 9_650_000_000),
+    ("unet", "Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf", _QS + "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf", 9_650_000_000),
+    ("text_encoders", "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+     "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors", 6_270_000_000),
+    ("vae", "wan_2.1_vae.safetensors", _CO + "vae/wan_2.1_vae.safetensors", 242_100_000),
+    ("loras", "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors", _CO + "loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors", 1_140_000_000),
+    ("loras", "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors", _CO + "loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors", 1_140_000_000)]
+GGUF_GIT = "https://github.com/city96/ComfyUI-GGUF"   # 아파치 2.0 — UnetLoaderGGUF 노드
+
+def vm_root():
+    """모델 자리: D:\\comfy_models(그림 프로그램 models 이음 폴더가 가리키는 곳). 없으면 그림 프로그램 안 models."""
+    return VM_ROOT if os.path.isdir(VM_ROOT) else os.path.join(APP, "ComfyUI", "models")
+
+def vm_nodes():
+    """확장 자리: 옮긴 본체(D:\\comfy_app) 쪽을 먼저 — 새로 까는 것은 D 에."""
+    d = os.path.join(r"D:\comfy_app\ComfyUI_windows_portable", "ComfyUI", "custom_nodes")
+    return d if os.path.isdir(d) else NODES
+
+def _head_size(url):
+    """받기 전 크기(바이트). 못 재면 0."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers={"User-Agent": "jj-art/1.0"}), timeout=60) as r:
+            return int(r.headers.get("Content-Length") or r.headers.get("X-Linked-Size") or 0)
+    except Exception: return 0
+
+def vm_plan(root, size_of=os.path.getsize, exists=os.path.exists, head=None):
+    """[(하위, 이름, 주소, 기대 크기, 있는 크기, 상태)] — 상태: 있음 / 받기 / 이어받기 / 크기다름. 파일은 만들지 않는다."""
+    out = []
+    for sub, fn, url, guess in VM_FILES:
+        dst = os.path.join(root, sub, fn); exact = head(url) if head else 0; want = exact or guess
+        if exists(dst):   # 정확한 크기를 못 잰 때는 이어 받지 않는다(다 받은 파일에 이어 받기를 걸면 끝이 깨짐)
+            have = size_of(dst)
+            st = "있음" if abs(have - want) <= want * (0.001 if exact else 0.02) else ("이어받기" if exact and have < want else "크기다름")
+        else:
+            have = size_of(dst + ".part") if exists(dst + ".part") else 0
+            st = "이어받기" if have else "받기"
+        out.append((sub, fn, url, want, have, st))
+    return out
+
+def vm_need(plan, margin=5 * 1024 ** 3):
+    """더 받아야 할 바이트(+여유분)."""
+    left = sum(max(0, w - h) for _, _, _, w, h, st in plan if st in ("받기", "이어받기"))
+    return left, (left + margin if left else 0)
+
+def step_video_models():
+    """영상모델 받기: 본체 줄인 판 둘 + 글 읽기 + 영상 압축 + 4걸음 파일 둘 → D:\\comfy_models, 그리고 ComfyUI-GGUF 확장.
+    이미 있고 크기가 맞으면 건너뜀. 덜 받은 파일은 이어 받음. 크기가 더 큰 파일은 건드리지 않고 알림(지우지 않음)."""
+    if os.path.exists(VM_LOCK) and time.time() - os.path.getmtime(VM_LOCK) < 6 * 3600:
+        log("영상모델: 다른 받기가 도는 중이라 멈춤"); return False
+    open(VM_LOCK, "w").write(str(os.getpid()))
+    try:
+        root = vm_root(); log("영상모델 시작 — 자리", root)
+        plan = vm_plan(root, head=_head_size)
+        for sub, fn, _, w, h, st in plan: log(f"  {st:<4} {sub}\\{fn}  기대 {w / 1e9:.2f}GB · 있음 {h / 1e9:.2f}GB")
+        left, need = vm_need(plan)
+        free = shutil.disk_usage(root).free
+        if need and free < need:
+            log(f"  D 여유 부족 — 받을 것 {left / 1e9:.1f}GB + 여유분 5GB = {need / 1e9:.1f}GB, 남은 자리 {free / 1e9:.1f}GB, 모자람 {(need - free) / 1e9:.1f}GB")
+            for sub, fn, _, w, h, st in plan:
+                if st in ("받기", "이어받기"): log(f"    · {fn} {(w - h) / 1e9:.2f}GB")
+            return False
+        ok = True
+        for sub, fn, url, w, h, st in plan:
+            dst = os.path.join(root, sub, fn); os.makedirs(os.path.dirname(dst), exist_ok=True)
+            if st == "있음": continue
+            if st == "크기다름": log("  크기가 기대와 다름 — 그대로 둠(확인 필요)", fn, h, "/", w); ok = False; continue
+            if os.path.exists(dst) and st == "이어받기": os.replace(dst, dst + ".part")   # 덜 받힌 파일은 이어 받기 자리로(지우지 않음)
+            t = time.time(); log("  받는 중", fn, f"{(w - h) / 1e9:.2f}GB")
+            try: fetch(url, dst)
+            except Exception as e: ok = False; log("  실패", fn, str(e)[:200]); continue
+            got = os.path.getsize(dst)
+            if abs(got - w) > w * 0.02: ok = False; log("  크기 다름", fn, got, "/", w)
+            log(f"  받음 {fn} {got / 1e9:.2f}GB {time.time() - t:.0f}초")
+        ok = step_gguf_node() and ok
+        if ok: open(VM_DONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
+        log("영상모델 끝", "성공" if ok else "덜 됨"); return ok
+    finally:
+        try: os.remove(VM_LOCK)
+        except Exception: pass
+
+def step_gguf_node():
+    """ComfyUI-GGUF 확장: 없으면 git 으로 받고(git 이 없으면 압축 묶음) 휴대용 파이썬으로 꾸러미 설치. 모두 창 없이."""
+    nodes = vm_nodes(); d = os.path.join(nodes, "ComfyUI-GGUF")
+    if not os.path.exists(os.path.join(d, "__init__.py")):
+        if shutil.which("git") and not os.path.exists(d): run(["git", "clone", "--depth", "1", GGUF_GIT, d], cwd=nodes, timeout=900)
+        if not os.path.exists(os.path.join(d, "__init__.py")):
+            z = os.path.join(nodes, "gguf_dl.zip"); fetch(GGUF_GIT + "/archive/refs/heads/main.zip", z)
+            with zipfile.ZipFile(z) as zf: zf.extractall(nodes)
+            if not os.path.exists(d): os.rename(os.path.join(nodes, "ComfyUI-GGUF-main"), d)   # 받은 압축 묶음은 지우지 않고 둠
+        log("  확장 설치: ComfyUI-GGUF", d)
+    rq = os.path.join(d, "requirements.txt")
+    return run([EPY, "-s", "-m", "pip", "install", "-q", "-r", rq], timeout=1800) if os.path.exists(rq) else False
+
+def check_video_models():
+    """그림 프로그램·인터넷 없이: 받기 계획과 크기 계산만 점검."""
+    fake = {os.path.join("R", "vae", "wan_2.1_vae.safetensors"): 242_100_000,
+            os.path.join("R", "unet", "Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf") + ".part": 4_000_000_000}
+    plan = vm_plan("R", size_of=lambda p: fake[p], exists=lambda p: p in fake)
+    st = {fn: s for _, fn, _, _, _, s in plan}
+    assert st["wan_2.1_vae.safetensors"] == "있음" and st["Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf"] == "이어받기", st
+    assert st["Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf"] == "받기", st
+    left, need = vm_need(plan)
+    assert abs(left - (9.65e9 + 5.65e9 + 6.27e9 + 2.28e9)) < 1e6 and need == left + 5 * 1024 ** 3, left
+    total = sum(g for *_, g in VM_FILES)
+    print(f"영상모델 점검 통과 — 파일 {len(VM_FILES)}개, 전체 {total / 1e9:.2f}GB, 이 예시에서 더 받을 것 {left / 1e9:.2f}GB")
+    return True
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
@@ -639,6 +754,12 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "스타일걷
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "연구동작":
     os.makedirs(ART, exist_ok=True); print("결과", step_omomo()); sys.exit(0)
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "영상모델":
+    os.makedirs(ART, exist_ok=True); print("결과", step_video_models()); sys.exit(0)
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "영상모델점검":
+    print("결과", check_video_models()); sys.exit(0)
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "동작도구":
     os.makedirs(ART, exist_ok=True); print("결과", step_motion()); sys.exit(0)
