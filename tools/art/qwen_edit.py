@@ -296,13 +296,15 @@ FIX21 = ("Redraw the girl in <image2> so that she is exactly the character from 
          "same pants, same slippers, same body proportions and the same art style and line weight as <image1>. "
          "Keep the pose, gesture, facial expression, props and composition of <image2>. Plain white background.")
 
-def wf_read21(ref, pose, prompt, key, res=1024, te=None):
+def wf_read21(ref, pose, prompt, key, res=1024, te=None, layout=None):
     wf = {"2": {"class_type": "CLIPLoader", "inputs": {"clip_name": te or TE, "type": "qwen_image", "device": "default"}},
           "3": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
           "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}}}
     enc = {"clip": ["2", 0], "vae": ["3", 0], "prompt": prompt, "negative_prompt": "", "resolution": res, "images.image_1": ["4", 0]}
     if pose:
         wf["5"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(pose)}}; enc["images.image_2"] = ["5", 0]
+    if layout:   # scene3d.py 배치 안내 그림(입체 배치 → 2D 씌우기)
+        wf["7"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(layout)}}; enc[f"images.image_{3 if pose else 2}"] = ["7", 0]
     wf["6"] = {"class_type": "TextEncodeQwenImage21", "inputs": enc}
     wf["20"] = {"class_type": "JJSaveCond", "inputs": {"conditioning": ["6", 0], "name": key}}
     wf["22"] = {"class_type": "JJSaveLatent", "inputs": {"latent": ["6", 2], "name": key}}
@@ -504,8 +506,19 @@ def _ep_ref(who, art=ART): return os.path.join(art, "규격서", "인물", f"{wh
 def _ep_pose(name, art=ART): return os.path.join(art, "자세", f"{name}_45.png") if name else None
 def _ep_fix(s): return (s or "").strip().replace("the reference image", "<image1>").replace("The reference image", "<image1>")
 
-def ep_prompt(g, has_pose):
-    """본 그림 한 장의 지시문(그림 프로그램 없이 조립만)."""
+EP_LAYOUT = (" Follow the layout in {t} exactly: put each character at the same position and size, with the same body direction, head direction and pose "
+             "as the flat colored figure in {t}{who}, and use the same camera angle, camera height, framing and perspective as {t}. "
+             "Put the floor, walls, door, window and furniture where the grid and the boxes are in {t}, with the feet standing on the floor. "
+             "Do not draw the flat colored shapes, the grid lines or the boxes themselves.")
+
+def ep_layout(g, has_pose):
+    t = "<image3>" if has_pose else "<image2>"
+    who = " (the orange-red figure is the first character, the blue figure is the second character)" if g.get("함께") else ""
+    return EP_LAYOUT.format(t=t, who=who)
+
+def ep_prompt(g, has_pose, has_layout=False):
+    """본 그림 한 장의 지시문(그림 프로그램 없이 조립만). has_layout: 「배치」(scene3d 안내 그림)가 붙음 — 구도 글(EP_SHOT)은 빼고 배치를 따름."""
+    if has_layout: return ep_prompt(dict(g, 구도=None), has_pose).replace(" Plain white background.", "") + ep_layout(g, has_pose)
     who = g.get("인물"); say = _ep_fix(g.get("지시문"))
     if who in EP_NOPERSON:
         tail = " Plain white background, the object centered." if who == "소품" else " Fill the whole frame, no people."
@@ -556,8 +569,10 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
         else:
             if w in missing: skipped.append(gid); continue
             ref = _ep_ref(w, art); pp = _ep_ref(g["함께"], art) if g.get("함께") else _ep_pose(g.get("자세"), art); pose = pp if (pp and exists(pp)) else None
-        mjobs.append({"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": ref, "pose": pose, "prompt": ep_prompt(g, bool(pose)),
-                      "seed": EP_SEED, "인물항목": w not in EP_NOPERSON, "입벌림": bool(g.get("입벌림변형")), "기록": {"인물": w, "뼈대": pose}})
+        lay = g.get("배치"); lay = (lay if os.path.isabs(lay) else os.path.join(art, lay)) if lay else None; lay = lay if (lay and exists(lay)) else None
+        if lay and not g.get("함께"): pose = None   # 몸·자세는 배치 그림 안에 이미 있음(2D 뼈대와 겹치면 서로 다툼)
+        mjobs.append({"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": ref, "pose": pose, "layout": lay, "prompt": ep_prompt(g, bool(pose), bool(lay)),
+                      "seed": EP_SEED, "인물항목": w not in EP_NOPERSON, "입벌림": bool(g.get("입벌림변형")), "기록": {"인물": w, "뼈대": pose, "배치": lay}})
     return {"out": out, "cand": cand, "후보": cjobs, "본": mjobs, "건너뜀": skipped, "기준없음": missing}
 
 def ep_variants(mjobs, exists=os.path.exists):
@@ -579,11 +594,11 @@ def _ep_batch(jobs, fast, label):
     """읽기 전부 → comfy.free() → 그리기 전부. 이미 있는 결과는 건너뛰고, 같은 지시문·같은 그림은 읽은 결과를 재사용."""
     t0 = time.time(); n_read = 0
     for j in jobs:
-        j["key"] = _key(j["prompt"], j["ref"], j.get("pose"), TE, "21")
+        j["key"] = _key(j["prompt"], j["ref"], j.get("pose"), TE, "21", j.get("layout"))
         if os.path.exists(j["dst"]): continue
         if os.path.exists(os.path.join(_cond_dir(), j["key"] + ".pt")) and os.path.exists(os.path.join(_cond_dir(), j["key"] + ".lat.pt")): j["읽기초"] = 0.0; continue
         t = time.time()
-        try: comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], j["key"]), timeout=3600); n_read += 1
+        try: comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], j["key"], layout=j.get("layout")), timeout=3600); n_read += 1
         except Exception as e:
             print("  읽기 실패", j["이름"], str(e)[:500], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True); j["실패"] = True
             _ep_revive(); continue
