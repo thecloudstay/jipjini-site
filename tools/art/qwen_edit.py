@@ -558,17 +558,33 @@ def ep_who(g):
     return [w for w in [g.get("인물")] + f if w and w not in EP_NOPERSON]
 
 EP_FRAMING_RE = re.compile(r"\s*Framing rule:[^.]*\.")
-def ep_canvas_feet(say, g):
-    """배치캔버스: 화면 크기는 배치 그림이 정하고 발이 나올 수 있다 → 「발이 안 보인다」 문장을 떼고 신발 규칙을 붙인다(scene_rules 는 불러 쓰기만)."""
-    m = EP_FRAMING_RE.search(say)
-    if m and "feet" in m.group(0) and "must not be shown" in m.group(0): say = (say[:m.start()] + say[m.end():]).strip()
-    if "Footwear rule" in say: return say
+def ep_feet_in_frame(g):
+    """배치 검수 수치로 본다: 화면에 발이 실제로 잡히는 인물이 있는가. 수치를 못 읽으면 None."""
+    c = g.get("배치검수")
+    if not c: return None
     try:
-        import scene_rules
-        add, _p, _c = scene_rules.rule("Full body shot. " + say, ep_who(g))   # 앞에 「전신」을 둬 발이 보이는 화면으로 보게 함
-    except Exception as e: print("  신발 규칙 불러오기 실패", str(e)[:200], flush=True); add = ""
-    if "Framing rule" in add: add = ""
-    return say.rstrip() + add
+        with open(c if os.path.isabs(c) else os.path.join(ART, c), encoding="utf-8") as f: ppl = json.load(f).get("인물") or {}
+        return any(bool(v.get("발화면안")) and (v.get("화면점유") or 0) > 0.02 for v in ppl.values())
+    except Exception: return None
+
+def ep_canvas_feet(say, g):
+    """배치캔버스: 발이 화면에 잡히는지는 낱말이 아니라 배치 검수 수치로 정한다.
+    2026-11-30 원인: 「배치 방식이면 신발 글을 항상」으로 했더니 모델이 신발을 보여 주려고 다시 전신으로 물러남(같은 잘못 두 번째).
+    발이 잡히면 신발 규칙, 안 잡히면 신발 글을 떼고 「이 화면 크기를 지켜라」만 붙인다."""
+    feet = ep_feet_in_frame(g)
+    try: import scene_rules
+    except Exception as e: print("  생활 규칙 불러오기 실패", str(e)[:200], flush=True); return say
+    m = EP_FRAMING_RE.search(say)
+    if feet:
+        if m and "must not be shown" in m.group(0): say = (say[:m.start()] + say[m.end():]).strip()
+        if "Footwear rule" in say: return say
+        add, _p, _c = scene_rules.rule("Full body shot. " + say, ep_who(g))
+        return say.rstrip() + ("" if "Framing rule" in add else add)
+    i = say.find(" Footwear rule")
+    if i < 0: i = say.find("Footwear rule")
+    if i >= 0:   # 신발 글은 문장 끝까지 뗀다
+        j = say.find(".", i); say = (say[:i] + (say[j + 1:] if j >= 0 else "")).strip()
+    return say if "Framing rule" in say else say.rstrip() + scene_rules.CROP
 
 def ep_canvas(g, two):
     say = ep_canvas_feet((g.get("지시문") or "").strip(), g)
@@ -1045,7 +1061,7 @@ def self_test():
           "the legs and feet are outside the frame and must not be shown; do not pull the camera back to a full body view.")
     a = ep_canvas({"인물": "sin", "지시문": fr}, False)
     must("flat blue figure with the character from <image2>" in a and "orange-red" not in a, "신랑 혼자: 파랑 = <image2>")
-    must("must not be shown" not in a and "Footwear rule" in a and "sneakers" in a, "배치캔버스: 발 숨김 문장 떼고 신발 규칙 붙임")
+    must("must not be shown" in a and "Footwear rule" not in a, "배치캔버스: 발이 안 잡히는 화면은 신발 글 없이 화면 크기 지키기만(2026-11-30 전신으로 물러남 재발 방지)")
     must(a.endswith(EP_RETRO), "배치캔버스 끝에 90년대 마감")
     b = ep_canvas({"인물": "sae", "함께": "sin", "지시문": "Two-shot in the living room."}, True)
     must("flat orange-red figure with the character from <image2> and the flat blue figure with the character from <image3>" in b, "두 사람: 주황빨강 → <image2>, 파랑 → <image3>")
