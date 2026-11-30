@@ -109,7 +109,7 @@ def step_ipadapter():
     open(IPDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
     return True
 
-FDDONE = os.path.join(ART, "설치_끝_얼굴고침.txt")
+FDDONE = os.path.join(ART, "설치_끝_얼굴고침2.txt")   # 1차(09:23)는 그림 프로그램이 켜져 있어 cv2 파일이 잠겨 꾸러미 설치 실패 → 꺼진 상태에서 다시
 
 def step_impact():
     """2026-11-30 대표 「얼굴 규격이 바뀐다·골격이 바뀐다」: 표정 학습 파일을 몸 전체가 아니라 얼굴에만 쓰는 업계 표준 방식(얼굴 찾아 고쳐 그리기).
@@ -124,7 +124,8 @@ def step_impact():
             os.rename(os.path.join(NODES, f"{repo}-{br}"), d); os.remove(z)
             log("  확장 설치:", name)
         rq = os.path.join(d, "requirements.txt")
-        if os.path.exists(rq): run([EPY, "-s", "-m", "pip", "install", "-q", "-r", rq])
+        if os.path.exists(rq) and not run([EPY, "-s", "-m", "pip", "install", "-q", "-r", rq]):
+            log("  꾸러미 설치 실패 — 그림 프로그램이 꺼진 때 다시 시도"); return False
     M = os.path.join(APP, "ComfyUI", "models", "ultralytics", "bbox"); os.makedirs(M, exist_ok=True)
     pt = os.path.join(M, "face_yolov8m.pt")
     fetch("https://huggingface.co/Bingsu/adetailer/resolve/main/face_yolov8m.pt", pt)
@@ -143,6 +144,9 @@ def step_qwen21():
         log("  그림 프로그램 최신으로 올리는 중")
         run([EPY, "-s", up, os.path.join(APP, "ComfyUI") + os.sep], cwd=os.path.join(APP, "update"), timeout=1800)
         run([EPY, "-s", "-m", "pip", "install", "-q", "-r", os.path.join(APP, "ComfyUI", "requirements.txt")], timeout=1800)
+    if not os.path.exists(FDDONE):   # 그림 프로그램이 꺼진 지금 얼굴 고침 꾸러미도 다시
+        try: step_impact()
+        except Exception as e: log("  얼굴 고침 다시 설치 실패", str(e)[:200])
     H = "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/"
     for sub, fn in (("diffusion_models", "qwen_image_2.1_int8_convrot.safetensors"), ("text_encoders", "qwen3vl_8b_int8_convrot.safetensors"),
                     ("vae", "qwen_image_2.1_vae_bf16.safetensors")):

@@ -374,9 +374,9 @@ def _ip_setup():
         if not os.path.exists(art_setup.IPDONE):
             print("  그림 참고 어댑터 받는 중(그리는 동안 뒤에서)", flush=True)
             art_setup.step_ipadapter(); _IP["새로"] = True
-        if not os.path.exists(art_setup.FDDONE):
-            print("  얼굴 고침 도구 받는 중(그리는 동안 뒤에서)", flush=True)
-            art_setup.step_impact(); _IP["새로"] = True
+        if False:   # 얼굴 고침 꾸러미는 그림 프로그램이 확실히 꺼진 때(큐원 설치 단계)에만 깐다 — 그리면서 깔면 cv2 가 잠겨 실패
+            print("  얼굴 고침 도구 받는 중", flush=True)
+            if art_setup.step_impact(): _IP["새로"] = True
             print("  얼굴 고침 도구 받기 끝", flush=True)
     except Exception as e: print("  참고 어댑터 설치 실패", str(e)[:200], flush=True)
 
