@@ -70,7 +70,7 @@ def _pose_wf(img_name, prefix):
             "2": {"class_type": "DWPreprocessor", "inputs": {"image": ["1", 0], "detect_hand": "enable", "detect_body": "enable",
                   "detect_face": "enable", "resolution": 768}},
             "3": {"class_type": "SaveImage", "inputs": {"images": ["2", 0], "filename_prefix": prefix}},
-            "4": {"class_type": "SavePoseKeypoints", "inputs": {"pose_kps": ["2", 1], "filename_prefix": prefix}}}
+            "4": {"class_type": "SavePoseKpsAsJsonFile", "inputs": {"pose_kps": ["2", 1], "filename_prefix": prefix}}}
 
 def _depth_wf(img_name, prefix):
     return {"1": {"class_type": "LoadImage", "inputs": {"image": img_name}},
