@@ -11,10 +11,19 @@ scene3d.py 와 같은 카메라(인물 포함해 한 번 푼 카메라)로 다�
   <id>_인형마스크.png    인형층의 보이는 부분(흰색 = 인형·소품)
   <id>_인형전체마스크.png 가림을 무시한 인물 실루엣
   <id>_앞가림.png        실루엣 중 가구가 앞에 있는 부분(흰색)
-  <id>_배경카메라.json   카메라 자리·보는점·화각·기울기·화면 크기
+  <id>_바닥마스크.png    바닥 면만 흰색(방 바닥·길 바닥 + 가구 항목에 "바닥면": true 로 표시한 보도·인도 윗면). 벽·가구·하늘은 검정
+  <id>_벽바닥경계.png    화면에서 바닥이 시작하는 선(열마다 바닥 맨 위 점) — 검은 바탕 흰 선
+  「인물방향」(2026-11-30): 인물별 몸방향·얼굴방향을 카메라 기준 글(정면·비스듬 왼쪽/오른쪽·왼쪽/오른쪽 옆·비스듬 뒤·뒤)과 각도로,
+                         시선 대상(인물이면 화면 어느 쪽인지, 좌표면 가까운 가구 이름)을 글로 — 검수 파일에도 같게
+  「앉은자리」「자동의자」(2026-11-30): 앉은 인물 밑에 받칠 가구가 없으면 배경에만 의자(앉는 판+등받이)를 넣고 의자 접점 화면 좌표를 적음
+  <id>_배경카메라.json   카메라 자리·보는점·화각·기울기·화면 크기 + 「바닥경계y」(32px 열마다, 바닥 없으면 null)·「발닿는점」(인물별 왼·오른 발 화면 좌표와
+                         바닥마스크 안 여부)·「재질」(장소별 벽·바닥 재질과 색 — 배치 파일 공통 「재질」)
+  발 검사(2026-11-30 대표 지시 「벽과 바닥을 구분, 인물은 바닥에 서 있어야」): 화면 안에 들어온 모든 발 닿는 점이 바닥마스크 안(받침면 위에 선 상자
+  인형은 그 가구 윗면)이어야 함. 걸리면 <id>_검수.json 의 「검사」에 걸림으로 더하고 통과를 거짓으로 바꿈
   + scene3d 기본 출력(<id>_배치.png · _깊이.png · _뼈대.png · _검수.json)도 같은 폴더에 함께
 
 야외(S4): 배치 파일 「방」에 "야외": true 이거나 실행 때 --야외 를 주면 벽 4장과 천장을 그리지 않는다 — 길 바닥(지평선까지)과 건물·가로등 상자만, 하늘 = 0.
+  (2026-11-30부터 scene3d.py 의 배치·깊이 그림도 「방.야외」를 따름 — 배경 출력과 배치 그림의 하늘 자리가 같음)
 소품(S3): 가구 항목에 "소품": true 이거나 실행 때 --소품 이름,이름 으로 준 종류는 배경에서 빼고 인형층에 노란 상자로 넣는다.
 
   python scene3d_bg.py <배치 목록.json> <출력 폴더> [--장 k12e,k04a] [--야외] [--소품 노트북본체,휴대폰]
@@ -30,7 +39,7 @@ sys.path.insert(0, HERE)
 import scene3d as S
 
 PROP_COL = (240, 210, 40)      # 소품 상자 색(인물 인형 색표에 없는 노랑) — 큐원 지시문 「flat yellow boxes」와 같게
-OUT_FAR = 600.0                # 야외: 바닥을 이 거리(미터)까지 넓혀 지평선까지 이어지게
+OUT_FAR = S.OUT_FAR            # 야외: 바닥을 이 거리(미터)까지 넓혀 지평선까지 이어지게(scene3d 와 같은 값)
 _LOG = None
 
 def log(*a):
@@ -55,47 +64,49 @@ def _edges(ID, thick=2):
         e2 = e.copy(); e2[:, 1:] |= e[:, :-1]; e2[1:, :] |= e[:-1, :]; e = e2
     return np.where(e, 255, 0).astype(np.uint8)
 
-def _depth(Zinv_valid, inv):
-    """1/거리 → 0~255(배경만으로 정규화, 맞은 것 없음 = 0)."""
+OUT_GAMMA = 0.5   # 바깥 깊이 곡선(2026-11-30): 발치 길 바닥이 0~2m 로 아주 가까워 1/거리 정규화하면 8~20m 건물이 거의 검게 뭉침 → 제곱근으로 먼 쪽 층을 벌림
+
+def _depth(Zinv_valid, inv, gamma=1.0):
+    """1/거리 → 0~255(배경만으로 정규화, 맞은 것 없음 = 0). gamma < 1 이면 먼 쪽 밝기 차를 벌림(가까울수록 밝게는 그대로)."""
     v = inv[Zinv_valid]
     if v.size == 0: return np.zeros(inv.shape, np.uint8)
     lo, hi = np.percentile(v, 1), v.max()
-    d = 20 + 235 * np.clip((inv - lo) / (hi - lo + 1e-9), 0, 1)
+    d = 20 + 235 * np.clip((inv - lo) / (hi - lo + 1e-9), 0, 1) ** gamma
     return np.where(Zinv_valid, d, 0).astype(np.uint8)
 
 def bg_render(scene, cam, outdoor=False, prop_names=()):
     """인물·소품 없이 배경만 굽기 → (깊이 uint8, 윤곽 uint8, ID). 카메라는 그대로(S7)."""
+    return bg_render_z(scene, cam, outdoor, prop_names)[:3]
+
+def bg_render_z(scene, cam, outdoor=False, prop_names=()):
+    """bg_render 와 같고 카메라 깊이(미터, 맞은 것 없음 = inf)를 넷째로 더 돌려줌(발 검사용)."""
     furn = [fu for fu in (scene.get("가구") or []) if not is_prop(fu, prop_names)]
-    if not outdoor:
-        sc = dict(scene, 가구=furn)
-        _out, _dep, _v, _h, ID = S.render(sc, cam, [])
-        cam_used = cam
-    else:   # 방을 아주 크게 넓혀(벽·천장을 수백 미터 밖으로) 굽고, 벽·천장 픽셀은 하늘로 지움
-        off = np.array([OUT_FAR, OUT_FAR, 0.0])
-        room = dict(scene["방"], 가로=scene["방"]["가로"] + 2 * OUT_FAR, 세로=scene["방"]["세로"] + 2 * OUT_FAR, 높이=OUT_FAR * 2)
-        f2 = [dict(fu, 자리=[fu["자리"][0] + OUT_FAR, fu["자리"][1] + OUT_FAR] + list(fu["자리"][2:])) for fu in furn]
-        sc = dict(scene, 방=room, 가구=f2, 문=[], 창=[])
-        cam_used = S.Cam(cam.C + off, cam.L + off, cam.vfov, cam.roll, cam.upref)
-        _out, _dep, _v, _h, ID = S.render(sc, cam_used, [])
-        ID = ID.copy(); ID[(ID >= 1) & (ID <= 5)] = -1   # 천장·벽 4장 = 하늘
+    # 바깥: scene3d.render 가 「방.야외」를 직접 받음(2026-11-30) — 천장·벽 없이 길 바닥(지평선까지)과 건물 상자만. 실행 때 --야외 로도 켬
+    room = dict(scene["방"], 야외=bool(outdoor))
+    sc = dict(scene, 방=room, 가구=furn, **({"문": [], "창": []} if outdoor else {}))
+    cam_used = cam
+    _out, _dep, _v, _h, ID = S.render(sc, cam_used, [])
     # 깊이: 같은 카메라의 광선으로 다시 재서(render 는 Z 를 돌려주지 않음) 배경만으로 정규화
     Z = _zbuf(sc, cam_used)
     valid = (ID >= 0) & np.isfinite(Z)
     inv = np.where(valid, 1.0 / np.maximum(np.where(valid, Z, 1.0), S.NEAR), 0.0)
-    return _depth(valid, inv), _edges(ID), ID
+    return _depth(valid, inv, OUT_GAMMA if outdoor else 1.0), _edges(ID), ID, Z
 
 def _zbuf(sc, cam):
     """render 와 같은 면·상자 교차로 카메라 깊이만(인물 없음)."""
     room = sc["방"]; RW, RD, RH = room["가로"], room["세로"], room["높이"]
     dirs = S._rays(cam); C = cam.C; H, W = dirs.shape[:2]
     Z = np.full((H, W), np.inf)
-    planes = [(2, 0.0, +1), (2, RH, -1), (0, 0.0, +1), (0, RW, -1), (1, 0.0, +1), (1, RD, -1)]; lim = [RW, RD, RH]
+    od = bool(room.get("야외"))
+    planes = [(2, 0.0, +1), (2, RH, -1), (0, 0.0, +1), (0, RW, -1), (1, 0.0, +1), (1, RD, -1)]
+    lo_l, lim = ([-OUT_FAR, -OUT_FAR, 0.0], [RW + OUT_FAR, RD + OUT_FAR, RH]) if od else ([0.0, 0.0, 0.0], [RW, RD, RH])
+    if od: planes = planes[:1]   # 바깥은 길 바닥만
     for ax, val, sg in planes:
         if (C[ax] - val) * sg <= 0: continue
         with np.errstate(divide="ignore", invalid="ignore"): t = (val - C[ax]) / dirs[..., ax]
         P3 = C[None, None, :] + dirs * t[..., None]; ok = t > S.NEAR
         for o in range(3):
-            if o != ax: ok &= (P3[..., o] >= -1e-6) & (P3[..., o] <= lim[o] + 1e-6)
+            if o != ax: ok &= (P3[..., o] >= lo_l[o] - 1e-6) & (P3[..., o] <= lim[o] + 1e-6)
         win = ok & (t < Z); Z[win] = t[win]
     for fu in sc.get("가구") or []:
         cx, cy = fu["자리"][:2]; sx, sy, sz = (list(fu.get("크기", [1, 0.6, 0.75])) + [0.75])[:3]; z0 = float(fu.get("바닥", 0.0))
@@ -108,6 +119,147 @@ def _zbuf(sc, cam):
         tn = np.nanmax(np.minimum(t1, t2), -1); tf = np.nanmin(np.maximum(t1, t2), -1)
         hit = (tn <= tf) & (tn > S.NEAR) & (tn < Z); Z[hit] = tn[hit]
     return Z
+
+def floor_mask(scene, ID, prop_names=()):
+    """배경 ID(인물 없음)에서 바닥 면: 방·길 바닥(0) + 「바닥면」 표시 가구의 윗면. 받침면(가구 윗면 전부)도 따로 돌려줌."""
+    furn = [fu for fu in (scene.get("가구") or []) if not is_prop(fu, prop_names)]
+    m = ID == 0; tops = np.zeros(ID.shape, bool)
+    for fi, fu in enumerate(furn):
+        t = ID == 100 + fi * 3 + 2
+        tops |= t
+        if fu.get("바닥면"): m |= t
+    return m, tops
+
+def floor_edge(m, step=32):
+    """열마다 바닥 맨 위 y(화면 좌표) — 벽·건물과 바닥이 만나는 화면 선."""
+    H, W = m.shape; has = m.any(0); top = np.where(has, m.argmax(0), -1)
+    line = np.zeros((H, W), np.uint8)
+    xs = np.nonzero(has)[0]
+    for x in xs:
+        y = top[x]; line[max(0, y - 1):y + 2, x] = 255
+    pts = [[int(x), (int(top[x]) if has[x] else None)] for x in range(0, W, step)] + [[W - 1, int(top[W - 1]) if has[W - 1] else None]]
+    return line, pts, top
+
+def feet_points(scene, cam):
+    """인물별 발 닿는 점(왼·오른 발목 바로 아래 받침면 높이) → 화면 좌표·카메라 깊이·세계 점. 상자 인형은 바닥 가운데 한 점."""
+    out = {}
+    for p in scene["인물"]:
+        if getattr(p, "상자", False) or not hasattr(p, "J") or "rank" not in p.J:
+            pts = {"가운데": np.array([p.pos[0], p.pos[1], p.base])}
+        else:
+            pts = {nm: p.J[a] * np.array([1, 1, 0]) + S.UP * p.base for nm, a in (("오른발", "rank"), ("왼발", "lank"))}
+        d = {}
+        for nm, q in pts.items():
+            u, v, z = cam.proj(q); d[nm] = (float(u), float(v), float(z), q)
+        d["_받침"] = p.base; d["_앉음"] = bool(getattr(p, "sitting", False)); out[p.id] = d
+    return out
+
+def _facing_word(cam, P, vec):
+    """세계 방향 vec(앞쪽)을 카메라 기준 글로: 정면·비스듬 왼쪽/오른쪽·왼쪽 옆/오른쪽 옆·비스듬 뒤 왼쪽/오른쪽·뒤.
+    왼쪽·오른쪽 = 그 사람이 화면의 어느 쪽을 향하는지(화면 기준)."""
+    v = np.array([vec[0], vec[1], 0.0]); tc = cam.C - P; tc[2] = 0
+    if np.linalg.norm(v) < 1e-9 or np.linalg.norm(tc) < 1e-9: return None, None
+    a = math.degrees(math.acos(np.clip(v @ tc / np.linalg.norm(v) / np.linalg.norm(tc), -1, 1)))
+    u0 = cam.proj(P)[0]; u1 = cam.proj(P + v / np.linalg.norm(v) * 0.3)[0]
+    side = "왼쪽" if (np.isfinite(u0) and np.isfinite(u1) and u1 < u0) else "오른쪽"
+    if a < 25: w = "정면"
+    elif a < 65: w = f"비스듬 {side}(정면에서 {side}으로 돎)"
+    elif a < 115: w = f"{side} 옆(옆모습, 화면 {side}을 봄)"
+    elif a < 155: w = f"비스듬 뒤 {side}(뒤에서 {side}으로 돎)"
+    else: w = "뒤(뒷모습)"
+    return w, round(a, 1)
+
+def facing_record(scene, cam, furn=()):
+    """인물별 몸방향·얼굴방향(카메라 기준 글)·시선 대상(글) — 기술 감독이 지시문에 붙임(2026-11-30)."""
+    rec = {}; ids = {p.id: p for p in scene["인물"]}
+    for p in scene["인물"]:
+        bf = getattr(p, "bf", None); hf = getattr(p, "hf", None)
+        P = np.array([p.pos[0], p.pos[1], float(p.hc[2]) if hasattr(p, "hc") else 1.0])
+        bw, ba = _facing_word(cam, P, bf) if bf is not None else (None, None)
+        fw, fa = _facing_word(cam, P, hf) if hf is not None else (None, None)
+        g = (p.spec or {}).get("시선"); gt = None
+        if isinstance(g, str):
+            if g in ids:
+                u = cam.proj(ids[g].hc)[0]; uo = cam.proj(p.hc)[0]
+                gt = f"{g}(화면 {'왼쪽' if u < uo else '오른쪽'})" if np.isfinite(u) and np.isfinite(uo) else g
+            else: gt = g
+        elif isinstance(g, (list, tuple)) and len(g) >= 2:
+            q = np.array(list(g) + [1.0] * (3 - len(g)), float)[:3]; best = None
+            for fu in furn:   # 상자 겉면까지 거리(돌림 무시)가 가장 짧은 가구
+                sx, sy, sz = (list(fu.get("크기", [1, 1, 0.75])) + [0.75])[:3]; z0 = float(fu.get("바닥", 0))
+                lo_ = np.array([fu["자리"][0] - sx / 2, fu["자리"][1] - sy / 2, z0]); hi_ = np.array([fu["자리"][0] + sx / 2, fu["자리"][1] + sy / 2, z0 + sz])
+                dd = float(np.linalg.norm(np.maximum(0, np.maximum(lo_ - q, q - hi_))))
+                if best is None or dd < best[0]: best = (dd, fu.get("종류"))
+            gt = (f"{best[1]}(높이 {q[2]:.1f}m 쪽)" if q[2] > 2.5 else best[1]) if best and best[0] < 0.5 else f"좌표 {[round(float(x), 2) for x in q]}"
+        rec[p.id] = {"몸방향": bw, "몸과카메라각": ba, "얼굴방향": fw, "얼굴과카메라각": fa, "시선대상": gt,
+                     "자세": (p.spec or {}).get("자세") if isinstance((p.spec or {}).get("자세"), str) else "동작 기록"}
+    return rec
+
+CHAIR_COL = (150, 120, 92)
+def auto_chairs(scene, prop_names=()):
+    """(2026-11-30) 앉은 인물 엉덩이 밑에 받칠 가구가 없으면 배경용 의자(앉는 판 + 등받이)를 더한다 — 배경 그림에 의자가 들어가고
+    앉은 인물이 공중에 앉지 않게. 배경 출력(깊이·윤곽·바닥마스크)에만 쓰고 배치.png(인물 그림)에는 넣지 않는다."""
+    furn = [fu for fu in (scene.get("가구") or []) if not is_prop(fu, prop_names)]; add = []
+    for p in scene["인물"]:
+        if not getattr(p, "sitting", False) or getattr(p, "상자", False) or not hasattr(p, "J"): continue
+        h = p.J["hipm"]; seat = float(h[2] - 50 * p.s)
+        if seat < 0.15: continue   # 바닥에 앉음(좌식) — 의자 없음
+        under = False
+        for fu in furn:
+            sx, sy, sz = (list(fu.get("크기", [1, 0.6, 0.75])) + [0.75])[:3]; z0 = float(fu.get("바닥", 0.0)); a = math.radians(float(fu.get("방향", 0)))
+            dx, dy = h[0] - fu["자리"][0], h[1] - fu["자리"][1]
+            lx, ly = dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)
+            if abs(lx) < sx / 2 + 0.05 and abs(ly) < sy / 2 + 0.05 and abs(z0 + sz - seat) < 0.25: under = True; break
+        if under: continue
+        bf = getattr(p, "bf", np.array([0.0, 1.0, 0.0])); c = h[:2] - bf[:2] * 0.04; bk = h[:2] - bf[:2] * 0.25
+        add.append({"종류": "의자(자동)", "자리": [round(float(c[0]), 3), round(float(c[1]), 3)], "크기": [0.42, 0.42, round(seat, 3)], "방향": p.dir, "색": list(CHAIR_COL), "_앉은이": p.id})
+        add.append({"종류": "의자등받이(자동)", "자리": [round(float(bk[0]), 3), round(float(bk[1]), 3)], "크기": [0.42, 0.05, 0.42], "바닥": round(seat, 3), "방향": p.dir, "색": list(CHAIR_COL), "_앉은이": p.id})
+    return add
+
+def seat_points(scene, cam, chairs):
+    """앉은 인물의 의자 접점(엉덩이 밑 앉는 판 윗면) 화면 좌표."""
+    out = {}
+    for p in scene["인물"]:
+        if not getattr(p, "sitting", False) or not hasattr(p, "J"): continue
+        ch = [c for c in chairs if c.get("_앉은이") == p.id and c["종류"] == "의자(자동)"]
+        z = ch[0]["크기"][2] if ch else float(p.J["hipm"][2] - 50 * p.s)
+        u, v, _z = cam.proj(np.array([p.J["hipm"][0], p.J["hipm"][1], z]))
+        out[p.id] = {"점": [round(float(u), 1), round(float(v), 1)] if np.isfinite(u) else None, "받침": "자동 의자" if ch else "있는 가구", "앉는판높이m": round(z, 3)}
+    return out
+
+def _in_box(q, furn):
+    for fu in furn:
+        sx, sy, sz = (list(fu.get("크기", [1, 0.6, 0.75])) + [0.75])[:3]; z0 = float(fu.get("바닥", 0.0)); a = math.radians(float(fu.get("방향", 0)))
+        dx, dy = q[0] - fu["자리"][0], q[1] - fu["자리"][1]
+        lx, ly = dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)
+        if abs(lx) < sx / 2 - 0.02 and abs(ly) < sy / 2 - 0.02 and z0 + 0.01 < q[2] + 0.005 < z0 + sz - 0.01 and not fu.get("바닥면"):
+            return fu.get("종류")
+    return None
+
+def feet_check(feet, m, tops, Z=None, furn=(), tol=4):
+    """화면 안 발 점 판정: 바닥 위(바닥마스크 안, 받침면 > 0 이면 가구 윗면도) · 가구 뒤(앞 가구에 가려짐 — 앞가림으로 처리, 통과) ·
+    바닥 밖(뒤에 벽·건물·하늘 = 바닥이 없는 자리, 걸림) · 가구 속(발이 상자 안에 묻힘, 걸림)."""
+    H, W = m.shape; rec = {}; fails = []
+    for pid, d in feet.items():
+        base = d.get("_받침", 0.0); r = {}
+        for nm, val in d.items():
+            if nm.startswith("_"): continue
+            u, v = val[0], val[1]; zf = val[2] if len(val) > 2 else None; q = val[3] if len(val) > 3 else None
+            if q is not None and _in_box(q, furn):
+                r[nm] = {"점": [round(u, 1), round(v, 1)] if np.isfinite(u) else None, "판정": f"가구 속({_in_box(q, furn)})"}
+                fails.append(f"{pid} {nm} 이(가) 「{_in_box(q, furn)}」 상자 속에 묻힘"); continue
+            if not (np.isfinite(u) and np.isfinite(v)) or not (0 <= u < W and 0 <= v < H):
+                r[nm] = {"점": None if not np.isfinite(u) else [round(u, 1), round(v, 1)], "판정": "화면 밖(검사 안 함)"}; continue
+            x, y = int(u), int(v); y0, y1, x0, x1 = max(0, y - tol), min(H, y + tol + 1), max(0, x - tol), min(W, x + tol + 1)
+            ok = bool(m[y0:y1, x0:x1].any()) or (base > 0.01 and bool(tops[y0:y1, x0:x1].any()))
+            if ok: r[nm] = {"점": [round(u, 1), round(v, 1)], "판정": "바닥 위"}; continue
+            if Z is not None and zf is not None and np.isfinite(Z[y, x]) and Z[y, x] < zf - 0.03:
+                r[nm] = {"점": [round(u, 1), round(v, 1)], "판정": "가구 뒤(앞가림)"}; continue
+            r[nm] = {"점": [round(u, 1), round(v, 1)], "판정": "바닥 밖"}
+            fails.append(f"{pid} {nm} 닿는 점({x},{y})이 바닥마스크 밖(뒤에 벽·건물·하늘)")
+        if d.get("_앉음"): r["앉음"] = True
+        rec[pid] = r
+    return rec, fails
 
 def doll_layers(scene, cam, prop_names=()):
     """(인형층 RGBA, 보이는 마스크, 가림 무시 실루엣, 앞가림). 소품 상자도 인형층·마스크에 넣는다."""
@@ -135,7 +287,9 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
         scene, cam, *_ = S.build(shot)
         od = bool((shot.get("방") or {}).get("야외")) if outdoor is None else bool(outdoor)
         pn = tuple(prop_names) + tuple(fu.get("종류") for fu in (shot.get("가구") or []) if fu.get("소품"))
-        dep, edge, _ID = bg_render(scene, cam, od, pn)
+        chairs = auto_chairs(scene, pn)
+        scene_bg = dict(scene, 가구=list(scene.get("가구") or []) + chairs)   # 배경만: 앉은 인물 밑 의자 포함
+        dep, edge, _ID, _Z = bg_render_z(scene_bg, cam, od, pn)
         rgba, vis, sil, front, full = doll_layers(scene, cam, pn)
         sid = str(shot.get("id") or "장"); pre = os.path.join(out_dir, sid)
         Image.fromarray(np.stack([dep] * 3, -1)).save(pre + "_배경깊이.png")
@@ -144,14 +298,32 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
         Image.fromarray(np.where(vis, 255, 0).astype(np.uint8)).save(pre + "_인형마스크.png")
         Image.fromarray(np.where(sil, 255, 0).astype(np.uint8)).save(pre + "_인형전체마스크.png")
         Image.fromarray(np.where(front, 255, 0).astype(np.uint8)).save(pre + "_앞가림.png")
+        sc_bg = scene_bg
+        fm, tops = floor_mask(sc_bg, _ID, pn)
+        Image.fromarray(np.where(fm, 255, 0).astype(np.uint8)).save(pre + "_바닥마스크.png")
+        eline, epts, _top = floor_edge(fm)
+        Image.fromarray(eline).save(pre + "_벽바닥경계.png")
+        feet = feet_points(scene, cam)
+        feet_rec, feet_fail = feet_check(feet, fm, tops, _Z, [fu for fu in sc_bg["가구"] if not is_prop(fu, pn)])
         camj = {"id": sid, "화면": [S.W, S.H], "자리": [round(float(x), 4) for x in cam.C], "보는점": [round(float(x), 4) for x in cam.L],
                 "세로화각": round(float(cam.vfov), 3), "가로화각": round(cam.hfov(), 3), "기울기": round(float(cam.roll), 3), "숙임각": round(cam.pitch(), 3),
-                "야외": od, "소품": sorted(set(x for x in pn if x))}
+                "야외": od, "소품": sorted(set(x for x in pn if x)), "깊이곡선": ("1/거리 제곱근(먼 건물 층 벌림)" if od else "1/거리"),
+                "바닥경계y": epts, "바닥면적": round(float(fm.mean()), 4), "발닿는점": feet_rec, "발검사": {"통과": not feet_fail, "걸림": feet_fail},
+                "재질": shot.get("재질"), "인물방향": facing_record(scene, cam, sc_bg["가구"]),
+                "앉은자리": seat_points(scene, cam, chairs), "자동의자": [{k: v for k, v in c.items()} for c in chairs]}
         with open(pre + "_배경카메라.json", "w", encoding="utf-8") as f: json.dump(camj, f, ensure_ascii=False, indent=1)
         same = os.path.exists(pre + "_배치.png") and np.array_equal(np.asarray(Image.open(pre + "_배치.png").convert("RGB")), full)
+        chk = dict(res.get("검사") or {"통과": True, "걸림": []})
+        if feet_fail:   # 발 검사 결과를 장의 검수 파일에도 더함
+            chk = {"통과": False, "걸림": list(chk.get("걸림", [])) + feet_fail}
+        try:
+            jp = pre + "_검수.json"; jr = json.load(open(jp, encoding="utf-8"))
+            jr["검사"] = chk; jr["발검사"] = camj["발검사"]; jr["발닿는점"] = feet_rec; jr["인물방향"] = camj["인물방향"]
+            with open(jp, "w", encoding="utf-8") as f: json.dump(jr, f, ensure_ascii=False, indent=1)
+        except Exception as e: log("  검수 파일에 발 검사 못 씀", repr(e))
         info = {"id": sid, "야외": od, "같은카메라": bool(same), "배경면적": float((dep > 0).mean()), "인형면적": float(vis.mean()),
-                "앞가림면적": float(front.mean()), "소품": camj["소품"], "검사": res.get("검사")}
-        log(f"  {sid}: 야외 {od} · 같은 카메라 {same} · 배경 {info['배경면적']:.2f} · 인형 {info['인형면적']:.3f} · 앞가림 {info['앞가림면적']:.3f}")
+                "앞가림면적": float(front.mean()), "바닥면적": camj["바닥면적"], "발검사": camj["발검사"], "소품": camj["소품"], "검사": chk}
+        log(f"  {sid}: 야외 {od} · 같은 카메라 {same} · 배경 {info['배경면적']:.2f} · 바닥 {info['바닥면적']:.2f} · 인형 {info['인형면적']:.3f} · 앞가림 {info['앞가림면적']:.3f} · 발 {'통과' if not feet_fail else '걸림 ' + ' / '.join(feet_fail)}")
         return info
     finally: S.set_screen(prev)
 
@@ -219,6 +391,27 @@ def self_test(out_dir=None):
     fr = ld("안_앞가림.png") > 0; sil = ld("안_인형전체마스크.png") > 0
     must(fr.sum() > 0 and not (fr & m & (ld("안_인형층.png")[..., 3] > 0) & ~yel).any() and (fr <= sil).all(), f"안: 식탁 뒤 다리가 앞가림에({fr.sum()}픽셀), 앞가림은 실루엣 안·보이는 인형 밖")
     must(bmask.mean() > 0.3, f"밖: 배경 깊이 면적 {bmask.mean():.2f}")
+    # 바닥마스크·벽바닥경계·발 검사(2026-11-30)
+    for sid in ("안", "밖"):
+        for k in ("바닥마스크", "벽바닥경계"):
+            must(Image.open(os.path.join(out_dir, f"{sid}_{k}.png")).size == tuple(F), f"{sid}_{k} 크기 1152×864")
+        cj = json.load(open(os.path.join(out_dir, f"{sid}_배경카메라.json"), encoding="utf-8"))
+        fm = ld(f"{sid}_바닥마스크.png") > 0
+        must(fm.mean() > 0.05, f"{sid}: 바닥마스크 면적 {fm.mean():.2f}")
+        must(cj["발검사"]["통과"], f"{sid}: 발 닿는 점이 바닥 위이거나 가구 뒤 {cj['발검사']['걸림']}")
+        must(any(y is not None for _x, y in cj["바닥경계y"]), f"{sid}: 바닥 경계 y 기록")
+    # 벽·건물에 발을 둔 경우(바닥 경계 위) 걸려야 함: 발 점을 벽 위로 옮겨 검사
+    fmb = ld("밖_바닥마스크.png") > 0; tops0 = np.zeros_like(fmb)
+    _r, bad = feet_check({"x": {"오른발": (F[0] / 2, 3.0)}}, fmb, tops0)
+    must(bool(bad), "밖: 하늘·건물 자리 발 점은 걸림")
+    must(any(v.get("판정") == "가구 뒤(앞가림)" for v in json.load(open(os.path.join(out_dir, "안_배경카메라.json"), encoding="utf-8"))["발닿는점"]["sae"].values() if isinstance(v, dict)), "안: 식탁 뒤 새댁 발은 「가구 뒤」로 판정")
+    _r2, bad2 = feet_check({"y": {"오른발": (100.0, 100.0, 2.0, np.array([2.5, 2.85, 0.3]))}}, fmb, tops0, None, [{"종류": "식탁", "자리": [2.5, 2.85], "크기": [1.4, 0.8, 0.75]}])
+    must(bool(bad2), "상자 속에 묻힌 발은 걸림")
+    cj = json.load(open(os.path.join(out_dir, "안_배경카메라.json"), encoding="utf-8"))
+    must(any(c["종류"] == "의자(자동)" and c["_앉은이"] == "sae" for c in cj["자동의자"]) and cj["앉은자리"]["sae"]["점"], "안: 앉은 새댁 밑에 자동 의자·의자 접점 기록")
+    must(all(cj["인물방향"][k]["몸방향"] and cj["인물방향"][k]["시선대상"] for k in ("sin", "sae")), f"안: 인물별 몸방향·시선 대상 글 기록 {cj['인물방향']}")
+    cb = json.load(open(os.path.join(out_dir, "밖_배경카메라.json"), encoding="utf-8"))
+    must(all("뒤" in cb["인물방향"][k]["몸방향"] for k in ("sae", "sin")), "밖: 뒷모습 장은 몸방향 「뒤」")
     print("자체 검사", "통과" if ok else "실패", flush=True)
     return ok
 

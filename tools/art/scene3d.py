@@ -201,6 +201,12 @@ def _body_shapes(k, fwd):
     up = np.array([0, 1.0, 0])
     for an in ("rank", "lank"):
         sh.append(("cap", k[an] + up * -6, k[an] + fwd * 38 + up * -14, 30, "발"))
+        sh.append(("sph", k[an] + fwd * 58 + up * -16, None, 20, "발끝"))   # 덧붙임(2026-11-30): 밝은 발끝 — 옆·뒤에서도 발이 어느 쪽을 향하는지
+    # 덧붙임(2026-11-30 기술 감독 원인 분석: 대칭 색 덩어리라 그림 모델이 몸 방향을 못 읽음) — 가슴 앞에 밝은 표시(옷깃·단추 자리)
+    ch = k["neck"] + (k["hipm"] - k["neck"]) * 0.30
+    sh.append(("sph", ch + fwd * 62, None, 30, "가슴표"))
+    sh.append(("cap", ch + fwd * 58 + up * 40 + np.cross(up, fwd) * 30, ch + fwd * 64, 10, "가슴표"))
+    sh.append(("cap", ch + fwd * 58 + up * 40 - np.cross(up, fwd) * 30, ch + fwd * 64, 10, "가슴표"))
     return sh
 
 _REF_H = None
@@ -295,6 +301,7 @@ class Person:
               ("cap", hc + (hu * 62 + hf * 55 - hl * 55) * s, hc + (hu * 62 + hf * 55 + hl * 55) * s, 34 * s, "머리카락")]
         for t in (-1, 1):
             sh.append(("sph", hc + (hf * 92 + hl * t * 38 + hu * 4) * s, None, 15 * s, "눈"))
+        sh.append(("sph", hc + (hf * 98 - hu * 22) * s, None, 13 * s, "코"))   # 덧붙임(2026-11-30): 코 — 옆얼굴에서 얼굴 앞쪽이 튀어나와 보이게
         return sh
 
     def all_shapes(self): return self.shapes + self.head_shapes()
@@ -466,7 +473,7 @@ def solve_camera(scene):
             lx, ly = dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)
             if abs(lx) < sx / 2 + 0.15 and abs(ly) < sy / 2 + 0.15 and C[2] < float(f.get("바닥", 0)) + sz + 0.3: return True
         return False
-    def in_room(C): return 0.1 <= C[0] <= room["가로"] - 0.1 and 0.1 <= C[1] <= room["세로"] - 0.1
+    def in_room(C): return bool(room.get("야외")) or (0.1 <= C[0] <= room["가로"] - 0.1 and 0.1 <= C[1] <= room["세로"] - 0.1)
     def clean(c, strict=True):
         if in_furniture(c.C) or (strict and not in_room(c.C)): return False
         return not any(_occluded(c, p.eye(), [q for q in scene["인물"] if q is not p]) for p in tg)
@@ -585,14 +592,24 @@ def _solve_camera0(scene, az_force):
     else: base_h = main.eye()[2]
     S = np.array([anchor[0], anchor[1], base_h])
     e = math.radians(elev)
-    zmax = room["높이"] - 0.08 if cs.get("방안") is not False else 99
+    zmax = room["높이"] - 0.08 if (cs.get("방안") is not False and not room.get("야외")) else 99
     cam = Cam(S + adir, S, vfov, roll)
     clamp = {"v": False}
     if mode == "세로":
         top_t, cut_name, bot_t = vals
+        # 덧붙임(2026-11-30): 「위기준」: "손" 이면 든 손(손목+주먹)도 위 끝 후보로 — 팔 번쩍 장에서 손이 위로 잘리지 않게 머리 위 여백을 늘림.
+        #  「위자리」「아래자리」(0~1.12)로 위 끝·자르는 곳의 화면 비율을 장마다 바꿀 수 있음(크기 이름은 그대로)
+        hand_top = cs.get("위기준") == "손"
+        if hand_top: top_t = 0.03
+        top_t = float(cs.get("위자리", top_t)); bot_t = float(cs.get("아래자리", bot_t))
         grp = persons or [main]
         def T():   # 화면에서 가장 높이 오는 머리 꼭대기(카메라가 돌아 앞뒤가 생기면 가까운 사람이 더 크게 보임 — 키만으로 고르면 틀림)
             tops = [np.array([p.hc[0], p.hc[1], p.top()]) for p in grp]
+            if hand_top:
+                for p in grp:
+                    if hasattr(p, "J") and "rwri" in p.J:
+                        for sd in ("r", "l"):
+                            w_, e_ = p.J[sd + "wri"], p.J[sd + "elb"]; tops.append(w_ + (w_ - e_) * 0.12 + UP * 22 * p.s)
             return min(tops, key=lambda q: cam.proj(q)[1] if np.isfinite(cam.proj(q)[1]) else 1e9)
         def Bp():
             if cut_name != "발": return main.cut(cut_name)
@@ -645,9 +662,10 @@ def _solve_camera0(scene, az_force):
     return cam, size, angle, main, persons, note, az
 
 # ───────────────────────── 그리기 ─────────────────────────
-ROOM_COL = {"바닥": (222, 218, 208), "격자": (150, 144, 134), "천장": (246, 246, 244), "문": (168, 138, 104), "창": (190, 214, 230),
+ROOM_COL = {"바닥": (222, 218, 208), "격자": (150, 144, 134), "천장": (246, 246, 244), "문": (168, 138, 104), "창": (190, 214, 230), "하늘": (214, 230, 240),
             "벽": [(236, 235, 232), (226, 225, 222), (231, 230, 227), (221, 220, 217)], "선": (70, 70, 70)}
 FURN_COL = [(196, 172, 138), (170, 160, 150), (150, 170, 160), (186, 160, 170)]
+OUT_FAR = 600.0   # 바깥(방.야외): 길 바닥을 배치 구역 밖으로 이만큼(미터) 넓혀 지평선까지 이어지게
 
 def _rays(cam):
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -662,26 +680,33 @@ def render(scene, cam, persons_all):
     # 방: 평면 6개(바닥·천장·벽 4) — 카메라가 안쪽 면을 보는 것만(방 밖 카메라면 가까운 벽은 잘라 냄)
     planes = [("바닥", 2, 0.0, +1), ("천장", 2, RH, -1), ("벽서", 0, 0.0, +1), ("벽동", 0, RW, -1), ("벽남", 1, 0.0, +1), ("벽북", 1, RD, -1)]
     lim = [RW, RD, RH]
+    outdoor = bool(room.get("야외"))   # 덧붙임(2026-11-30): 바깥 장소 — 천장·벽 4장 없이 길 바닥을 지평선 쪽으로 넓힘(하늘 = 맞은 것 없음)
+    lo_lim = [-OUT_FAR, -OUT_FAR, 0.0] if outdoor else [0.0, 0.0, 0.0]
+    if outdoor: lim = [RW + OUT_FAR, RD + OUT_FAR, RH]
     hitp = {}
     for i, (nm, ax, val, sg) in enumerate(planes):
+        if outdoor and i > 0: continue
         if (C[ax] - val) * sg <= 0: continue
         with np.errstate(divide="ignore", invalid="ignore"):
             t = (val - C[ax]) / dirs[..., ax]
         P3 = C[None, None, :] + dirs * t[..., None]
         ok = (t > NEAR)
         for o in range(3):
-            if o != ax: ok &= (P3[..., o] >= -1e-6) & (P3[..., o] <= lim[o] + 1e-6)
+            if o != ax: ok &= (P3[..., o] >= lo_lim[o] - 1e-6) & (P3[..., o] <= lim[o] + 1e-6)
         win = ok & (t < Z)
         Z[win] = t[win]; ID[win] = i; hitp[i] = (P3, win)
     # 바닥·벽 칠하기 + 격자(0.5m)
     WP = C[None, None, :] + dirs * np.where(np.isfinite(Z), Z, 0)[..., None]
     COL[ID == 0] = ROOM_COL["바닥"]; COL[ID == 1] = ROOM_COL["천장"]
+    if outdoor: COL[ID < 0] = ROOM_COL["하늘"]   # 덧붙임(2026-11-30): 바깥 하늘은 옅은 하늘색 — 흰색이면 방 벽이 남은 것처럼 읽힘
     for i in range(2, 6): COL[ID == i] = ROOM_COL["벽"][i - 2]
     grid = np.zeros((H, W), bool)
     for i, axes in ((0, (0, 1)), (2, (1, 2)), (3, (1, 2)), (4, (0, 2)), (5, (0, 2))):
         m = ID == i
         if not m.any(): continue
         g = 0.5 if i == 0 else 1.0
+        if outdoor:   # 바깥: 격자는 배치 구역(방 가로·세로) 안 바닥에만 — 멀리 가면 줄이 뭉개져 무늬가 됨
+            m = m & (WP[..., 0] >= 0) & (WP[..., 0] <= RW) & (WP[..., 1] >= 0) & (WP[..., 1] <= RD)
         for ax in axes:
             if i > 0 and ax == 2: continue   # 벽은 세로줄만(가로줄은 지평선과 헷갈림)
             q = np.floor(WP[..., ax] / g)
@@ -718,7 +743,10 @@ def render(scene, cam, persons_all):
         Z[hit] = tn[hit]; ID[hit] = 100 + fi * 3 + face[hit]
         COL[hit] = np.clip(base[None, :] * shade[hit][:, None], 0, 255).astype(np.uint8)
     # 인물(원근 덩어리 굽기) — 인물마다 한 빛깔, 부위마다 밝기만 다르게
-    SHADE = {"몸통": 1.0, "목": 0.9, "오른팔": 0.86, "왼팔": 0.86, "다리": 0.72, "발": 0.55, "얼굴": None, "머리카락": None, "눈": 0.3}
+    # 부위 번호(PID)는 앞 9개 순서를 바꾸지 말 것(검수의 PID 표와 같음). 2026-11-30: 앞뒤 표시(코·가슴표·발끝)를 뒤에 더하고 머리카락을 몸보다 어둡게
+    SHADE = {"몸통": 1.0, "목": 0.9, "오른팔": 0.86, "왼팔": 0.86, "다리": 0.72, "발": 0.55, "얼굴": None, "머리카락": 0.5, "눈": 0.3,
+             "코": 0.78, "가슴표": None, "발끝": None}
+    LIGHT = {"얼굴": 0.5, "가슴표": 0.82, "발끝": 0.75}
     PID = {nm: j for j, nm in enumerate(SHADE)}
     yy, xx = np.mgrid[0:H, 0:W]
     cover = {}
@@ -727,7 +755,8 @@ def render(scene, cam, persons_all):
         own = np.zeros((H, W), bool)
         for kind, a, b, r, part in pr.all_shapes():
             sc = SHADE[part]
-            col = (base + (255 - base) * (0.5 if part == "얼굴" else 0.3)) if sc is None else base * sc
+            col = (base + (255 - base) * LIGHT.get(part, 0.3)) if sc is None else base * sc
+            if part == "코": col = (base + (255 - base) * 0.5) * sc   # 얼굴색보다 조금 어둡게
             col = np.clip(col, 0, 255).astype(np.uint8)
             pid = 1000 + pi * 20 + PID[part]
             if kind == "sph":
@@ -998,7 +1027,7 @@ def measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head
                      "자리": [[round(float(x), 2) for x in a_.pos[:2]], [round(float(x), 2) for x in b_.pos[:2]]]}   # 자리가 다르면 다른 장면(축이 새로 생김)
     return res
 
-PID = {nm: j for j, nm in enumerate(("몸통", "목", "오른팔", "왼팔", "다리", "발", "얼굴", "머리카락", "눈"))}   # render 의 부위 번호와 같게
+PID = {nm: j for j, nm in enumerate(("몸통", "목", "오른팔", "왼팔", "다리", "발", "얼굴", "머리카락", "눈", "코", "가슴표", "발끝"))}   # render 의 부위 번호와 같게
 FACE_SIZES = ("얼굴", "아주 가까이", "가슴", "허리", "무릎")   # 얼굴이 보여야 하는 크기
 def eye_checks(cam, scene, size, angle, main, tpersons, P_, ID, vis, res, relax=False):
     """눈검수에서 잡힌 것을 기계로: ① 가장자리 잘림 ② 인물 겹침 ③ 얼굴 방향(뒤통수만) ④ 올려보기 숙임 상한 ⑤ 인형 색.
