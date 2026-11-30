@@ -122,7 +122,10 @@ def run(spawn=True):
         except Exception: pass
     try:
         import sys; sys.path.insert(0, CODE); import game_check
-        if game_check.gaming(): return "게임 중이라 쉼"
+        # 2026-11-30: 게임을 끈 지 오래인데도 대표가 자리에 앉자마자 줄이 멈춤. 게임 감지가 뒤에서 늘 도는 라이엇 실행기(riotclientservices)까지
+        # 「대기실」로 쳐서, 키보드만 만져도 게임 중으로 봤기 때문 → 그림 줄은 대전 화면·리그 대기실(leagueclient)·게임모드 표시만 게임으로 본다
+        out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="ignore", creationflags=0x08000000).stdout.lower()
+        if game_check.flag_on() or any(('"' + g + '"') in out for g in ("league of legends.exe", "leagueclient.exe", "leagueclientux.exe")): return "게임 중이라 쉼"
     except Exception: pass
     os.makedirs(os.path.join(REQ, "끝"), exist_ok=True); os.makedirs(os.path.join(REQ, "기록"), exist_ok=True)
     # 2026-11-30: 감시와 10분 대기 처리가 같은 초에 들어와 요청 두 개(판24·판25)를 동시에 시작한 일 → 한 번에 하나만 들어오게 잠금

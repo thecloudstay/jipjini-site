@@ -14,6 +14,7 @@ print("── 본체 메모리\n" + sh(["powershell", "-NoProfile", "-Command", 
 for d in ("C:\\", "D:\\"):
     try: u = shutil.disk_usage(d); print(f"── 디스크 {d} 남음 {u.free / 2**30:.0f}GB / {u.total / 2**30:.0f}GB")
     except Exception as e: print("디스크", d, e)
+print("── 게임 관련 프로세스\n" + sh(["powershell", "-NoProfile", "-Command", "Get-Process | ?{ $_.Name -match 'riot|league|vgc|vgtray' } | %{ $_.Name } | sort -Unique"]))
 REQ = r"D:\art_train\요청"
 try:
     print("── 작업 줄:", [x for x in os.listdir(REQ) if x.endswith(".json")])
