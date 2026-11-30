@@ -1,0 +1,255 @@
+{
+ "화": "s01L동작",
+ "화면": [
+  1152,
+  864
+ ],
+ "기준만": false,
+ "기준다시": [],
+ "변형끔": true,
+ "따름재시도": 1,
+ "읽기크기": 0,
+ "인물축소": 512,
+ "걸음": 4,
+ "비고": "본편 바뀐 컷만(동작 기록 자세) — 인물만 다시 그림. 배경판은 이미 그린 결과/s01L_배경/완성/<id>.png 를 원래 카메라→새 카메라로 비틀어 씀(배경판공유). 다 방식(흰 바탕 인물 → 오려 합성) 기본.",
+ "그림": [
+  {
+   "id": "k02c",
+   "인물": "sae",
+   "지시문": "Keep the same character as the reference image. Chest-up shot, three-quarter view, eye level. The woman bites a yellow highlighter pen between her teeth and crosses her right hand over to grab her left forearm and pushes the sleeve up, a determined sideways look with a small grin. Background: a plain flat pale yellow color with thin light diagonal stripes. Gaze: her eyes look down at her own sleeve, not at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "오프닝 소개; 입 안 움직이고 눈 깜빡임만",
+   "입체": {
+    "배치파일": "배치_동작/s01L_무대.json",
+    "장": "k02c"
+   },
+   "배치검수": "입체/s01L_동작/무대/k02c_검수.json",
+   "배경판": "결과/s01L_배경/완성/s01L-배경-무대-무대-k02c.png",
+   "배경판방식": "흰바탕",
+   "배치캔버스": true,
+   "인형층": "입체/s01L_동작/무대/k02c_인형층.png",
+   "인형마스크": "입체/s01L_동작/무대/k02c_인형마스크.png",
+   "앞가림": "입체/s01L_동작/무대/k02c_앞가림.png",
+   "배경판공유": {
+    "원판카메라": "입체/s01L/무대/k02c_배경카메라.json"
+   },
+   "동작": [
+    {
+     "누구": "sae",
+     "동작": "겉옷입기",
+     "파일": "79_23.bvh",
+     "칸": 183,
+     "숙임": 0
+    }
+   ]
+  },
+  {
+   "id": "k03e",
+   "인물": "sin",
+   "지시문": "Keep the same character as the reference image. Waist-up shot, eye level, seen slightly from below. The man with round thin-rimmed glasses shouts joyfully with his mouth wide open and one fist thrown high above his head, his whole body leaning with it, eyes sparkling. Background: a bright blue afternoon sky and a real estate office sign, pale pastel colors. Gaze: his eyes look down to the left at his wife who is out of frame, not at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "구도": "",
+   "입벌림변형": true,
+   "비고": "여러 대 카메라: 가슴·올려보기",
+   "입체": {
+    "배치파일": "배치_동작/s01L_부동산앞.json",
+    "장": "k03e"
+   },
+   "배치맞춤": "머리·든 팔이 화면 안에 들어오게 허리·눈높이로 물러남",
+   "배치검수": "입체/s01L_동작/부동산앞/k03e_검수.json",
+   "배경판": "결과/s01L_배경/완성/s01L-배경-부동산앞-낮-k03e.png",
+   "배경판방식": "흰바탕",
+   "배치캔버스": true,
+   "인형층": "입체/s01L_동작/부동산앞/k03e_인형층.png",
+   "인형마스크": "입체/s01L_동작/부동산앞/k03e_인형마스크.png",
+   "앞가림": "입체/s01L_동작/부동산앞/k03e_앞가림.png",
+   "배경판공유": {
+    "원판카메라": "입체/s01L/부동산앞/k03e_배경카메라.json"
+   },
+   "동작": [
+    {
+     "누구": "sin",
+     "동작": "손흔들기",
+     "파일": "13_26.bvh",
+     "칸": 1353,
+     "숙임": 0
+    }
+   ]
+  },
+  {
+   "id": "k04a",
+   "인물": "sae",
+   "함께": [
+    "sin"
+   ],
+   "지시문": "Keep the same two characters as the reference images. Full-body shot from behind, slightly low angle: the woman from <image1> and the man from <image2> have just walked up side by side with their backs to us on a pavement, caught mid-step with one foot still behind, and tilt their heads far back, looking up at a very old gray four-story apartment building with stained walls, a cracked entrance and a leaning balcony railing. Pale pastel colors. Gaze: both look up at the top floors of the building, nobody looks at the camera. Framing rule: show the full figure(s) head to toe inside the frame; do not crop the legs.",
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 전신·뒷모습; 위로 훑음; 장소: 집 밖",
+   "입체": {
+    "배치파일": "배치_동작/s01L_아파트앞.json",
+    "장": "k04a"
+   },
+   "배치검수": "입체/s01L_동작/아파트앞/k04a_검수.json",
+   "배경판": "결과/s01L_배경/완성/s01L-배경-아파트앞-오후-k04a.png",
+   "배경판방식": "흰바탕",
+   "배치캔버스": true,
+   "인형층": "입체/s01L_동작/아파트앞/k04a_인형층.png",
+   "인형마스크": "입체/s01L_동작/아파트앞/k04a_인형마스크.png",
+   "앞가림": "입체/s01L_동작/아파트앞/k04a_앞가림.png",
+   "배경판공유": {
+    "원판카메라": "입체/s01L/아파트앞/k04a_배경카메라.json"
+   },
+   "동작": [
+    {
+     "누구": "sae",
+     "동작": "걷기",
+     "파일": "16_15.bvh",
+     "칸": 247,
+     "숙임": 0
+    },
+    {
+     "누구": "sin",
+     "동작": "걷기",
+     "파일": "16_15.bvh",
+     "칸": 278,
+     "숙임": 0
+    }
+   ]
+  },
+  {
+   "id": "k04e",
+   "인물": "sin",
+   "지시문": "Keep the same character as the reference image. Waist-up shot, eye level, seen slightly from below. The man with round thin-rimmed glasses grins hugely with sparkling eyes, one arm stretched out and up, pointing at the building beside him, mouth wide open as he cheers. Background: a bright afternoon sky and the edge of an old gray apartment wall, pale pastel colors. Gaze: his eyes look down to the left at his wife who is out of frame, not at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "구도": "",
+   "입벌림변형": true,
+   "비고": "여러 대 카메라: 가슴·올려보기",
+   "입체": {
+    "배치파일": "배치_동작/s01L_아파트앞.json",
+    "장": "k04e"
+   },
+   "배치맞춤": "머리·든 팔이 화면 안에 들어오게 허리·눈높이로 물러남",
+   "배치검수": "입체/s01L_동작/아파트앞/k04e_검수.json",
+   "배경판": "결과/s01L_배경/완성/s01L-배경-아파트앞-오후-k04e.png",
+   "배경판방식": "흰바탕",
+   "배치캔버스": true,
+   "인형층": "입체/s01L_동작/아파트앞/k04e_인형층.png",
+   "인형마스크": "입체/s01L_동작/아파트앞/k04e_인형마스크.png",
+   "앞가림": "입체/s01L_동작/아파트앞/k04e_앞가림.png",
+   "배경판공유": {
+    "원판카메라": "입체/s01L/아파트앞/k04e_배경카메라.json"
+   },
+   "동작": [
+    {
+     "누구": "sin",
+     "동작": "까치발로손뻗기",
+     "파일": "13_10.bvh",
+     "칸": 1736,
+     "숙임": 0
+    }
+   ]
+  },
+  {
+   "id": "k10a",
+   "인물": "엄마",
+   "함께": [
+    "sae"
+   ],
+   "지시문": "Keep the same two characters as the reference images. Knee-up shot from a low angle in a bright morning living room: the mother from <image1> strides in at the left mid-step, one leg forward, arms swinging, chest out and chin raised, filling most of the frame; the woman from <image2> stands smaller at the right with slumped shoulders. A sofa and a low table are behind them. Gaze: the mother looks at the woman, the woman looks up at her mother, nobody looks at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower legs are outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 무릎·올려보기; 장소: 집안(거실, 아침)",
+   "입체": {
+    "배치파일": "배치_동작/s01L_거실.json",
+    "장": "k10a"
+   },
+   "배치맞춤": "엄마 인형 색 보라로 고정(인물 정의)",
+   "배치검수": "입체/s01L_동작/거실/k10a_검수.json",
+   "배경판": "결과/s01L_배경/완성/s01L-배경-거실-아침-k10a.png",
+   "배경판방식": "흰바탕",
+   "배치캔버스": true,
+   "인형층": "입체/s01L_동작/거실/k10a_인형층.png",
+   "인형마스크": "입체/s01L_동작/거실/k10a_인형마스크.png",
+   "앞가림": "입체/s01L_동작/거실/k10a_앞가림.png",
+   "배경판공유": {
+    "원판카메라": "입체/s01L/거실/k10a_배경카메라.json"
+   },
+   "동작": [
+    {
+     "누구": "엄마",
+     "동작": "걷기",
+     "파일": "16_15.bvh",
+     "칸": 204,
+     "숙임": -6
+    }
+   ]
+  },
+  {
+   "id": "k10b",
+   "인물": "엄마",
+   "지시문": "Keep the same character as the reference image. Chest-up shot, eye level, three-quarter view. The mother stretches her right arm out toward the right of the frame with one index finger jabbing forward, leaning her upper body forward toward it, eyes sharp and furious, mouth open shouting. Background: a bright morning living room with a sofa edge, pale pastel colors. Gaze: her eyes look to the right at her daughter who is out of frame, not at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 가슴·눈높이; 다 등급(엄마 삿대질) 열쇠 그림, 두 발 땅에 닿은 서기",
+   "입체": {
+    "배치파일": "배치_동작/s01L_거실.json",
+    "장": "k10b"
+   },
+   "배치맞춤": "엄마 인형 색 보라로 고정(인물 정의)",
+   "배치검수": "입체/s01L_동작/거실/k10b_검수.json",
+   "배경판": "결과/s01L_배경/완성/s01L-배경-거실-아침-k10b.png",
+   "배경판방식": "흰바탕",
+   "배치캔버스": true,
+   "인형층": "입체/s01L_동작/거실/k10b_인형층.png",
+   "인형마스크": "입체/s01L_동작/거실/k10b_인형마스크.png",
+   "앞가림": "입체/s01L_동작/거실/k10b_앞가림.png",
+   "배경판공유": {
+    "원판카메라": "입체/s01L/거실/k10b_배경카메라.json"
+   },
+   "동작": [
+    {
+     "누구": "엄마",
+     "동작": "악수",
+     "파일": "79_06.bvh",
+     "칸": 450,
+     "숙임": 8
+    }
+   ]
+  },
+  {
+   "id": "k12e",
+   "인물": "sin",
+   "함께": [
+    "sae"
+   ],
+   "지시문": "Keep the same two characters as the reference images. Waist-up two-shot, eye level: the man from <image1> with round thin-rimmed glasses has just skidded to a stop at the left, feet apart and upper body leaning forward, catching his breath, holding a smartphone out toward her, looking at the woman with a hopeful wide-eyed grin and sparkles around him; the woman from <image2> sits at the right with her chin on her hand, heavy-lidded and unimpressed. Background: a tall window behind them with the sky turning pale blue before dawn, a dim living room. Gaze: the man looks at his wife, the woman looks at him, nobody looks at the camera. Framing rule: keep this exact shot size; crop tightly as described, the lower body is outside the frame and must not be shown; do not pull the camera back to a full body view.",
+   "구도": "",
+   "입벌림변형": false,
+   "비고": "여러 대 카메라: 허리·눈높이; 눈 감은 판 필요",
+   "입체": {
+    "배치파일": "배치_동작/s01L_식탁.json",
+    "장": "k12e"
+   },
+   "배치맞춤": "마주 보는 얼굴이 보이게 카메라 방위·자리를 고침, 팔은 내림",
+   "배치검수": "입체/s01L_동작/식탁/k12e_검수.json",
+   "배경판": "결과/s01L_배경/완성/s01L-배경-식탁-동트기전-k12e.png",
+   "배경판방식": "흰바탕",
+   "배치캔버스": true,
+   "인형층": "입체/s01L_동작/식탁/k12e_인형층.png",
+   "인형마스크": "입체/s01L_동작/식탁/k12e_인형마스크.png",
+   "앞가림": "입체/s01L_동작/식탁/k12e_앞가림.png",
+   "배경판공유": {
+    "원판카메라": "입체/s01L/식탁/k12e_배경카메라.json"
+   },
+   "동작": [
+    {
+     "누구": "sin",
+     "동작": "악수",
+     "파일": "79_06.bvh",
+     "칸": 450,
+     "숙임": 5
+    }
+   ]
+  }
+ ]
+}

@@ -177,6 +177,13 @@ def pose_pw(spec, warn):
             pw = M.world(joints, order, data[fi])
             for a, b in D.ALIAS.items():
                 if a in pw and b not in pw: pw[b] = pw[a]
+            lean = float(spec.get("숙임") or 0)   # 덧붙임(2026-12-01 동작 감독): 윗몸을 엉덩이 기준 앞(+)·뒤(-)로 기울임(도) — 감정 실린 자세를 상업 가능 동작 기록 + 기울기로
+            if lean and "Hips" in pw and "LeftUpLeg" in pw and "RightUpLeg" in pw:
+                ax = pw["LeftUpLeg"] - pw["RightUpLeg"]; ax = ax / (np.linalg.norm(ax) + 1e-9); o = pw["Hips"]
+                t = math.radians(lean); K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+                Rm = np.eye(3) + math.sin(t) * K + (1 - math.cos(t)) * (K @ K)   # 왼쪽 축 둘레 — 앞으로 숙이는 쪽이 + (오른손 법칙: 왼쪽 축, 위→앞)
+                for n in list(pw):
+                    if not any(x in n for x in ("Leg", "Foot", "Toe", "Hip", "Knee", "Ankle")): pw[n] = o + Rm @ (pw[n] - o)
             return pw, False
         warn.append(f"동작 기록 없음({path}) → 서기"); return _pw_from_dirs({}), False
     name = (spec or "서기").strip()

@@ -1,0 +1,173 @@
+{
+ "기준만": false,
+ "기준다시": [],
+ "변형끔": true,
+ "레트로끔": true,
+ "읽기크기": 0,
+ "인물축소": 512,
+ "걸음": 4,
+ "화": "s01",
+ "비고": "s01q꼬마걷기동작: 꼬마 걷기 4인물 × 4자세 = 16장(1024×1024). 2026-12-01 대표 「동작 자료 지금 반영」 — 글 지시만으로 그려 1·3번 자세가 같고 키가 들쭉날쭉하던 것을, 걷기 동작 기록에서 주기 열쇠 칸(닿기 204·지나기 247·반대닿기 278·반대지나기 318)을 수치로 골라 2등신 인형으로 그린 「배치캔버스(흰바탕)」 방식으로 바꿈. 첫째 = 인형 캔버스, 둘째 = 인물 기준.",
+ "그림": [
+  {
+   "id": "sae_m1",
+   "인물": "sae",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (contact): follow the flat colored figure exactly — the near (right) leg is stretched forward with its heel touching the ground and the far leg is stretched back on its toes, legs wide apart; the far arm swings forward and the near arm swings back. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/sae_걷기1_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 1번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "sae_m2",
+   "인물": "sae",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (passing): follow the flat colored figure exactly — the near (right) leg is straight under the body carrying the weight and the far leg is bent and lifted, passing under the body; the arms hang close to the body; the body is at its highest point. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/sae_걷기2_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 2번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "sae_m3",
+   "인물": "sae",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (opposite contact): follow the flat colored figure exactly — the far leg is stretched forward with its heel touching the ground and the near (right) leg is stretched back on its toes, legs wide apart; the near arm swings forward and the far arm swings back. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/sae_걷기3_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 3번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "sae_m4",
+   "인물": "sae",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (opposite passing): follow the flat colored figure exactly — the far leg is straight under the body carrying the weight and the near (right) leg is bent and lifted, passing under the body; the arms hang close to the body; the body is at its highest point. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/sae_걷기4_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 4번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "sin_m1",
+   "인물": "sin",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (contact): follow the flat colored figure exactly — the near (right) leg is stretched forward with its heel touching the ground and the far leg is stretched back on its toes, legs wide apart; the far arm swings forward and the near arm swings back. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. He always wears his round thin-rimmed glasses exactly like in <image1>, clearly visible on his face; never square or horn-rimmed glasses, never without glasses. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/sin_걷기1_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 1번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "sin_m2",
+   "인물": "sin",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (passing): follow the flat colored figure exactly — the near (right) leg is straight under the body carrying the weight and the far leg is bent and lifted, passing under the body; the arms hang close to the body; the body is at its highest point. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. He always wears his round thin-rimmed glasses exactly like in <image1>, clearly visible on his face; never square or horn-rimmed glasses, never without glasses. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/sin_걷기2_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 2번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "sin_m3",
+   "인물": "sin",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (opposite contact): follow the flat colored figure exactly — the far leg is stretched forward with its heel touching the ground and the near (right) leg is stretched back on its toes, legs wide apart; the near arm swings forward and the far arm swings back. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. He always wears his round thin-rimmed glasses exactly like in <image1>, clearly visible on his face; never square or horn-rimmed glasses, never without glasses. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/sin_걷기3_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 3번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "sin_m4",
+   "인물": "sin",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (opposite passing): follow the flat colored figure exactly — the far leg is straight under the body carrying the weight and the near (right) leg is bent and lifted, passing under the body; the arms hang close to the body; the body is at its highest point. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. He always wears his round thin-rimmed glasses exactly like in <image1>, clearly visible on his face; never square or horn-rimmed glasses, never without glasses. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/sin_걷기4_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 4번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "엄마_m1",
+   "인물": "엄마",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (contact): follow the flat colored figure exactly — the near (right) leg is stretched forward with its heel touching the ground and the far leg is stretched back on its toes, legs wide apart; the far arm swings forward and the near arm swings back. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/엄마_걷기1_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 1번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "엄마_m2",
+   "인물": "엄마",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (passing): follow the flat colored figure exactly — the near (right) leg is straight under the body carrying the weight and the far leg is bent and lifted, passing under the body; the arms hang close to the body; the body is at its highest point. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/엄마_걷기2_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 2번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "엄마_m3",
+   "인물": "엄마",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (opposite contact): follow the flat colored figure exactly — the far leg is stretched forward with its heel touching the ground and the near (right) leg is stretched back on its toes, legs wide apart; the near arm swings forward and the far arm swings back. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/엄마_걷기3_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 3번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "엄마_m4",
+   "인물": "엄마",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image1>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (opposite passing): follow the flat colored figure exactly — the far leg is straight under the body carrying the weight and the near (right) leg is bent and lifted, passing under the body; the arms hang close to the body; the body is at its highest point. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/엄마_걷기4_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 4번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "통장_m1",
+   "인물": "통장",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny cute chibi version: keep its same passbook body shape, the same pale green cover and dark green header band, the same eyes and the same little arms as <image1>, made rounder and softer; if <image1> has no legs, give it two short stubby legs drawn in the same line style. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (contact): follow the flat colored figure exactly — the near (right) leg is stretched forward with its heel touching the ground and the far leg is stretched back on its toes, legs wide apart; the far arm swings forward and the near arm swings back. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/통장_걷기1_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 1번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "통장_m2",
+   "인물": "통장",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny cute chibi version: keep its same passbook body shape, the same pale green cover and dark green header band, the same eyes and the same little arms as <image1>, made rounder and softer; if <image1> has no legs, give it two short stubby legs drawn in the same line style. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (passing): follow the flat colored figure exactly — the near (right) leg is straight under the body carrying the weight and the far leg is bent and lifted, passing under the body; the arms hang close to the body; the body is at its highest point. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/통장_걷기2_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 2번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "통장_m3",
+   "인물": "통장",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny cute chibi version: keep its same passbook body shape, the same pale green cover and dark green header band, the same eyes and the same little arms as <image1>, made rounder and softer; if <image1> has no legs, give it two short stubby legs drawn in the same line style. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (opposite contact): follow the flat colored figure exactly — the far leg is stretched forward with its heel touching the ground and the near (right) leg is stretched back on its toes, legs wide apart; the near arm swings forward and the far arm swings back. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/통장_걷기3_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 3번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  },
+  {
+   "id": "통장_m4",
+   "인물": "통장",
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image1> as a tiny cute chibi version: keep its same passbook body shape, the same pale green cover and dark green header band, the same eyes and the same little arms as <image1>, made rounder and softer; if <image1> has no legs, give it two short stubby legs drawn in the same line style. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame). Pose (opposite passing): follow the flat colored figure exactly — the far leg is straight under the body carrying the weight and the near (right) leg is bent and lifted, passing under the body; the arms hang close to the body; the body is at its highest point. The big head, the short body and the short legs keep exactly the size and place of the flat figure, so every frame has the same height and the feet stand on the same ground line. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Framing rule: show the whole tiny figure from the top of the head to the feet inside the picture, at the same size as the flat figure.",
+   "배치캔버스": true,
+   "배경판방식": "흰바탕",
+   "인형층": "자세/꼬마걷기/통장_걷기4_인형층.png",
+   "비고": "엔딩 크레딧 작은 액자 — 2등신 꼬마 옆모습 제자리 걷기 4번째(1 닿기 · 2 지나기 · 3 반대 닿기 · 4 반대 지나기). 첫째 그림 = 걷기 동작 기록(카네기멜런대 16_15) 열쇠 칸에서 뽑은 2등신 인형(같은 축척·같은 땅선)."
+  }
+ ]
+}
