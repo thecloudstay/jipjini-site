@@ -295,6 +295,22 @@ def workflow(o, stage, R, lora):
         wf["5"]["inputs"]["model"] = cur
         if "42" in wf:   # 얼굴 고침 단계도 같은 참고를 받게(얼굴만 다시 그릴 때 참고가 빠지면 얼굴이 다시 흔들림)
             wf["50" if "50" in wf else "42"]["inputs"]["model"] = cur
+    # 2026-11-30 우리식 참고 토큰: 큐원 그림 고치기 공개 코드에서 읽은 원리(기준 그림 잠재 토큰을 잡음 없이 이어 붙여 주의로 베끼게 함)를
+    # 우리 그림 모델에 옮김(jj_ref_node.py). 주문서 「참고토큰」: {"그림": 경로(없으면 인물 기준 그림), "어디": "output", "시작": 0, "끝": 1}
+    rt = o.get("참고토큰")
+    if rt and comfy.has_node("JJRefTokens"):
+        rt = rt if isinstance(rt, dict) else {}
+        rp = rt.get("그림") or (os.path.join("규격서", "인물", o["인물"][0] + "_기준.png") if o.get("인물") else None)
+        rp = rp if (rp and os.path.isabs(rp)) else (os.path.join(ART, rp) if rp else None)
+        if rp and os.path.exists(rp):
+            wf["70"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(rp)}}
+            wf["71"] = {"class_type": "ImageScale", "inputs": {"image": ["70", 0], "upscale_method": "lanczos", "width": S["w"], "height": S["h"], "crop": "center"}}
+            wf["72"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["71", 0], "vae": ["1", 2]}}
+            wf["73"] = {"class_type": "JJRefTokens", "inputs": {"model": wf["5"]["inputs"]["model"], "reference": ["72", 0], "latent": wf["5"]["inputs"]["latent_image"],
+                        "where": rt.get("어디", "output"), "start": float(rt.get("시작", 0.0)), "end": float(rt.get("끝", 1.0))}}
+            wf["5"]["inputs"]["model"] = ["73", 0]; wf["5"]["inputs"]["latent_image"] = ["73", 1]
+            wf["74"] = {"class_type": "LatentFromBatch", "inputs": {"samples": ["5", 0], "batch_index": 0, "length": 1}}   # 기준 그림 칸은 버리고 그린 그림만
+            wf["6"]["inputs"]["samples"] = ["74", 0]
     return wf, pos, neg
 
 def paint(round_name, stage="초안", only=None):
@@ -302,6 +318,11 @@ def paint(round_name, stage="초안", only=None):
     if isinstance(orders, dict): orders = orders.get("주문", [])
     if only: orders = [o for o in orders if o["id"] in only]
     if not orders: print("주문이 없습니다:", round_name); return 0
+    try:   # 우리식 참고 토큰 노드를 그림 프로그램에 넣어 둠(바뀌었으면 껐다 켬)
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jj_ref_node.py"); dst = os.path.join(comfy.COMFY, "custom_nodes", "jj_ref_node.py")
+        if os.path.exists(src) and (not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read()):
+            shutil.copyfile(src, dst); restart_comfy(); time.sleep(5); print("  참고 토큰 노드를 넣고 그림 프로그램을 다시 켬", flush=True)
+    except Exception as e: print("  참고 토큰 노드 넣기 실패", str(e)[:150])
     import threading
     ipt = threading.Thread(target=_ip_setup, daemon=True); ipt.start()   # 2026-11-30 대표 「지금깔아」
     if not comfy.start(): return 0
@@ -364,7 +385,7 @@ def paint(round_name, stage="초안", only=None):
         if not imgs: continue
         json.dump({"주문": o, "단계": stage, "지시어": pos, "빼는말": neg, "학습파일": use, "걸린초": round(time.time() - t, 1),
                    "얼굴고침": "42" in wf, "참고": [wf[k]["inputs"]["weight"] for k in wf if wf[k]["class_type"] == "IPAdapterAdvanced"],
-                   "자세뼈대": (o.get("자세") if "13" in wf else None), "마네킹": "16" in wf,
+                   "자세뼈대": (o.get("자세") if "13" in wf else None), "마네킹": "16" in wf, "참고토큰": (wf["73"]["inputs"]["where"] if "73" in wf else None),
                    "색맞춤": cm, "얼굴크기_기준대비": (round(ratio, 3) if ratio else None), "다시그림": tries},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
