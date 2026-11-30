@@ -406,6 +406,31 @@ def step_bones(packages=("Interactions", "Everyday"), limit=12000):
     log("  본즈 시드 받음", len(fs))
     return True
 
+def step_probe_vlm():
+    """그림을 읽는 공개 모델(큐원 3.8-27B, 아파치 2.0)을 자동 검수 담당으로 쓸 수 있는지 사전 조사 — 무거운 받기는 하지 않는다.
+    ① 그래픽 카드 이름·메모리 ② 공개 저장소에서 줄인 판(GGUF) 묶음과 파일 크기 목록 → 학습\\눈모델_조사.txt"""
+    import json as _j, urllib.parse
+    out = []
+    r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,memory.used", "--format=csv,noheader"], capture_output=True, text=True,
+                       timeout=60, creationflags=0x08000000 if os.name == "nt" else 0)
+    out.append("그래픽 카드: " + (r.stdout.strip() or r.stderr.strip()[:200]))
+    try:
+        q = urllib.parse.quote("Qwen3.8-27B GGUF")
+        lst = _j.loads(urllib.request.urlopen(urllib.request.Request(f"https://huggingface.co/api/models?search={q}&sort=downloads&direction=-1&limit=8",
+                       headers={"User-Agent": "jj-art/1.0"}), timeout=60).read())
+        for m in lst:
+            mid = m.get("id") or m.get("modelId"); out.append(f"\n[{mid}] 내려받기 {m.get('downloads')} 허가꼬리표 {[t for t in m.get('tags', []) if t.startswith('license')]}")
+            try:
+                tree = _j.loads(urllib.request.urlopen(urllib.request.Request(f"https://huggingface.co/api/models/{mid}/tree/main",
+                                headers={"User-Agent": "jj-art/1.0"}), timeout=60).read())
+                for it in tree:
+                    if it.get("path", "").endswith((".gguf", ".safetensors")): out.append(f"   {it['path']}  {it.get('size', 0) / 1e9:.1f}GB")
+            except Exception as e: out.append("   목록 실패 " + str(e)[:100])
+    except Exception as e: out.append("저장소 찾기 실패 " + str(e)[:150])
+    os.makedirs(os.path.join(ART, "학습"), exist_ok=True)
+    open(os.path.join(ART, "학습", "눈모델_조사.txt"), "w", encoding="utf-8").write("\n".join(out))
+    log("  눈 모델 조사 끝"); return True
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
@@ -414,6 +439,9 @@ def selftest():
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "연구자료":
     os.makedirs(ART, exist_ok=True); print("결과", step_research()); sys.exit(0)
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "눈모델조사":
+    os.makedirs(ART, exist_ok=True); print("결과", step_probe_vlm()); sys.exit(0)
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "본즈시드":
     os.makedirs(ART, exist_ok=True); print("결과", step_bones()); sys.exit(0)
