@@ -691,13 +691,44 @@ EP_CANVAS_WHITE = (" <image1> shows flat colored placeholder figures on a pure w
                    "Replace the flat {first} figure with the character from <image2>{second}: same face, hairstyle, clothes and colors, same art style, line weight and flat cel coloring as <image2>, "
                    "each at the same position and size with the same body direction, head direction and pose as the figure it replaces. Keep the same framing, do not zoom out. "
                    "Everything else stays pure white: no background, no floor, no furniture, no shadow, no flat colored shapes, no extra people, no text.")
+EP_CANVAS_WHITE_PROPS = (" <image1> shows small flat yellow boxes on a pure white background. Turn each yellow box into the object described above, "
+                         "at the same position and size, drawn in the same thick-outline flat cel style, line weight and coloring as <image2>. "
+                         "<image2> is only a style reference: do not draw the person from <image2>, no people at all. "
+                         "Everything else stays pure white: no background, no table, no floor, no shadow, no yellow shapes, no text.")
+# 2026-11-30 따름 0/10 원인: 뒤로 선 인형(k04a)이 앞 인형과 똑같은 색 덩어리라 앞·뒤 정보가 그림으로 안 넘어감 → 가·나·다 모두 새신랑을 정면으로.
+# 배치 검수의 「카메라와시선각」(0 = 카메라를 봄, 180 = 등을 보임)으로 인형마다 방향 문장을 붙인다. 주문 「방향문장끔」이면 뺌(확인 시험의 한 가지 변수).
+EP_FACING = ((125, "is seen from directly behind: draw the back of the head and the back of the body, the face is not visible at all"),
+             (95, "is turned away from the viewer in a three-quarter back view, the face mostly hidden"),
+             (65, "is seen in side profile"))
+def ep_facing(g):
+    """배치 검수 → 「The flat blue figure is seen from behind …」 문장들. 배치 자체 검사에 걸린 인물은 빼고 알림(배치 탓은 3D 쪽에서 고침)."""
+    c = g.get("배치검수")
+    if not c or g.get("_방향문장끔"): return ""
+    try:
+        with open(c if os.path.isabs(c) else os.path.join(ART, c), encoding="utf-8") as f: ck = json.load(f)
+    except Exception: return ""
+    bad = " ".join((ck.get("검사") or {}).get("걸림") or []) if (ck.get("검사") or {}).get("통과") is False else ""
+    out = []
+    for w in ep_who(g):
+        v = (ck.get("인물") or {}).get(w) or {}; a = v.get("카메라와시선각")
+        if a is None or (v.get("화면점유") or 0) < 0.01: continue
+        if bad and w in bad: print(f"  {g.get('id')}: {w} 는 배치 자체 검사에 걸림({bad[:80]}) — 방향 문장 안 붙임", flush=True); continue
+        say = next((t for lim, t in EP_FACING if float(a) >= lim), None)
+        if say: out.append(f"The flat {ep_doll_color(w, g)} figure {say}.")
+    return (" Body direction from the layout: " + " ".join(out)) if out else ""
+
 EP_BG_REF = (" {t} is the finished hand-painted background board of this exact place and camera: draw the place with the same furniture, window, walls, colors, light, "
              "brush style and line style as {t}.")
 EP_PROPS = " Turn the small flat yellow boxes into the props described above, drawn in the same thick-outline flat cel style."
 EP_RETRO_FIG = EP_RETRO[:EP_RETRO.index(" The background is")] + " Keep the whole picture bright and airy with pale, slightly faded pastel colors and light skin tones."   # 인물 쪽 마감만(배경은 배경판)
 
+EP_BG_ALIAS = {"가": "합성", "나": "참고", "다": "흰바탕"}
+EP_BG_DEFAULT = "흰바탕"   # 2026-11-30 대표 결정 「다」: 배경판이 있는 장은 주문에서 고르지 않으면 흰 바탕 인물 → 오려 합성. 가·나는 「배경판방식」으로 고를 때만
 def ep_bg_mode(g):
-    m = g.get("배경판방식"); return m if m in ("합성", "참고", "흰바탕") else None
+    m = g.get("배경판방식"); m = EP_BG_ALIAS.get(m, m)
+    if m in ("합성", "참고", "흰바탕"): return m
+    if m in ("끔", "없음"): return None
+    return EP_BG_DEFAULT if g.get("배경판") else None
 
 def ep_canvas(g, two):
     mode = ep_bg_mode(g)
@@ -710,8 +741,10 @@ def ep_canvas(g, two):
     second = f" and the flat {ep_doll_color(who[1], g)} figure with the character from <image3>" if (two and len(who) > 1) else ""
     sp = g.get("소품상자")   # true 또는 소품 이름 글(예: "a laptop on the table, a smartphone")
     props = (f" Turn the small flat yellow boxes into {sp.strip().rstrip('.')}, drawn in the same thick-outline flat cel style." if isinstance(sp, str) and sp.strip() else EP_PROPS if sp else "")
-    if mode == "합성": return say.rstrip() + EP_CANVAS_BG.format(first=first, second=second) + props + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
-    if mode == "흰바탕": return say.rstrip() + EP_CANVAS_WHITE.format(first=first, second=second) + props + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
+    if mode == "합성": return say.rstrip() + EP_CANVAS_BG.format(first=first, second=second) + props + ep_facing(g) + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
+    if mode == "흰바탕" and not who:   # 사람 없는 소품 컷: 노랑 상자만 소품으로
+        return say.rstrip() + EP_CANVAS_WHITE_PROPS + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
+    if mode == "흰바탕": return say.rstrip() + EP_CANVAS_WHITE.format(first=first, second=second) + props + ep_facing(g) + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
     tail = EP_BG_REF.format(t="<image4>" if two else "<image3>") if mode == "참고" else ""
     return say.rstrip() + EP_CANVAS1.format(first=first, second=second) + tail + ep_looks(g) + ep_retro(g)
 
@@ -770,11 +803,11 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
             cjobs.append({"이름": nm, "dst": os.path.join(cand, nm + ".png"), "ref": sae, "pose": stand, "prompt": p,
                           "seed": EP_SEED + i, "기록": {"인물": w, "종류": "기준후보", "원래항목": first[w].get("id")}})
     mjobs, skipped = [], []
-    off = bool(order.get("레트로끔"))
+    off = bool(order.get("레트로끔")); nofa = bool(order.get("방향문장끔"))
     for g in items:
         w = g.get("인물"); gid = g.get("id")
         if not gid: continue
-        g = dict(g, _레트로끔=off)
+        g = dict(g, _레트로끔=off, _방향문장끔=nofa or bool(g.get("방향문장끔")))
         if g.get("흰캔버스"):   # 2026-11-30 꼬마 걷기: 빈 흰 캔버스를 첫째(=캔버스 크기), 인물 기준 그림을 둘째 자리로. 배치 없이 크기만 정하는 배치캔버스의 친척
             cw, chh = (list(g["흰캔버스"]) + [None])[:2]; cw = int(cw); chh = int(chh or cw)
             ref = sae if w in EP_NOPERSON else _ep_ref(w, art)
@@ -797,8 +830,13 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
             if not layer or not exists(layer): skipped.append(gid); print(f"  {gid}: 인형층 없음 — 건너뜀 {layer}", flush=True); continue
             lay = os.path.join(art, "임시", "배경판합성", f"{gid}_{'합성' if mode == '합성' else '흰바탕'}캔버스.png")
             g = dict(g, 배치캔버스=True)
+            sib = lambda suf: (layer[:-len("_인형층.png")] + suf) if layer.endswith("_인형층.png") else None   # 같은 폴더의 3D 출력(주문에 없으면 이름으로 찾음)
+            share = dict(g.get("배경판공유") or {})
+            if share.get("원판카메라"): share["원판카메라"] = ap(share["원판카메라"])
             extra["배경판"] = {"방식": mode, "배경판": plate, "인형층": layer, "인형마스크": ap(g.get("인형마스크")), "앞가림": ap(g.get("앞가림")),
-                             "되돌리기": g.get("되돌리기") or {}, "캔버스": lay}
+                             "되돌리기": g.get("되돌리기") or {}, "캔버스": lay,
+                             "인형전체마스크": ap(g.get("인형전체마스크")) or sib("_인형전체마스크.png"), "바닥마스크": ap(g.get("바닥마스크")) or sib("_바닥마스크.png"),
+                             "배경카메라": ap(g.get("배경카메라")) or sib("_배경카메라.json"), "공유": share or None, "소품만": not ep_who(g)}
         if mode == "참고":
             ap = lambda q: (q if os.path.isabs(q) else os.path.join(art, q)) if q else None
             extra["덧참고"] = [ap(g.get("배경판"))]; extra["배경판"] = {"방식": mode, "배경판": ap(g.get("배경판"))}
@@ -807,7 +845,7 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
             two = bool(ep_with(g)) and bool(pose)
             p = ep_canvas(g, two)
             mjobs.append(dict(extra, **{"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": lay, "pose": ref, "layout": pose if two else None, "prompt": p,
-                          "seed": EP_SEED, "인물항목": w not in EP_NOPERSON, "입벌림": bool(g.get("입벌림변형")), "배경": ep_has_bg(p),
+                          "seed": int(g.get("씨앗") or EP_SEED), "인물항목": w not in EP_NOPERSON, "입벌림": bool(g.get("입벌림변형")), "배경": ep_has_bg(p),
                           "기록": {"인물": w, "배치": lay, "방식": "배치캔버스", "배경판방식": mode}}))
             continue
         p = ep_prompt(g, bool(pose), bool(lay))
@@ -887,51 +925,241 @@ def ep_revert(dst, plate, mask_path, grow=0.03, feather=6, down=0.05, warn=0.015
     _ep_mark(dst, "되돌리기", rec)
     return rec
 
-def _alpha_of(im):
-    """C 방식: 흰 바탕 인물 그림의 투명도. 1순위 애니 인물 분리(cutout.py, 아파치 2.0), 없으면 흰색이 아닌 곳."""
+def _alpha_of(im, white_only=False):
+    """C 방식: 흰 바탕 인물 그림의 투명도. 1순위 애니 인물 분리(cutout.py, 아파치 2.0), 없으면 흰색이 아닌 곳. 소품만 있는 장은 흰색 기준(인물 분리는 사람만 잡음)."""
     import numpy as np
     from PIL import Image, ImageFilter
-    try:
-        import cutout
-        if os.path.exists(cutout.MODEL): return np.asarray(cutout.mask(im)).astype(np.float32) / 255.0, "인물분리"
-    except Exception as e: print("  인물 분리 실패 — 흰색 기준으로", str(e)[:150], flush=True)
+    if not white_only:
+        try:
+            import cutout
+            if os.path.exists(cutout.MODEL): return np.asarray(cutout.mask(im)).astype(np.float32) / 255.0, "인물분리"
+        except Exception as e: print("  인물 분리 실패 — 흰색 기준으로", str(e)[:150], flush=True)
     a = np.asarray(im.convert("RGB")).astype(int); m = (a.min(-1) < 238)
     m = np.asarray(Image.fromarray(np.where(m, 255, 0).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1)))   # 한 픽셀 줄여 흰 테두리 안 남게
     return m.astype(np.float32) / 255.0, "흰색기준"
 
-def ep_whitecomp(dst, plate, front_path, chk_path, shade=0.8):
-    """C 방식 마무리: 흰 바탕 인물 그림을 오려 배경판 위에 합성. 가구가 앞에 있는 자리(앞가림)는 배경판이 이김, 발밑에 납작한 그림자 한 단계.
-    원래 그림은 <id>_흰바탕.png."""
+# ── 「다」 확정판(2026-11-30 대표 「벽과 바닥을 구분한 뒤, 인물은 바닥에 서 있어야 함」) ──────────────────────────
+# 인물마다: 오린 인물의 발바닥(가장 아래 불투명 줄)을 3D 가 준 발 닿는 점에 맞추고, 키는 인형 전체 마스크 높이에 맞춤.
+# 3D 출력(scene3d_bg.py, 3D 감독): <컷>_바닥마스크.png(흰 = 바닥) · <컷>_배경카메라.json 「발닿는점」{인물: {오른발·왼발: {점, 판정}} 또는 {가운데}}·「바닥경계y」·「재질」.
+# 없으면 건너뛰고 알림: 발 닿는 점은 검수 JSON 「발」로, 그림자 제한은 하지 않음.
+COMP_SCALE = (0.75, 1.33)   # 키 맞춤 배율 한도(넘으면 한도로 자르고 경고 — 그린 사람을 잘못 찾았을 수 있음)
+COMP_SHADE = 0.8            # 그림자 칸 밝기(배경판 × 이 값, 한 단계 셀 그림자)
+
+def _load_json(p):
+    try:
+        with open(p, encoding="utf-8") as f: return json.load(f)
+    except Exception: return None
+
+def _mask_of(p, W, H):
     import numpy as np
-    from PIL import Image, ImageDraw
+    from PIL import Image
+    if not p or not os.path.exists(p): return None
+    return np.asarray(Image.open(p).convert("L").resize((W, H), Image.NEAREST)) > 127
+
+def ep_contacts(chk, cam, W, H):
+    """인물별 {"점": (x, y) 또는 None, "화면안", "판정": 바닥 위/바닥 밖/모름, "앉음", "근거"}. 3D 발닿는점(배경카메라) → 없으면 검수 「발」."""
+    sw, sh = ((cam or {}).get("화면") or (chk or {}).get("화면") or [W, H])[:2]; kx, ky = W / sw, H / sh
+    out = {}
+    feet3 = (cam or {}).get("발닿는점") or {}
+    J = (chk or {}).get("관절") or {}
+    for pid, v in ((chk or {}).get("인물") or {}).items():
+        d = feet3.get(pid) if isinstance(feet3, dict) else None
+        sit = bool((J.get(pid) or {}).get("앉음")) or bool((d or {}).get("앉음"))
+        if d:
+            pts, why = [], []
+            for nm, e in d.items():
+                if not isinstance(e, dict) or not e.get("점"): continue
+                if str(e.get("판정", "")).startswith("화면 밖"): continue
+                pts.append((e["점"][0] * kx, e["점"][1] * ky)); why.append(str(e.get("판정", "")))
+            if pts:
+                x, y = sum(p[0] for p in pts) / len(pts), max(p[1] for p in pts)   # 두 발 가운데, 앞 발(아래쪽) 줄
+                out[pid] = {"점": (x, y), "화면안": True, "판정": "바닥 밖" if any(w == "바닥 밖" for w in why) else ("바닥 위" if why else "모름"), "앉음": sit, "근거": "3D 발닿는점"}
+            else: out[pid] = {"점": None, "화면안": False, "판정": "화면 밖", "앉음": sit, "근거": "3D 발닿는점"}
+            continue
+        f = v.get("발")
+        if f and v.get("발화면안"):
+            out[pid] = {"점": (f[0] * kx, f[1] * ky), "화면안": True, "판정": "모름", "앉음": sit, "근거": "검수 발(바닥마스크 없음)"}
+        else: out[pid] = {"점": None, "화면안": False, "판정": "화면 밖", "앉음": sit, "근거": "검수 발"}
+    return out
+
+def _bands(persons, W):
+    """인물을 가로 띠로 나눔(머리·발 가운데 x 순). 인형 가로 범위가 많이 겹치면 한 띠로 묶음 → [(인물 목록, x0, x1)]."""
+    ps = sorted(persons, key=lambda p: p["cx"])
+    groups = []
+    for p in ps:
+        if groups:
+            g = groups[-1]; a0, a1 = max(min(q["x0"] for q in g), p["x0"]), min(max(q["x1"] for q in g), p["x1"])
+            nar = min(p["x1"] - p["x0"], max(q["x1"] for q in g) - min(q["x0"] for q in g))
+            if a1 - a0 > 0.3 * max(nar, 1): g.append(p); continue
+        groups.append([p])
+    out = []
+    for i, g in enumerate(groups):
+        c = sum(q["cx"] for q in g) / len(g)
+        x0 = 0 if i == 0 else int(round((sum(q["cx"] for q in groups[i - 1]) / len(groups[i - 1]) + c) / 2))
+        x1 = W if i == len(groups) - 1 else int(round((c + sum(q["cx"] for q in groups[i + 1]) / len(groups[i + 1])) / 2))
+        out.append((g, x0, x1))
+    return out
+
+def _shadow_ratio(cy, chk, cam, H):
+    """발밑 타원의 세로 ÷ 가로 = 바닥을 내려다보는 각의 사인(카메라 높이·지평선에서). 0.08~0.5."""
+    vh = ((chk or {}).get("지평선") or {}).get("화면y")
+    sh = ((chk or {}).get("화면") or [None, H])[1] or H
+    vf = (cam or {}).get("세로화각") or ((chk or {}).get("카메라") or {}).get("세로화각") or 40.0
+    fp = (H / 2) / math.tan(math.radians(float(vf)) / 2)
+    if vh is None:
+        pit = (cam or {}).get("숙임각") or ((chk or {}).get("카메라") or {}).get("숙임각") or 0.0
+        vh = H / 2 - fp * math.tan(math.radians(float(pit)))
+    else: vh = vh * H / sh
+    return max(0.08, min(0.5, math.sin(max(0.0, math.atan((cy - vh) / fp)))))
+
+def _ellipse(W, H, cx, cy, rw, rh, deg):
+    import numpy as np
+    m = np.zeros((H, W), bool); R = int(rw + 2)
+    x0, x1, y0, y1 = max(0, int(cx - R)), min(W, int(cx + R + 1)), max(0, int(cy - R)), min(H, int(cy + R + 1))
+    if x0 >= x1 or y0 >= y1: return m
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32); dx, dy = xx - cx, yy - cy
+    a = math.radians(deg); u = dx * math.cos(a) + dy * math.sin(a); v = -dx * math.sin(a) + dy * math.cos(a)
+    m[y0:y1, x0:x1] = (u / max(rw, 1)) ** 2 + (v / max(rh, 1)) ** 2 <= 1.0
+    return m
+
+def _front_fill(f):
+    """앞가림(실루엣 중 가구가 앞인 곳)을 열마다 위·아래 끝 사이로 채우고 3픽셀 넓힘 — 그린 인물이 인형보다 조금 넓어도 가구 뒤로 들어가게."""
+    import numpy as np
+    if f is None or not f.any(): return f
+    g = f.copy(); cols = np.nonzero(f.any(0))[0]
+    top = f.argmax(0); bot = f.shape[0] - 1 - f[::-1].argmax(0)
+    for x in cols: g[top[x]:bot[x] + 1, x] = True
+    return _grow(g, 3)
+
+def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE):
+    """「다」 마무리: 흰 바탕 인물 그림을 오려, 인물마다 발 닿는 점·인형 키에 맞춰 옮기고 키운 뒤 배경판 위에 합성.
+    앞가림 자리는 배경판(가구)이 이김. 발밑 그림자는 바닥 면 안에서만(바닥마스크), 바닥을 내려다보는 각에 맞춘 납작한 타원.
+    원래 그림은 <id>_흰바탕.png(다시 돌면 늘 이것에서 다시 만듦). 기록은 <id>.json 「흰바탕합성」."""
+    import numpy as np
+    from PIL import Image
+    bp = bp or {}
     pre = dst[:-4] + "_흰바탕.png"
     src = pre if os.path.exists(pre) else dst
     im = Image.open(src).convert("RGB"); W, H = im.size
     if src == dst: im.save(pre)
-    P = Image.open(plate).convert("RGB").resize((W, H), Image.LANCZOS)
-    a, how = _alpha_of(im)
-    if front_path and os.path.exists(front_path):
-        f = np.asarray(Image.open(front_path).convert("L").resize((W, H), Image.NEAREST)) > 127
-        a = a * (~f)
-    n_sh = 0
-    try:   # 발밑 그림자: 검수 JSON 의 발 자리(화면 안인 사람만), 폭 = 머리 폭 × 1.1
-        ck = json.load(open(chk_path, encoding="utf-8")); sw, sh = (ck.get("화면") or [W, H])[:2]; kx, ky = W / sw, H / sh
-        sm = Image.new("L", (W, H), 0); d = ImageDraw.Draw(sm)
-        for v in (ck.get("인물") or {}).values():
-            if not v.get("발화면안") or not v.get("발"): continue
-            x, y = v["발"][0] * kx, v["발"][1] * ky; rw = 0.55 * (v.get("머리폭px") or 120) * kx; rh = rw * 0.18
-            d.ellipse((x - rw, y - rh, x + rw, y + rh), fill=255); n_sh += 1
-        Pa = np.asarray(P).astype(np.float32); s = np.asarray(sm) > 0; Pa[s] *= shade; P = Image.fromarray(Pa.astype(np.uint8))
-    except Exception as e: print("  그림자 실패", str(e)[:120], flush=True)
-    A = np.asarray(im).astype(np.float32); B = np.asarray(P).astype(np.float32)
-    out = A * a[..., None] + B * (1 - a[..., None])
+    P = np.asarray(Image.open(plate).convert("RGB").resize((W, H), Image.LANCZOS)).astype(np.float32)
+    a, how = _alpha_of(im, white_only=bool(bp.get("소품만")))
+    chk = _load_json(chk_path) if chk_path else None
+    cam = _load_json(bp.get("배경카메라")) if bp.get("배경카메라") else None
+    floor = _mask_of(bp.get("바닥마스크"), W, H)
+    full = _mask_of(bp.get("인형전체마스크"), W, H)
+    warn, rec_p = [], {}
+    if cam is None: warn.append("배경카메라.json 없음 — 발 닿는 점은 검수 「발」로")
+    if floor is None: warn.append("바닥마스크 없음 — 그림자를 바닥으로 제한 못 함·발 바닥 판정 못 함")
+    sw, sh = ((chk or {}).get("화면") or [W, H])[:2]; kx, ky = W / sw, H / sh
+    cont = ep_contacts(chk, cam, W, H) if chk else {}
+    persons = []
+    J = (chk or {}).get("관절") or {}
+    for pid, v in ((chk or {}).get("인물") or {}).items():
+        if v.get("화면점유") is not None and v["화면점유"] < 0.005: continue
+        xs = [p[0] * kx for p in ((J.get(pid) or {}).get("점") or {}).values()]
+        hc = v.get("머리가운데"); hw = (v.get("머리폭px") or 100) * kx
+        if hc: xs += [hc[0] * kx - hw / 2, hc[0] * kx + hw / 2]
+        f = v.get("발")
+        if f: xs.append(f[0] * kx)
+        if not xs: continue
+        x0, x1 = max(0.0, min(xs) - 0.25 * hw), min(float(W), max(xs) + 0.25 * hw)
+        if x1 <= x0: continue
+        persons.append({"id": pid, "cx": (x0 + x1) / 2, "x0": x0, "x1": x1, "머리폭": hw, "꼭대기": (v.get("머리꼭대기") or [0, None])[1], "발y": (f or [0, None])[1]})
+    lay = np.zeros((H, W, 4), np.float32)   # 옮긴 인물들(색 + 투명도), 먼 사람부터 덮음
+    shadow = np.zeros((H, W), bool)
+    bands = _bands(persons, W) if persons else [([], 0, W)]
+    order = []
+    for grp, x0, x1 in bands:
+        band = np.zeros((H, W), bool); band[:, x0:x1] = True
+        ab = a * band
+        rows = np.nonzero((ab > 0.5).any(1))[0]
+        if not len(rows): continue
+        top_p, bot_p = int(rows[0]), int(rows[-1])
+        cs = [cont.get(p["id"]) or {} for p in grp]
+        vis = [(p, c) for p, c in zip(grp, cs) if c.get("화면안") and c.get("점")]
+        r = {"인물": [p["id"] for p in grp], "맞춤": "그대로", "배율": 1.0, "옮김px": [0, 0]}
+        s, fx, fy, cx, cy = 1.0, 0.0, 0.0, 0.0, 0.0
+        if vis and bot_p < H - 3:
+            p, c = max(vis, key=lambda t: t[1]["점"][1])   # 앞(화면 아래) 사람의 발 기준
+            cx, cy = c["점"]; fy = float(bot_p)
+            if floor is None and full is not None and c.get("근거") != "3D 발닿는점":   # 지시: 바닥마스크가 없으면 인형 전체 마스크의 가장 아래 줄을 발 닿는 점으로
+                fb0 = full & band; fr0 = np.nonzero(fb0.any(1))[0]
+                if len(fr0) and fr0[-1] < H - 3:
+                    yb = int(fr0[-1]); xb = np.nonzero(fb0[max(0, yb - 3):yb + 1].any(0))[0]
+                    cx, cy = float(xb.mean()), float(yb); c = dict(c, 근거="인형전체마스크 맨 아래 줄(바닥마스크 없음)")
+                    warn.append(f"{'·'.join(p_['id'] for p_ in grp)}: 바닥마스크 없음 — 인형 전체 마스크 맨 아래 줄({cx:.0f},{cy:.0f})을 발 닿는 점으로 씀")
+            foot = ab[max(top_p, bot_p - max(3, int(0.02 * (bot_p - top_p)))):bot_p + 1]
+            xs_ = np.nonzero(foot > 0.5)[1]; fx = float(xs_.mean()) if len(xs_) else float((x0 + x1) / 2)
+            if full is not None:
+                fb = full & band; fr = np.nonzero(fb.any(1))[0]
+                top_d, bot_d = (int(fr[0]), int(fr[-1])) if len(fr) else (None, None)
+            else:
+                top_d = (p["꼭대기"] * ky) if p.get("꼭대기") is not None else None; bot_d = (p["발y"] * ky) if p.get("발y") is not None else None
+            if top_d is not None and bot_d is not None and top_d > 2 and top_p > 2 and bot_d < H - 3 and bot_p - top_p > 8:
+                s = (bot_d - top_d) / (bot_p - top_p)
+                if not COMP_SCALE[0] <= s <= COMP_SCALE[1]:
+                    warn.append(f"{'·'.join(r['인물'])}: 키 배율 {s:.2f} 가 한도 밖 — {min(max(s, COMP_SCALE[0]), COMP_SCALE[1]):.2f} 로 자름(그린 사람 크기가 인형과 많이 다름)")
+                    s = min(max(s, COMP_SCALE[0]), COMP_SCALE[1])
+            r.update({"맞춤": "발 닿는 점" + (" · 앉음" if c.get("앉음") else ""), "배율": round(s, 3), "옮김px": [round(cx - fx, 1), round(cy - fy, 1)],
+                      "닿는점": [round(cx, 1), round(cy, 1)], "바닥판정": c.get("판정"), "근거": c.get("근거")})
+            if floor is not None:
+                yi, xi = int(min(max(cy, 0), H - 1)), int(min(max(cx, 0), W - 1))
+                on = bool(floor[max(0, yi - 4):yi + 5, max(0, xi - 4):xi + 5].any())
+                r["바닥판정"] = "바닥 위" if on else "바닥 밖"
+            if r["바닥판정"] == "바닥 밖": warn.append(f"{'·'.join(r['인물'])}: 발 닿는 점({cx:.0f},{cy:.0f})이 바닥마스크 밖 — 3D 배치 확인")
+            if abs(cy - fy) > 0.15 * H or abs(cx - fx) > 0.15 * W: warn.append(f"{'·'.join(r['인물'])}: 크게 옮김 {r['옮김px']}px — 그린 자리가 배치와 많이 다름")
+        elif vis: r["맞춤"] = "그린 발이 화면 아래 끝에 닿음 — 그대로"
+        else: r["맞춤"] = "발이 화면 밖 — 그대로(화면 맞춤은 머리 크기로)"
+        rgba = np.dstack([np.asarray(im).astype(np.float32), ab * 255.0]).astype(np.uint8)
+        L = Image.fromarray(rgba, "RGBA")
+        if r["맞춤"].startswith("발 닿는 점") and (abs(s - 1) > 1e-3 or abs(cx - fx) > 0.5 or abs(cy - fy) > 0.5):
+            L = L.transform((W, H), Image.AFFINE, (1 / s, 0, fx - cx / s, 0, 1 / s, fy - cy / s), resample=Image.BICUBIC)
+        La = np.asarray(L).astype(np.float32)
+        order.append((cy if r["맞춤"].startswith("발 닿는 점") else bot_p, La, r))
+        if r["맞춤"].startswith("발 닿는 점"):   # 그림자: 발 폭(옮긴 뒤) × 0.75, 머리 폭 × 0.5 보다 작지 않게
+            fw = (float(xs_.max() - xs_.min()) * s if len(xs_) else 0.0)
+            rw = max(0.75 * fw, 0.5 * max(q["머리폭"] for q in grp)) / 1.0
+            rh = rw * _shadow_ratio(cy, chk, cam, H)
+            e = _ellipse(W, H, cx, cy - 0.15 * rh, rw, rh, float((cam or (chk or {}).get("카메라") or {}).get("기울기") or 0.0))
+            r["그림자"] = {"가로반지름": round(rw, 1), "세로반지름": round(rh, 1)}
+            shadow |= e
+        rec_p["·".join(r["인물"]) or "전체"] = r
+    for _, La, _r in sorted(order, key=lambda t: t[0]):   # 먼(화면 위) 사람부터
+        al = La[..., 3:4] / 255.0
+        lay[..., :3] = La[..., :3] * al + lay[..., :3] * (1 - al); lay[..., 3:4] = al + lay[..., 3:4] * (1 - al)
+    fa = _front_fill(_mask_of(front_path, W, H)) if front_path else None
+    A = lay[..., 3]
+    if fa is not None: A = A * (~fa)
+    if floor is not None: shadow &= floor   # 벽으로 번지지 않게 바닥 면에서만
+    if fa is not None: shadow &= ~fa
+    B = P.copy(); B[shadow] *= shade
+    out = lay[..., :3] * A[..., None] + B * (1 - A[..., None])
     Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8)).save(dst)
-    rec = {"오리기": how, "인물면적": round(float((a > 0.5).mean()), 3), "그림자": n_sh}
+    rec = {"오리기": how, "인물면적": round(float((A > 0.5).mean()), 3), "그림자": int(sum(1 for r in rec_p.values() if r.get("그림자"))),
+           "그림자면적": round(float(shadow.mean()), 4), "인물": rec_p, "경고": warn, "배경판": plate, "바닥마스크": bool(floor is not None), "배경카메라": bool(cam is not None)}
     _ep_mark(dst, "흰바탕합성", rec)
     return rec
 
+def ep_comp_line(r):
+    """오려 합성 기록 한 줄(실행 기록용)."""
+    ps = "; ".join(f"{k} {v.get('맞춤')} 배율 {v.get('배율')} 옮김 {v.get('옮김px')}" + (f" {v.get('바닥판정')}" if v.get("바닥판정") else "") for k, v in (r.get("인물") or {}).items())
+    return f"{r.get('오리기')} · {ps or '인물 없음'} · 그림자 {r.get('그림자')}" + (f" · 경고 {r['경고']}" if r.get("경고") else "")
+
+def ep_plate_for(j):
+    """이 장의 배경판 경로. 「배경판공유」면 원판을 이 컷 카메라로 비튼 사본(임시\\배경판공유\\<id>.png)."""
+    bp = j.get("배경판") or {}; plate = bp.get("배경판"); sh = bp.get("공유") or {}
+    if not (sh and sh.get("원판카메라") and bp.get("배경카메라")): return plate
+    out = os.path.join(ART, "임시", "배경판공유", j["이름"] + ".png")
+    if not (os.path.exists(sh["원판카메라"]) and os.path.exists(bp["배경카메라"])):
+        print(f"  {j['이름']}: 공유 판 카메라 파일 없음 — 원판을 그대로 씀", flush=True); return plate
+    import bg_orders
+    cv = bg_orders.warp_plate(plate, sh["원판카메라"], bp["배경카메라"], out)
+    if cv < bg_orders.SHARE_COVER: print(f"  {j['이름']}: 공유 판이 화면의 {cv * 100:.1f}% 만 덮음 — 가장자리 늘어남", flush=True)
+    return out
+
 def ep_bg_finish(mjobs, order, out_dir):
-    """배경판 방식 장의 마무리(되돌리기·오려 합성)와 방식별 비교표."""
+    """배경판 방식 장의 마무리(되돌리기·오려 합성)와 방식별 비교표. 따름 검사 때 이미 합성한 「다」 장은 건너뜀."""
     done = []
     for j in mjobs:
         bp = j.get("배경판") or {}
@@ -942,16 +1170,20 @@ def ep_bg_finish(mjobs, order, out_dir):
                 r = ep_revert(j["dst"], bp["배경판"], bp["인형마스크"], float(rv.get("넓힘비율", 0.03)), float(rv.get("가장자리", 6)),
                               float(rv.get("아래여유", 0.05)), float(rv.get("밖변화경고", 0.015)))
                 print(f"  되돌리기 {j['이름']}: 밖 평균 색차 {r['밖평균색차_255']}/255 · 밖 변화 면적 {r['밖변화면적'] * 100:.2f}%{' · 경고' if r['경고'] else ''}", flush=True)
-            elif bp["방식"] == "흰바탕" and bp.get("배경판") and os.path.exists(bp["배경판"]):
-                r = ep_whitecomp(j["dst"], bp["배경판"], bp.get("앞가림"), j.get("배치검수"))
-                print(f"  오려 합성 {j['이름']}: {r}", flush=True)
+            elif bp["방식"] == "흰바탕":
+                rec = _load_json(j["dst"][:-4] + ".json") or {}
+                if not (bp.get("배경판") and os.path.exists(bp["배경판"])):
+                    print(f"  {j['이름']}: 배경판 없음 — 흰 바탕 그대로 둠(배경판 그리기가 먼저 돌아야 함) {bp.get('배경판')}", flush=True); continue
+                if not rec.get("흰바탕합성"):
+                    r = ep_whitecomp(j["dst"], ep_plate_for(j), bp.get("앞가림"), j.get("배치검수"), bp)
+                    print(f"  오려 합성 {j['이름']}: {ep_comp_line(r)}", flush=True)
             done.append(j)
         except Exception as e: print(f"  배경판 마무리 실패 {j['이름']}: {str(e)[:300]}", flush=True)
-    if done:
+    if done and len({(j.get("배경판") or {}).get("방식") for j in done}) > 1:   # 방식을 섞어 돌린 시험일 때만 비교표
         try: print("  비교표:", ep_compare(done, os.path.join(out_dir, "비교표_배경판방식.png")), flush=True)
         except Exception as e: print("  비교표 실패", str(e)[:200], flush=True)
 
-EP_MODE_ORDER = (("합성", "가: 배경판+인형 합성(권고)"), ("참고", "나: 배경판 참고만"), ("흰바탕", "다: 흰 바탕 인물 합성"))
+EP_MODE_ORDER = (("합성", "가: 배경판+인형 합성"), ("참고", "나: 배경판 참고만"), ("흰바탕", "다: 흰 바탕 인물 합성(기본)"))
 def ep_compare(jobs, out, cell=(480, 360)):
     """방식별 나란히: 줄 = 컷·씨앗, 칸 = 배경판 | 가 | 나 | 다. 아래에 되돌리기 수치."""
     from PIL import Image, ImageDraw, ImageFont
@@ -1050,6 +1282,21 @@ def _ep_timelog(jobs, label, warm_r, warm_d, t_read, t_draw):
         with open(os.path.join(d, "시간기록.jsonl"), "a", encoding="utf-8") as f: f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     except Exception: pass
 
+def ep_mark_same(jobs, exists=os.path.exists):
+    """읽은 결과·씨앗이 모두 같은 뒤 장에 「같은작업」 표시 → 그리지 않음. 표시한 수를 돌려줌.
+    2026-11-30 B2 빠짐 원인: 같은 작업을 다시 넣으면 그림 프로그램이 기억해 둔 결과만 돌려주고(0.01초) 새 파일을 안 만들어,
+    앞 장이 이미 옮겨 간 파일을 찾다가 「지정된 파일을 찾을 수 없습니다」로 실패했다(씨앗 무시 잘못과 겹쳐 나·씨앗 2 만 걸림)."""
+    seen, n = {}, 0
+    for j in jobs:
+        if j.get("실패") or not j.get("key"): continue
+        sk = (j["key"], j["seed"])
+        if sk in seen and seen[sk] != j["dst"]:
+            if not exists(j["dst"]):
+                print(f"  {j['이름']}: {os.path.basename(seen[sk])[:-4]} 와 지시·그림·씨앗이 모두 같음 — 같은 그림이 나오므로 그리지 않음(주문의 씨앗을 다르게 줄 것)", flush=True)
+            j["같은작업"] = seen[sk]; n += 1
+        else: seen.setdefault(sk, j["dst"])
+    return n
+
 def _ep_batch(jobs, fast, label):
     """모델 올리기 재기 → 읽기 전부 → comfy.free() → 모델 올리기 재기 → 그리기 전부. 이미 있는 결과는 건너뛰고, 같은 지시문·같은 그림은 읽은 결과를 재사용."""
     t0 = time.time(); n_read = 0; warm_r = warm_d = None
@@ -1083,14 +1330,17 @@ def _ep_batch(jobs, fast, label):
         print(f"  읽기 {j['이름']} {j['읽기초']:.0f}초 (인물 {1 + bool(j.get('layout'))})", flush=True)
     comfy.free()
     t1 = time.time(); print(f"  ── {label} 읽기 끝: 새로 읽은 것 {n_read}개, {t1 - t0:.0f}초", flush=True); n = 0
+    ep_mark_same(jobs)
     for j in jobs:
-        if os.path.exists(j["dst"]) or j.get("실패"): continue
+        if os.path.exists(j["dst"]) or j.get("실패") or j.get("같은작업"): continue
         if warm_d is None: warm_d = ep_warm("그리기", fast) or 0.0
         t = time.time()
         try:
             res = comfy.run(wf_draw21(j["key"], j["seed"], fast=fast), timeout=3600)
             imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
             if not imgs: print("  결과 없음", j["이름"], flush=True); continue
+            if not os.path.exists(comfy.out_path(imgs[0])):
+                print(f"  {j['이름']}: 그림 프로그램이 새 그림 없이 기억해 둔 결과만 돌려줌(같은 작업) — 건너뜀", flush=True); continue
             os.makedirs(os.path.dirname(j["dst"]), exist_ok=True); shutil.move(comfy.out_path(imgs[0]), j["dst"]); n += 1
             j["그리기초"] = round(time.time() - t, 1); j["그리기실행초"] = comfy.LAST.get("실행초")
             rec = dict(j.get("기록") or {}, 허가=EP_LIC, 지시문=j["prompt"], 기준=j["ref"], 씨앗=j["seed"], 걸음=4 if fast else 25,
@@ -1106,7 +1356,7 @@ def _ep_batch(jobs, fast, label):
     return n
 
 def _ep_files(dst):
-    b = dst[:-4]; return [dst, b + ".json", b + "_원본.png", b + "_자세.json"]
+    b = dst[:-4]; return [dst, b + ".json", b + "_원본.png", b + "_자세.json", b + "_흰바탕.png", b + "_되돌리기전.png"]
 
 def _ep_stash(dst, tag, back=False):
     """한 번 그린 결과(그림·기록·원본·자세)를 <id>_<tag>… 로 옮김. back=True 면 되돌림."""
@@ -1133,10 +1383,27 @@ def _ep_follow(mjobs, fast, order):
             with open(j["dst"][:-4] + ".json", encoding="utf-8") as f: old = json.load(f)
         except Exception: old = {}
         if old.get("따름") and not order.get("따름다시"): skip.append(j["이름"]); continue   # 이미 검사함(다시 돌 때 두 번 자르지 않게)
+        try:   # 따름 실패가 배치 탓인지 가르려고: 3D 배치 자체 검사에 걸린 장은 기록에 표시(2026-11-30 k12e: 배치부터 신랑 얼굴 9%만 보임)
+            ck = framefit.load_check(j["배치검수"]); cg = ck.get("검사") or {}
+            if cg.get("통과") is False:
+                _ep_mark(j["dst"], "배치검사걸림", cg.get("걸림")); print(f"  {j['이름']}: 배치 자체 검사 걸림 — {cg.get('걸림')} (따름 어긋남은 배치 탓일 수 있음)", flush=True)
+        except Exception: pass
         j["_tries"] = []; j["_refs"] = {w: _ep_ref(w) for w in j.get("인물들") or [] if os.path.exists(_ep_ref(w))}; live.append(j)
 
     def check(j, k):
-        try: cf = framefit.check(j["dst"], j["배치검수"], j["기록"].get("배치"), refs=j["_refs"])
+        bp = j.get("배경판") or {}
+        white = bp.get("방식") == "흰바탕"
+        if white:   # 2026-11-30 「다」: 자리·크기는 합성 때 발 닿는 점으로 맞추므로, 합성한 뒤의 그림을 검사(합성 전 흰 그림의 자리 어긋남으로 다시 그리지 않게)
+            try:
+                feet = ep_feet_in_frame({"배치검수": j["배치검수"]})
+                if not feet:   # 발이 화면 밖인 컷은 발로 못 맞추므로 예전처럼 머리 크기로 화면 맞춤(자르기)을 먼저
+                    fr0 = framefit.fit(j["dst"], j["배치검수"], refs=j["_refs"]); fr0.pop("사람", None); _ep_mark(j["dst"], "화면맞춤", fr0)
+                if bp.get("배경판") and os.path.exists(bp["배경판"]):
+                    r = ep_whitecomp(j["dst"], ep_plate_for(j), bp.get("앞가림"), j["배치검수"], bp)
+                    print(f"  오려 합성 {j['이름']} 시도{k}: {ep_comp_line(r)}", flush=True)
+                else: print(f"  {j['이름']}: 배경판 없음 — 흰 바탕 그대로 검사(배경판 그리기가 먼저 돌아야 함) {bp.get('배경판')}", flush=True)
+            except Exception as e: print(f"  오려 합성 실패 {j['이름']}: {str(e)[:300]}", flush=True)
+        try: cf = framefit.check(j["dst"], j["배치검수"], j["기록"].get("배치"), refs=j["_refs"], crop=not white)
         except Exception as e:
             print("  따름 검사 실패", j["이름"], str(e)[:300], flush=True); j["_tries"].append((0, k, {"판정": "판단 못 함", "까닭": "검사 오류 " + str(e)[:200]})); return False
         fr = cf.get("화면맞춤") or {}
@@ -1294,6 +1561,7 @@ def main_episode(rn):
     if only:
         _ep_batch(plan["후보"], fast, "기준 후보"); print(f"  ── 기준만 끝 {time.time() - t0:.0f}초 (골라서 규격서\\인물\\<인물>_기준.png 로 넣을 것)", flush=True); return
     for gid in plan["건너뜀"]: print(f"  {gid}: 기준 없음 — 건너뜀", flush=True)
+    ep_scenery(order, plan["out"])   # 사람·소품 없는 풍경 컷: 배경판이 곧 열쇠 그림(큐원 안 거침)
     t1 = time.time(); n = _ep_batch(plan["후보"] + plan["본"], fast, "본 그림")
     print(f"  ── 본 그림 끝 {n}장, {time.time() - t1:.0f}초", flush=True)
     _ep_follow(plan["본"], fast, order)   # 배치검수가 있는 장만: 화면 맞춤 → 따름 검사 → 어긋나면 씨앗 바꿔 2번까지
@@ -1302,6 +1570,23 @@ def main_episode(rn):
     if order.get("변형끔"): print(f"  ── 변형 끔 / 전체 {time.time() - t0:.0f}초", flush=True); return
     t2 = time.time(); n2 = _ep_batch(ep_variants(plan["본"]), fast, "변형 그림")
     print(f"  ── 변형 그림 끝 {n2}장, {time.time() - t2:.0f}초 / 전체 {time.time() - t0:.0f}초", flush=True)
+
+def ep_scenery(order, out, art=ART):
+    """주문 「풍경」[{id, 배경판, (배경판공유·배경카메라)}] → 완성 폴더의 <id>.png 로 배경판 복사(공유 판이면 이 컷 카메라로 비틀어). 만든 수."""
+    n = 0
+    for it in order.get("풍경") or []:
+        dst = os.path.join(out, it["id"] + ".png")
+        if os.path.exists(dst): continue
+        ap = lambda q: (q if os.path.isabs(q) else os.path.join(art, q)) if q else None
+        plate = ap(it.get("배경판"))
+        if not (plate and os.path.exists(plate)): print(f"  풍경 {it['id']}: 배경판 없음 — 건너뜀 {plate}", flush=True); continue
+        sh = it.get("배경판공유") or {}
+        if sh.get("원판카메라") and it.get("배경카메라") and os.path.exists(ap(sh["원판카메라"])) and os.path.exists(ap(it["배경카메라"])):
+            import bg_orders; bg_orders.warp_plate(plate, ap(sh["원판카메라"]), ap(it["배경카메라"]), dst)
+        else: shutil.copyfile(plate, dst)
+        _ep_mark(dst, "풍경", {"배경판": plate, "허가": EP_LIC}); n += 1
+        print(f"  풍경 {it['id']}: 배경판을 열쇠 그림으로", flush=True)
+    return n
 
 def check_episode(order_path, rn="점검"):
     """그림 프로그램 없이 지시문 조립만 점검(새댁 기준·뼈대는 있다고, 다른 인물 기준은 없다고 가정 → 후보와 본 그림 둘 다 보임)."""
@@ -1610,7 +1895,7 @@ def self_test_bg():
     r2 = ep_revert(dst, os.path.join(d, "판.png"), os.path.join(d, "마스크.png"), 0.03, 6, 0.05)
     must(r2["밖변화면적"] == r["밖변화면적"], "되돌리기를 두 번 돌려도 되돌리기 전 그림에서 다시 셈")
     wd = os.path.join(d, "k12e_C1.png"); wimg = np.full((H, W, 3), 255, np.uint8); wimg[60:200, 100:160] = (200, 60, 60); Image.fromarray(wimg).save(wd)
-    fr = np.zeros((H, W), np.uint8); fr[150:200, 100:160] = 255; Image.fromarray(fr).save(os.path.join(d, "앞가림.png"))
+    fr = np.zeros((H, W), np.uint8); fr[150:180, 100:160] = 255; Image.fromarray(fr).save(os.path.join(d, "앞가림.png"))   # 무릎 높이 가구(발은 보임)
     ck = os.path.join(d, "검수.json"); json.dump({"화면": [W, H], "인물": {"sin": {"발": [130, 200], "발화면안": True, "머리폭px": 40}}}, open(ck, "w", encoding="utf-8"))
     import cutout; m0 = cutout.MODEL; cutout.MODEL = "/없음"
     try: rc = ep_whitecomp(wd, os.path.join(d, "판.png"), os.path.join(d, "앞가림.png"), ck)
@@ -1623,6 +1908,102 @@ def self_test_bg():
             {"이름": "k12e_C1", "seed": 40001, "dst": wd, "배경판": {"방식": "흰바탕", "배경판": os.path.join(d, "판.png")}}]
     cp = ep_compare(jobs, os.path.join(d, "비교표.png"), cell=(160, 120))
     must(Image.open(cp).size == (160 * 4, 34 + 120 + 26), "비교표: 배경판 | 가 | 나 | 다, 컷·씨앗마다 한 줄")
+    return self_test_da() and ok
+
+def self_test_da():
+    """「다」 확정판: 기본 방식 · 씨앗 · 같은 작업 · 방향 문장 · 소품 컷 · 발 닿는 점 맞춤 · 바닥 위 그림자 · 경고."""
+    import tempfile
+    import numpy as np
+    from PIL import Image
+    ok = True
+    def must(c, m):
+        nonlocal ok; print(("  통과 " if c else "  실패 ") + m); ok = ok and bool(c)
+    must(ep_bg_mode({"배경판": "p.png"}) == "흰바탕" and ep_bg_mode({"배경판": "p.png", "배경판방식": "가"}) == "합성"
+         and ep_bg_mode({"배경판": "p.png", "배경판방식": "참고"}) == "참고" and ep_bg_mode({}) is None and ep_bg_mode({"배경판": "p", "배경판방식": "끔"}) is None,
+         "배경판이 있으면 고르지 않아도 「다」, 가·나는 고를 때만, 끔이면 옛 방식")
+    d = tempfile.mkdtemp(prefix="qda_"); W, H = 320, 240
+    ck = os.path.join(d, "k04a_검수.json")
+    json.dump({"화면": [W, H], "지평선": {"화면y": 100}, "카메라": {"세로화각": 46.0, "기울기": 0.0},
+               "인물": {"sae": {"머리꼭대기": [80, 60], "발": [80, 200], "발화면안": True, "머리폭px": 30, "화면점유": 0.08, "머리가운데": [80, 72], "카메라와시선각": 150.0},
+                        "sin": {"머리꼭대기": [230, 40], "발": [230, 210], "발화면안": True, "머리폭px": 32, "화면점유": 0.1, "머리가운데": [230, 53], "카메라와시선각": 152.0}},
+               "관절": {"sae": {"색": [232, 92, 64], "점": {"1": [80, 90], "10": [86, 198], "13": [74, 198]}}, "sin": {"색": [52, 104, 214], "점": {"1": [230, 75], "10": [236, 208], "13": [224, 208]}}},
+               "검사": {"통과": True, "걸림": []}}, open(ck, "w", encoding="utf-8"))
+    base = {"인물": "sae", "함께": ["sin"], "지시문": "Two people from behind.", "배경판": "/x/판.png", "인형층": "/x/k04a_인형층.png", "배치검수": ck}
+    order = {"그림": [dict(base, id="k04a_1", 씨앗=40001), dict(base, id="k04a_2", 씨앗=40002)]}
+    pl = ep_plan(order, "점검", art="/art", exists=lambda q: True)["본"]
+    must([j["seed"] for j in pl] == [40001, 40002], f"배치캔버스 일감도 주문 씨앗을 씀(옛 판은 둘 다 {EP_SEED})")
+    must(all(j["배경판"]["방식"] == "흰바탕" and j["배경판"]["바닥마스크"].endswith("k04a_바닥마스크.png") and j["배경판"]["배경카메라"].endswith("k04a_배경카메라.json")
+             and j["배경판"]["인형전체마스크"].endswith("k04a_인형전체마스크.png") for j in pl), "다 일감: 바닥마스크·배경카메라·인형전체마스크를 인형층 옆에서 찾음")
+    pr = pl[0]["prompt"]
+    must("flat orange-red figure is seen from directly behind" in pr and "flat blue figure is seen from directly behind" in pr and "Everything else stays pure white" in pr,
+         "방향 문장: 뒤로 선 인형마다(카메라와시선각 150도)")
+    must("seen from directly behind" not in ep_plan(dict(order, 방향문장끔=True), "점검", art="/art", exists=lambda q: True)["본"][0]["prompt"], "주문 「방향문장끔」이면 뺌(확인 시험 한 가지 변수)")
+    ck2 = os.path.join(d, "k12e_검수.json"); c2 = json.load(open(ck, encoding="utf-8")); c2["검사"] = {"통과": False, "걸림": ["sin 카메라에 뒤통수·이마만 보임"]}
+    json.dump(c2, open(ck2, "w", encoding="utf-8"))
+    f2 = ep_facing(dict(base, 배치검수=ck2))
+    must("orange-red figure" in f2 and "blue figure" not in f2, "배치 자체 검사에 걸린 인물은 방향 문장을 안 붙임(배치 탓)")
+    sp = ep_plan({"그림": [{"id": "k12a", "인물": "소품", "소품상자": True, "지시문": "A laptop on the table.", "배경판": "/x/판.png", "인형층": "/x/k12a_인형층.png"}]}, "점검", art="/art", exists=lambda q: True)["본"][0]
+    must("Turn each yellow box into the object" in sp["prompt"] and "no people at all" in sp["prompt"] and sp["배경판"]["소품만"] and not sp["인물항목"], "사람 없는 소품 컷: 노랑 상자만 소품으로, 흰 바탕")
+    jj = [{"이름": "a", "key": "k1", "seed": 1, "dst": "/x/a.png"}, {"이름": "b", "key": "k1", "seed": 1, "dst": "/x/b.png"}, {"이름": "c", "key": "k1", "seed": 2, "dst": "/x/c.png"}]
+    must(ep_mark_same(jj, exists=lambda q: False) == 1 and jj[1].get("같은작업") == "/x/a.png" and not jj[2].get("같은작업"), "같은 읽은 결과·같은 씨앗 장은 그리지 않고 표시(B2 실패 재발 방지)")
+    must(_ep_files("/x/k.png")[4].endswith("_흰바탕.png"), "다시 그릴 때 흰바탕 원본도 함께 옮김(옛 합성 원본이 새 그림을 가리지 않게)")
+    # 발 닿는 점 맞춤: 흰 그림의 두 사람이 인형보다 왼쪽·작게 그려짐 → 발이 3D 닿는 점으로, 키가 인형 높이로
+    yy, xx = np.mgrid[0:H, 0:W]
+    plate = np.stack([np.full((H, W), 200), np.full((H, W), 180), np.full((H, W), 150)], -1).astype(np.uint8); plate[120:] = (120, 125, 130)   # 위 벽, 아래(120~) 바닥
+    Image.fromarray(plate).save(os.path.join(d, "판.png"))
+    fl = np.zeros((H, W), np.uint8); fl[120:] = 255; Image.fromarray(fl).save(os.path.join(d, "k04a_바닥마스크.png"))
+    full = np.zeros((H, W), np.uint8); full[60:201, 70:91] = 255; full[40:211, 218:243] = 255; Image.fromarray(full).save(os.path.join(d, "k04a_인형전체마스크.png"))
+    json.dump({"화면": [W, H], "세로화각": 46.0, "기울기": 0.0, "숙임각": -1.0,
+               "발닿는점": {"sae": {"오른발": {"점": [86, 200], "판정": "바닥 위"}, "왼발": {"점": [74, 200], "판정": "바닥 위"}},
+                         "sin": {"오른발": {"점": [236, 210], "판정": "바닥 위"}, "왼발": {"점": [224, 210], "판정": "바닥 위"}, "앉음": False}}},
+              open(os.path.join(d, "k04a_배경카메라.json"), "w", encoding="utf-8"))
+    wimg = np.full((H, W, 3), 255, np.uint8); wimg[70:181, 55:71] = (200, 60, 60); wimg[60:200, 205:221] = (60, 90, 200)   # 새댁 110줄(인형 141)·왼쪽으로, 신랑 140줄(인형 171)·위로 그려짐
+    wd = os.path.join(d, "k04a_1.png"); Image.fromarray(wimg).save(wd)
+    bp = {"인형전체마스크": os.path.join(d, "k04a_인형전체마스크.png"), "바닥마스크": os.path.join(d, "k04a_바닥마스크.png"), "배경카메라": os.path.join(d, "k04a_배경카메라.json")}
+    import cutout; m0 = cutout.MODEL; cutout.MODEL = "/없음"
+    try: r = ep_whitecomp(wd, os.path.join(d, "판.png"), None, ck, bp)
+    finally: cutout.MODEL = m0
+    o = np.asarray(Image.open(wd)).astype(int)
+    red = (np.abs(o - (200, 60, 60)).sum(-1) < 40); blue = (np.abs(o - (60, 90, 200)).sum(-1) < 40)
+    ry, rx = np.nonzero(red); by, bx = np.nonzero(blue)
+    must(abs(ry.max() - 200) <= 2 and abs(rx.mean() - 80) <= 3 and abs(by.max() - 210) <= 2 and abs(bx.mean() - 230) <= 3,
+         f"발바닥(가장 아래 줄)이 3D 발 닿는 점으로: 새댁 아래 {ry.max()}·가운데 {rx.mean():.0f}(목표 200·80), 신랑 {by.max()}·{bx.mean():.0f}(210·230)")
+    must(abs((ry.max() - ry.min()) - 140) <= 4 and abs((by.max() - by.min()) - 170) <= 4, f"키는 인형 전체 마스크 높이로: 새댁 {ry.max() - ry.min()}(140) · 신랑 {by.max() - by.min()}(170)")
+    sh = (np.abs(o - plate.astype(int) * 0.8).sum(-1) < 6) & ~red & ~blue
+    must(sh[195:215, 60:100].any() and sh[200:220, 210:250].any() and not sh[:120].any(), "그림자: 두 사람 발밑 바닥에만(벽 쪽 0)")
+    must(r["바닥마스크"] and r["배경카메라"] and not r["경고"] and all(v["바닥판정"] == "바닥 위" for v in r["인물"].values()), f"기록: {ep_comp_line(r)}")
+    # 벽 쪽으로 번지는 그림자 막기 · 바닥 밖 경고
+    json.dump({"화면": [W, H], "발닿는점": {"sae": {"가운데": {"점": [80, 110], "판정": "바닥 밖"}}, "sin": {"오른발": {"점": [236, 210], "판정": "바닥 위"}}}},
+              open(os.path.join(d, "k04a_배경카메라.json"), "w", encoding="utf-8"))
+    cutout.MODEL = "/없음"
+    try: r2 = ep_whitecomp(wd, os.path.join(d, "판.png"), None, ck, bp)
+    finally: cutout.MODEL = m0
+    o2 = np.asarray(Image.open(wd)).astype(int)
+    sh2 = (np.abs(o2 - plate.astype(int) * 0.8).sum(-1) < 6)
+    must(any("바닥마스크 밖" in w for w in r2["경고"]) and not sh2[:120].any(), f"발 닿는 점이 바닥 밖이면 경고, 그림자는 벽으로 안 번짐 — {r2['경고']}")
+    must(os.path.exists(wd[:-4] + "_흰바탕.png") and np.array_equal(np.asarray(Image.open(wd[:-4] + "_흰바탕.png")), wimg), "다시 돌아도 흰바탕 원본에서 새로 합성")
+    # 바닥마스크·배경카메라가 없으면 건너뛰고 알림(검수 「발」로 맞춤)
+    cutout.MODEL = "/없음"
+    try: r3 = ep_whitecomp(wd, os.path.join(d, "판.png"), None, ck, {})
+    finally: cutout.MODEL = m0
+    must(any("바닥마스크 없음" in w for w in r3["경고"]) and any("배경카메라.json 없음" in w for w in r3["경고"]) and all(v.get("근거", "").startswith("검수 발") for v in r3["인물"].values()),
+         "3D 새 출력이 없으면 알리고 검수 「발」로 맞춤")
+    cutout.MODEL = "/없음"   # 바닥마스크만 없고 인형 전체 마스크는 있음 → 맨 아래 줄을 발 닿는 점으로(지시된 대체 규칙)
+    try: r5 = ep_whitecomp(wd, os.path.join(d, "판.png"), None, ck, {"인형전체마스크": bp["인형전체마스크"]})
+    finally: cutout.MODEL = m0
+    o5 = np.asarray(Image.open(wd)).astype(int); b5y, b5x = np.nonzero(np.abs(o5 - (60, 90, 200)).sum(-1) < 40)
+    must(any("인형 전체 마스크 맨 아래 줄" in w for w in r5["경고"]) and abs(b5y.max() - 210) <= 2 and abs(b5x.mean() - 230) <= 3
+         and any(v.get("근거", "").startswith("인형전체마스크") for v in r5["인물"].values()), f"바닥마스크 없으면 인형 전체 마스크 맨 아래 줄로 맞추고 알림(신랑 아래 {b5y.max()}·{b5x.mean():.0f})")
+    # 앉은 사람·발이 화면 밖: 그대로 두고 표시
+    c3 = json.load(open(ck, encoding="utf-8")); c3["인물"]["sin"]["발화면안"] = False; c3["인물"]["sae"]["발화면안"] = False
+    ck3 = os.path.join(d, "k12e_검수2.json"); json.dump(c3, open(ck3, "w", encoding="utf-8"))
+    cutout.MODEL = "/없음"
+    try: r4 = ep_whitecomp(wd, os.path.join(d, "판.png"), None, ck3, {})
+    finally: cutout.MODEL = m0
+    must(all("발이 화면 밖" in v["맞춤"] for v in r4["인물"].values()) and r4["그림자"] == 0, "발이 화면 밖인 컷은 옮기지 않고 그림자도 안 그림(머리 크기 화면 맞춤에 맡김)")
+    sd = os.path.join(d, "완성"); os.makedirs(sd, exist_ok=True)
+    must(ep_scenery({"풍경": [{"id": "k02a", "배경판": os.path.join(d, "판.png")}, {"id": "k02b", "배경판": "/없음.png"}]}, sd) == 1
+         and os.path.exists(os.path.join(sd, "k02a.png")), "풍경 컷: 배경판이 곧 열쇠 그림, 판이 없으면 건너뜀")
     return ok
 
 if __name__ == "__main__":

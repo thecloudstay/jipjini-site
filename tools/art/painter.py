@@ -356,6 +356,105 @@ def add_controls(wf, o, R, exists=os.path.exists, union_ok=None):
         done.append(k)
     return done
 
+# ── 벽·바닥 구분(2026-11-30 대표 「배경의 벽과 바닥을 구분한 뒤, 인물은 바닥에 서 있어야 함」) ─────────────────
+# 원인: 첫 배경판(아파트 앞)은 벽과 바닥이 같은 살구색 한 면이라 「다」 합성에서 인물이 벽 앞 허공에 선 것처럼 보였다.
+# ① 지시어에 벽·바닥 재질과 색을 따로 적는다: 3D 배경카메라.json 「재질」 → 주문 「재질」 → 설정표(art/배경/<장소>.md 의 「- 벽:」「- 바닥:」 줄) 순.
+# ② 바닥마스크가 있으면 윤곽 조건 그림에 벽바닥 경계선(3픽셀)을 더해 선이 살아 있게 한다(3D 「_벽바닥경계.png」, 없으면 바닥마스크 윗가장자리).
+# ③ 그린 뒤 경계 양쪽 띠의 색 차(Lab 거리)를 재 BG_WF_MIN 밑이면 씨앗을 바꿔 1번 더 그린다(주문 「벽바닥다시」).
+BG_WF_MIN = 10.0
+BG_EDGE_W = 3
+
+def _bg_sib(o, suf):
+    """깊이 그림(…_배경깊이.png) 옆의 같은 컷 3D 출력 경로."""
+    d = o.get("깊이"); d = d.get("그림") if isinstance(d, dict) else d
+    if d and str(d).endswith("_배경깊이.png"): return art_path(str(d)[:-len("_배경깊이.png")] + suf)
+    return None
+
+def bg_material(o, exists=os.path.exists):
+    """(재질 사전, 근거). 배경카메라.json 「재질」 → 주문 「재질」 → 설정표 md → (None, None)."""
+    cp = art_path(o.get("배경카메라")) if o.get("배경카메라") else _bg_sib(o, "_배경카메라.json")
+    if cp and exists(cp):
+        m = (load(cp, {}) or {}).get("재질")
+        if m: return m, "배경카메라"
+    if o.get("재질"): return o["재질"], "주문"
+    try:
+        import bg_orders
+        pl = o.get("장소") or (o.get("id", "").split("-")[2] if o.get("id", "").count("-") >= 3 else None)
+        nm = bg_orders.PLACE_MD.get(pl, pl)
+        here = os.path.dirname(os.path.abspath(__file__))
+        for d in (os.path.join(ART, "배경"), os.path.join(ART, "규격서", "배경"), os.path.join(here, "..", "..", "art", "배경")):
+            p = os.path.join(d, f"{nm}.md")
+            if nm and exists(p):
+                m = bg_orders.material_from_md(open(p, encoding="utf-8").read())
+                if m: return m, "설정표 " + p
+    except Exception as e: print("  설정표 재질 읽기 실패", str(e)[:120], flush=True)
+    return None, None
+
+def bg_edge(o, out_dir=None, exists=os.path.exists):
+    """윤곽 조건 그림 + 벽바닥 경계선 → 새 그림 경로(없으면 None). 검은 바탕 흰 선."""
+    import numpy as np
+    from PIL import Image
+    c = o.get("윤곽"); src = art_path((c.get("그림") if isinstance(c, dict) else c) if c else None)
+    if not (src and exists(src)): return None, "윤곽 그림 없음"
+    ep = art_path(o.get("벽바닥경계")) if o.get("벽바닥경계") else _bg_sib(o, "_벽바닥경계.png")
+    fp = art_path(o.get("바닥마스크")) if o.get("바닥마스크") else _bg_sib(o, "_바닥마스크.png")
+    E = np.asarray(Image.open(src).convert("L"))
+    H, W = E.shape
+    if ep and exists(ep): line = np.asarray(Image.open(ep).convert("L").resize((W, H), Image.NEAREST)) > 127; why = "3D 경계선"
+    elif fp and exists(fp):
+        m = np.asarray(Image.open(fp).convert("L").resize((W, H), Image.NEAREST)) > 127
+        line = np.zeros_like(m); line[1:] |= m[1:] & ~m[:-1]; line[:, 1:] |= m[:, 1:] & ~m[:, :-1]; line[:, :-1] |= m[:, :-1] & ~m[:, 1:]; why = "바닥마스크 가장자리"
+    else: return None, "바닥마스크·경계선 없음 — 윤곽 그대로"
+    if E.mean() > 127: E = 255 - E   # 흰 바탕 검은 선이면 뒤집어 맞춤
+    k = BG_EDGE_W // 2; g = line.copy()
+    for dy in range(-k, k + 1):
+        for dx in range(-k, k + 1): g |= np.roll(np.roll(line, dy, 0), dx, 1)
+    out = np.maximum(E, np.where(g, 255, 0).astype(np.uint8))
+    d = out_dir or os.path.join(ART, "임시", "윤곽경계"); os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, f"{o.get('id', 'bg')}_윤곽경계.png"); Image.fromarray(out).save(p)
+    return p, why
+
+def bg_prep(o, exists=os.path.exists, out_dir=None):
+    """배경판 주문 → 재질 문장을 지시어에 더하고, 윤곽 조건 그림을 경계선 더한 판으로 바꾼 주문(원래 주문은 그대로)."""
+    o = dict(o)
+    if o.get("재질문장", True):
+        m, why = bg_material(o, exists)
+        try:
+            import bg_orders; say = bg_orders.material_say(m) if m else ""
+        except Exception as e: say = ""; print("  재질 문장 실패", str(e)[:120], flush=True)
+        if say:
+            o["지시어_추가"] = ((o.get("지시어_추가") or "").rstrip() + say).strip(); o["_재질근거"] = why
+        else: print(f"  {o.get('id')}: 벽·바닥 재질을 못 찾음(배경카메라.json 「재질」·주문 「재질」·설정표) — 재질 문장 없이 그림", flush=True)
+    try:
+        p, why = bg_edge(o, out_dir, exists)
+        if p:
+            c = o.get("윤곽"); o["윤곽"] = dict(c, 그림=p) if isinstance(c, dict) else {"그림": p}
+        o["_경계"] = why
+        if not p: print(f"  {o.get('id')}: {why}", flush=True)
+    except Exception as e: print("  벽바닥 경계선 실패", str(e)[:150], flush=True)
+    return o
+
+def bg_floor_check(o, path, band=24):
+    """그린 배경판에서 벽바닥 경계 바로 위·아래 띠의 평균색 Lab 거리. 바닥마스크가 없거나 경계가 없으면 None."""
+    try:
+        import numpy as np
+        from PIL import Image
+        fp = art_path(o.get("바닥마스크")) if o.get("바닥마스크") else _bg_sib(o, "_바닥마스크.png")
+        if not (fp and os.path.exists(fp)) or not os.path.exists(path): return None
+        im = np.asarray(Image.open(path).convert("RGB")).astype(float); H, W = im.shape[:2]
+        m = np.asarray(Image.open(fp).convert("L").resize((W, H), Image.NEAREST)) > 127
+        has = m.any(0); top = m.argmax(0)
+        up, dn = [], []
+        for x in np.nonzero(has)[0][::4]:
+            y = int(top[x])
+            if y < band + 2 or y > H - band - 2: continue
+            up.append(im[y - band - 2:y - 2, x]); dn.append(im[y + 2:y + band + 2, x])
+        if len(up) < 10: return None
+        a, b = _lab(np.concatenate(up)).mean(0), _lab(np.concatenate(dn)).mean(0)
+        return float(np.linalg.norm(a - b))
+    except Exception as e:
+        print("  벽바닥 색 차 재기 실패", str(e)[:120], flush=True); return None
+
 def paint(round_name, stage="초안", only=None):
     orders = load(os.path.join(ART, "주문", round_name + ".json"), [])
     if isinstance(orders, dict): orders = orders.get("주문", [])
@@ -392,6 +491,8 @@ def paint(round_name, stage="초안", only=None):
                 o = dict(o, 자세=pre + ".png", 제어종류="openpose", _인형색=pre + "_색.png")
             except Exception as e: print("  3D 인형 실패", o["id"], str(e)[:200])
         o = auto_pose(o)
+        if o.get("종류") == "배경" or (not o.get("인물") and o.get("깊이")):
+            o = bg_prep(o)   # 2026-11-30 대표 「벽과 바닥을 구분」: 재질 문장 · 윤곽에 벽바닥 경계선
         v = o.get("학습파일")
         fk = [it if isinstance(it, str) else it[0] for it in v] if isinstance(v, list) else []
         o = dict(o, _표정학습=[k[3:] for k in fk if k.startswith("공개:") and k[3:] in FACE_KEYS])
@@ -404,7 +505,7 @@ def paint(round_name, stage="초안", only=None):
             if o["_얼굴학습"]: use = [x for x in use if x[0] not in fn]
         except Exception as e: print("  학습 파일 준비 실패", o["id"], str(e)[:200]); continue
         wf, pos, neg = workflow(o, stage, R, use)
-        t = time.time(); ratio = None; tries = 0; cm = None
+        t = time.time(); ratio = None; tries = 0; cm = None; wfd = None; wtries = 0
         while True:
             try:
                 res = comfy.run(wf)
@@ -421,6 +522,10 @@ def paint(round_name, stage="초안", only=None):
             # 2026-11-30 대표 「등신 배율이 무너진다」: 뼈대는 모두 같은 4.5등신 크기라 얼굴 높이(그림 높이 대비)가 기준 그림과 같아야 함.
             # 벗어나면(±15%) 씨앗을 바꿔 최대 2번 다시 그림. 재는 도구가 없으면 기록만 남기고 넘어감.
             ratio = head_check(o, dst)
+            wfd = bg_floor_check(o, dst)   # 배경판: 벽바닥 경계 양쪽 색 차(바닥마스크가 있을 때만)
+            if wfd is not None and wfd < BG_WF_MIN and wtries < int(o.get("벽바닥다시", 1)):
+                wtries += 1; print(f"  벽·바닥 색 차 {wfd:.1f} < {BG_WF_MIN} (벽과 바닥이 한 색) — 씨앗 바꿔 다시 그림 {wtries}", flush=True)
+                wf["5"]["inputs"]["seed"] += 1000 * (wtries + 5); os.remove(dst); continue
             if ratio is None or abs(ratio - 1) <= 0.15 or tries >= 2: break
             tries += 1; print(f"  얼굴 크기 기준 대비 {ratio:.2f}배 — 다시 그림 {tries}", flush=True)
             for k in ("5", "42"):
@@ -430,6 +535,7 @@ def paint(round_name, stage="초안", only=None):
                    "얼굴고침": "42" in wf, "참고": [wf[k]["inputs"]["weight"] for k in wf if wf[k]["class_type"] == "IPAdapterAdvanced"],
                    "자세뼈대": (o.get("자세") if "13" in wf else None), "마네킹": "16" in wf, "참고토큰": (wf["73"]["inputs"]["where"] if "73" in wf else None),
                    "배경조건": [k for k, n in (("깊이", "82"), ("윤곽", "86")) if n in wf],
+                   "재질근거": o.get("_재질근거"), "벽바닥경계": o.get("_경계"), "벽바닥색차": (round(wfd, 1) if wfd is not None else None), "벽바닥다시": wtries,
                    "색맞춤": cm, "얼굴크기_기준대비": (round(ratio, 3) if ratio else None), "다시그림": tries},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
@@ -553,6 +659,31 @@ def self_test():
         wf3, _, _ = workflow(dict(o, 깊이={"그림": "없음.png"}, 윤곽=None), "완성", R, [])
         must(add_controls(wf3, dict(o, 깊이={"그림": "없음.png"}, 윤곽=None), R, exists=lambda p: False, union_ok=True) == [], "그림이 없으면 건너뜀")
         must("42" not in wf, "인물 없는 배경판은 얼굴 고침 안 함")
+        # 벽·바닥 구분(2026-11-30): 재질 문장 · 윤곽에 경계선 · 그린 뒤 색 차
+        import tempfile
+        import numpy as np
+        from PIL import Image
+        d = tempfile.mkdtemp(prefix="pbg_"); W, H = 320, 240
+        Image.fromarray(np.zeros((H, W), np.uint8)).save(os.path.join(d, "k04a_배경윤곽.png"))
+        fm = np.zeros((H, W), np.uint8); fm[150:] = 255; Image.fromarray(fm).save(os.path.join(d, "k04a_바닥마스크.png"))
+        json.dump({"재질": {"벽": {"재질": "크림색 미장 상가 벽(옆 건물은 붉은 벽돌)", "색": "크림·살구색", "색값": [222, 196, 164]},
+                            "바닥": {"재질": "회색 아스팔트 주차장 + 건물 앞 회백색 보도블록", "색": "중간 회색", "색값": [128, 130, 134]}}},
+                  open(os.path.join(d, "k04a_배경카메라.json"), "w", encoding="utf-8"))
+        ob = {"id": "s01L-배경-아파트앞-오후-k04a", "종류": "배경", "인물": [], "지시어_추가": "the front of an old apartment.",
+              "깊이": {"그림": os.path.join(d, "k04a_배경깊이.png")}, "윤곽": {"그림": os.path.join(d, "k04a_배경윤곽.png"), "세기": 0.35}}
+        o2 = bg_prep(ob, out_dir=d)
+        must("Walls and floor must be clearly different" in o2["지시어_추가"] and "asphalt" in o2["지시어_추가"] and o2["_재질근거"] == "배경카메라", f"재질 문장(배경카메라.json 「재질」): {o2['지시어_추가'][-160:]}")
+        e = np.asarray(Image.open(o2["윤곽"]["그림"]))
+        must(o2["_경계"] == "바닥마스크 가장자리" and e[150, 100] == 255 and e[149, 100] == 255 and e[100, 100] == 0 and o2["윤곽"]["세기"] == 0.35, "윤곽 조건 그림에 벽바닥 경계선(바닥마스크 윗가장자리, 3픽셀)")
+        must(ob["윤곽"]["그림"].endswith("k04a_배경윤곽.png"), "원래 주문은 그대로")
+        o3 = bg_prep(dict(ob, id="s01L-배경-없는곳-낮-x", 깊이={"그림": "/없음/x_배경깊이.png"}, 윤곽={"그림": "/없음/x_배경윤곽.png"}), out_dir=d)
+        must("Walls and floor" not in o3["지시어_추가"] and o3["윤곽"]["그림"] == "/없음/x_배경윤곽.png", "재질·바닥마스크를 못 찾으면 알리고 그대로")
+        o4 = bg_prep(dict(ob, 깊이={"그림": "/없음/x_배경깊이.png"}, 장소="아파트앞", 재질={"벽": {"재질": "?", "색": "따뜻한 베이지"}, "바닥": {"재질": "?", "색": "회청색"}}), out_dir=d)
+        must("warm beige wall" in o4["지시어_추가"] and o4["_재질근거"] == "주문", "배경카메라에 없으면 주문 「재질」")
+        same = np.full((H, W, 3), (225, 195, 160), np.uint8); Image.fromarray(same).save(os.path.join(d, "같은색.png"))
+        two = same.copy(); two[150:] = (130, 132, 138); Image.fromarray(two).save(os.path.join(d, "다른색.png"))
+        a1, a2 = bg_floor_check(ob, os.path.join(d, "같은색.png")), bg_floor_check(ob, os.path.join(d, "다른색.png"))
+        must(a1 is not None and a1 < BG_WF_MIN <= a2, f"벽·바닥 색 차: 한 색 {a1:.1f}(다시 그림) · 다른 색 {a2:.1f}")
     finally: comfy.has_node, comfy.to_input = h0, t0
     print("자체 검사", "통과" if ok else "실패")
     return ok
