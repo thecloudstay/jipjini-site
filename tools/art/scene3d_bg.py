@@ -27,6 +27,7 @@ scene3d.py 와 같은 카메라(인물 포함해 한 번 푼 카메라)로 다�
 소품(S3): 가구 항목에 "소품": true 이거나 실행 때 --소품 이름,이름 으로 준 종류는 배경에서 빼고 인형층에 노란 상자로 넣는다.
 
   python scene3d_bg.py <배치 목록.json> <출력 폴더> [--장 k12e,k04a] [--야외] [--소품 노트북본체,휴대폰]
+  python scene3d_bg.py <배치 목록.json> <출력 폴더> --모음표만     (뽑아 둔 폴더에 모음표.png·검수_전체.json 만 다시)
   python scene3d_bg.py --자체검사
 창 없이 뒤에서 도는 작업 줄(art_jobs)이 부르는 것을 전제로 하며, 같은 출력 폴더에 두 번 동시에 돌지 않게 잠금을 건다. 기록: <출력 폴더>\배경출력_기록.txt
 """
@@ -336,10 +337,27 @@ def run(list_path, out_dir, ids=None, outdoor=None, prop_names=()):
             if ids: shots = [s for s in shots if s.get("id") in ids]
             log("배경 전용 출력 시작", list_path, f"{len(shots)}장")
             out = [run_one(s, out_dir, outdoor, prop_names) for s in shots]
+            if not ids: contact_sheet(shots, out_dir)
             log("끝", f"{len(out)}장")
             return out
     except FileExistsError:
         log("이미 도는 중(잠금)", out_dir); return None
+
+def contact_sheet(shots, out_dir):
+    """(2026-11-30) 묶음 전체를 돌렸을 때 scene3d 와 같은 모음표.png·검수_전체.json — 검수는 발 검사까지 더한 장별 검수 파일에서 읽음."""
+    results, plans = [], []
+    for sh in shots:
+        jp = os.path.join(out_dir, f"{sh.get('id')}_검수.json")
+        if not os.path.exists(jp): continue
+        prev = (S.W, S.H); S.set_screen(S.screen_of(sh))
+        try:
+            scene, cam, *_ = S.build(sh); plans.append(S.plan_view(scene, cam)); results.append(json.load(open(jp, encoding="utf-8")))
+        except Exception as e: log("  모음표용 다시 세우기 실패", sh.get("id"), repr(e))
+        finally: S.set_screen(prev)
+    if not results: return
+    S.contact(results, plans, os.path.join(out_dir, "모음표.png"))
+    with open(os.path.join(out_dir, "검수_전체.json"), "w", encoding="utf-8") as f: json.dump(results, f, ensure_ascii=False, indent=1)
+    log("모음표", f"{len(results)}장 · 통과 {sum(bool(r.get('검사', {}).get('통과')) for r in results)}")
 
 # ───────────────────────── 자체 검사 ─────────────────────────
 def self_test(out_dir=None):
@@ -423,5 +441,7 @@ if __name__ == "__main__":
     if "--장" in a: ids = set(a[a.index("--장") + 1].split(","))
     if "--야외" in a: od = True
     if "--소품" in a: props = tuple(x for x in a[a.index("--소품") + 1].split(",") if x)
+    if "--모음표만" in a:   # 이미 뽑은 폴더에 모음표·검수_전체만 다시
+        contact_sheet(S.load_shots(a[0]), a[1]); sys.exit(0)
     r = run(a[0], a[1], ids, od, props)
     sys.exit(0 if r else 1)
