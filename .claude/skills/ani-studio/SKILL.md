@@ -21,7 +21,10 @@ description: 만화·움직이는 만화 자동 제작 스튜디오(미술팀)�
  ├─ 완성반   ani-compositor(촬영·편집)
  ├─ 음향반   ani-sound(음향 감독) · ani-voice(성우 연출) · ani-music(음악) · ani-foley(효과음)
  ├─ 해외반   ani-localize(일본어·영어 현지화)
+ ├─ 작화 준비반  ani-prompt(지시어 설계) · ani-pose(동작 감독) · ani-trainer(학습 감독)
+ ├─ 진단반   ani-doctor(원인 가르기 — 페이블은 이 자리와 감수반 판정에만)
  ├─ 기술반   ani-td(기술 감독: 로컬 작업반 프로그램)
+ ├─ 관리반   ani-rights(권리·허가 관리: 허가 대장)
  └─ 로컬 작업반(대표 컴퓨터, 토큰 0)
       수집원 → 분류원 → 원화·동화·채색(작화원) → 채점원 → 학습원
 ```
@@ -39,7 +42,12 @@ description: 만화·움직이는 만화 자동 제작 스튜디오(미술팀)�
 | 검수 보조 | ani-checker | 하 | 동화 검사 |
 | 촬영·편집 | ani-compositor | 중 | 촬영 감독, 편집 |
 | 음향 감독 | ani-sound | 중 | 음향 감독 |
-| 기술 감독 | ani-td | 중 | 파이프라인 담당 |
+| 기술 감독 | ani-td | 상 | 파이프라인 담당 |
+| 지시어 설계 | ani-prompt | 상 | (그림 모델 시대의 새 자리) 설정표를 지시어로 옮김 |
+| 동작 감독 | ani-pose | 중 | 원화(자세·몸짓) |
+| 학습 감독 | ani-trainer | 중 | (새 자리) 학습 자료·학습 파일 판 관리 |
+| 진단 | ani-doctor | 최상위(페이블) | (새 자리) 틀어진 원인 가르기 |
+| 권리·허가 관리 | ani-rights | 중 | 제작 데스크의 권리 처리 |
 | 작화원 외 | 로컬 프로그램 | 0 | 원화, 동화, 채색 |
 
 ## 2. 지휘 규칙
@@ -49,12 +57,20 @@ description: 만화·움직이는 만화 자동 제작 스튜디오(미술팀)�
 - 각 조원은 맡은 파일만 쓴다. 남의 파일을 고치지 않고 「되돌려 보내기」 사유를 적는다.
 - 커밋·합치기·올리기는 총감독만 한다.
 
+## 2-1. 팀 개편 판 2 (2026-11-30 대표 「하부 에이전트 역할·팀 분배 업그레이드」)
+밤사이 판 5~21을 돌리며 드러난 빈자리를 메운다.
+- **총감독이 직접 하던 일을 내린다**: 원인 가르기 → ani-doctor, 지시어 고치기 → ani-prompt, 자세 뼈대 → ani-pose, 학습 → ani-trainer. 총감독은 지휘·대표 보고·합치기만.
+- **기술 감독 짐 나누기**: ani-td 는 프로그램 만들기·최신 기술 감시만. 이용 허가 확인은 ani-rights 로 떼어 낸다(만드는 사람이 스스로 허가를 판정하지 않게).
+- **모델 배분(대표 「문제 발견·추론에만 페이블」)**: 페이블 = ani-doctor · ani-supervisor · ani-screening 셋뿐. 오퍼스 = ani-character · ani-prompt · ani-td. 나머지는 소넷, 훑기·경계선 검수는 하이쿠.
+- **고치는 순서 고정**: 증상 발견(ani-supervisor/ani-checker) → 원인(ani-doctor, 한 번에 한 가지 시험) → 고침(ani-prompt 또는 ani-td) → 같은 씨앗 재시험 → 통과하면 판 올림. 증상을 보고 바로 낱말을 덧붙이지 않는다.
+- **허가 문**: 새 재료는 ani-rights 가 `art/허가대장.md` 에 올리기 전에는 결과물 주문에 쓰지 않는다.
+
 ## 3. 흐름
-**A. 인물 만들기(`/ani-studio 인물`)**: ani-writer 인물 개요 → ani-character 설정표 → ani-color 색 견본 → 로컬 작화원 설정표 그림(앞·옆·뒤, 표정 12) → ani-supervisor → **대표 확정** → 로컬 학습원이 인물 학습 파일 생성.
+**A. 인물 만들기(`/ani-studio 인물`)**: ani-writer 인물 개요 → ani-character 설정표 → ani-color 색 견본 → ani-prompt 지시어 → 로컬 작화원 기준 그림(1명씩) → ani-supervisor → **대표 확정(기준 그림)** → ani-pose 표정·각도·몸짓 묶음 → ani-trainer 인물 학습 파일 → 이전 판과 비교 → **대표 채택**.
 
 **B. 그림체 회차(`/ani-studio 회차`)**: ani-storyboard 시험 주문 200건 → 로컬 초안 → 채점원 → 완성 60장 → ani-checker(경계선만) → ani-supervisor 상위 16장 → **대표 고르기 4~8장** → 30장 쌓이면 학습원 → 새 판은 이전 판과 같은 주문으로 비교해 나아졌을 때만 채택 제안.
 
-**C. 한 화 만들기(`/ani-studio 화 sNN`)**: ani-writer 각본 → ani-storyboard 콘티·주문서 → ani-background 배경 주문 → 로컬 작화 → ani-supervisor → ani-compositor 합성 → ani-sound 소리 → 기계 검사 + 눈 검사 → 통과본은 기존 올리기 규칙대로.
+**C. 한 화 만들기(`/ani-studio 화 sNN`)**: ani-writer 각본 → ani-storyboard 콘티·주문서 → ani-pose 컷별 자세 뼈대 · ani-background 배경 주문 → 로컬 작화 → ani-supervisor → ani-compositor 합성 → ani-sound 소리 → 기계 검사 + 눈 검사 → ani-rights 재료 대조·출처 표시 → 통과본은 기존 올리기 규칙대로.
 
 ## 4. 거르는 깔때기(싼 단계가 먼저)
 | 단계 | 누가 | 목표 장수 |
