@@ -56,5 +56,37 @@ class JJLoadCond:
         return ([[c[0], dict(c[1])] for c in data],)
 
 
-NODE_CLASS_MAPPINGS = {"JJSaveCond": JJSaveCond, "JJLoadCond": JJLoadCond}
-NODE_DISPLAY_NAME_MAPPINGS = {"JJSaveCond": "집지니 읽은 결과 보관", "JJLoadCond": "집지니 읽은 결과 불러오기"}
+class JJSaveLatent:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"latent": ("LATENT",), "name": ("STRING", {"default": "latent"})}}
+    RETURN_TYPES = ()
+    FUNCTION = "save"
+    OUTPUT_NODE = True
+    CATEGORY = "jipjini"
+
+    def save(self, latent, name):
+        p = os.path.join(_dir(), os.path.basename(name) + ".lat.pt")
+        torch.save({k: v for k, v in _plain(latent).items() if v is not None}, p + ".tmp"); os.replace(p + ".tmp", p)
+        return {"ui": {"text": [os.path.basename(p)]}}
+
+
+class JJLoadLatent:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"name": ("STRING", {"default": "latent"})}}
+    RETURN_TYPES = ("LATENT",)
+    FUNCTION = "load"
+    CATEGORY = "jipjini"
+
+    @classmethod
+    def IS_CHANGED(cls, name):
+        p = os.path.join(_dir(), os.path.basename(name) + ".lat.pt")
+        return os.path.getmtime(p) if os.path.exists(p) else 0
+
+    def load(self, name):
+        return (dict(torch.load(os.path.join(_dir(), os.path.basename(name) + ".lat.pt"), map_location="cpu", weights_only=True)),)
+
+
+NODE_CLASS_MAPPINGS = {"JJSaveCond": JJSaveCond, "JJLoadCond": JJLoadCond, "JJSaveLatent": JJSaveLatent, "JJLoadLatent": JJLoadLatent}
+NODE_DISPLAY_NAME_MAPPINGS = {"JJSaveCond": "집지니 읽은 결과 보관", "JJLoadCond": "집지니 읽은 결과 불러오기", "JJSaveLatent": "집지니 빈 그림판 보관", "JJLoadLatent": "집지니 빈 그림판 불러오기"}
