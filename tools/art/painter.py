@@ -40,19 +40,56 @@ def prompt_of(o, R):
     return ", ".join(x.strip(" ,") for x in parts if x), ", ".join(x.strip(" ,") for x in neg if x)
 
 # 2026-11-30 대표 「이걸 더해서 쓰자」: 공개 학습 파일(허가 확인한 것만). 주문서에 「공개:이름」으로 적으면 처음 한 번 받아 둔다.
+NTC = "https://huggingface.co/ntc-ai/SDXL-LoRA-slider.{}/resolve/main/{}.safetensors"
+HOT = "https://huggingface.co/JujoHotaru/lora/resolve/main/sdxl/{}.safetensors"
+def _ntc(slug, word, w=2.0): return (NTC.format(slug, word.replace(" ", "%20")), "open_ntc_" + slug.replace("-", "_") + ".safetensors", word, "MIT", w)
+def _hot(fn, w=1.0): return (HOT.format(fn), "open_hot_" + fn + ".safetensors", "", "MIT", w)   # 십조형 표정 모음: 부름말 없음
+# 이름: (주소, 저장 이름, 부름말, 허가, 권장 세기). 허가를 확인한 것만(MIT·openrail++). 2026-11-30 대표 「다 받아서 적용」
 OPEN = {
-    "90s슬라이더": ("https://huggingface.co/ntc-ai/SDXL-LoRA-slider.90s-anime/resolve/main/90s%20anime.safetensors",
-                 "open_90s_slider.safetensors", "90s anime", "MIT"),
+    # 그림체
+    "90s슬라이더": _ntc("90s-anime", "90s anime"),
     "셀채색": ("https://huggingface.co/strkyyy/anime-cel-shaded/resolve/main/anime-cel-shaded.safetensors",
-             "open_cel_shaded.safetensors", "4n1mec3l", "openrail++"),
+             "open_cel_shaded.safetensors", "4n1mec3l", "openrail++", 0.85),
     "90년대레트로": ("https://huggingface.co/strkyyy/anime-90s-retro/resolve/main/anime-90s-retro.safetensors",
-                 "open_90s_retro.safetensors", "4n1m390s", "openrail++"),
+                 "open_90s_retro.safetensors", "4n1m390s", "openrail++", 0.85),
+    # 몸짓·움직임
+    "동작장면": _ntc("action-shot", "action shot"),
+    "역동몸": _ntc("dynamic-anatomy", "dynamic anatomy"),
+    "당당한자세": _ntc("striking-a-confident-pose", "striking a confident pose"),
+    "움직임흐림": _ntc("motion-blur", "motion blur"),
+    "손바로": _ntc("nice-hands", "nice hands"),
+    # 음영·채광·날씨
+    "영화조명": _ntc("cinematic-lighting-with-moody-ambiance", "cinematic lighting with moody ambiance"),
+    "명암대비": _ntc("Chiaroscuro", "Chiaroscuro"),
+    "창빛": _ntc("looking-out-of-the-window", "looking out of the window"),
+    "비": _ntc("raining", "raining"),
+    "얼굴밝힘": _hot("facelightup_xl_v20"),
+    "밤장면": _hot("darkness_xl_v20"),
+    # 표정(눈)
+    "놀란눈": _hot("hotarueye_xl_surprised_v30"),
+    "감은눈": _hot("hotarueye_xl_closed1_v20"),
+    "윙크": _hot("wink1_left_xl_v20"),
+    "졸린눈": _hot("hotarueye_xl_sleepy_v20"),
+    "걱정눈": _hot("worriedeyes_xl_v10"),
+    "실눈": _hot("hotarueye_xl_jitome1_v20"),
+    "찡그린눈": _hot("hotarueye_xl_comic01_v20_ill"),
+    # 표정(얼굴)
+    "홍조": _hot("yudedako_xl_type1_v20"),
+    "격노": _hot("gekioko_xl_v20"),
+    "질림": _hot("paleface_xl_v20"),
+    "의기양양": _hot("doyagao_xl_v20"),
+    # 입 모양(말하는 입 — 움직이는 만화 입 맞추기용 아·이·우·에·오)
+    "입_아": _hot("talkmouth_xl_A_type1_v20"), "입_이": _hot("talkmouth_xl_I_type1_v20"),
+    "입_우": _hot("talkmouth_xl_U_type1_v20"), "입_에": _hot("talkmouth_xl_E_type1_v20"),
+    "입_오": _hot("talkmouth_xl_O_type1_v20"),
+    "크게벌린입": _hot("widemouth1_xl_v20"), "동그란입": _hot("hotarumouth_xl_circle1_v20"),
+    "이악문입": _hot("clenchedteeth1_xl_v10"),
 }
 TRIG = {v[1]: v[2] for v in OPEN.values()}
 
 def _fetch_open(key, d):
     import urllib.request
-    url, fn, trig, lic = OPEN[key]
+    url, fn, trig, lic, _w = OPEN[key]
     dst = os.path.join(d, fn)
     if os.path.exists(dst) and os.path.getsize(dst) > 1_000_000: return fn
     tmp = dst + ".part"
@@ -86,8 +123,10 @@ def lora_list(o, default, R):
     if v == "": return []
     if isinstance(v, list):
         out = []
-        for a, b in v:
+        for it in v:
+            a, b = (it, None) if isinstance(it, str) else (it[0], it[1] if len(it) > 1 else None)
             n = lora_name(a)
+            if b is None: b = OPEN[a[3:]][4] if a.startswith("공개:") and a[3:] in OPEN else 0.8
             if n: out.append((n, float(b)))
         return out
     n = lora_name(v) if v else default
@@ -98,7 +137,8 @@ def workflow(o, stage, R, lora):
     pos, neg = prompt_of(o, R)
     lora = lora or []
     if lora:   # 학습 파일을 쓸 때는 학습 때 붙인 부름말을 맨 앞에(공개 판은 그 판의 부름말)
-        pos = ", ".join(dict.fromkeys(TRIG.get(n, "jjstyle") for n, _ in lora)) + ", " + pos
+        pre = ", ".join(t for t in dict.fromkeys(TRIG.get(n, "jjstyle") for n, _ in lora) if t)
+        if pre: pos = pre + ", " + pos
     wf = {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": comfy.CKPT}},
         "2": {"class_type": "CLIPTextEncode", "inputs": {"text": pos, "clip": ["1", 1]}},
@@ -160,9 +200,20 @@ def paint(round_name, stage="초안", only=None):
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
         print(f"  {done}. {o['id']} ({stage}) {time.time() - t:.0f}초")
+    fetch_all()   # 2026-11-30: 그린 뒤 빠진 공개 학습 파일을 마저 받아 둔다(다음 회차에 바로 쓰게)
     return done
 
+def fetch_all():
+    """빠진 공개 학습 파일을 모두 받는다(하나가 실패해도 나머지는 계속)."""
+    d = os.path.join(comfy.COMFY, "models", "loras"); os.makedirs(d, exist_ok=True)
+    ok = bad = 0
+    for k in OPEN:
+        try: _fetch_open(k, d); ok += 1
+        except Exception as e: bad += 1; print("  받기 실패", k, str(e)[:150], flush=True)
+    print(f"공개 학습 파일: 있음 {ok} · 실패 {bad}")
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "받기": fetch_all(); sys.exit(0)
     rn = sys.argv[1] if len(sys.argv) > 1 else "고정시험"
     st = sys.argv[2] if len(sys.argv) > 2 else "초안"
     ids = set(open(sys.argv[3], encoding="utf-8").read().split()) if len(sys.argv) > 3 else None
