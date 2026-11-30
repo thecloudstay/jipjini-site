@@ -1,0 +1,326 @@
+[
+ {
+  "지시어_추가": "dog, puppy, small mixed-breed dog, cream fur with light brown patches, floppy ears, walking, from side",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "전_dog",
+  "공통": "no humans, animal focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, anime screencap, cel animation, anime coloring, colored lineart, thin outlines, muted colors, pastel colors, faded colors",
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.7
+   ],
+   [
+    "공개:셀채색",
+    0.35
+   ],
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "비고": "학습 전: 시험 A판 조합(시험 결과 B판이 나으면 틀을 B로 바꿀 것)"
+ },
+ {
+  "지시어_추가": "dog, puppy, small mixed-breed dog, cream fur with light brown patches, floppy ears, walking, from side",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "후_dog",
+  "공통": "no humans, animal focus, still life, solo, centered, white background, simple background",
+  "그림자": "없음",
+  "학습파일": [
+   [
+    "{소품학습파일}",
+    0.8
+   ],
+   [
+    "공개:90년대레트로",
+    0.3
+   ]
+  ],
+  "비고": "학습 후: 소품 학습 파일 0.8(부름말 jjprop 자동) + 90년대 레트로 0.3, 그림체 낱말 없이"
+ },
+ {
+  "지시어_추가": "bicycle, old city bicycle with a front basket, from side",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "전_bicycle",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, anime screencap, cel animation, anime coloring, colored lineart, thin outlines, muted colors, pastel colors, faded colors",
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.7
+   ],
+   [
+    "공개:셀채색",
+    0.35
+   ],
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "비고": "학습 전: 시험 A판 조합(시험 결과 B판이 나으면 틀을 B로 바꿀 것)"
+ },
+ {
+  "지시어_추가": "bicycle, old city bicycle with a front basket, from side",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "후_bicycle",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background",
+  "그림자": "없음",
+  "학습파일": [
+   [
+    "{소품학습파일}",
+    0.8
+   ],
+   [
+    "공개:90년대레트로",
+    0.3
+   ]
+  ],
+  "비고": "학습 후: 소품 학습 파일 0.8(부름말 jjprop 자동) + 90년대 레트로 0.3, 그림체 낱말 없이"
+ },
+ {
+  "지시어_추가": "fishbowl, goldfish, round glass fishbowl on a doily",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "전_fishbowl",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, anime screencap, cel animation, anime coloring, colored lineart, thin outlines, muted colors, pastel colors, faded colors",
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.7
+   ],
+   [
+    "공개:셀채색",
+    0.35
+   ],
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "비고": "학습 전: 시험 A판 조합(시험 결과 B판이 나으면 틀을 B로 바꿀 것)"
+ },
+ {
+  "지시어_추가": "fishbowl, goldfish, round glass fishbowl on a doily",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "후_fishbowl",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background",
+  "그림자": "없음",
+  "학습파일": [
+   [
+    "{소품학습파일}",
+    0.8
+   ],
+   [
+    "공개:90년대레트로",
+    0.3
+   ]
+  ],
+  "비고": "학습 후: 소품 학습 파일 0.8(부름말 jjprop 자동) + 90년대 레트로 0.3, 그림체 낱말 없이"
+ },
+ {
+  "지시어_추가": "broom, dustpan, plastic broom and dustpan leaning together",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "전_broom",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, anime screencap, cel animation, anime coloring, colored lineart, thin outlines, muted colors, pastel colors, faded colors",
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.7
+   ],
+   [
+    "공개:셀채색",
+    0.35
+   ],
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "비고": "학습 전: 시험 A판 조합(시험 결과 B판이 나으면 틀을 B로 바꿀 것)"
+ },
+ {
+  "지시어_추가": "broom, dustpan, plastic broom and dustpan leaning together",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "후_broom",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background",
+  "그림자": "없음",
+  "학습파일": [
+   [
+    "{소품학습파일}",
+    0.8
+   ],
+   [
+    "공개:90년대레트로",
+    0.3
+   ]
+  ],
+  "비고": "학습 후: 소품 학습 파일 0.8(부름말 jjprop 자동) + 90년대 레트로 0.3, 그림체 낱말 없이"
+ },
+ {
+  "지시어_추가": "rabbit, white rabbit, sitting, three-quarter view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "전_rabbit",
+  "공통": "no humans, animal focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, anime screencap, cel animation, anime coloring, colored lineart, thin outlines, muted colors, pastel colors, faded colors",
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.7
+   ],
+   [
+    "공개:셀채색",
+    0.35
+   ],
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "비고": "학습 전: 시험 A판 조합(시험 결과 B판이 나으면 틀을 B로 바꿀 것)"
+ },
+ {
+  "지시어_추가": "rabbit, white rabbit, sitting, three-quarter view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "후_rabbit",
+  "공통": "no humans, animal focus, still life, solo, centered, white background, simple background",
+  "그림자": "없음",
+  "학습파일": [
+   [
+    "{소품학습파일}",
+    0.8
+   ],
+   [
+    "공개:90년대레트로",
+    0.3
+   ]
+  ],
+  "비고": "학습 후: 소품 학습 파일 0.8(부름말 jjprop 자동) + 90년대 레트로 0.3, 그림체 낱말 없이"
+ },
+ {
+  "지시어_추가": "clothes iron, old electric iron, from side",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "전_iron",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, anime screencap, cel animation, anime coloring, colored lineart, thin outlines, muted colors, pastel colors, faded colors",
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.7
+   ],
+   [
+    "공개:셀채색",
+    0.35
+   ],
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "비고": "학습 전: 시험 A판 조합(시험 결과 B판이 나으면 틀을 B로 바꿀 것)"
+ },
+ {
+  "지시어_추가": "clothes iron, old electric iron, from side",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20011,
+  "얼굴고침": false,
+  "색맞춤": false,
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "id": "후_iron",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background",
+  "그림자": "없음",
+  "학습파일": [
+   [
+    "{소품학습파일}",
+    0.8
+   ],
+   [
+    "공개:90년대레트로",
+    0.3
+   ]
+  ],
+  "비고": "학습 후: 소품 학습 파일 0.8(부름말 jjprop 자동) + 90년대 레트로 0.3, 그림체 낱말 없이"
+ }
+]

@@ -1,0 +1,845 @@
+{
+ "설명": "소품·동물 학습 대상 60종 × 3각도 = 180장(도구/소품벌크.py 주문 단계가 읽음). 종류를 늘리려면 여기에 더하고 이어학습",
+ "대상": [
+  {
+   "번호": 1,
+   "갈래": "가구",
+   "키": "sofa",
+   "이름": "2인용 소파",
+   "묘사": "a small two-seat fabric sofa with wooden legs",
+   "꼬리표": "couch, sofa",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 2,
+   "갈래": "가구",
+   "키": "dining_table",
+   "이름": "원목 식탁",
+   "묘사": "a plain wooden dining table for four",
+   "꼬리표": "table, wooden table",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 3,
+   "갈래": "가구",
+   "키": "wood_chair",
+   "이름": "나무 의자",
+   "묘사": "a simple wooden kitchen chair",
+   "꼬리표": "chair, wooden chair",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 4,
+   "갈래": "가구",
+   "키": "drawers",
+   "이름": "서랍장",
+   "묘사": "a wooden chest of four drawers with round knobs",
+   "꼬리표": "drawer, chest of drawers",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 5,
+   "갈래": "가구",
+   "키": "najeon_wardrobe",
+   "이름": "자개장",
+   "묘사": "a black lacquered Korean wardrobe with mother-of-pearl inlay of cranes and pine trees",
+   "꼬리표": "wardrobe, cabinet",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 6,
+   "갈래": "가구",
+   "키": "bookshelf",
+   "이름": "책장",
+   "묘사": "a wooden bookshelf with books on the shelves",
+   "꼬리표": "bookshelf, book",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 7,
+   "갈래": "가구",
+   "키": "soban",
+   "이름": "좌식 밥상",
+   "묘사": "a low round Korean folding dining table",
+   "꼬리표": "table, low table",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 8,
+   "갈래": "가구",
+   "키": "dresser",
+   "이름": "화장대",
+   "묘사": "a wooden dressing table with an oval mirror and a small stool",
+   "꼬리표": "mirror, dressing table",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 9,
+   "갈래": "가전",
+   "키": "crt_tv",
+   "이름": "브라운관 텔레비전",
+   "묘사": "a 1990s boxy CRT television with a wooden-look cabinet and two dials",
+   "꼬리표": "television, crt",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 10,
+   "갈래": "가전",
+   "키": "fan",
+   "이름": "선풍기",
+   "묘사": "an electric standing fan with a round cage and pastel blue blades",
+   "꼬리표": "electric fan",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 11,
+   "갈래": "가전",
+   "키": "rice_cooker",
+   "이름": "전기밥솥",
+   "묘사": "a round 1990s electric rice cooker with flower print",
+   "꼬리표": "rice cooker",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 12,
+   "갈래": "가전",
+   "키": "fridge",
+   "이름": "냉장고",
+   "묘사": "a two-door 1990s refrigerator in pale ivory",
+   "꼬리표": "refrigerator",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 13,
+   "갈래": "가전",
+   "키": "washer",
+   "이름": "세탁기",
+   "묘사": "a top-loading washing machine with its lid closed",
+   "꼬리표": "washing machine",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 14,
+   "갈래": "가전",
+   "키": "boombox",
+   "이름": "카세트 라디오",
+   "묘사": "a portable cassette radio with two speakers and a handle",
+   "꼬리표": "radio, boombox, cassette player",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 15,
+   "갈래": "가전",
+   "키": "phone",
+   "이름": "유선 전화기",
+   "묘사": "a corded push-button home telephone",
+   "꼬리표": "phone, corded phone",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 16,
+   "갈래": "가전",
+   "키": "vcr",
+   "이름": "비디오 플레이어",
+   "묘사": "a VCR video cassette player with a video tape beside it",
+   "꼬리표": "vhs, video tape",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 17,
+   "갈래": "공구",
+   "키": "hammer",
+   "이름": "망치",
+   "묘사": "a claw hammer with a wooden handle",
+   "꼬리표": "hammer",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 18,
+   "갈래": "공구",
+   "키": "screwdriver",
+   "이름": "드라이버",
+   "묘사": "a screwdriver with a yellow plastic handle",
+   "꼬리표": "screwdriver",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 19,
+   "갈래": "공구",
+   "키": "drill",
+   "이름": "전동 드릴",
+   "묘사": "a cordless power drill",
+   "꼬리표": "drill, power drill",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 20,
+   "갈래": "공구",
+   "키": "tape_measure",
+   "이름": "줄자",
+   "묘사": "a tape measure with a little tape pulled out",
+   "꼬리표": "tape measure",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 21,
+   "갈래": "공구",
+   "키": "paint_can",
+   "이름": "페인트 통과 붓",
+   "묘사": "an open paint can with a flat brush resting on top",
+   "꼬리표": "paint can, paintbrush",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 22,
+   "갈래": "공구",
+   "키": "paint_roller",
+   "이름": "페인트 롤러",
+   "묘사": "a paint roller in a paint tray",
+   "꼬리표": "paint roller",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 23,
+   "갈래": "공구",
+   "키": "stepladder",
+   "이름": "접이식 사다리",
+   "묘사": "an aluminum folding stepladder",
+   "꼬리표": "ladder, stepladder",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 24,
+   "갈래": "공구",
+   "키": "toolbox",
+   "이름": "공구함",
+   "묘사": "a red metal toolbox with a handle",
+   "꼬리표": "toolbox",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 25,
+   "갈래": "주방",
+   "키": "kettle",
+   "이름": "주전자",
+   "묘사": "an old dented aluminum kettle",
+   "꼬리표": "kettle",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 26,
+   "갈래": "주방",
+   "키": "pot",
+   "이름": "냄비",
+   "묘사": "a yellow two-handled cooking pot with a lid",
+   "꼬리표": "pot, cooking pot",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 27,
+   "갈래": "주방",
+   "키": "frying_pan",
+   "이름": "프라이팬",
+   "묘사": "a black frying pan with a wooden handle",
+   "꼬리표": "frying pan",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 28,
+   "갈래": "주방",
+   "키": "thermos",
+   "이름": "보온 물병",
+   "묘사": "a flower-patterned 1990s thermos pot with a push top",
+   "꼬리표": "thermos, flask",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 29,
+   "갈래": "주방",
+   "키": "mug",
+   "이름": "머그잔",
+   "묘사": "a plain ceramic mug with a little steam",
+   "꼬리표": "mug, cup",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 30,
+   "갈래": "주방",
+   "키": "rice_bowl",
+   "이름": "밥그릇과 수저",
+   "묘사": "a steel rice bowl with a spoon and chopsticks",
+   "꼬리표": "bowl, rice bowl, chopsticks, spoon",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 31,
+   "갈래": "주방",
+   "키": "cutting_board",
+   "이름": "도마와 칼",
+   "묘사": "a wooden cutting board with a kitchen knife and green onions",
+   "꼬리표": "cutting board, knife, vegetable",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 32,
+   "갈래": "주방",
+   "키": "gas_stove",
+   "이름": "가스레인지",
+   "묘사": "a small two-burner tabletop gas stove",
+   "꼬리표": "stove, gas stove",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 33,
+   "갈래": "문구",
+   "키": "notebook",
+   "이름": "공책과 연필",
+   "묘사": "an open notebook with a pencil on it",
+   "꼬리표": "notebook, pencil",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 34,
+   "갈래": "문구",
+   "키": "calculator",
+   "이름": "계산기",
+   "묘사": "a desk calculator with big buttons",
+   "꼬리표": "calculator",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 35,
+   "갈래": "문구",
+   "키": "stamp",
+   "이름": "도장과 인주",
+   "묘사": "a wooden name seal stamp next to a round red ink pad",
+   "꼬리표": "stamp, ink pad",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 36,
+   "갈래": "문구",
+   "키": "envelope",
+   "이름": "서류 봉투",
+   "묘사": "a brown document envelope with a string tie",
+   "꼬리표": "envelope, paper",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 37,
+   "갈래": "문구",
+   "키": "desk_calendar",
+   "이름": "탁상 달력",
+   "묘사": "a small desk calendar on a stand, with no readable letters",
+   "꼬리표": "calendar",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 38,
+   "갈래": "식물",
+   "키": "rubber_plant",
+   "이름": "고무나무 화분",
+   "묘사": "a rubber plant in a terracotta pot",
+   "꼬리표": "plant, potted plant",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 39,
+   "갈래": "식물",
+   "키": "cactus",
+   "이름": "선인장 화분",
+   "묘사": "a small round cactus in a little clay pot",
+   "꼬리표": "cactus, potted plant",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 40,
+   "갈래": "식물",
+   "키": "orchid",
+   "이름": "난초 화분",
+   "묘사": "an orchid in a white ceramic pot",
+   "꼬리표": "orchid, potted plant, flower",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 41,
+   "갈래": "식물",
+   "키": "sansevieria",
+   "이름": "산세베리아 화분",
+   "묘사": "a snake plant in a square pot",
+   "꼬리표": "plant, potted plant",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 42,
+   "갈래": "식물",
+   "키": "vase_flowers",
+   "이름": "꽃병 꽃",
+   "묘사": "a bunch of yellow and white flowers in a glass vase",
+   "꼬리표": "flower, vase",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 43,
+   "갈래": "이삿짐",
+   "키": "box",
+   "이름": "이삿짐 상자",
+   "묘사": "a cardboard moving box taped shut, with a blank label",
+   "꼬리표": "box, cardboard box",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 44,
+   "갈래": "이삿짐",
+   "키": "box_stack",
+   "이름": "쌓인 상자",
+   "묘사": "a stack of three cardboard moving boxes of different sizes",
+   "꼬리표": "box, cardboard box, stack",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 45,
+   "갈래": "이삿짐",
+   "키": "bojagi",
+   "이름": "보자기 짐",
+   "묘사": "a bundle wrapped in a colorful Korean wrapping cloth tied in a knot on top",
+   "꼬리표": "bundle, cloth",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 46,
+   "갈래": "이삿짐",
+   "키": "suitcase",
+   "이름": "여행 가방",
+   "묘사": "a hard-shell suitcase with a handle",
+   "꼬리표": "suitcase",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 47,
+   "갈래": "이삿짐",
+   "키": "bedding",
+   "이름": "이불 짐",
+   "묘사": "a rolled-up blanket tied with a rope",
+   "꼬리표": "blanket, futon, rope",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 48,
+   "갈래": "강아지",
+   "키": "jindo",
+   "이름": "진돗개",
+   "묘사": "a white Korean Jindo dog with a curled tail",
+   "꼬리표": "dog, white fur",
+   "각도": [
+    "standing on all fours, side view",
+    "sitting, three-quarter view",
+    "lying down, curled up, seen from slightly above"
+   ],
+   "동물": true
+  },
+  {
+   "번호": 49,
+   "갈래": "강아지",
+   "키": "mutt_puppy",
+   "이름": "잡종 강아지",
+   "묘사": "a small cream puppy with light brown patches and floppy ears",
+   "꼬리표": "dog, puppy",
+   "각도": [
+    "standing on all fours, side view",
+    "sitting, three-quarter view",
+    "lying down, curled up, seen from slightly above"
+   ],
+   "동물": true
+  },
+  {
+   "번호": 50,
+   "갈래": "강아지",
+   "키": "shihtzu",
+   "이름": "시추",
+   "묘사": "a shih tzu dog with a little top knot",
+   "꼬리표": "dog, shih tzu",
+   "각도": [
+    "standing on all fours, side view",
+    "sitting, three-quarter view",
+    "lying down, curled up, seen from slightly above"
+   ],
+   "동물": true
+  },
+  {
+   "번호": 51,
+   "갈래": "강아지",
+   "키": "maltese",
+   "이름": "말티즈",
+   "묘사": "a small white maltese dog",
+   "꼬리표": "dog, white fur",
+   "각도": [
+    "standing on all fours, side view",
+    "sitting, three-quarter view",
+    "lying down, curled up, seen from slightly above"
+   ],
+   "동물": true
+  },
+  {
+   "번호": 52,
+   "갈래": "고양이",
+   "키": "gray_tabby",
+   "이름": "고등어 고양이",
+   "묘사": "a gray mackerel tabby cat",
+   "꼬리표": "cat, tabby cat",
+   "각도": [
+    "standing on all fours, side view",
+    "sitting, three-quarter view",
+    "lying down, curled up, seen from slightly above"
+   ],
+   "동물": true
+  },
+  {
+   "번호": 53,
+   "갈래": "고양이",
+   "키": "orange_tabby",
+   "이름": "치즈 고양이",
+   "묘사": "an orange tabby cat",
+   "꼬리표": "cat, orange cat",
+   "각도": [
+    "standing on all fours, side view",
+    "sitting, three-quarter view",
+    "lying down, curled up, seen from slightly above"
+   ],
+   "동물": true
+  },
+  {
+   "번호": 54,
+   "갈래": "고양이",
+   "키": "calico",
+   "이름": "삼색 고양이",
+   "묘사": "a calico cat",
+   "꼬리표": "cat, calico",
+   "각도": [
+    "standing on all fours, side view",
+    "sitting, three-quarter view",
+    "lying down, curled up, seen from slightly above"
+   ],
+   "동물": true
+  },
+  {
+   "번호": 55,
+   "갈래": "고양이",
+   "키": "black_cat",
+   "이름": "검은 고양이",
+   "묘사": "a black cat with yellow eyes",
+   "꼬리표": "cat, black cat",
+   "각도": [
+    "standing on all fours, side view",
+    "sitting, three-quarter view",
+    "lying down, curled up, seen from slightly above"
+   ],
+   "동물": true
+  },
+  {
+   "번호": 56,
+   "갈래": "새",
+   "키": "sparrow",
+   "이름": "참새",
+   "묘사": "a sparrow",
+   "꼬리표": "bird, sparrow",
+   "각도": [
+    "perched, side view",
+    "hopping on the ground, three-quarter view",
+    "flying with wings spread"
+   ],
+   "동물": true
+  },
+  {
+   "번호": 57,
+   "갈래": "새",
+   "키": "magpie",
+   "이름": "까치",
+   "묘사": "a magpie",
+   "꼬리표": "bird, magpie",
+   "각도": [
+    "perched, side view",
+    "hopping on the ground, three-quarter view",
+    "flying with wings spread"
+   ],
+   "동물": true
+  },
+  {
+   "번호": 58,
+   "갈래": "새",
+   "키": "budgie_cage",
+   "이름": "새장 속 잉꼬",
+   "묘사": "a green budgerigar in a round wire bird cage",
+   "꼬리표": "bird, birdcage",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": true
+  },
+  {
+   "번호": 59,
+   "갈래": "살림",
+   "키": "umbrella",
+   "이름": "우산",
+   "묘사": "a closed long umbrella",
+   "꼬리표": "umbrella",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  },
+  {
+   "번호": 60,
+   "갈래": "살림",
+   "키": "wall_clock",
+   "이름": "벽시계",
+   "묘사": "a round wall clock with a wooden frame",
+   "꼬리표": "clock, wall clock",
+   "각도": [
+    "front view",
+    "three-quarter view, seen from slightly above",
+    "side view"
+   ],
+   "동물": false
+  }
+ ]
+}

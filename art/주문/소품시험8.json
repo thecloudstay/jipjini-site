@@ -1,0 +1,218 @@
+[
+ {
+  "id": "A_dog",
+  "공통": "no humans, animal focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, anime screencap, cel animation, anime coloring, colored lineart, thin outlines, muted colors, pastel colors, faded colors",
+  "지시어_추가": "dog, puppy, small mixed-breed dog, cream fur with light brown patches, floppy ears, sitting, three-quarter view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20003,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.7
+   ],
+   [
+    "공개:셀채색",
+    0.35
+   ],
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "비고": "A판 셀 소품(가는 색 선·셀 물감·그림자 한 단계) — 실패 사례(sticker·thick outlines·셀채색 0.85) 대신"
+ },
+ {
+  "id": "A_kettle",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, anime screencap, cel animation, anime coloring, colored lineart, thin outlines, muted colors, pastel colors, faded colors",
+  "지시어_추가": "kettle, old dented aluminum kettle, three-quarter view, from above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20003,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.7
+   ],
+   [
+    "공개:셀채색",
+    0.35
+   ],
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "비고": "A판 셀 소품(가는 색 선·셀 물감·그림자 한 단계) — 실패 사례(sticker·thick outlines·셀채색 0.85) 대신"
+ },
+ {
+  "id": "A_plant",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, anime screencap, cel animation, anime coloring, colored lineart, thin outlines, muted colors, pastel colors, faded colors",
+  "지시어_추가": "potted plant, rubber plant, terracotta pot, three-quarter view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20003,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.7
+   ],
+   [
+    "공개:셀채색",
+    0.35
+   ],
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "비고": "A판 셀 소품(가는 색 선·셀 물감·그림자 한 단계) — 실패 사례(sticker·thick outlines·셀채색 0.85) 대신"
+ },
+ {
+  "id": "A_box",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, anime screencap, cel animation, anime coloring, colored lineart, thin outlines, muted colors, pastel colors, faded colors",
+  "지시어_추가": "cardboard box, moving box, taped shut, blank label, three-quarter view, from above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20003,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.7
+   ],
+   [
+    "공개:셀채색",
+    0.35
+   ],
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "비고": "A판 셀 소품(가는 색 선·셀 물감·그림자 한 단계) — 실패 사례(sticker·thick outlines·셀채색 0.85) 대신"
+ },
+ {
+  "id": "B_dog",
+  "공통": "no humans, animal focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, official art, traditional media, painting (medium), no lineart, muted colors, faded colors, soft colors",
+  "지시어_추가": "dog, puppy, small mixed-breed dog, cream fur with light brown patches, floppy ears, sitting, three-quarter view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20003,
+  "그림자": "끔",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.85
+   ],
+   [
+    "공개:90s슬라이더",
+    1.5
+   ]
+  ],
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "비고": "B판 배경 미술 소품(포스터컬러·선 없음) — 실패 사례(sticker·thick outlines·셀채색 0.85) 대신"
+ },
+ {
+  "id": "B_kettle",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, official art, traditional media, painting (medium), no lineart, muted colors, faded colors, soft colors",
+  "지시어_추가": "kettle, old dented aluminum kettle, three-quarter view, from above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20003,
+  "그림자": "끔",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.85
+   ],
+   [
+    "공개:90s슬라이더",
+    1.5
+   ]
+  ],
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "비고": "B판 배경 미술 소품(포스터컬러·선 없음) — 실패 사례(sticker·thick outlines·셀채색 0.85) 대신"
+ },
+ {
+  "id": "B_plant",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, official art, traditional media, painting (medium), no lineart, muted colors, faded colors, soft colors",
+  "지시어_추가": "potted plant, rubber plant, terracotta pot, three-quarter view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20003,
+  "그림자": "끔",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.85
+   ],
+   [
+    "공개:90s슬라이더",
+    1.5
+   ]
+  ],
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "비고": "B판 배경 미술 소품(포스터컬러·선 없음) — 실패 사례(sticker·thick outlines·셀채색 0.85) 대신"
+ },
+ {
+  "id": "B_box",
+  "공통": "no humans, object focus, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, official art, traditional media, painting (medium), no lineart, muted colors, faded colors, soft colors",
+  "지시어_추가": "cardboard box, moving box, taped shut, blank label, three-quarter view, from above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 20003,
+  "그림자": "끔",
+  "학습파일": [
+   [
+    "공개:90년대레트로",
+    0.85
+   ],
+   [
+    "공개:90s슬라이더",
+    1.5
+   ]
+  ],
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, flat design, icon, emoji, logo, white border, outline glow, glossy, shiny, vibrant, saturated, neon colors, 3d, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, text",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "비고": "B판 배경 미술 소품(포스터컬러·선 없음) — 실패 사례(sticker·thick outlines·셀채색 0.85) 대신"
+ }
+]

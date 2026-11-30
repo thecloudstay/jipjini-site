@@ -18,6 +18,33 @@ NOWIN = 0x08000000 if os.name == "nt" else 0
 # 2026-11-30 6차: 첫 걸음 전에 16분 멈춤 → 일꾼 0 + 해상도 896·크기 16 으로 메모리 넘침 가능성까지 한 번에 막음
 EPOCHS = int(os.environ.get("JJ_EPOCHS", "6"))   # 7차 실측 걸음당 13초(카드 메모리 넘침) → 6바퀴, 2바퀴마다 저장해 중간 판으로 먼저 비교      # 108장 × 되풀이 2 × 8 = 약 1,700걸음
 
+RES = int(os.environ.get("JJ_RES", "896"))      # 2026-11-30 소품 학습이 환경 값으로 바꿀 수 있게(기본은 그대로)
+LR = os.environ.get("JJ_LR", "1e-4")
+
+def wait_gpu(max_h=6):
+    """3060 에 그림 프로그램이 아닌 다른 계산이 1GB 넘게 올라 있으면 끝날 때까지 기다린다(2026-11-30 소품 학습). 기다린 분을 돌려줌."""
+    t = time.time()
+    while time.time() - t < max_h * 3600:
+        try:
+            uid, _ = pick_card()
+            o = subprocess.run(["nvidia-smi", "--query-compute-apps=gpu_uuid,pid,used_memory", "--format=csv,noheader,nounits"],
+                               capture_output=True, text=True, timeout=30, creationflags=NOWIN).stdout
+            busy = []
+            for l in o.strip().splitlines():
+                p = [x.strip() for x in l.split(",")]
+                if len(p) < 3 or (uid and p[0] != uid) or int(p[2] or 0) < 1000 or int(p[1]) == os.getpid(): continue
+                cl = subprocess.run(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command",
+                                     f"(Get-CimInstance Win32_Process -Filter 'ProcessId={int(p[1])}').CommandLine"],
+                                    capture_output=True, text=True, timeout=30, creationflags=NOWIN).stdout
+                if any(k in cl for k in ("ComfyUI", "sdxl_train_network", "jj_train")): continue   # 그림 프로그램·남은 옛 학습은 바로 아래에서 끈다
+                busy.append((p[1], p[2], cl.strip()[:120]))
+            if not busy: return round((time.time() - t) / 60)
+            print(time.strftime("%H:%M"), "카드 쓰는 중이라 기다림:", busy, flush=True)
+        except Exception as e:
+            print("카드 확인 실패(그냥 진행):", e, flush=True); return 0
+        time.sleep(120)
+    return round((time.time() - t) / 60)
+
 def free_comfy():
     """그림생성 프로그램이 잡고 있는 그래픽카드 메모리를 비운다(안 비우면 학습이 공유 메모리로 넘쳐 몇 배 느려짐)."""
     try:
@@ -91,6 +118,7 @@ def _main():
     # 2026-11-30 5차: 학습이 0걸음에서 10분 넘게 멈춤. 그림생성 프로그램이 카드 메모리 8.9GB를 쥐고 있어 학습이 공유 메모리로 넘친 것으로 봄.
     # 메모리 비우기 요청만으로는 부족해서, 학습 동안은 그림생성 프로그램을 아예 끈다(그릴 때 painter 가 다시 켬).
     # 앞선 학습이 남아 있으면 같이 끈다(두 학습이 카드를 나눠 쓰지 않게).
+    print("카드 기다린 분:", wait_gpu(), flush=True)
     free_comfy()
     game_mode(True)                       # 집지니 예약 작업을 쉬게 함(10분 처리기가 읽음)
     kill_cmdline("chrome-headless-shell")  # 수집용 화면 없는 브라우저(처리기 28%·램 1GB 넘게 씀)
@@ -110,11 +138,11 @@ def _main():
     cmd = [ENV, os.path.join(ART, "jj_train.py"),   # 학습 도구를 감싼 실행 파일(글 이해 부분을 미리 계산 뒤 메모리에서 내림)
            "--pretrained_model_name_or_path", CK, "--train_data_dir", os.environ.get("JJ_DATA") or os.path.join(ART, "학습자료"),
            "--output_dir", out, "--output_name", name,
-           "--resolution", "896,896", "--enable_bucket", "--min_bucket_reso", "512", "--max_bucket_reso", "1152",
+           "--resolution", f"{RES},{RES}", "--enable_bucket", "--min_bucket_reso", "512", "--max_bucket_reso", "1152",
            "--caption_extension", ".txt",
            # 설명 글 섞기(shuffle_caption)는 글 미리 계산(cache_text_encoder_outputs)과 함께 쓸 수 없어 뺐음
-           "--network_module", "networks.lora", "--network_dim", "16", "--network_alpha", "8", "--network_train_unet_only",
-           "--learning_rate", "1e-4", "--unet_lr", "1e-4", "--optimizer_type", "Adafactor",
+           "--network_module", "networks.lora", "--network_dim", os.environ.get("JJ_DIM", "16"), "--network_alpha", os.environ.get("JJ_ALPHA", "8"), "--network_train_unet_only",
+           "--learning_rate", LR, "--unet_lr", LR, "--optimizer_type", "Adafactor",
            "--optimizer_args", "scale_parameter=False", "relative_step=False", "warmup_init=False",
            "--lr_scheduler", "cosine", "--lr_warmup_steps", "50", "--train_batch_size", "2",   # 10차 실측: 카드 12GB 중 7.5GB만 씀 → 한 번에 두 장씩(같은 학습을 약 1.5배 빨리)
            "--max_train_epochs", str(EPOCHS), "--save_every_n_epochs", "2",
@@ -127,6 +155,10 @@ def _main():
            # 윈도에서는 자료 읽기 일꾼마다 파이썬을 새로 띄워 학습 도구를 다시 불러옴(이 컴퓨터는 처음 불러오기에 10분).
            # 기본 8명이 한꺼번에 불러오느라 첫 걸음 전에 오래 멈춤 → 그림은 미리 계산해 두었으니 일꾼 없이 읽는다
            "--max_data_loader_n_workers", "0"]
+    if os.environ.get("JJ_WEIGHTS") and os.path.exists(os.environ["JJ_WEIGHTS"]):
+        # 2026-11-30 소품 이어 학습: 기존 학습 파일 값을 불러와 이어서(최적화 상태는 없이 값만). 크기는 파일에서 읽음
+        cmd += ["--network_weights", os.environ["JJ_WEIGHTS"], "--dim_from_weights"]
+        print("이어 학습:", os.environ["JJ_WEIGHTS"], flush=True)
     snapshot("학습 직전")
     log = os.path.join(out, name + "_기록.txt")
     print("학습 시작:", time.strftime("%H:%M:%S"), "· 기록:", log, flush=True)

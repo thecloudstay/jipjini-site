@@ -139,6 +139,12 @@ OPEN = {
     "이악문입": _hot("clenchedteeth1_xl_v10"),
 }
 TRIG = {v[1]: v[2] for v in OPEN.values()}
+# 2026-11-30 소품·동물 전용 학습 파일(도구/소품벌크.py, 이름이 「소품_」으로 시작)은 부름말 「jjprop」 — 우리 그림체 판(jjstyle)과 섞이지 않게
+OWN_TRIG = (("소품", "jjprop"),)
+def trig_of(n):
+    if n in TRIG: return TRIG[n]
+    b = os.path.basename(str(n))
+    return next((t for k, t in OWN_TRIG if b.startswith(k)), "jjstyle")
 FACE_TAGS = {"입_아": "open mouth, talking", "입_이": "parted lips, clenched teeth, talking", "입_우": "pursed lips, small mouth, talking",
              "입_에": "open mouth, wide mouth, talking", "입_오": "open mouth, :o, talking", "크게벌린입": "wide open mouth",
              "동그란입": ":o", "이악문입": "clenched teeth", "놀란눈": "surprised, wide-eyed", "감은눈": "closed eyes",
@@ -204,7 +210,7 @@ def workflow(o, stage, R, lora):
     pos, neg = prompt_of(o, R)
     lora = lora or []
     if lora:   # 학습 파일을 쓸 때는 학습 때 붙인 부름말을 맨 앞에(공개 판은 그 판의 부름말)
-        pre = ", ".join(t for t in dict.fromkeys(TRIG.get(n, "jjstyle") for n, _ in lora) if t)
+        pre = ", ".join(t for t in dict.fromkeys(trig_of(n) for n, _ in lora) if t)
         if pre: pos = pre + ", " + pos
     wf = {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": comfy.CKPT}},

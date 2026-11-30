@@ -1143,7 +1143,7 @@ def wf_retouch(img, pos, neg, lora, denoise, seed, S, R, hold=None, keep=None):
     keep: 가림 그림 입력 이름(흰색 = 원본 유지, 예: 두 사람 장의 새댁 자리). 그 밖만 다시 그리고(잠재 가림) 끝에 원본을 가림대로 덮음."""
     import painter
     if lora:   # painter.workflow 와 같게 학습 파일 부름말을 맨 앞에
-        pre = ", ".join(t for t in dict.fromkeys(painter.TRIG.get(n, "jjstyle") for n, _ in lora) if t)
+        pre = ", ".join(t for t in dict.fromkeys(painter.trig_of(n) for n, _ in lora) if t)
         if pre: pos = pre + ", " + pos
     wf = {"1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": comfy.CKPT}},
           "2": {"class_type": "CLIPTextEncode", "inputs": {"text": pos, "clip": ["1", 1]}},
