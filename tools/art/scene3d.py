@@ -6,7 +6,10 @@ r"""입체 배치(3D 콘티) — 열쇠 그림 한 장의 방·인물·가구·�
  - 인물: doll3d.skeleton(4.5등신 마디 길이) 그대로, 같은 바닥면(발바닥 높이 0)에 여럿 세움. 키는 사람마다(남자 조금 크게)
  - 머리: 「시선」 대상(인물·가구·카메라·좌표)을 향해 돌림(몸 기준 좌우 80도·위아래 40도까지)
  - 카메라: 화면 크기(전신·무릎·허리·가슴·얼굴·아주 가까이·끼워 넣기)와 각도(눈높이·올려보기·내려보기·바로 위·기울임·어깨 너머·뒷모습·옆)로
-   자리·높이·화각을 계산(인물 키 기준 화면 비율로 거리를 풀어 냄). 세로 화면 832×1248, 원근 투영
+   자리·높이·화각을 계산(인물 키 기준 화면 비율로 거리를 풀어 냄). 원근 투영
+ - 화면 크기(2026-11-30 대표 「본편 4:3, 쇼츠는 본편에서 세로로 잘라 씀」): 배치 파일 「공통」 또는 장마다 "화면": [가로, 세로].
+   없으면 옛 세로 832×1248. 본편 열쇠 그림 권장 1152×864(4:3). 머리 크기 기준은 화면의 짧은 변(세로 화면=가로, 가로 화면=세로).
+   검수 JSON 에 「화면」과 쇼츠(9:16) 세로 자르기 안전 여부(「쇼츠안전」「쇼츠자르기중심x」)를 적는다
  - 방: 바닥 격자·벽·문(높이 2.1)·창·가구 상자를 같은 카메라로(지평선 = 카메라 높이)
  - 내놓는 것(장마다): <id>_배치.png(인물마다 다른 단색 덩어리 + 바닥 격자 + 가구 상자), <id>_깊이.png, <id>_뼈대.png(여러 인물 오픈포즈),
    <id>_검수.json(머리 꼭대기·발 위치, 키 비율, 발이 화면 안인지, 지평선 높이, 시선 각도, 자체 검사 결과). 묶음엔 모음표.png 와 검수_전체.json
@@ -28,7 +31,23 @@ sys.path.insert(0, HERE)
 import doll3d as D
 import pose45 as P
 
-W, H = 832, 1248
+DEFAULT_SCREEN = (832, 1248)   # 옛 세로 화면(「화면」 없는 배치 파일·옛 검수 JSON 의 기준)
+SCREEN_43 = (1152, 864)         # 본편 4:3 열쇠 그림 권장(약 100만 화소, 32의 배수)
+W, H = DEFAULT_SCREEN           # 지금 장의 화면 — run_shot 이 장마다 set_screen 으로 바꾼다
+
+def screen_of(shot):
+    """장(공통이 합쳐진 뒤)의 「화면」 [가로, 세로] → (가로, 세로). 없으면 옛 값. 이상한 값은 ValueError."""
+    s = shot.get("화면") if isinstance(shot, dict) else None
+    if not s: return DEFAULT_SCREEN
+    w, h = int(s[0]), int(s[1])
+    if not (256 <= w <= 2048 and 256 <= h <= 2048): raise ValueError(f"화면 크기 {w}x{h} — 256~2048 사이여야 함")
+    return w, h
+
+def set_screen(wh):
+    global W, H
+    W, H = int(wh[0]), int(wh[1])
+
+def short_side(): return min(W, H)
 UP = np.array([0.0, 0.0, 1.0])
 NEAR = 0.04
 KEY = {"sae": {"키": 1.58, "색": (232, 92, 64)}, "sin": {"키": 1.70, "색": (52, 104, 214)}}   # 기본 키(미터)·색. 다른 인물은 「키」「성별」로
@@ -44,6 +63,12 @@ SIZES = {
     "허리": ("세로", (0.09, "엉덩이", 0.97), 40), "가슴": ("세로", (0.10, "가슴", 0.97), 36),
     "얼굴": ("머리폭", (0.62, 0.42), 30), "아주 가까이": ("머리폭", (1.00, 0.46), 26), "끼워 넣기": ("폭", (0.45,), 34),
 }
+# 가로 화면(가로 > 세로)에서만 바꾸는 값: 얼굴 근접 머리 폭을 짧은 변의 0.62 → 0.50.
+#  까닭: 4:3 에서 쇼츠(9:16)로 자르는 띠 너비가 세로×0.5625(864 기준 486px)라, 0.62(536px)면 얼굴이 띠보다 넓어 쇼츠에서 늘 잘림.
+#  0.50(432px)이면 띠 안에 들어가고, 화면 높이의 절반을 머리가 차지해 근접 느낌은 그대로. 「아주 가까이」는 일부러 꽉 채우는 장이라 그대로.
+SIZES_WIDE = {"얼굴": ("머리폭", (0.50, 0.42), 30)}
+NEED_HEAD = {"얼굴": 0.5, "아주 가까이": 0.9}; NEED_HEAD_WIDE = {"얼굴": 0.45, "아주 가까이": 0.9}
+def size_spec(size): return SIZES_WIDE[size] if (W > H and size in SIZES_WIDE) else SIZES[size]
 SIZE_ALIAS = {"초근접": "아주 가까이", "아주가까이": "아주 가까이", "근접": "얼굴", "끼워넣기": "끼워 넣기", "인서트": "끼워 넣기", "풀샷": "전신", "상반신": "허리"}
 # 각도: (올려다/내려다 각(도) — 대상 기준 카메라 높낮이, 기울임(도))
 ANGLES = {"눈높이": (0, 0), "올려보기": (-22, 0), "내려보기": (32, 0), "바로 위": (89, 0), "기울임": (0, 13), "어깨 너머": (0, 0),
@@ -192,6 +217,7 @@ class Person:
         self.h = float(spec.get("키") or base.get("키") or HEIGHT.get(spec.get("성별"), 1.6))
         self.color = tuple(spec.get("색") or base.get("색") or PALETTE[idx % len(PALETTE)])
         self.pos = np.array(list(spec.get("자리", [1.0, 1.0]))[:2] + [0.0], float)
+        self.base = float(spec.get("바닥높이") or 0.0)   # 덧붙임: 받침면(책상 윗면 등) 높이(m). 발바닥이 이 높이에 닿는다
         self.dir = spec.get("몸방향")
         pw, self.sitting = pose_pw(spec.get("자세"), warn)
         k, fwd, up = D.skeleton(pw)
@@ -214,7 +240,7 @@ class Person:
         sh = _body_shapes(self.k_loc, fl)
         self.shapes = [(kd, w(a), (w(b) if b is not None else None), r * self.s, part) for kd, a, b, r, part in sh]
         lo = min(min(a[2], b[2] if b is not None else a[2]) - r for _, a, b, r, _ in self.shapes)
-        dz = -lo   # 발바닥을 바닥 높이 0 에 — 뜸 방지
+        dz = -lo + self.base   # 발바닥을 바닥(또는 「바닥높이」로 지정한 받침면)에 — 뜸 방지
         self.shapes = [(kd, a + UP * dz, (b + UP * dz if b is not None else None), r, part) for kd, a, b, r, part in self.shapes]
         self.J = {n: p + UP * dz for n, p in self.J.items()}
         self.hc = self.J["head"]
@@ -242,6 +268,13 @@ class Person:
             keep.append(("sph", j[sd + "wri"] + (j[sd + "wri"] - j[sd + "elb"]) * 0.12, None, 22 * self.s, part[sd]))
         self.shapes = keep
 
+    def add_finger(self, side="r", length=0.13):
+        """(덧붙임) 삿대질: 손목에서 아래팔 방향으로 곧게 뻗은 손가락 한 개(가는 막대). 끝 점은 finger_tip."""
+        j = self.J; w, e = j[side + "wri"], j[side + "elb"]; d = nrm(w - e)
+        self.finger_tip = w + d * length
+        part = {"r": "오른팔", "l": "왼팔"}[side]
+        self.shapes.append(("cap", w + d * 0.02, self.finger_tip, 10 * self.s, part))
+
     def look(self, target):
         """머리를 대상 쪽으로. 몸 기준 좌우 80도·위아래 40도까지만(넘치면 검사에서 걸림)."""
         g = nrm(np.asarray(target, float) - self.hc)
@@ -266,12 +299,91 @@ class Person:
     def head_r(self): return 113 * self.s
     def cut(self, name):
         J = self.J; c = (J["rhip"] + J["lhip"]) / 2
-        if name == "발": return np.array([c[0], c[1], 0.0])
+        if name == "발": return np.array([c[0], c[1], self.base])
         if name == "무릎": return (J["rkne"] + J["lkne"]) / 2
         if name == "엉덩이": return J["hipm"]
         if name == "가슴": return J["neck"] + (J["hipm"] - J["neck"]) * 0.42
         return J["hipm"]
     def hands(self): return (self.J["rwri"] + self.J["lwri"]) / 2
+
+class BoxDoll(Person):
+    """(덧붙임 2026-11-30) 상자 인형 — 통장처럼 사람이 아닌 물건 캐릭터. 세로로 선 납작한 상자(가로·두께·높이) + 앞면 눈 두 개 + 짧은 팔 두 개.
+    사람 인형(Person)과 같은 이름의 값·함수를 내어 카메라·검수·그리기가 그대로 쓴다. 둥근 머리 없음.
+    인물 항목: {"종류": "상자", "누구", "자리", "몸방향", "키"(높이 m, 기본 0.30), "가로"(0.18), "두께"(0.03), "색", "자세"(서기·두팔들기·고개숙이기), "시선", "바닥높이"}"""
+    상자 = True
+    def __init__(self, spec, idx, warn):
+        self.id = spec.get("누구") or f"p{idx}"; self.spec = spec
+        self.h = float(spec.get("키") or 0.30); self.w = float(spec.get("가로") or 0.18); self.t = float(spec.get("두께") or 0.03)
+        self.color = tuple(spec.get("색") or PALETTE[idx % len(PALETTE)])
+        self.pos = np.array(list(spec.get("자리", [1.0, 1.0]))[:2] + [0.0], float)
+        self.base = float(spec.get("바닥높이") or 0.0)
+        self.dir = spec.get("몸방향"); self.sitting = False; self.warn = warn
+        nm = spec.get("자세") if isinstance(spec.get("자세"), str) else "서기"
+        self.pose = nm if nm in ("서기", "두팔들기", "고개숙이기") else "서기"
+        if nm not in ("서기", "두팔들기", "고개숙이기"): warn.append(f"{self.id} 상자 인형 자세 「{nm}」 모름 → 서기")
+        self.s = self.w / 2 / 113.0   # 사람 인형 머리 반지름(113단위)에 맞춘 축척(뼈대 그림용)
+
+    def place(self, direction):
+        self.dir = float(direction) % 360
+        f = compass(self.dir); l = np.cross(UP, f); self.bf, self.bl = f, l
+        lean = math.radians(20 if self.pose == "고개숙이기" else 0)
+        ey = math.cos(lean) * UP + math.sin(lean) * f; ez = math.cos(lean) * f - math.sin(lean) * UP; ex = l
+        self.ex, self.ey, self.ez = ex, ey, ez
+        c = self.pos + ey * self.h / 2
+        corners = [c + ex * a * self.w / 2 + ey * b * self.h / 2 + ez * g * self.t / 2 for a in (-1, 1) for b in (-1, 1) for g in (-1, 1)]
+        dz = self.base - min(q[2] for q in corners)      # 가장 낮은 모서리를 받침면에 — 뜸 방지
+        self.c = c + UP * dz; self._lo = min(q[2] for q in corners) + dz
+        self.boxes = [(self.c, ex, ey, ez, np.array([self.w / 2, self.h / 2, self.t / 2]))]
+        top = self.c + ey * self.h / 2; bot = self.c - ey * self.h / 2
+        self.hc = self.c + ey * self.h * 0.20           # 눈 높이(아래서 70%)
+        J = {"neck": top, "head": self.hc, "hipm": bot, "rhip": bot - ex * self.w * 0.25, "lhip": bot + ex * self.w * 0.25,
+             "rkne": bot - ex * self.w * 0.25, "lkne": bot + ex * self.w * 0.25, "rank": bot - ex * self.w * 0.3 - ez * 0.0, "lank": bot + ex * self.w * 0.3}
+        up_arm = self.pose == "두팔들기"; al = 0.09
+        for sd, sg in (("r", -1), ("l", 1)):
+            root = self.c + ex * sg * self.w / 2 + ey * self.h * 0.12
+            d = nrm(ex * sg * 0.62 + ey * (0.78 if up_arm else -0.78)); mid = root + d * al * 0.5; end = root + d * al
+            J[sd + "sho"], J[sd + "elb"], J[sd + "wri"] = root, mid, end
+        self.J = J
+        self.arms = [("cap", J[sd + "sho"], J[sd + "wri"], 0.013, "오른팔" if sd == "r" else "왼팔") for sd in ("r", "l")]
+        self.arms += [("sph", J[sd + "wri"], None, 0.018, "오른팔" if sd == "r" else "왼팔") for sd in ("r", "l")]
+        self.look(self.hc + self.bf)
+
+    def reach(self, rt, lt): pass
+    def add_finger(self, side="r", length=0.13): pass
+
+    def look(self, target):
+        g = nrm(np.asarray(target, float) - self.hc)
+        yaw = math.degrees(math.atan2(g @ self.bl, g @ self.bf)); pit = math.degrees(math.asin(float(np.clip(g[2], -1, 1))))
+        yaw = max(-80, min(80, yaw)); pit = max(-40, min(35, pit))
+        y, p = math.radians(yaw), math.radians(pit)
+        self.hf = math.cos(p) * (math.cos(y) * self.bf + math.sin(y) * self.bl) + math.sin(p) * UP
+        self.hl = nrm(np.cross(UP, self.hf)); self.hu = np.cross(self.hf, self.hl)
+        self.target = np.asarray(target, float)
+        # 눈 두 개: 상자 앞면 위에서 시선 쪽으로 조금 쏠림
+        gx = float(np.clip(g @ self.ex, -1, 1)); gy = float(np.clip(g @ self.ey, -1, 1))
+        face = self.hc + self.ez * (self.t / 2 + 0.002)
+        self.eyes = [("sph", face + self.ex * (sg * self.w * 0.24 + gx * 0.012) + self.ey * gy * 0.01, None, 0.014 * self.w / 0.18, "눈") for sg in (-1, 1)]
+
+    def head_shapes(self): return self.eyes
+    def all_shapes(self): return self.arms + self.eyes          # 그릴 둥근 덩어리(상자는 따로 boxes)
+    def occl_shapes(self):                                          # 가림 계산용 근사(납작한 기둥)
+        b = self.c - self.ey * self.h / 2; t = self.c + self.ey * self.h / 2
+        return [("cap", b, t, self.t * 1.5, "몸통")]
+    def top(self): return float(max(self.c[2] + abs(self.ey[2]) * self.h / 2 + abs(self.ez[2]) * self.t / 2, self.c[2]))
+    def sole(self): return self._lo
+    def eye(self): return self.hc + self.hf * 0.02
+    def head_r(self): return self.w / 2
+    def cut(self, name):
+        J = self.J
+        if name == "발": return np.array([J["hipm"][0], J["hipm"][1], self.base])
+        if name == "무릎": return J["hipm"]
+        if name == "엉덩이": return J["hipm"]
+        if name == "가슴": return J["hipm"] - self.ey * self.h * 0.40      # 상자 인형은 작아서 「가슴」 자르는 곳을 바닥 아래 40%(높이 기준)에 — 팔·바닥 여백이 생김
+        return J["hipm"]
+    def hands(self): return (self.J["rwri"] + self.J["lwri"]) / 2
+
+def make_person(spec, idx, warn):
+    return BoxDoll(spec, idx, warn) if spec.get("종류") == "상자" else Person(spec, idx, warn)
 
 # ───────────────────────── 카메라 ─────────────────────────
 class Cam:
@@ -327,7 +439,7 @@ def _occluded(cam, pt, others):
     """카메라 → 점 사이를 다른 인물 덩어리가 막는가(선분 위 40점과 덩어리 거리)."""
     t = np.linspace(0.02, 0.97, 40)[:, None]; seg = cam.C[None, :] + (np.asarray(pt, float) - cam.C)[None, :] * t
     for p in others:
-        for kind, a, b, r, part in p.all_shapes():
+        for kind, a, b, r, part in (p.occl_shapes() if hasattr(p, "occl_shapes") else p.all_shapes()):
             if b is None: d = np.linalg.norm(seg - a, axis=1)
             else:
                 ab = b - a; u = np.clip(((seg - a) @ ab) / (ab @ ab + 1e-12), 0, 1); d = np.linalg.norm(seg - (a + u[:, None] * ab), axis=1)
@@ -366,8 +478,9 @@ def solve_camera(scene):
 
 def _solve_camera(scene, az_force):
     cs = scene["카메라_원본"]; size = norm_size(cs.get("크기")); angle = norm_angle(cs.get("각도"))
-    mode, vals, vfov = SIZES[size]; vfov = float(cs.get("화각") or vfov)
+    mode, vals, vfov = size_spec(size); vfov = float(cs.get("화각") or vfov)
     elev, roll = ANGLES[angle]; roll = float(cs.get("기울기", roll))
+    if cs.get("높낮이각") is not None: elev = float(cs["높낮이각"])   # 덧붙임: 대상 기준 카메라 높낮이(도, +=위에서 내려봄, -=아래서 올려봄)
     tg = cs.get("보는대상") or [p.id for p in scene["인물"]][:1]
     if isinstance(tg, str): tg = [tg]
     people = [scene["찾기"](t) for t in tg]
@@ -411,7 +524,7 @@ def _solve_camera(scene, az_force):
         wfrac = vals[0] if mode == "머리폭" else 0.45
         def hw(vf):
             cam.vfov = vf; cam.update(); cam.aim(A.hc, W * (0.5 - sgn * 0.08), H * (vals[1] if mode == "머리폭" else 0.40))
-            u, v, z = cam.proj(A.hc); return 2 * cam.fp * A.head_r() / z / W
+            u, v, z = cam.proj(A.hc); return 2 * cam.fp * A.head_r() / z / short_side()
         vf = _bisect(hw, 8, 100, wfrac, increasing=False); hw(vf)
         note.append(f"어깨 너머: {B.id} 머리 뒤 {back:.2f}m·옆 {lat:.2f}m")
         return cam, size, angle, main, persons, note, az
@@ -420,6 +533,7 @@ def _solve_camera(scene, az_force):
     if mode == "폭" or not isinstance(main, Person):
         P0 = anchor if not isinstance(main, Person) else main.hands()
         e = {"눈높이": 8, "올려보기": -20, "내려보기": 65, "바로 위": 89}.get(angle, elev or 8)
+        if cs.get("높낮이각") is not None: e = float(cs["높낮이각"])
         wid = float(cs.get("폭") or vals[0] if mode == "폭" else 1.2)
         cam = Cam(P0 + 1.0 * (adir * math.cos(math.radians(e)) + UP * math.sin(math.radians(e))), P0, vfov, roll, upref=-adir)
         d = (wid / 2) / math.tan(math.radians(cam.hfov()) / 2)
@@ -450,11 +564,14 @@ def _solve_camera(scene, az_force):
     clamp = {"v": False}
     if mode == "세로":
         top_t, cut_name, bot_t = vals
-        tall = max(persons or [main], key=lambda p: p.top())
-        T = lambda: np.array([tall.hc[0], tall.hc[1], tall.top()])
+        grp = persons or [main]
+        def T():   # 화면에서 가장 높이 오는 머리 꼭대기(카메라가 돌아 앞뒤가 생기면 가까운 사람이 더 크게 보임 — 키만으로 고르면 틀림)
+            tops = [np.array([p.hc[0], p.hc[1], p.top()]) for p in grp]
+            return min(tops, key=lambda q: cam.proj(q)[1] if np.isfinite(cam.proj(q)[1]) else 1e9)
         def Bp():
             if cut_name != "발": return main.cut(cut_name)
-            c = [main.cut("발")] + [main.J[a] * np.array([1, 1, 0]) for a in ("rank", "lank")]
+            # 전신·원경: 대상 모두의 발 중 화면에서 가장 낮은 것(주인공 발만 보면 앞사람 발이 잘림)
+            c = [q for p in grp for q in [p.cut("발")] + [p.J[a] * np.array([1, 1, 0]) + UP * p.base for a in ("rank", "lank")]]
             return max(c, key=lambda q: cam.proj(q)[1] if np.isfinite(cam.proj(q)[1]) else -1e9)
         hpts = [p.hc for p in persons] or [main.hc]
         def ev():
@@ -471,7 +588,7 @@ def _solve_camera(scene, az_force):
         wfrac, vc = vals
         def ev():
             cam.aim(main.hc, W / 2, H * vc, 6)
-            u, v, z = cam.proj(main.hc); return 2 * cam.fp * main.head_r() / z / W if z > NEAR else 9.0
+            u, v, z = cam.proj(main.hc); return 2 * cam.fp * main.head_r() / z / short_side() if z > NEAR else 9.0
         want = wfrac
     def at(d):
         C = S + d * (adir * math.cos(e) + UP * math.sin(e))
@@ -484,7 +601,7 @@ def _solve_camera(scene, az_force):
     if abs(ev() - want) > 0.02:   # 높이가 막혀 거리로 못 맞추면 화각으로
         vf = _bisect(lambda x: (setattr(cam, "vfov", x), cam.update(), ev())[-1], 6, 140, want, increasing=False)
         cam.vfov = vf; cam.update(); ev(); note.append(f"카메라 높이 제한({cam.C[2]:.2f}m) → 화각 {vf:.0f}도로 맞춤")
-    # 여럿이면 가로로 다 들어올 때까지 물러남(세로 화면)
+    # 여럿이면 가로로 다 들어올 때까지 물러남(세로 화면에서 주로 걸림 — 가로 화면은 대개 물러나지 않고 들어옴)
     if len(persons) >= 2 and mode == "세로":
         for i in range(60):
             ok = True
@@ -561,13 +678,16 @@ def render(scene, cam, persons_all):
         cx, cy = fu["자리"][:2]; sx, sy, sz = (list(fu.get("크기", [1, 0.6, 0.75])) + [0.75])[:3]; z0 = float(fu.get("바닥", 0.0))
         a = math.radians(float(fu.get("방향", 0))); ex = np.array([math.cos(a), -math.sin(a), 0]); ey = np.array([math.sin(a), math.cos(a), 0])
         o = C - np.array([cx, cy, z0 + sz / 2]); lo_ = np.array([-sx / 2, -sy / 2, -sz / 2]); hi_ = -lo_
-        ol = np.array([o @ ex, o @ ey, o[2]]); dl = np.stack([dirs @ ex, dirs @ ey, dirs[..., 2]], -1)
+        ez = UP
+        if fu.get("세움각"):   # 덧붙임: 상자를 가로축(ex) 둘레로 눕히거나 세움(도). 휴대폰을 얼굴 쪽으로 기울이는 데 씀
+            pa = math.radians(float(fu["세움각"])); ey, ez = math.cos(pa) * ey + math.sin(pa) * UP, -math.sin(pa) * ey + math.cos(pa) * UP
+        ol = np.array([o @ ex, o @ ey, o @ ez]); dl = np.stack([dirs @ ex, dirs @ ey, dirs @ ez], -1)
         with np.errstate(divide="ignore", invalid="ignore"):
             t1 = (lo_ - ol) / dl; t2 = (hi_ - ol) / dl
         tn = np.nanmax(np.minimum(t1, t2), -1); tf = np.nanmin(np.maximum(t1, t2), -1)
         hit = (tn <= tf) & (tn > NEAR) & (tn < Z)
         face = np.argmax(np.where(np.minimum(t1, t2) == tn[..., None], 1, 0), -1)
-        base = np.array(FURN_COL[fi % len(FURN_COL)], float)
+        base = np.array(fu.get("색") or FURN_COL[fi % len(FURN_COL)], float)
         shade = np.choose(face, [0.82, 0.70, 1.0])
         Z[hit] = tn[hit]; ID[hit] = 100 + fi * 3 + face[hit]
         COL[hit] = np.clip(base[None, :] * shade[hit][:, None], 0, 255).astype(np.uint8)
@@ -611,6 +731,20 @@ def render(scene, cam, persons_all):
             COL[lo[1]:hi[1] + 1, lo[0]:hi[0] + 1][win] = col
             ID[lo[1]:hi[1] + 1, lo[0]:hi[0] + 1][win] = pid
             own[lo[1]:hi[1] + 1, lo[0]:hi[0] + 1] |= m
+        for (bc, bex, bey, bez, hs) in getattr(pr, "boxes", []):   # 덧붙임: 상자 인형의 납작한 상자(앞면·옆면·윗면 밝기만 다르게)
+            o = C - bc; ol = np.array([o @ bex, o @ bey, o @ bez]); dl = np.stack([dirs @ bex, dirs @ bey, dirs @ bez], -1)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                t1 = (-hs - ol) / dl; t2 = (hs - ol) / dl
+            tmin = np.minimum(t1, t2); tn = np.nanmax(tmin, -1); tf = np.nanmin(np.maximum(t1, t2), -1)
+            hit = (tn <= tf) & (tn > NEAR) & (tn < Z)
+            fc = np.argmax(np.where(np.isnan(tmin), -np.inf, tmin), -1)
+            sg = -np.sign(np.take_along_axis(dl, fc[..., None], -1)[..., 0])
+            front = (fc == 2) & (sg > 0); topf = (fc == 1) & (sg > 0); botf = (fc == 1) & (sg < 0)
+            shade = np.where(front, 1.0, np.where(topf, 0.92, np.where(botf, 0.6, np.where(fc == 2, 0.7, 0.8))))
+            pidm = np.where(front, PID["얼굴"], np.where(topf, PID["목"], np.where(botf, PID["다리"], PID["몸통"])))
+            Z[hit] = tn[hit]; ID[hit] = (1000 + pi * 20 + pidm[hit]).astype(np.int32)
+            COL[hit] = np.clip(base[None, :] * shade[hit][:, None], 0, 255).astype(np.uint8)
+            own |= hit
         cover[pr.id] = own
     # 윤곽선: 다른 덩어리끼리 경계 + 깊이가 크게 뛰는 곳
     edge = np.zeros((H, W), bool)
@@ -675,7 +809,7 @@ def _merge(common, shot):
 def build(shot):
     warn = []
     room = dict({"가로": 4.0, "세로": 3.5, "높이": 2.4}, **(shot.get("방") or {}))
-    persons = [Person(p, i, warn) for i, p in enumerate(shot.get("인물") or [])]
+    persons = [make_person(p, i, warn) for i, p in enumerate(shot.get("인물") or [])]
     byid = {p.id: p for p in persons}
     furn = shot.get("가구") or []
     scene = {"방": room, "인물": persons, "가구": furn, "문": shot.get("문"), "창": shot.get("창"), "카메라_원본": shot.get("카메라") or {}}
@@ -684,6 +818,7 @@ def build(shot):
         if isinstance(t, (list, tuple)):
             v = list(map(float, t)); return np.array(v + [1.2] * (3 - len(v)))
         t = str(t)
+        if t.endswith(".손가락") and t[:-4] in byid and hasattr(byid[t[:-4]], "finger_tip"): return byid[t[:-4]].finger_tip
         if t.endswith(".손") and t[:-2] in byid: return byid[t[:-2]].hands()
         if t in byid: return byid[t].eye() if hasattr(byid[t], "hf") else byid[t].pos + UP * byid[t].h * 0.85
         for f in furn:
@@ -711,6 +846,9 @@ def build(shot):
             p.reach(M - p.bl * 0.065 * p.h / 1.6, M + p.bl * 0.065 * p.h / 1.6)
         elif isinstance(h, dict): p.reach(point(h["오른손"]) if h.get("오른손") is not None else None, point(h["왼손"]) if h.get("왼손") is not None else None)
         else: q = point(h); p.reach(q - p.bl * 0.06, q + p.bl * 0.06)
+    for p in persons:   # 덧붙임: 삿대질 손가락 {"손가락": "오른"|"왼"}
+        fg = p.spec.get("손가락")
+        if fg: p.add_finger("l" if str(fg).startswith("왼") else "r", float(p.spec.get("손가락길이", 0.13)))
     # 시선(카메라 말고)
     for p in persons:
         tg = p.spec.get("시선")
@@ -721,7 +859,8 @@ def build(shot):
     return scene, cam, size, angle, main, tpersons, note, warn
 
 def measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head_vis):
-    persons = scene["인물"]; res = {"id": shot.get("id"), "크기": size, "각도": angle, "주의": warn + note}
+    persons = scene["인물"]; res = {"id": shot.get("id"), "크기": size, "각도": angle, "화면": [W, H], "주의": warn + note}
+    if W % 32 or H % 32: res["주의"].append(f"화면 {W}x{H} 가 32의 배수가 아님(그림 프로그램이 잘라 맞춤 — 1152x864 권장)")
     hz = cam.horizon()
     res["카메라"] = {"자리": [round(float(x), 3) for x in cam.C], "높이": round(float(cam.C[2]), 3), "보는점": [round(float(x), 3) for x in cam.L],
                     "세로화각": round(cam.vfov, 1), "가로화각": round(cam.hfov(), 1), "숙임각": round(cam.pitch(), 1), "기울기": cam.roll,
@@ -730,19 +869,24 @@ def measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head
     P_ = {}
     for p in persons:
         top = np.array([p.hc[0], p.hc[1], p.top()])
-        ut, vt, zt = cam.proj(top); feet = [cam.proj(p.J[a] * np.array([1, 1, 0])) for a in ("rank", "lank")]
+        ut, vt, zt = cam.proj(top); feet = [cam.proj(p.J[a] * np.array([1, 1, 0]) + UP * p.base) for a in ("rank", "lank")]
         foot_in = [bool(np.isfinite(u) and 0 <= u < W and 0 <= v < H) for u, v, z in feet]
         uf = float(np.mean([f[0] for f in feet])); vf = float(np.mean([f[1] for f in feet]))
-        sole = min(min(a[2], b[2] if b is not None else a[2]) - r for _, a, b, r, _ in p.all_shapes())
-        uh, vh, zh = cam.proj(p.hc); hw = 2 * cam.fp * p.head_r() / zh / W if zh > NEAR else None
+        sole = p.sole() if hasattr(p, "sole") else min(min(a[2], b[2] if b is not None else a[2]) - r for _, a, b, r, _ in p.all_shapes())
+        sole -= p.base   # 「바닥높이」로 지정한 받침면 위를 0 으로 본다
+        uh, vh, zh = cam.proj(p.hc); hpx = 2 * cam.fp * p.head_r() / zh if zh > NEAR else None
+        hw = None if hpx is None else hpx / W
         gerr = ang(p.hf, p.target - p.hc)
         q = {"머리꼭대기": [round(ut, 1), round(vt, 1)] if np.isfinite(ut) else None, "발": [round(uf, 1), round(vf, 1)] if np.isfinite(uf) else None,
              "키비율": round((vf - vt) / H, 3) if np.isfinite(vf) and np.isfinite(vt) else None, "발화면안": all(foot_in),
-             "머리폭비율": None if hw is None else round(hw, 3), "머리가운데": [round(uh, 1), round(vh, 1)] if np.isfinite(uh) else None,
+             "머리폭비율": None if hw is None else round(hw, 3), "머리폭px": None if hpx is None else round(hpx, 1),
+             "머리폭짧은변비율": None if hpx is None else round(hpx / short_side(), 3), "머리가운데": [round(uh, 1), round(vh, 1)] if np.isfinite(uh) else None,
              "발바닥높이m": round(float(sole), 4), "키m": p.h, "몸방향": round(p.dir, 1), "보이는비율": round(vis[p.id][0] / max(1, vis[p.id][1]), 3), "화면점유": round(vis[p.id][0] / (W * H), 3),
              "얼굴보이는점수": head_vis[p.id], "시선오차도": round(gerr, 1), "카메라와시선각": round(ang(p.hf, cam.C - p.hc), 1)}
         for c in ("무릎", "엉덩이", "가슴"):
             u, v, z = cam.proj(p.cut(c)); q[c + "y비율"] = round(v / H, 3) if np.isfinite(v) else None
+        q["바닥높이m"] = p.base
+        if getattr(p, "상자", False): q["종류"] = "상자"; q["무릎y비율"] = None   # 상자 인형엔 무릎이 없다
         P_[p.id] = q
     res["인물"] = P_
     res["시선"] = {}
@@ -766,17 +910,25 @@ def measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head
                 if not inside(P_[p.id]["머리가운데"]) or not P_[p.id]["발화면안"]: fails.append(f"바로 위: {p.id} 이(가) 화면 밖")
         elif size in ("전신", "원경"):
             lo, hi = (0.70, 0.90) if size == "전신" else (0.2, 0.45)
-            if not (m["키비율"] and lo <= m["키비율"] <= hi): fails.append(f"{size}: 키비율 {m['키비율']}(기대 {lo}~{hi})")
-            if not m["발화면안"] or not inside(ht): fails.append(f"{size}: 머리·발이 화면 밖")
+            if len(tpersons) >= 2:   # 여럿: 무리 전체(가장 높은 머리 꼭대기 ~ 가장 낮은 발)의 높이 비율로 본다
+                tops = [P_[p.id]["머리꼭대기"][1] for p in tpersons if P_[p.id]["머리꼭대기"]]; fts = [P_[p.id]["발"][1] for p in tpersons if P_[p.id]["발"]]
+                gr = round((max(fts) - min(tops)) / H, 3) if tops and fts else None; res["무리키비율"] = gr
+                if not (gr and lo <= gr <= hi): fails.append(f"{size}: 무리 키비율 {gr}(기대 {lo}~{hi})")
+                for p in tpersons:
+                    if not P_[p.id]["발화면안"] or not inside(P_[p.id]["머리꼭대기"]): fails.append(f"{size}: {p.id} 머리·발이 화면 밖")
+            else:
+                if not (m["키비율"] and lo <= m["키비율"] <= hi): fails.append(f"{size}: 키비율 {m['키비율']}(기대 {lo}~{hi})")
+                if not m["발화면안"] or not inside(ht): fails.append(f"{size}: 머리·발이 화면 밖")
         elif size in ("무릎", "허리", "가슴"):
             cut = {"무릎": "무릎", "허리": "엉덩이", "가슴": "가슴"}[size]; cy = m[cut + "y비율"]
             if not inside(ht): fails.append(f"{size}: 머리 꼭대기가 화면 밖")
-            if cy is None or not (0.85 <= cy <= 1.12): fails.append(f"{size}: {cut} 자리 {cy}(기대 0.85~1.12)")
-            if m["발화면안"]: fails.append(f"{size}: 발이 화면에 들어옴(전신처럼 보임)")
-            if size == "가슴" and (m["엉덩이y비율"] or 0) < 1.0: fails.append("가슴: 엉덩이가 화면 안(상체만이어야)")
+            if cy is None or not (0.85 <= cy <= 1.12): fails.append(f"{size}: {cut} 자리 {cy}(기대 0.85~1.12)") if not getattr(main, "상자", False) else None
+            box = getattr(main, "상자", False)   # 상자 인형은 바닥 접촉면이 보여도 전신 취급을 하지 않음
+            if m["발화면안"] and not box: fails.append(f"{size}: 발이 화면에 들어옴(전신처럼 보임)")
+            if size == "가슴" and not box and (m["엉덩이y비율"] or 0) < 1.0: fails.append("가슴: 엉덩이가 화면 안(상체만이어야)")
         elif size in ("얼굴", "아주 가까이"):
-            need = 0.5 if size == "얼굴" else 0.9
-            if (m["머리폭비율"] or 0) < need: fails.append(f"{size}: 머리 폭 {m['머리폭비율']}(기대 {need} 이상)")
+            need = (NEED_HEAD_WIDE if W > H else NEED_HEAD)[size]   # 짧은 변 기준(세로 화면은 곧 가로 폭 기준 — 옛 값과 같음)
+            if (m["머리폭짧은변비율"] or 0) < need: fails.append(f"{size}: 머리 폭 {m['머리폭짧은변비율']}(짧은 변 기준, 기대 {need} 이상)")
             if not inside(hc_): fails.append(f"{size}: 머리 가운데가 화면 밖")
             if (m["무릎y비율"] or 9) < 1.0: fails.append(f"{size}: 무릎까지 보임")
         for p in tpersons:
@@ -796,13 +948,43 @@ def measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head
         res["끼워넣기"] = {"대상화면": [round(u, 1), round(v, 1)], "화면실제폭m": round(wd, 3)}
         if not (0.25 * W <= u <= 0.75 * W and 0.25 * H <= v <= 0.75 * H): fails.append("끼워 넣기: 대상이 가운데에 없음")
         if wd > 0.6: fails.append(f"끼워 넣기: 화면 폭 {wd:.2f}m(0.6 이하)")
-    if hz is not None and abs(cam.roll) < 1:
-        pass
+    if W > H and isinstance(main, Person) and len(tpersons) >= 2 and angle not in ("어깨 너머", "바로 위"):
+        # 가로 화면 기준: 여럿을 나란히 잡는 장은 물러나지 않고(세로 화면처럼 크기가 무너지지 않고) 모두 가로 8~92% 안에
+        for p in tpersons:
+            hc_p = P_[p.id]["머리가운데"]
+            if hc_p is None or not (0.08 * W <= hc_p[0] <= 0.92 * W): fails.append(f"가로 화면: {p.id} 머리가 좌우 가장자리(8% 밖)")
+        if any("물러남" in n for n in note): fails.append("가로 화면: 두 사람을 넣으려고 물러남(크기 기준이 무너짐 — 자리 간격을 좁힐 것)")
+    res.update(shorts_safe(cam, main, tpersons, P_))
     res["검사"] = {"통과": not fails, "걸림": fails}
     if len(persons) >= 2:   # 180도 규칙 확인용: 첫 두 인물을 잇는 축의 어느 쪽에 카메라가 있나(묶음에서 비교)
         a_, b_ = persons[0], persons[1]; ln = b_.pos - a_.pos; v = cam.C - (a_.pos + b_.pos) / 2
         res["축"] = {"쌍": [a_.id, b_.id], "쪽": int(np.sign(ln[0] * v[1] - ln[1] * v[0]))}
     return res
+
+def shorts_safe(cam, main, tpersons, P_):
+    """쇼츠(9:16) 세로 자르기 안전 영역: 높이 그대로 두고 너비 = 높이×9/16 인 띠. 가운데 띠 안에 주인공 머리(가운데 ± 반지름)가 다 들어오면 안전.
+    벗어나면 머리가 띠 가운데 오도록(화면 밖으로는 못 나가게) 자를 가운데 x 를 적는다. 끼워 넣기(사람 아님)는 대상 점 기준."""
+    sw = H * 9 / 16
+    if isinstance(main, Person) and P_.get(main.id, {}).get("머리가운데"):
+        u = P_[main.id]["머리가운데"][0]; r = (P_[main.id]["머리폭px"] or 0) / 2; who = main.id
+    else:
+        u, _, _ = cam.proj(cam.L); r = 0.0; who = "대상점"
+    out = {"쇼츠띠너비": round(sw, 1), "쇼츠기준": who}
+    if sw >= W:   # 이미 9:16 보다 좁은 화면 — 자를 것 없음
+        out.update({"쇼츠안전": True, "쇼츠자르기중심x": round(W / 2, 1), "쇼츠옮김px": 0.0}); return out
+    if not np.isfinite(u):
+        out.update({"쇼츠안전": False, "쇼츠자르기중심x": round(W / 2, 1), "쇼츠옮김px": 0.0, "쇼츠주의": "주인공 머리가 화면 밖"}); return out
+    l0 = W / 2 - sw / 2
+    safe = l0 <= u - r and u + r <= l0 + sw
+    cx = W / 2 if safe else min(max(u, sw / 2), W - sw / 2)
+    out.update({"쇼츠안전": bool(safe), "쇼츠자르기중심x": round(cx, 1), "쇼츠옮김px": round(cx - W / 2, 1)})
+    if not safe:
+        out["쇼츠주의"] = (f"머리 폭 {2 * r:.0f}px 가 띠 {sw:.0f}px 보다 넓음" if 2 * r > sw else
+                         f"가운데 띠 밖 — 자를 띠를 {'오른' if cx > W / 2 else '왼'}쪽으로 {abs(cx - W / 2):.0f}px 옮길 것")
+        if 2 * r <= sw and not (cx - sw / 2 <= u - r and u + r <= cx + sw / 2): out["쇼츠주의"] += "(화면 끝이라 옮겨도 머리 일부 잘림)"
+    out_of = [p.id for p in tpersons if P_.get(p.id, {}).get("머리가운데") and not (cx - sw / 2 <= P_[p.id]["머리가운데"][0] <= cx + sw / 2)]
+    if out_of: out["쇼츠띠밖인물"] = out_of
+    return out
 
 def plan_view(scene, cam, size=300):
     """위에서 본 배치도(모음표용): 방·격자·가구·인물(몸 방향 화살표·시선 선)·카메라(화각 부채꼴)."""
@@ -855,6 +1037,11 @@ def screen_joints(cam, persons_all):
     return out
 
 def run_shot(shot, out_dir):
+    prev = (W, H); set_screen(screen_of(shot))
+    try: return _run_shot(shot, out_dir)
+    finally: set_screen(prev)
+
+def _run_shot(shot, out_dir):
     scene, cam, size, angle, main, tpersons, note, warn = build(shot)
     col, dep, vis, head_vis, ID = render(scene, cam, scene["인물"])
     sid = str(shot.get("id") or "장")
@@ -887,11 +1074,15 @@ def contact(results, plans, out_path):
     f1, f2 = _font(18), _font(14)
     for i, (r, pl) in enumerate(zip(results, plans)):
         x0 = pad + (i % cols) * cell_w; y0 = pad + (i // cols) * cell_h
-        g = Image.open(r["파일"]["배치"]).resize((tw, th)); im.paste(g, (x0, y0 + head))
+        g = Image.open(r["파일"]["배치"]); sc_ = min(tw / g.width, th / g.height); gw, gh = int(g.width * sc_), int(g.height * sc_)
+        g = g.resize((gw, gh)); im.paste(g, (x0, y0 + head))
         im.paste(pl, (x0 + tw + 6, y0 + head)); dp = Image.open(r["파일"]["깊이"]).resize((tw // 3, th // 3)); im.paste(dp, (x0 + tw + 6, y0 + head + pw + 8))
-        d.rectangle([x0, y0 + head, x0 + tw - 1, y0 + head + th - 1], outline=(28, 31, 27))
+        d.rectangle([x0, y0 + head, x0 + gw - 1, y0 + head + gh - 1], outline=(28, 31, 27))
+        if gw > gh and r.get("쇼츠띠너비"):   # 가로 화면: 쇼츠로 자를 띠를 가는 선으로
+            cx_ = r["쇼츠자르기중심x"] * sc_; hw_ = r["쇼츠띠너비"] * sc_ / 2
+            for xx in (cx_ - hw_, cx_ + hw_): d.line([x0 + xx, y0 + head, x0 + xx, y0 + head + gh - 1], fill=(31, 94, 46) if r.get("쇼츠안전") else (180, 40, 40))
         ok = r["검사"]["통과"]
-        d.text((x0, y0), f"{r['id']}  ·  {r['크기']} · {r['각도']}", fill=(28, 31, 27), font=f1)
+        d.text((x0, y0), f"{r['id']}  ·  {r['크기']} · {r['각도']} · {r['화면'][0]}x{r['화면'][1]}", fill=(28, 31, 27), font=f1)
         c = r["카메라"]
         d.text((x0, y0 + 26), f"카메라 높이 {c['높이']:.2f}m · 숙임 {c['숙임각']:+.0f}도 · 화각 {c['세로화각']:.0f}도 · 지평선 {r['지평선']['비율']}", fill=(107, 112, 103), font=f2)
         ks = " · ".join(f"{k} 키{v['키비율']} 머리폭{v['머리폭비율']}" for k, v in r["인물"].items())
@@ -954,15 +1145,69 @@ def self_test(out_dir=None):
     shots.append(dict(ots, id="검사_어깨너머", 카메라={"크기": "얼굴", "각도": "어깨 너머", "보는대상": ["sae", "sin"]}))
     shots.append(dict(base, id="검사_바로위", 카메라={"크기": "전신", "각도": "바로 위", "보는대상": ["sae", "sin"]}))
     shots.append(dict(base, id="검사_끼워넣기", 카메라={"크기": "끼워 넣기", "각도": "내려보기", "보는대상": ["책상"]}))
+    # (덧붙임) 상자 인형 + 바닥높이(책상 위) + 삿대질 손가락 + 휴대폰 세움각
+    desk = {"종류": "상자", "누구": "통장", "자리": [3.2, 2.8], "키": 0.30, "색": [150, 205, 150], "자세": "두팔들기", "시선": "sae", "바닥높이": 0.75}
+    for sz in ("가슴", "얼굴", "아주 가까이"):
+        shots.append(dict(base, id=f"검사_상자_{sz}".replace(" ", ""), 인물=[base["인물"][0], desk], 카메라={"크기": sz, "각도": "눈높이", "보는대상": ["통장"], "방위": 200}))
+    shots.append(dict(base, id="검사_상자_고개숙임", 인물=[base["인물"][0], dict(desk, 자세="고개숙이기")], 카메라={"크기": "가슴", "각도": "내려보기", "보는대상": ["통장"], "방위": 200}))
+    shots.append(dict(base, id="검사_바닥높이_사람", 인물=[dict(base["인물"][0], 바닥높이=0.2), base["인물"][1]], 카메라={"크기": "전신", "각도": "눈높이", "보는대상": ["sae"]}))
+    shots.append(dict(base, id="검사_삿대질", 인물=[dict(base["인물"][0], 자세="한팔들기", 손목표={"오른손": [2.0, 1.4, 1.3]}, 손가락="오른"), base["인물"][1]],
+                      카메라={"크기": "끼워 넣기", "각도": "올려보기", "보는대상": ["sae.손가락"], "방위": 180, "폭": 0.25}))
+    shots.append(dict(base, id="검사_휴대폰기울임", 가구=[{"종류": "휴대폰", "자리": [2.0, 1.4], "크기": [0.08, 0.16, 0.01], "바닥": 1.0, "방향": 180, "세움각": 50}],
+                      카메라={"크기": "끼워 넣기", "각도": "눈높이", "보는대상": ["휴대폰"], "방위": 90, "높낮이각": 30, "폭": 0.3}))
     for nm in list(P.POSES) + list(POSE3):
         shots.append(dict(base, id=f"검사_자세_{nm}", 인물=[{"누구": "sae", "자리": [1.7, 1.4], "자세": nm, "몸방향": 90}], 카메라={"크기": "전신", "보는대상": ["sae"]}))
+    # 4:3 본편 판(1152×864) — 같은 크기·각도 기준이 가로 화면에서도 맞는지 + 가로 화면용(두 사람 나란히) 구도
+    n_old = len(shots); F43 = list(SCREEN_43)
+    for sz in ("원경", "전신", "무릎", "허리", "가슴", "얼굴", "아주 가까이"):
+        for an in ("눈높이", "올려보기", "내려보기", "옆", "뒷모습", "기울임"):
+            if an == "뒷모습" and sz in ("얼굴", "아주 가까이"): continue
+            if sz == "원경" and an != "눈높이": continue
+            shots.append(dict(base, id=f"검사43_{sz}_{an}".replace(" ", ""), 화면=F43, 카메라={"크기": sz, "각도": an, "보는대상": ["sae"]}))
+    for sz in ("전신", "무릎", "허리", "가슴"):
+        shots.append(dict(base, id=f"검사43_두사람_{sz}", 화면=F43, 카메라={"크기": sz, "각도": "눈높이", "보는대상": ["sae", "sin"]}))
+    shots.append(dict(base, id="검사43_두사람_가슴_내려보기", 화면=F43, 카메라={"크기": "가슴", "각도": "내려보기", "보는대상": ["sae", "sin"]}))
+    shots.append(dict(ots, id="검사43_어깨너머", 화면=F43, 카메라={"크기": "얼굴", "각도": "어깨 너머", "보는대상": ["sae", "sin"]}))
+    shots.append(dict(base, id="검사43_바로위", 화면=F43, 카메라={"크기": "전신", "각도": "바로 위", "보는대상": ["sae", "sin"]}))
+    shots.append(dict(base, id="검사43_끼워넣기", 화면=F43, 카메라={"크기": "끼워 넣기", "각도": "내려보기", "보는대상": ["책상"]}))
+    side = dict(base, 인물=[dict(base["인물"][0], 자리=[1.0, 1.4]), dict(base["인물"][1], 자리=[2.6, 1.4])])   # 쇼츠 띠 밖 시험: 두 사람을 멀리
+    shots.append(dict(side, id="검사43_쇼츠띠밖", 화면=F43, 카메라={"크기": "전신", "각도": "눈높이", "보는대상": ["sae", "sin"]}))
     os.makedirs(out_dir, exist_ok=True); p = os.path.join(out_dir, "자체검사_배치.json")
     with open(p, "w", encoding="utf-8") as f: json.dump(shots, f, ensure_ascii=False)
     res = run_batch(p, out_dir) or []
     bad = [r for r in res if not r["검사"]["통과"]]
-    print(f"자체 검사: {len(res)}장 중 통과 {len(res) - len(bad)}")
+    extra = []
+    def must(c, msg):
+        if not c: extra.append(msg)
+    must(all(r["화면"] == list(DEFAULT_SCREEN) for r in res[:n_old]), "「화면」 없는 장은 832x1248 이어야")
+    must(all(r["화면"] == F43 for r in res[n_old:]), "4:3 장의 검수 JSON 「화면」이 1152x864 가 아님")
+    for r in res:
+        must(all(k in r for k in ("쇼츠안전", "쇼츠자르기중심x", "쇼츠띠너비")), f"{r['id']} 쇼츠 칸 없음")
+        w_, h_ = r["화면"]; sw = h_ * 9 / 16
+        must(sw / 2 - 0.1 <= r["쇼츠자르기중심x"] <= w_ - sw / 2 + 0.1 or sw >= w_, f"{r['id']} 쇼츠 자르기 띠가 화면 밖")
+        if r["쇼츠안전"]: must(abs(r["쇼츠자르기중심x"] - w_ / 2) < 0.2, f"{r['id']} 안전인데 띠를 옮김")
+    for r in res[n_old:]:
+        im_ = Image.open(r["파일"]["배치"]); must(im_.size == tuple(F43), f"{r['id']} 배치 그림 크기 {im_.size}")
+        must(Image.open(r["파일"]["뼈대"]).size == tuple(F43) and Image.open(r["파일"]["깊이"]).size == tuple(F43), f"{r['id']} 뼈대·깊이 크기")
+    byid = {r["id"]: r for r in res}
+    t = byid.get("검사43_두사람_가슴", {})
+    must(not any("물러남" in n for n in t.get("주의", [])), "4:3 두 사람 가슴: 물러나지 않고 들어와야")
+    t = byid.get("검사43_쇼츠띠밖", {})
+    hx = (t.get("인물", {}).get("sae", {}).get("머리가운데") or [0])[0]
+    must(t and not t["쇼츠안전"] and (t["쇼츠옮김px"] > 0) == (hx > F43[0] / 2) and abs(t["쇼츠자르기중심x"] - min(max(hx, F43[1] * 9 / 32), F43[0] - F43[1] * 9 / 32)) < 1,
+         f"쇼츠띠밖: 띠를 주인공 머리 쪽으로 옮겨 머리가 띠 가운데 와야(머리 x {hx}, 중심 {t.get('쇼츠자르기중심x')})")
+    t = byid.get("검사43_얼굴_눈높이", {})
+    must(t.get("쇼츠안전") is True, f"4:3 얼굴 근접은 쇼츠 띠 안에 머리가 들어와야({t.get('쇼츠주의')})")
+    # 공통의 「화면」이 장마다 퍼지는가, 장의 「화면」이 공통을 덮는가
+    ms = [_merge({"화면": F43}, {"id": "a"}), _merge({"화면": F43}, {"id": "b", "화면": [832, 1248]})]
+    must(screen_of(ms[0]) == tuple(F43) and screen_of(ms[1]) == (832, 1248) and screen_of({}) == DEFAULT_SCREEN, "공통·장 「화면」 합치기")
+    try: screen_of({"화면": [100, 50]}); must(False, "엉뚱한 화면 크기를 막아야")
+    except ValueError: pass
+    must((W, H) == DEFAULT_SCREEN, "장을 다 돈 뒤 화면이 기본값으로 돌아와야")
+    print(f"자체 검사: {len(res)}장 중 통과 {len(res) - len(bad)} (4:3 {len(res) - n_old}장 포함) · 화면·쇼츠 확인 걸림 {len(extra)}")
     for r in bad: print("  걸림", r["id"], r["검사"]["걸림"])
-    return not bad and len(res) == len(shots)
+    for x in extra: print("  걸림", x)
+    return not bad and not extra and len(res) == len(shots)
 
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] in ("--자체검사", "--selftest"):

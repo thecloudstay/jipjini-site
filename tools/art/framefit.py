@@ -10,7 +10,9 @@ r"""화면 맞춤(자르기)·따름 검사 — 배치캔버스로 그린 2D 그
   2순위 만화 얼굴 틀(lbpcascade_animeface.xml, MIT, 오픈씨브이 안의 틀 찾기) — 파일이 D:\art_train\도구\ 에 있을 때만, 머리 하나만 찾음.
          믿음이 낮아 크기가 엉뚱하면 「못 찾음」으로 둔다. 따름 검사에는 쓰지 않는다(관절이 없음).
 
-자르기: 배치의 「주인공 머리」(화면 안에 머리가 있는 인물 중 머리가 가장 큰 사람)의 자리·크기에 결과 머리를 맞춰 잘라 832×1248 로 되키움.
+자르기: 배치의 「주인공 머리」(화면 안에 머리가 있는 인물 중 머리가 가장 큰 사람)의 자리·크기에 결과 머리를 맞춰 잘라 그린 그림 크기로 되키움.
+화면 크기(2026-11-30): 배치 좌표는 검수 JSON 의 「화면」[가로, 세로](scene3d 가 적음, 없으면 옛 832×1248) 기준이고,
+그린 그림 크기가 다르면(예: 열쇠 1152×864 → 완성 1440×1080) 배치 좌표를 그린 그림 크기로 늘려 견준다.
   확대 1.08배 이하 → 자르지 않음(맞음) · 1.8배 초과 → 자르지 않고 「다시 그리기 대상」 · 결과 머리가 0.8배보다 크면(더 가까움) → 「다시 그리기 대상」
   원본은 <id>_원본.png 로 남기고 다시 돌 때는 원본에서 자른다(두 번 자르지 않음).
 
@@ -162,32 +164,52 @@ def load_check(path):
 def _inside(p, W, H, m=0.0): return p is not None and -m * W <= p[0] <= W * (1 + m) and -m * H <= p[1] <= H * (1 + m)
 
 
-def doll_heads(chk, W=832, H=1248):
-    """{인물: {"x","y","크기"}} 머리 가운데가 화면 안인 인형만."""
-    out = {}
+OLD_SCREEN = (832, 1248)   # 「화면」 칸이 없는 옛 검수 JSON 의 배치 크기
+
+
+def screen_of(chk):
+    """검수 JSON 의 배치 화면 크기(가로, 세로). scene3d 가 「화면」에 적는다. 없으면 옛 세로 화면."""
+    s = chk.get("화면")
+    return (int(s[0]), int(s[1])) if s else OLD_SCREEN
+
+
+def _scale(chk, W, H):
+    """배치 좌표 → 견줄 그림 좌표 배율과 그 그림 크기. W·H 를 안 주면 배치 크기 그대로."""
+    LW, LH = screen_of(chk); W = W or LW; H = H or LH
+    if abs(W / H - LW / LH) > 0.02: log(f"주의: 그림 {W}x{H} 와 배치 {LW}x{LH} 의 가로세로 비가 다름 — 가로·세로를 따로 늘림")
+    return W / LW, H / LH, W, H, LW
+
+
+def doll_heads(chk, W=None, H=None):
+    """{인물: {"x","y","크기"}} 머리 가운데가 화면 안인 인형만. 좌표·크기는 그림(W×H) 기준으로 늘린 값."""
+    sx, sy, W, H, LW = _scale(chk, W, H); out = {}
     for pid, q in (chk.get("인물") or {}).items():
         c, r = q.get("머리가운데"), q.get("머리폭비율")
-        if c and r and _inside(c, W, H): out[pid] = {"x": float(c[0]), "y": float(c[1]), "크기": float(r) * W}
+        if not (c and r): continue
+        c = (float(c[0]) * sx, float(c[1]) * sy)
+        if _inside(c, W, H): out[pid] = {"x": c[0], "y": c[1], "크기": float(r) * LW * sx}   # 머리폭비율 = 머리 폭 ÷ 배치 가로
     return out
 
 
-def dolls_of(chk, W=832, H=1248):
-    """인형 목록 {인물: {"점": {번호: (x, y)}, "머리": …, "앉음", "발보임", "점유", "색"}} — 화면에 보이는 인형만."""
+def dolls_of(chk, W=None, H=None):
+    """인형 목록 {인물: {"점": {번호: (x, y)}, "머리": …, "앉음", "발보임", "점유", "색"}} — 화면에 보이는 인형만(그림 W×H 좌표)."""
     heads = doll_heads(chk, W, H); J = chk.get("관절") or {}; out = {}
+    sx, sy, W, H, LW = _scale(chk, W, H)
     for pid, q in (chk.get("인물") or {}).items():
         j = J.get(pid) or {}
-        pts = {int(k): (float(v[0]), float(v[1])) for k, v in (j.get("점") or {}).items()}
+        pts = {int(k): (float(v[0]) * sx, float(v[1]) * sy) for k, v in (j.get("점") or {}).items()}
         inn = {k: v for k, v in pts.items() if _inside(v, W, H)}
         vis = (q.get("화면점유") or 0) > 0.01 or pid in heads or len(inn) >= 3
         if not vis: continue
         feet = [pts[k] for k in (10, 13) if k in pts]
         fv = any(_inside(p, W, H) for p in feet) if feet else bool(q.get("발화면안"))
+        hc = q.get("머리가운데")
         out[pid] = {"점": pts, "머리": heads.get(pid), "앉음": j.get("앉음"), "발보임": fv, "점유": q.get("화면점유") or 0,
-                    "색": tuple(j.get("색") or ()), "머리가운데": q.get("머리가운데"), "머리폭": (q.get("머리폭비율") or 0) * W}
+                    "색": tuple(j.get("색") or ()), "머리가운데": [hc[0] * sx, hc[1] * sy] if hc else None, "머리폭": (q.get("머리폭비율") or 0) * LW * sx}
     return out
 
 
-def main_target(chk, W=832, H=1248):
+def main_target(chk, W=None, H=None):
     h = doll_heads(chk, W, H)
     if not h: return None, None
     pid = max(h, key=lambda k: h[k]["크기"]); return pid, h[pid]
@@ -576,7 +598,7 @@ def self_test(chk_path=None):
     must(abs(parse_kps(js2, W, H)[0]["점"][0][1] - 624) < 1e-6, "정규화 좌표")
     # 따름 검사: 관절 있는 검수 JSON 으로
     if chk_path and os.path.exists(chk_path):
-        chk = load_check(chk_path); dolls = dolls_of(chk, W, H)
+        chk = load_check(chk_path); W, H = screen_of(chk); dolls = dolls_of(chk, W, H)   # 그 배치 크기로 그린 셈
         dolls = {k: d for k, d in dolls.items() if sum(_inside(v, W, H) for v in d["점"].values()) >= 4}   # 시험용: 화면에 몸이 보이는 인형만
         if chk.get("관절") and dolls:
             same = [_fake_drawn(d, W, H, 3.0, i) for i, d in enumerate(dolls.values())]
@@ -599,11 +621,23 @@ def self_test(chk_path=None):
             feet = json.loads(json.dumps([{"점": {k: list(v) for k, v in p["점"].items()}, "머리": p.get("머리")} for p in same]))
             for p, d in zip(feet, dolls.values()):
                 P = {int(k): tuple(v) for k, v in p["점"].items()}
-                if not d["발보임"]: P[10] = (300, 1180, 1.0)
+                if not d["발보임"]: P[10] = (0.36 * W, 0.945 * H, 1.0)   # 화면 아래 끝 근처(832×1248 이면 300, 1180)
                 p["점"] = P
             c4 = conform(dolls, feet, W, H)
             must(any("발" in x for x in c4["어긋남"]) or all(d["발보임"] for d in dolls.values()), "배치엔 발이 없는데 그림에 발이 나오면 어긋남")
         else: print("  (관절 칸 없는 검수 JSON — 따름 검사 시험 건너뜀)")
+        W, H = 832, 1248
+    # 화면 크기: 「화면」 칸 읽기 · 옛 JSON 기본값 · 4:3 배치를 완성 크기(1440×1080)로 늘려 견주기
+    must(screen_of({}) == (832, 1248) and screen_of({"화면": [1152, 864]}) == (1152, 864), "검수 JSON 화면 크기 읽기(없으면 832x1248)")
+    c43 = {"화면": [1152, 864], "인물": {"sae": {"머리가운데": [700.0, 300.0], "머리폭비율": 0.375, "화면점유": 0.1}},
+           "관절": {"sae": {"점": {"0": [700, 330], "1": [700, 420], "10": [690, 1000]}, "앉음": False}}}
+    h1 = doll_heads(c43); must(abs(h1["sae"]["x"] - 700) < 1e-6 and abs(h1["sae"]["크기"] - 432) < 1e-6, f"4:3 배치 그대로 {h1}")
+    h2 = doll_heads(c43, 1440, 1080); must(abs(h2["sae"]["x"] - 875) < 1e-6 and abs(h2["sae"]["y"] - 375) < 1e-6 and abs(h2["sae"]["크기"] - 540) < 1e-6, f"1440x1080 으로 늘림 {h2}")
+    d2 = dolls_of(c43, 1440, 1080)["sae"]; must(abs(d2["점"][1][0] - 875) < 1e-6 and d2["발보임"] is False and abs(d2["머리폭"] - 540) < 1e-6, f"관절·발 늘림 {d2}")
+    must(main_target({"인물": {"a": {"머리가운데": [900, 300], "머리폭비율": 0.4}}}, 832, 1248)[0] is None, "옛 JSON: 832 밖 머리는 화면 밖")
+    must(main_target(dict(c43), 1152, 864)[0] == "sae", "4:3: 가로 700 머리는 화면 안(옛 832 기준이면 놓침)")
+    t43 = h1["sae"]; r43 = plan_crop(t43, {"x": 600.0, "y": 280.0, "크기": 300.0}, 1152, 864)
+    must(r43["상태"] == "자름" and abs(r43["자름"][2] - r43["자름"][0] - 1152 / 1.44) < 1 and abs(r43["자름"][3] - r43["자름"][1] - 864 / 1.44) < 1, f"4:3 자르기 비율 유지 {r43}")
     # 가림 그림
     cf = {"짝": {"sae": 0}, "사람점": [{"점": {"0": [300, 400], "1": [300, 520], "2": [220, 540], "5": [380, 540], "14": [280, 380], "15": [320, 380]}}]}
     p = keep_mask(cf, ["sae"], W, H, "/tmp/_가림시험.png"); a = np.asarray(Image.open(p))

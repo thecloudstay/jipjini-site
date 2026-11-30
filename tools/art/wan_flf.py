@@ -517,6 +517,14 @@ def selfcheck():
     assert any("프레임" in x for x in check_order(dict(good, 프레임=50), ex))
     assert any("너비" in x for x in check_order(dict(good, 너비=481), ex))
     assert check_order({"그림": []}, ex) and check_order(dict(good, 지시문=[""]), ex)
+    # 4:3 본편(2026-11-30 대표 결정): 640×480 가로 주문이 그대로 통과하고, 메모리 사다리도 4:3·16의 배수를 지킴
+    g43 = dict(good, 너비=640, 높이=480)
+    assert check_order(g43, ex) == [], check_order(g43, ex)
+    assert ladder(640, 480, 49) == [(640, 480, 49, False), (640, 480, 33, True), (480, 352, 33, True)], ladder(640, 480, 49)
+    assert all(w % 16 == 0 and h % 16 == 0 and abs(w / h - 4 / 3) < 0.05 for w, h, _, _ in ladder(640, 480, 49))
+    assert any("높이" in x for x in check_order(dict(g43, 높이=486), ex))   # 9:16 띠 너비 같은 16 배수 아닌 값은 막음
+    w43 = wf_flf("jj/a.png", "jj/b.png", "she turns", "", 640, 480, 49, 7)
+    assert any(isinstance(n.get("inputs"), dict) and n["inputs"].get("width") == 640 and n["inputs"].get("height") == 480 for n in w43.values()), "4:3 크기가 조립에 안 들어감"
     out, segs = plan(good, "시험", art="A")
     assert [(s["첫"], s["끝"], s["씨앗"]) for s in segs] == [("a.png", "b.png", 7), ("b.png", "c.png", 8)]
     assert segs[1]["첫"] == segs[0]["끝"] and segs[1]["폴더"].endswith("구간02") and out.endswith(os.path.join("시험_평가용", "영상"))
