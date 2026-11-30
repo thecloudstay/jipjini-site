@@ -6,12 +6,10 @@ R = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "생
 OUT = ("집밖", "가게·사무실")
 def place_of(text, place=None):
     if place in R["장소"]: return place
-    t = (text or "").lower(); best, at = None, 10 ** 9
-    for k, v in R["장소"].items():   # 지시문에서 가장 뒤(배경 설명)에 나온 장소 낱말을 따른다
-        for w in v["낱말"]:
-            i = t.rfind(w.lower())
-            if i >= 0 and (best is None or i > at): best, at = k, i
-    return best
+    t = (text or "").lower()
+    for k in ("현관", "가게·사무실", "집밖", "집안"):   # 겹치면 이 차례로(사무실에도 창문이 있고, 현관에도 「밖」이 나온다)
+        if any(w.lower() in t for w in R["장소"][k]["낱말"]): return k
+    return None
 def rule(text, who=(), place=None):
     p = place_of(text, place)
     if not p: return "", None, []
