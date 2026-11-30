@@ -282,6 +282,8 @@ def props_en(names):
 PLACE_COLORS = {
     "식탁": "Colors of this kitchen: faded cream wallpaper with a pale green floral pattern, a white refrigerator, cherry-brown wooden cabinets and counter fronts, "
             "a light beige counter top, a light brown wooden dining table under a pale cream vinyl tablecloth, a yellowish-brown vinyl floor; no purple, no magenta, no saturated blue furniture.",
+    "부동산앞": "Colors of this street: a cream plastered shop front with a teal-green blank signboard, red-brown brick buildings beside it, gray utility poles, "
+              "a light gray square paving-block sidewalk, blue-gray asphalt road, a green roadside tree; no neon, no purple.",
     "아파트앞": "Colors of this place: cream and pale apricot concrete walls with brown stains, gray steel railings, brown wooden doors, a light gray sidewalk, medium gray asphalt, "
               "small green shrubs; no neon, no saturated teal."}
 COLOR_INIT = 0.8   # 색 밑그림 잡음 제거 세기(1 = 밑그림 무시). 낮을수록 색 배치를 더 붙잡고 붓 맛은 줄어듦
