@@ -516,6 +516,15 @@ def ep_layout(g, has_pose):
     who = " (the orange-red figure is the first character, the blue figure is the second character)" if g.get("함께") else ""
     return EP_LAYOUT.format(t=t, who=who)
 
+EP_CANVAS1 = (" Redraw the picture in <image1> as a finished 2D cel anime frame. <image1> is a rough 3D layout: keep its composition exactly — the same camera angle and height, "
+              "the same framing and crop, every figure at the same position and the same size in the frame with the same body direction, head direction and pose. "
+              "Replace the flat orange-red figure with the character from <image2>{second}: same face, hairstyle, clothes and colors, same art style, line weight and flat cel coloring as <image2>. "
+              "Turn the plain boxes, walls and floor grid into the room described above. Do not zoom out, do not show more of the body than <image1> shows, "
+              "do not leave any flat colored shapes or grid lines, no extra people, no text.")
+def ep_canvas(g, two):
+    say = (g.get("지시문") or "").strip().replace("<image2>", "<image3>").replace("<image1>", "<image2>").replace("the reference images", "<image2> and <image3>").replace("the reference image", "<image2>")
+    return say + EP_CANVAS1.format(second=" and the flat blue figure with the character from <image3>" if two else "")
+
 def ep_prompt(g, has_pose, has_layout=False):
     """본 그림 한 장의 지시문(그림 프로그램 없이 조립만). has_layout: 「배치」(scene3d 안내 그림)가 붙음 — 구도 글(EP_SHOT)은 빼고 배치를 따름."""
     if has_layout: return ep_prompt(dict(g, 구도=None), has_pose).replace(" Plain white background.", "") + ep_layout(g, has_pose)
@@ -571,6 +580,11 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
             ref = _ep_ref(w, art); pp = _ep_ref(g["함께"], art) if g.get("함께") else _ep_pose(g.get("자세"), art); pose = pp if (pp and exists(pp)) else None
         lay = g.get("배치"); lay = (lay if os.path.isabs(lay) else os.path.join(art, lay)) if lay else None; lay = lay if (lay and exists(lay)) else None
         if lay and not g.get("함께"): pose = None   # 몸·자세는 배치 그림 안에 이미 있음(2D 뼈대와 겹치면 서로 다툼)
+        if lay and g.get("배치캔버스"):   # 배치 그림을 「고칠 그림」(첫째 자리)으로, 인물 기준 그림은 둘째·셋째 자리로(2026-11-30: 셋째 참고 자리로 넣었더니 구도를 안 따름)
+            two = bool(g.get("함께")) and bool(pose)
+            mjobs.append({"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": lay, "pose": ref, "layout": pose if two else None, "prompt": ep_canvas(g, two),
+                          "seed": EP_SEED, "인물항목": w not in EP_NOPERSON, "입벌림": bool(g.get("입벌림변형")), "기록": {"인물": w, "배치": lay, "방식": "배치캔버스"}})
+            continue
         mjobs.append({"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": ref, "pose": pose, "layout": lay, "prompt": ep_prompt(g, bool(pose), bool(lay)),
                       "seed": EP_SEED, "인물항목": w not in EP_NOPERSON, "입벌림": bool(g.get("입벌림변형")), "기록": {"인물": w, "뼈대": pose, "배치": lay}})
     return {"out": out, "cand": cand, "후보": cjobs, "본": mjobs, "건너뜀": skipped, "기준없음": missing}
