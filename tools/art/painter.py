@@ -199,6 +199,8 @@ def lora_list(o, default, R):
 
 def workflow(o, stage, R, lora):
     S = (R.get("단계") or {}).get(stage) or {"w": 832, "h": 1216, "steps": 28, "cfg": 5.0}
+    if o.get("크기"):   # 2026-11-30 크레딧 스티커(동물·소품 768×768): 주문 한 건만 그림 크기를 바꿈(32 배수로 맞춤). 걸음·안내 세기는 단계 값 그대로
+        w, h = (list(o["크기"]) + [None])[:2]; S = dict(S, w=max(256, round(int(w) / 32) * 32), h=max(256, round(int(h or w) / 32) * 32))
     pos, neg = prompt_of(o, R)
     lora = lora or []
     if lora:   # 학습 파일을 쓸 때는 학습 때 붙인 부름말을 맨 앞에(공개 판은 그 판의 부름말)

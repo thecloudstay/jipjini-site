@@ -24,7 +24,7 @@ r"""화면 맞춤(자르기)·따름 검사 — 배치캔버스로 그린 2D 그
   python framefit.py 따름 <그림.png> <검수.json> [--점 자세.json] [--배치 배치.png]
   python framefit.py 자체검사
 """
-import glob, hashlib, itertools, json, math, os, shutil, sys, time
+import glob, hashlib, itertools, json, math, os, shutil, sys, tempfile, time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -64,7 +64,7 @@ def parse_kps(js, W, H):
         b = np.array(p.get("pose_keypoints_2d") or [], float).reshape(-1, 3)
         f = np.array(p.get("face_keypoints_2d") or [], float).reshape(-1, 3)
         allxy = np.concatenate([b[:, :2], f[:, :2]]) if len(f) else b[:, :2]
-        norm = allxy.size and float(np.max(allxy)) <= 1.0001
+        norm = allxy.size and float(np.max(np.abs(allxy))) <= 2.0   # 정규화 좌표(0~1, 화면 밖 점은 조금 넘음). 픽셀 좌표의 사람이 2px 안에 다 들 수는 없음
         sx, sy = (W, H) if norm else (W / cw, H / ch)
         pts = {i: (x * sx, y * sy, c) for i, (x, y, c) in enumerate(b[:18]) if c > 0 and (x > 0 or y > 0)}
         face = [(x * sx, y * sy, c) if (c > 0 and (x > 0 or y > 0)) else None for x, y, c in f[:68]] if len(f) >= 68 else None
@@ -80,15 +80,22 @@ def _pose_wf(name, prefix):   # sorter._pose_wf 와 같은 노드(손은 끔)
 
 
 def detect_dwpose(img, save=None):
-    """그림 프로그램의 DWPose 로 사람 찾기. 그림 프로그램이 꺼져 있거나 노드가 없으면 (None, 까닭)."""
+    """그림 프로그램의 DWPose 로 사람 찾기. 그림 프로그램이 꺼져 있거나 노드가 없으면 (None, 까닭).
+    2026-11-30 고침: 다시 그린 직후엔 그리기 모델이 그래픽 카드를 차지하고 있어 자세 인식이 실패할 수 있음 → 실패하면 메모리를 비우고 한 번 더."""
     try:
         import comfy
     except Exception as e: return None, f"그림 프로그램 모듈 없음 {e}"
     if not comfy.alive(): return None, "그림 프로그램 꺼짐"
     if not (comfy.has_node("DWPreprocessor") and comfy.has_node("SavePoseKpsAsJsonFile")): return None, "자세 인식 노드 없음"
-    pref = "jjfit/" + hashlib.md5((os.path.abspath(img) + str(os.path.getmtime(img))).encode()).hexdigest()[:12]
-    try: comfy.run(_pose_wf(comfy.to_input(img), pref), timeout=600)
-    except Exception as e: return None, f"자세 인식 실패 {str(e)[:200]}"
+    pref = "jjfit/" + hashlib.md5((os.path.abspath(img) + str(os.path.getmtime(img)) + str(time.time())).encode()).hexdigest()[:12]
+    err = None
+    for k in range(2):
+        try: comfy.run(_pose_wf(comfy.to_input(img), pref), timeout=600); err = None; break
+        except Exception as e:
+            err = str(e)[:200]
+            try: comfy.free()
+            except Exception: pass
+    if err: return None, f"자세 인식 실패(메모리 비우고 다시 해도) {err}"
     js = sorted(glob.glob(os.path.join(comfy.COMFY, "output", pref + "*.json")))
     if not js: return None, "자세 결과 파일 없음"
     data = json.load(open(js[-1], encoding="utf-8"))
@@ -109,10 +116,17 @@ def detect_cascade(img, xml=None):
     try: import cv2
     except Exception: return None, "오픈씨브이 없음"
     g = cv2.equalizeHist(cv2.cvtColor(np.asarray(Image.open(img).convert("RGB"))[:, :, ::-1].copy(), cv2.COLOR_BGR2GRAY))
-    boxes = cv2.CascadeClassifier(xml).detectMultiScale(g, scaleFactor=1.05, minNeighbors=4, minSize=(48, 48))
+    cc = cv2.CascadeClassifier(xml); h0, w0 = g.shape; ctr = (w0 / 2.0, h0 / 2.0)
     out = []
-    for x, y, w, h in boxes:   # 틀은 앞머리~턱 아래·양 볼 바깥까지 넉넉히 잡음 → 머리(정수리~턱) 크기 ≈ 0.97w, 가운데 ≈ 틀 위에서 0.3h(c01b 로 한 번 맞춤)
-        out.append({"점": {}, "얼굴": None, "머리": {"x": x + w / 2, "y": y + 0.3 * h, "크기": 0.97 * w, "근거": "얼굴틀(거침)"}})
+    for ang in (0, 15, -15):   # 얼굴 틀은 돌린 얼굴을 못 잡음 → 기울인 컷(카메라 기울기 13도 등) 대비로 돌려 보고, 찾은 자리를 원래 그림으로 되돌림
+        M = cv2.getRotationMatrix2D(ctr, ang, 1.0)
+        gr = g if ang == 0 else cv2.warpAffine(g, M, (w0, h0), borderValue=255)
+        boxes = cc.detectMultiScale(gr, scaleFactor=1.05, minNeighbors=4, minSize=(48, 48))
+        Mi = cv2.invertAffineTransform(M)
+        for x, y, w, h in boxes:   # 틀은 앞머리~턱 아래·양 볼 바깥까지 넉넉히 잡음 → 머리(정수리~턱) 크기 ≈ 0.97w, 가운데 ≈ 틀 위에서 0.3h(c01b 로 한 번 맞춤)
+            cx, cy = Mi @ np.array([x + w / 2, y + 0.3 * h, 1.0])
+            out.append({"점": {}, "얼굴": None, "머리": {"x": float(cx), "y": float(cy), "크기": 0.97 * w, "근거": "얼굴틀(거침)" + (f" {ang}도" if ang else "")}})
+        if out: break
     return out, "얼굴틀"
 
 
@@ -145,15 +159,78 @@ def head_of(person):
     return {"x": float(m[0]), "y": float(m[1]), "크기": float(size), "근거": "몸 점(거침)"}
 
 
+PAD = 0.35   # 여백 다시 찾기: 사방에 (긴 변 × 이 값)만큼 흰 여백
+
+
+def pad_image(img, pad=PAD):
+    """그림 둘레에 흰 여백을 붙인 임시 사본 → (경로, 여백 px). 사람이 화면을 꽉 채우거나 몸이 화면 밖으로 잘리면
+    DWPose 의 사람 찾기(YOLOX)가 사람 틀을 못 잡아 0명을 내는 일이 있음(가까운 컷·기울인 컷) — 여백을 주면 사람 전체가 틀 안에 든다."""
+    im = Image.open(img).convert("RGB"); W, H = im.size; p = int(round(max(W, H) * pad))
+    big = Image.new("RGB", (W + 2 * p, H + 2 * p), (255, 255, 255)); big.paste(im, (p, p))
+    d = os.path.join(tempfile.gettempdir(), "jjfit"); os.makedirs(d, exist_ok=True)
+    out = os.path.join(d, os.path.splitext(os.path.basename(img))[0] + "_여백.png"); big.save(out)
+    return out, p
+
+
+def shift_people(ppl, dx, dy):
+    """여백 사본 좌표 → 원래 그림 좌표."""
+    f = lambda q: None if q is None else (q[0] - dx, q[1] - dy) + tuple(q[2:])
+    out = []
+    for p in ppl:
+        q = {"점": {k: f(v) for k, v in (p.get("점") or {}).items()}, "얼굴": [f(v) for v in p["얼굴"]] if p.get("얼굴") else None}
+        if p.get("머리"): q["머리"] = dict(p["머리"], x=p["머리"]["x"] - dx, y=p["머리"]["y"] - dy)
+        out.append(q)
+    return out
+
+
+def _usable(ppl):
+    """머리를 셀 수 있는 사람이 하나라도 있나(자르기·따름 검사에 쓸 수 있나)."""
+    return any(head_of(p) for p in (ppl or []))
+
+
 def find_people(img, kps=None, xml=None, save=None):
-    """(사람 목록, 근거). kps: 이미 있는 오픈포즈 JSON 경로(시험·재사용)."""
+    """(사람 목록, 근거). kps: 이미 있는 오픈포즈 JSON 경로(시험·재사용).
+    2026-11-30 고침(4:3 시험 「판단 못 함 · 화면 못 찾음 확대 None」): 옛 판은 DWPose 가 0명을 내도(빈 목록은 None 이 아님) 그대로 돌려주어
+    여백 다시 찾기·얼굴 틀로 넘어가지 않았고, DWPose 가 실패해 얼굴 틀로 넘어가면 DWPose 실패 까닭을 지워 원인을 알 수 없었다.
+    순서: ① DWPose ② 머리를 못 셌으면 흰 여백 사본으로 DWPose ③ 그래도 없으면 얼굴 틀(기울인 컷 대비 ±15도 돌려 봄). 까닭은 모두 이어 적는다."""
     W, H = Image.open(img).size
     if kps and os.path.exists(kps): return parse_kps(json.load(open(kps, encoding="utf-8")), W, H), "자세 파일"
+    whys = []
     ppl, why = detect_dwpose(img, save)
-    if ppl is not None: return ppl, why
+    whys.append(f"DWPose {len(ppl)}명" if ppl is not None else why)
+    if _usable(ppl): return ppl, " → ".join(whys)
+    if ppl is not None or why.startswith("자세 인식 실패"):   # 그림 프로그램은 살아 있음 → 여백 사본으로 한 번 더
+        try:
+            pimg, p = pad_image(img)
+            pp, pwhy = detect_dwpose(pimg, None)
+            try: os.remove(pimg)
+            except Exception: pass
+            if pp is not None:
+                pp = shift_people(pp, p, p); whys.append(f"여백 DWPose {len(pp)}명")
+                if _usable(pp):
+                    if save:
+                        try: json.dump(people_to_kps(pp, W, H), open(save, "w", encoding="utf-8"))
+                        except Exception: pass
+                    return pp, " → ".join(whys)
+                if pp and not ppl: ppl = pp
+            else: whys.append("여백 " + pwhy)
+        except Exception as e: whys.append(f"여백 다시 찾기 실패 {str(e)[:100]}")
     p2, why2 = detect_cascade(img, xml)
-    if p2 is not None: return p2, why2
-    return [], f"{why} / {why2}"
+    whys.append(f"얼굴틀 {len(p2)}명" if p2 is not None else why2)
+    if p2: return p2, " → ".join(whys)
+    return ppl or [], " → ".join(whys)
+
+
+def people_to_kps(ppl, W, H):
+    """사람 목록 → 오픈포즈 형식(픽셀 좌표). 여백 사본에서 찾은 결과를 <id>_자세.json 으로 남길 때."""
+    def flat(pts, n):
+        a = [0.0] * (3 * n)
+        for k, v in pts.items():
+            if v is not None and 0 <= int(k) < n: a[3 * int(k):3 * int(k) + 3] = [float(v[0]), float(v[1]), float(v[2]) if len(v) > 2 else 1.0]
+        return a
+    return {"canvas_width": W, "canvas_height": H,
+            "people": [{"pose_keypoints_2d": flat(p.get("점") or {}, 18),
+                        "face_keypoints_2d": flat({i: v for i, v in enumerate(p["얼굴"]) if v}, 68) if p.get("얼굴") else []} for p in ppl]}
 
 
 # ───────────────────────── 배치(인형) 쪽 ─────────────────────────
@@ -331,7 +408,7 @@ def fit(dst, chk_path, kps=None, xml=None, refs=None):
         hs = [h for h in (head_of(p) for p in ppl) if h]
         head = max(hs, key=lambda h: h["크기"]) if hs else None
     rec.update({"주인공": pid, "배치머리": {k: round(v, 1) for k, v in target.items()}})
-    if head is None: rec["상태"] = "못 찾음"; rec["사람"] = ppl; return rec
+    if head is None: rec["상태"] = f"못 찾음(그린 머리 없음 · {why})"; rec["사람"] = ppl; return rec
     rec["그린머리"] = {k: (round(v, 1) if isinstance(v, float) else v) for k, v in head.items()}
     plan = plan_crop(target, head, W, H, trusted=not head["근거"].startswith("얼굴틀"))
     rec.update(plan); rec["다시"] = plan["상태"].startswith("다시")
@@ -534,7 +611,10 @@ def check(dst, chk_path, layout=None, kps=None, xml=None, refs=None, crop=True):
         cf = conform(dolls_of(chk, W, H), ppl, W, H, arr, la, refs, fr)
         if not has_j: cf["주의"] = "검수 JSON 에 관절 칸 없음(옛 scene3d) — 팔·방향·앉음은 판단 못 함"
     else:
-        cf = {"판정": "판단 못 함", "다시": bool(fr and fr.get("다시")), "까닭": "관절을 못 찾음(" + (fr or {}).get("찾기", "") + ")",
+        why = (fr or {}).get("찾기") or ""
+        if not ppl: why = "관절을 못 찾음(" + why + ")"
+        else: why = "머리만 찾고 관절은 못 찾음(" + why + ") — 얼굴 틀 머리는 거칠어 따름 검사에 안 씀"
+        cf = {"판정": "판단 못 함", "다시": bool(fr and fr.get("다시")), "까닭": why,
               "어긋남": (["전체:화면크기(" + fr["상태"] + ")"] if fr and fr.get("다시") else [])}
     cf["사람점"] = [{"점": {str(k): [round(v[0], 1), round(v[1], 1)] for k, v in (p.get("점") or {}).items()}} for p in ppl]
     rec = {}
@@ -638,6 +718,45 @@ def self_test(chk_path=None):
     must(main_target(dict(c43), 1152, 864)[0] == "sae", "4:3: 가로 700 머리는 화면 안(옛 832 기준이면 놓침)")
     t43 = h1["sae"]; r43 = plan_crop(t43, {"x": 600.0, "y": 280.0, "크기": 300.0}, 1152, 864)
     must(r43["상태"] == "자름" and abs(r43["자름"][2] - r43["자름"][0] - 1152 / 1.44) < 1 and abs(r43["자름"][3] - r43["자름"][1] - 864 / 1.44) < 1, f"4:3 자르기 비율 유지 {r43}")
+    # 2026-11-30 4:3 시험 「판단 못 함 · 화면 못 찾음 확대 None」 재현과 고침
+    js3 = {"people": [{"pose_keypoints_2d": [0.5, 0.2, 1] + [0.5, 1.12, 1] + [0, 0, 0] * 16}]}   # 가까운 컷: 몸 점이 화면 아래로 조금 넘침(정규화 1.12)
+    must(abs(parse_kps(js3, W, H)[0]["점"][0][0] - 416) < 1e-6, "정규화 좌표에 화면 밖 점(1.12)이 섞여도 픽셀로 잘못 읽지 않음")
+    real = globals()["detect_dwpose"], globals()["detect_cascade"]
+    tmp = os.path.join(tempfile.gettempdir(), "jjfit_시험"); os.makedirs(tmp, exist_ok=True)
+    img = os.path.join(tmp, "c03b_43.png"); Image.new("RGB", (1152, 864), (200, 180, 170)).save(img)
+    face = {0: (600.0, 330.0, 1.0), 1: (560.0, 700.0, 1.0), 14: (640.0, 300.0, 1.0), 15: (560.0, 300.0, 1.0), 16: (520.0, 320.0, 1.0)}
+    calls = []
+    def fake_dw(path, save=None):
+        calls.append(os.path.basename(path)); w, h = Image.open(path).size
+        if w == 1152: return [], "DWPose"                                   # 꽉 찬 얼굴 근접: 사람 0명
+        p = (w - 1152) // 2; return [{"점": {k: (v[0] + p, v[1] + p, 1.0) for k, v in face.items()}, "얼굴": None}], "DWPose"
+    globals()["detect_dwpose"] = fake_dw; globals()["detect_cascade"] = lambda *a, **k: (None, "얼굴 틀 파일 없음")
+    try:
+        ppl, why = find_people(img)
+        must(len(calls) == 2 and calls[1].endswith("_여백.png") and len(ppl) == 1 and abs(ppl[0]["점"][0][0] - 600) < 1e-6 and abs(ppl[0]["점"][1][1] - 700) < 1e-6,
+             f"DWPose 0명 → 흰 여백 사본으로 다시 찾고 좌표를 원래 그림으로 되돌림 ({why})")
+        must("DWPose 0명" in why and "여백 DWPose 1명" in why, "찾기 까닭에 두 단계가 다 남음")
+        globals()["detect_dwpose"] = lambda path, save=None: (None, "자세 인식 실패(메모리 비우고 다시 해도) CUDA out of memory")
+        chk = {"화면": [1152, 864], "인물": {"sae": {"머리가운데": [575.9, 363.1], "머리폭비율": 0.375, "화면점유": 0.3}}, "관절": {"sae": {"점": {"0": [580, 380], "1": [560, 760]}, "앉음": False}}}
+        cp = os.path.join(tmp, "c03b_43_검수.json"); json.dump(chk, open(cp, "w", encoding="utf-8"), ensure_ascii=False)
+        dst = os.path.join(tmp, "c03b_43.png")
+        for f in (dst[:-4] + ".json", dst[:-4] + "_원본.png"):
+            if os.path.exists(f): os.remove(f)
+        cf = check(dst, cp)
+        fr = cf.get("화면맞춤") or {}
+        must(cf["판정"] == "판단 못 함" and "CUDA out of memory" in cf["까닭"] and "CUDA out of memory" in fr.get("상태", ""),
+             f"사람을 끝내 못 찾으면 까닭(자세 인식 실패 내용)을 지우지 않고 남김: {fr.get('상태')}")
+        globals()["detect_dwpose"] = fake_dw
+        os.remove(dst[:-4] + ".json")
+        cf2 = check(dst, cp)
+        must(cf2["판정"] != "판단 못 함" and (cf2.get("화면맞춤") or {}).get("확대") is not None, f"여백 다시 찾기로 머리를 세면 화면 맞춤·따름 판정이 나옴 ({cf2['판정']}, 확대 {(cf2.get('화면맞춤') or {}).get('확대')})")
+    finally:
+        globals()["detect_dwpose"], globals()["detect_cascade"] = real
+    pi, pp = pad_image(img); must(Image.open(pi).size == (1152 + 2 * pp, 864 + 2 * pp) and pp == round(1152 * PAD), "여백 사본 크기")
+    sp = shift_people([{"점": {0: (pp + 10.0, pp + 20.0, 1.0)}, "얼굴": None, "머리": {"x": pp + 5.0, "y": pp + 6.0, "크기": 50.0}}], pp, pp)[0]
+    must(sp["점"][0][:2] == (10.0, 20.0) and sp["머리"]["x"] == 5.0, "여백 좌표 되돌림")
+    kp = people_to_kps(sp and [sp], 1152, 864); back = parse_kps(kp, 1152, 864)
+    must(abs(back[0]["점"][0][0] - 10) < 1e-6, "여백에서 찾은 사람을 자세 파일로 남겨도 다시 읽힘")
     # 가림 그림
     cf = {"짝": {"sae": 0}, "사람점": [{"점": {"0": [300, 400], "1": [300, 520], "2": [220, 540], "5": [380, 540], "14": [280, 380], "15": [320, 380]}}]}
     p = keep_mask(cf, ["sae"], W, H, "/tmp/_가림시험.png"); a = np.asarray(Image.open(p))

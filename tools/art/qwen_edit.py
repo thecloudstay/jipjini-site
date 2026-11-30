@@ -667,6 +667,7 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
     first = {}
     for g in items:
         w = g.get("인물")
+        if g.get("흰캔버스"): continue   # 흰 캔버스 그림(꼬마 등)은 기준이 있어야만 그림 — 이 지시문으로 기준 후보를 뽑지 않음
         if w and w not in EP_NOPERSON and w not in first: first[w] = g
     redo = set(order.get("기준다시") or [])   # 기준이 있어도 후보를 다시 뽑을 인물(본 그림은 건너뜀)
     missing = [w for w in first if w in redo or not exists(_ep_ref(w, art))]
@@ -683,6 +684,14 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
         w = g.get("인물"); gid = g.get("id")
         if not gid: continue
         g = dict(g, _레트로끔=off)
+        if g.get("흰캔버스"):   # 2026-11-30 꼬마 걷기: 빈 흰 캔버스를 첫째(=캔버스 크기), 인물 기준 그림을 둘째 자리로. 배치 없이 크기만 정하는 배치캔버스의 친척
+            cw, chh = (list(g["흰캔버스"]) + [None])[:2]; cw = int(cw); chh = int(chh or cw)
+            ref = sae if w in EP_NOPERSON else _ep_ref(w, art)
+            if not exists(ref): skipped.append(gid); print(f"  {gid}: 기준 그림 없음 — 건너뜀 {ref}", flush=True); continue
+            mjobs.append({"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": blank_canvas(cw, chh, art, make=False), "pose": ref, "layout": None,
+                          "prompt": _ep_fix(g.get("지시문")).rstrip() + EP_BLANK, "seed": int(g.get("씨앗") or EP_SEED), "인물항목": False, "입벌림": False, "배경": False,
+                          "인물들": ep_who(g), "배치검수": None, "흰캔버스": [cw, chh], "기록": {"인물": w, "방식": "흰캔버스", "캔버스": [cw, chh]}})
+            continue
         if w in EP_NOPERSON: ref, pose = sae, None
         else:
             if w in missing: skipped.append(gid); continue
@@ -703,6 +712,18 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
                       "seed": EP_SEED, "인물항목": w not in EP_NOPERSON, "입벌림": bool(g.get("입벌림변형")), "배경": ep_has_bg(p),
                       "기록": {"인물": w, "뼈대": pose, "배치": lay}}))
     return {"out": out, "cand": cand, "후보": cjobs, "본": mjobs, "건너뜀": skipped, "기준없음": missing}
+
+EP_BLANK = (" <image1> is only an empty pure white canvas that sets the picture size and shape: draw the new picture on it, "
+            "keep everything outside the drawn figure pure white, no floor, no ground shadow, no frame, no text.")
+
+def blank_canvas(w, h, art=ART, make=True):
+    """흰캔버스 주문의 첫째 그림(빈 흰 그림, 32 배수). make=False 면 경로만(일감 조립 때 파일을 만들지 않게)."""
+    w, h = max(32, round(w / 32) * 32), max(32, round(h / 32) * 32)
+    p = os.path.join(art, "임시", "흰캔버스", f"흰_{w}x{h}.png")
+    if make and not os.path.exists(p):
+        from PIL import Image
+        os.makedirs(os.path.dirname(p), exist_ok=True); Image.new("RGB", (w, h), (255, 255, 255)).save(p)
+    return p
 
 def ep_variants(mjobs, exists=os.path.exists):
     """본 그림이 그려진 뒤의 변형 일감(눈 감음 전부, 입 벌림은 표시된 것만). 1번 그림 = 본 그림, 뼈대 없음."""
@@ -738,7 +759,7 @@ def ep_read_plan(j, read_res=None, shrink=None):
     읽기 노드는 모든 그림에 같은 크기 규칙을 쓰므로, 인물 기준 그림은 「인물축소」(없으면 주문 읽기크기)를 긴 변으로 줄여 넣는다."""
     rr = READ_RES if read_res is None else read_res; sh = REF_SHRINK if shrink is None else shrink
     how = (j.get("기록") or {}).get("방식")
-    if how == "배치캔버스": return 0, (sh or rr or 0)
+    if how in ("배치캔버스", "흰캔버스"): return 0, (sh or rr or 0)
     if how == "변형": return 0, 0   # 눈 감음·입 벌림: 다 그린 그림이 첫째 그림 — 그 크기 그대로(4:3 이 다시 바뀌지 않게)
     return rr, 0
 
@@ -747,6 +768,7 @@ def _ep_batch(jobs, fast, label):
     t0 = time.time(); n_read = 0
     for j in jobs:
         res, side = ep_read_plan(j); j["읽기크기"] = res
+        if j.get("흰캔버스"): blank_canvas(*j["흰캔버스"])   # 빈 흰 캔버스 파일을 처음 한 번 만듦
         if side and not j.get("_줄임"):
             j["pose"] = _small(j.get("pose"), side); j["layout"] = _small(j.get("layout"), side); j["_줄임"] = True
         if (j.get("기록") or {}).get("방식") == "배치캔버스" and not j.get("_크기봄"):
@@ -799,13 +821,13 @@ def _ep_follow(mjobs, fast, order):
     if not todo: return 0
     import framefit
     comfy.free()
-    n_re = int(order.get("따름재시도", 2)); n_bad = 0
+    n_re = int(order.get("따름재시도", 2)); n_bad = 0; unk = []; ok = []; skip = []
     for j in todo:
-        if not os.path.exists(j["배치검수"]): print(f"  {j['이름']}: 배치검수 파일 없음 — 건너뜀 {j['배치검수']}", flush=True); continue
+        if not os.path.exists(j["배치검수"]): print(f"  {j['이름']}: 배치검수 파일 없음 — 건너뜀 {j['배치검수']}", flush=True); unk.append(j["이름"]); continue
         try:
             with open(j["dst"][:-4] + ".json", encoding="utf-8") as f: old = json.load(f)
         except Exception: old = {}
-        if old.get("따름") and not order.get("따름다시"): continue   # 이미 검사함(다시 돌 때 두 번 자르지 않게)
+        if old.get("따름") and not order.get("따름다시"): skip.append(j["이름"]); continue   # 이미 검사함(다시 돌 때 두 번 자르지 않게)
         refs = {w: _ep_ref(w) for w in j.get("인물들") or [] if os.path.exists(_ep_ref(w))}
         tries = []
         for k in range(n_re + 1):
@@ -813,12 +835,18 @@ def _ep_follow(mjobs, fast, order):
                 _ep_stash(j["dst"], f"시도{k - 1}")
                 _ep_batch([dict(j, seed=j["seed"] + 1000 * k)], fast, f"{j['이름']} 씨앗 바꿔 다시 그리기 {k}")
                 if not os.path.exists(j["dst"]): _ep_stash(j["dst"], f"시도{k - 1}", back=True); break
+                comfy.free()   # 2026-11-30 고침: 다시 그린 직후 그리기 모델이 그래픽 카드를 차지한 채 자세 인식을 돌려 사람을 못 찾던 것(시도0 만 정상이던 까닭)
             try: cf = framefit.check(j["dst"], j["배치검수"], j["기록"].get("배치"), refs=refs)
-            except Exception as e: print("  따름 검사 실패", j["이름"], str(e)[:300], flush=True); break
+            except Exception as e: print("  따름 검사 실패", j["이름"], str(e)[:300], flush=True); tries.append((0, k, {"판정": "판단 못 함", "까닭": "검사 오류 " + str(e)[:200]})); break
             fr = cf.get("화면맞춤") or {}
-            print(f"  따름 {j['이름']} 시도{k}: {cf.get('판정')} · 화면 {fr.get('상태')} 확대 {fr.get('확대')} · 어긋남 {cf.get('어긋남') or '-'}", flush=True)
+            why = f" · 까닭 {cf.get('까닭')}" if cf.get("판정") == "판단 못 함" else ""
+            print(f"  따름 {j['이름']} 시도{k}: {cf.get('판정')} · 화면 {fr.get('상태')} 확대 {fr.get('확대')} · 어긋남 {cf.get('어긋남') or '-'}{why}", flush=True)
             tries.append((len(cf.get("어긋남") or []), k, cf))
             if not cf.get("다시"): break
+        last = tries[-1][2] if tries else {"판정": "판단 못 함", "까닭": "검사 안 됨"}
+        if not last.get("다시") and last.get("판정") == "판단 못 함":   # 판단 못 함은 「어긋남 없음」이 아님 — 따로 센다
+            unk.append(j["이름"]); _ep_mark(j["dst"], "따름판단못함", {"까닭": last.get("까닭"), "시도": len(tries)})
+        elif not last.get("다시"): ok.append(j["이름"])
         if tries and tries[-1][2].get("다시"):
             n_bad += 1; best = min(tries)
             if best[1] != tries[-1][1]:
@@ -829,8 +857,27 @@ def _ep_follow(mjobs, fast, order):
                 with open(j["dst"][:-4] + ".json", "w", encoding="utf-8") as f: json.dump(rec, f, ensure_ascii=False, indent=1)
             except Exception: pass
             print(f"  ── {j['이름']}: {len(tries)}번 그려도 어긋남 — 「다시 그리기 대상」으로 표시(시도{best[1]} 남김)", flush=True)
-    print(f"  ── 따름 검사 끝: {len(todo)}장 중 어긋남 남은 것 {n_bad}장", flush=True)
+    summ = ep_follow_summary(len(todo) - len(skip), ok, n_bad, unk)
+    if skip: summ["이미검사함"] = skip; summ["글"] += f" · 이미 검사해 건너뜀 {len(skip)}장"
+    print("  ── " + summ["글"], flush=True)
+    try:
+        with open(os.path.join(os.path.dirname(todo[0]["dst"]), "따름검사_요약.json"), "w", encoding="utf-8") as f: json.dump(summ, f, ensure_ascii=False, indent=1)
+    except Exception: pass
     return n_bad
+
+def ep_follow_summary(n, ok, n_bad, unk):
+    """따름 검사 끝 집계. 「판단 못 함」은 어긋남 0 으로 치지 않고 따로 센다(2026-11-30: 판단 못 함 2장이 「어긋남 남은 것 0장」으로 보고된 것을 고침)."""
+    return {"검사": n, "따름": len(ok), "어긋남남음": n_bad, "판단못함": len(unk), "판단못함목록": list(unk),
+            "글": f"따름 검사 끝: {n}장 중 따름 {len(ok)}장 · 어긋남 남은 것 {n_bad}장 · 판단 못 함 {len(unk)}장" + (f"({', '.join(unk)})" if unk else "")}
+
+def _ep_mark(dst, key, val):
+    try:
+        with open(dst[:-4] + ".json", encoding="utf-8") as f: rec = json.load(f)
+    except Exception: rec = {}
+    rec[key] = val
+    try:
+        with open(dst[:-4] + ".json", "w", encoding="utf-8") as f: json.dump(rec, f, ensure_ascii=False, indent=1)
+    except Exception: pass
 
 # 덧칠을 장면 그림에도(2026-11-30): 덧칠 꼬리표(규격서 공통·RT_STYLE)에 「white background, simple background, solo, full body …」가 있어
 # 배경 있는 장면에선 배경을 지우거나 구도를 끌고 가 덧칠을 통째로 뺐었음 → 장면이면 그 꼬리표만 빼고(윤곽 붙잡기는 그대로) 빼는 말에 흰 배경을 넣음.
@@ -1162,6 +1209,18 @@ def self_test():
     must(fit_1mp(1152, 864) == (1152, 864) and fit_1mp(832, 1248) == (832, 1248), "2511 경로: 32 배수 약 100만 화소는 맞추기 없이 그대로")
     w2, h2 = fit_1mp(1000, 750)
     must(w2 % 32 == 0 and h2 % 32 == 0, f"2511 경로: 다른 크기는 32 배수로 맞춤 {w2}x{h2}(옛 100만 화소 노드는 1182×887 같은 크기를 냄)")
+    ko = {"인물축소": 512, "그림": [{"id": "sae_w1", "인물": "sae", "흰캔버스": [1024, 1024], "지시문": "Draw the character from <image2> as a tiny chibi."},
+                                    {"id": "통장_w1", "인물": "통장", "흰캔버스": [1024, 1024], "지시문": "x."}]}
+    pk = ep_plan(ko, "점검", exists=lambda q: "통장" not in q)
+    kj = pk["본"][0] if pk["본"] else {}
+    must(len(pk["본"]) == 1 and kj["ref"].endswith("흰_1024x1024.png") and kj["pose"].endswith("sae_기준.png") and kj["prompt"].endswith(EP_BLANK)
+         and not pk["후보"] and pk["건너뜀"] == ["통장_w1"], "흰캔버스: 첫째 = 빈 흰 1024 캔버스, 둘째 = 인물 기준, 기준 없으면 후보를 뽑지 않고 건너뜀")
+    must(ep_read_plan(kj, 1024, 512) == (0, 512) and node21_size(1024, 1024, 0) == (1024, 1024), "흰캔버스: 캔버스 1024×1024 그대로, 인물 기준은 512 로 줄임")
+    sm = ep_follow_summary(2, [], 0, ["c01a_43", "c03b_43"])
+    must(sm["판단못함"] == 2 and sm["따름"] == 0 and "판단 못 함 2장" in sm["글"], f"따름 검사 집계: 판단 못 함을 어긋남 0 으로 치지 않고 따로 셈 — {sm['글']}")
+    import inspect
+    src = inspect.getsource(_ep_follow)
+    must(src.index("comfy.free()   # 2026-11-30 고침") < src.index("framefit.check("), "다시 그린 직후 메모리를 비우고 자세 인식")
     print("자체 검사", "통과" if ok else "실패")
     return ok
 
