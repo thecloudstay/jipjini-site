@@ -224,11 +224,36 @@ def step_motion():
     if ok: open(MVDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
     return ok
 
+RESEARCH_CIVITAI = {   # 2026-11-30 대표 「못 썼던 것들 연구용으로 연결」 — 이용 허가를 확인 못 한 시비타이 모델. 연구용 회차에서만 씀
+    "레트로트래시": 1195295, "극적조명": 1105685, "해질녘빛": 1143824, "바람원소": 488713}
+
+def step_research():
+    """시비타이 공개 정보(누리집 프로그램 접속점)로 최신 판 내려받기 주소를 찾아 받는다 → models\loras\연구용\.
+    받을 때마다 그 모델의 허가 표시(상업 사용 가능 여부)를 함께 적어 둔다 — 연구 결과를 상업에 옮길 때 판단 근거."""
+    import json as _j
+    d = os.path.join(APP, "ComfyUI", "models", "loras", "연구용"); os.makedirs(d, exist_ok=True)
+    rec = os.path.join(ART, "연구용_허가기록.txt")
+    for name, mid in RESEARCH_CIVITAI.items():
+        dst = os.path.join(d, f"연구_{name}.safetensors")
+        if os.path.exists(dst): continue
+        try:
+            req = urllib.request.Request(f"https://civitai.com/api/v1/models/{mid}", headers={"User-Agent": "jj-art/1.0"})
+            info = _j.loads(urllib.request.urlopen(req, timeout=60).read())
+            v = info["modelVersions"][0]; url = v.get("downloadUrl") or v["files"][0]["downloadUrl"]
+            fetch(url, dst)
+            open(rec, "a", encoding="utf-8").write(f"{time.strftime('%Y-%m-%d %H:%M')}\t{name}\t{mid}\t상업허용={info.get('allowCommercialUse')}\t파생허용={info.get('allowDerivatives')}\t기반={v.get('baseModel')}\n")
+            log("  연구용 받음", name)
+        except Exception as e: log("  연구용 받기 실패", name, str(e)[:150])
+    return True
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
             "t,r=tagger.tags(f[0]);print('등급',r,'꼬리표',', '.join(list(t)[:12]))") % os.path.dirname(os.path.abspath(__file__))
     return run([EPY, "-c", code])
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "연구자료":
+    os.makedirs(ART, exist_ok=True); print("결과", step_research()); sys.exit(0)
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "동작도구":
     os.makedirs(ART, exist_ok=True); print("결과", step_motion()); sys.exit(0)

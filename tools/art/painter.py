@@ -164,6 +164,9 @@ def lora_name(p=""):
         except Exception: return None
     d = os.path.join(comfy.COMFY, "models", "loras"); os.makedirs(d, exist_ok=True)
     if p.startswith("공개:") and p[3:] in OPEN: return _fetch_open(p[3:], d)
+    if p.startswith("연구:"):   # 연구용(허가 미확인·비상업) 학습 파일 — 연구용 회차에서만(paint 가 막음)
+        n = os.path.join("연구용", f"연구_{p[3:]}.safetensors")
+        return n if os.path.exists(os.path.join(d, n)) else None
     if not os.path.exists(p): return None
     name = os.path.basename(p)
     if not os.path.exists(os.path.join(d, name)): shutil.copyfile(p, os.path.join(d, name))
@@ -305,19 +308,21 @@ def paint(round_name, stage="초안", only=None):
                 if d.get("연구자료"):   # 반다이남코 동작 자료(CC BY-NC 4.0) — 연구용 회차(이름에 「연구용」)에서만 허용, 상업 결과물에 섞지 않음
                     if "연구용" not in round_name: raise RuntimeError("연구용 자료는 회차 이름에 「연구용」이 있어야 씀(상업 결과물 분리)")
                     pre = doll3d.from_bvh(os.path.join(ART, "연구용_반다이남코", d["연구자료"] + ".bvh"), int(d.get("칸", 60)),
-                                          float(d.get("각도", 0)), os.path.join(ddir, o["id"]))
+                                          float(d.get("각도", 0)), os.path.join(ddir, o["id"]), float(d.get("과장", 0)))
                 elif d.get("동작묶음"):   # 공개 3D 동작(검격·마법·활 등, 블렌더로 뽑은 JSON)
                     pre = doll3d.from_json(os.path.join(ART, "동작자료", "칸", d["동작묶음"] + ".json"), int(d.get("칸", 6)),
-                                           float(d.get("각도", 0)), os.path.join(ddir, o["id"]))
+                                           float(d.get("각도", 0)), os.path.join(ddir, o["id"]), float(d.get("과장", 0)))
                 else:
                     pre = doll3d.from_bvh(os.path.join(ART, "자세", "동작_원본", d.get("동작기록", "13_01") + ".bvh"), int(d.get("칸", 30)),
-                                          float(d.get("각도", 0)), os.path.join(ddir, o["id"]))
+                                          float(d.get("각도", 0)), os.path.join(ddir, o["id"]), float(d.get("과장", 0)))
                 o = dict(o, 자세=pre + ".png", 제어종류="openpose", _인형색=pre + "_색.png")
             except Exception as e: print("  3D 인형 실패", o["id"], str(e)[:200])
         o = auto_pose(o)
         v = o.get("학습파일")
         fk = [it if isinstance(it, str) else it[0] for it in v] if isinstance(v, list) else []
         o = dict(o, _표정학습=[k[3:] for k in fk if k.startswith("공개:") and k[3:] in FACE_KEYS])
+        if "연구:" in json.dumps(o.get("학습파일") or "", ensure_ascii=False) and "연구용" not in round_name:
+            print("  연구용 학습 파일은 회차 이름에 「연구용」이 있어야 씀(상업 결과물 분리)", o["id"]); continue
         try:
             use = lora_list(o, lora, R)   # 주문서에서 시험 판 지정·끄기·겹치기
             fn = {OPEN[k][1] for k in FACE_KEYS}

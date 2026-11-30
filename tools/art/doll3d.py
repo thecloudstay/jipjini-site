@@ -40,17 +40,28 @@ def skeleton(pw):
     up = np.array([0, 1.0, 0]); fwd = np.cross(sv, up); fwd /= (np.linalg.norm(fwd) + 1e-9)
     return k, fwd, up
 
-def render(k, fwd, up, yaw_deg, out_prefix):
+def render(k, fwd, up, yaw_deg, out_prefix, exag=0.0):
     """몸 기준 카메라: yaw 0 = 정면, 90 = 옆(인물 오른쪽에서), 180 = 뒤. 정사영."""
     right_body = np.cross(up, fwd)
     a = math.radians(yaw_deg)
     cam_fwd = -(math.cos(a) * fwd + math.sin(a) * right_body)   # 카메라가 보는 방향(인물 쪽으로)
     cam_r = np.cross(up, -cam_fwd); cam_r /= np.linalg.norm(cam_r)
-    proj = lambda p: (p @ cam_r, -(p @ up), p @ cam_fwd)   # 화면 x, y, 깊이(클수록 멀다)
-    pts = {n: np.array(proj(p)) for n, p in k.items()}
+    zc0 = float(np.mean([p @ cam_fwd for p in k.values()]))   # (아래 칠하기에서 cz 이름을 따로 씀)
+    ctr = k["hipm"] * 0.5 + k["neck"] * 0.5
+    cx0, cy0 = float(ctr @ cam_r), -float(ctr @ up)
+    SC = {}
+    def proj(p):   # 화면 x, y, 깊이(클수록 멀다). exag>0 이면 원근 과장 — 몸 가운데 기준으로 카메라 쪽 손발이 커짐(애니 액션 문법)
+        p = np.asarray(p, float); z = float(p @ cam_fwd)
+        sc = min(1.6, max(0.75, 1.0 / max(0.4, 1.0 + float(exag) * (z - zc0) / 600.0))) if exag else 1.0
+        x, y = float(p @ cam_r), -float(p @ up)
+        SC[(round(x, 3), round(y, 3))] = sc
+        return (cx0 + (x - cx0) * sc, cy0 + (y - cy0) * sc, z, sc)
+    pts = {n: np.array(proj(p)[:3]) for n, p in k.items()}
+    psc = {n: proj(p)[3] for n, p in k.items()}
     shapes = []   # (종류, 가, 나, 반지름, 색)
-    cap = lambda a, b, r, c: shapes.append(("cap", pts[a], pts[b], r, c))
-    sph = lambda p, r, c: shapes.append(("sph", np.array(proj(p)), None, r, c))
+    cap = lambda a, b, r, c: shapes.append(("cap", pts[a], pts[b], r * (psc[a] + psc[b]) / 2, c))
+    def sph(p, r, c):
+        q = proj(p); shapes.append(("sph", np.array(q[:3]), None, r * q[3], c))
     # 몸
     cap("neck", "head", 22, "skin")
     cap("neck", "hipm", 78, "sweater"); cap("rsho", "lsho", 46, "sweater")
@@ -59,17 +70,24 @@ def render(k, fwd, up, yaw_deg, out_prefix):
     cap("rhip", "lhip", 58, "pants")
     for s, e, w in (("rhip", "rkne", 46), ("rkne", "rank", 42), ("lhip", "lkne", 46), ("lkne", "lank", 42)): cap(s, e, w, "pants")
     for an in ("rank", "lank"):
-        toe = k[an] + fwd * 38 + up * -14; shapes.append(("cap", np.array(proj(k[an] + up * -6)), np.array(proj(toe)), 30, "slip"))
+        toe = k[an] + fwd * 38 + up * -14; shapes.append(("cap", np.array(proj(k[an] + up * -6)[:3]), np.array(proj(toe)[:3]), 30, "slip"))
     # 머리: 얼굴(살) + 단발 머리카락(뒤·위로 조금 크게 — 앞에서는 얼굴이 머리카락 밖으로 나옴) + 앞머리
     hc = k["head"]
     sph(hc, 100, "skin")
     sph(hc - fwd * 28 + up * 14, 113, "hair")
-    shapes.append(("cap", np.array(proj(hc + up * 62 + fwd * 55 + right_body * -55)), np.array(proj(hc + up * 62 + fwd * 55 + right_body * 55)), 34, "hair"))   # 앞머리
+    shapes.append(("cap", np.array(proj(hc + up * 62 + fwd * 55 + right_body * -55)[:3]), np.array(proj(hc + up * 62 + fwd * 55 + right_body * 55)[:3]), 34, "hair"))   # 앞머리
     # 눈썹·눈(얼굴 앞면에 작은 덩어리)
     for s in (-1, 1):
         sph(hc + fwd * 96 + right_body * s * 38 + up * 4, 15, "eye")
-        shapes.append(("cap", np.array(proj(hc + fwd * 94 + right_body * s * 22 + up * 34)), np.array(proj(hc + fwd * 90 + right_body * s * 56 + up * 34)), 7, "brow"))
+        shapes.append(("cap", np.array(proj(hc + fwd * 94 + right_body * s * 22 + up * 34)[:3]), np.array(proj(hc + fwd * 90 + right_body * s * 56 + up * 34)[:3]), 7, "brow"))
     # 화면에 맞추기(발 아래 1090, 가로 가운데)
+    if exag:   # 과장하면 몸이 커지므로 화면 높이에 다시 맞춤(머리~발 1050 안)
+        ap = np.array([s[1][:2] for s in shapes] + [s[2][:2] for s in shapes if s[2] is not None])
+        hgt = ap[:, 1].max() - ap[:, 1].min() + 240
+        g = min(1.0, 1050.0 / hgt)
+        if g < 1.0:
+            shapes = [(kd, a1 * np.array([g, g, 1]), (b1 * np.array([g, g, 1]) if b1 is not None else None), r1 * g, c1) for kd, a1, b1, r1, c1 in shapes]
+            pts = {n: v * np.array([g, g, 1]) for n, v in pts.items()}
     allp = np.array([s[1][:2] for s in shapes] + [s[2][:2] for s in shapes if s[2] is not None])
     rmax = 120
     x0, x1 = allp[:, 0].min() - rmax, allp[:, 0].max() + rmax; y1 = allp[:, 1].max() + 40
@@ -109,7 +127,7 @@ def render(k, fwd, up, yaw_deg, out_prefix):
     op = {1: "neck", 2: "rsho", 3: "relb", 4: "rwri", 5: "lsho", 6: "lelb", 7: "lwri", 8: "rhip", 9: "rkne", 10: "rank", 11: "lhip", 12: "lkne", 13: "lank"}
     kk = {i: tuple((pts[n] + off)[:2]) for i, n in op.items()}
     facing = math.cos(a)
-    nose = pts["head"] + off + np.array(proj(fwd * 60)) * np.array([1, 1, 0]); kk[0] = (nose[0], nose[1])
+    nose = np.array(proj(k["head"] + fwd * 60)[:3]) + off; kk[0] = (nose[0], nose[1])
     if facing > 0.3: kk[14] = (nose[0] - 38, nose[1] - 27); kk[15] = (nose[0] + 38, nose[1] - 27); kk[16] = (nose[0] - 88, nose[1] - 14); kk[17] = (nose[0] + 88, nose[1] - 14)
     elif facing > -0.3:
         s = 1 if math.sin(a) > 0 else -1; kk[15 if s > 0 else 14] = (nose[0] - s * 20, nose[1] - 27); kk[17 if s > 0 else 16] = (nose[0] - s * 70, nose[1] - 10)
@@ -120,7 +138,7 @@ ALIAS = {"Neck": "Neck1", "UpperArm_R": "RightArm", "LowerArm_R": "RightForeArm"
          "LowerArm_L": "LeftForeArm", "Hand_L": "LeftHand", "UpperLeg_R": "RightUpLeg", "LowerLeg_R": "RightLeg", "Foot_R": "RightFoot",
          "UpperLeg_L": "LeftUpLeg", "LowerLeg_L": "LeftLeg", "Foot_L": "LeftFoot"}   # 반다이남코 연구용 자료 뼈 이름 → 카네기멜런대 이름
 
-def from_bvh(bvh, frame, yaw, out_prefix):
+def from_bvh(bvh, frame, yaw, out_prefix, exag=0.0):
     import mocap45 as M
     joints, order, data = M.parse(bvh)
     fi = min(len(data) - 1, max(0, int(frame)))
@@ -128,16 +146,16 @@ def from_bvh(bvh, frame, yaw, out_prefix):
     for a, b in ALIAS.items():
         if a in pw and b not in pw: pw[b] = pw[a]
     k, fwd, up = skeleton(pw)
-    return render(k, fwd, up, yaw, out_prefix)
+    return render(k, fwd, up, yaw, out_prefix, exag)
 
-def from_json(path, frame, yaw, out_prefix):
+def from_json(path, frame, yaw, out_prefix, exag=0.0):
     """anim_export.py 가 블렌더에서 뽑은 공개 3D 동작(JSON)으로 인형 세우기."""
     import json
     fr = json.load(open(path, encoding="utf-8"))["칸"]
     pw = {k: np.array(v, float) for k, v in fr[min(len(fr) - 1, max(0, int(frame)))].items()}
     if "Head" not in pw: pw["Head"] = pw["Neck1"] + np.array([0, 10.0, 0])
     k, fwd, up = skeleton(pw)
-    return render(k, fwd, up, yaw, out_prefix)
+    return render(k, fwd, up, yaw, out_prefix, exag)
 
 if __name__ == "__main__":
     print(from_bvh(sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), sys.argv[4]))
