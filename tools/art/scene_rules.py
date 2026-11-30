@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """생활 규칙 입히기 — 장소에 따라 신발 같은 차림을 그림 지시문에 저절로 붙인다(생활규칙.json). 검수 항목도 내준다.
    규칙(지시문, 인물들) → (붙일 글, 장소 이름, 검수 항목).   python3 scene_rules.py 점검"""
-import json, os
+import json, os, re
 R = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "생활규칙.json"), encoding="utf-8"))
 OUT = ("집밖", "가게·사무실")
 def place_of(text, place=None):
@@ -15,7 +15,7 @@ TIGHT = ("close-up", "close up", "close shot", "chest-up", "chest up", "bust sho
 WIDE = ("full body", "full-body", "head to feet", "wide shot", "long shot", "feet", "foot", "shoes", "전신", "멀리", "발")
 def tight(text):
     """발이 화면에 안 나오는 크기인가(가까운 화면). 발·전신 낱말이 있으면 아니다."""
-    t = (text or "").lower()
+    t = " ".join(re.split(r"(?<=[.!?])\s+", (text or "").lower())[:3])   # 화면 설명은 앞 세 문장. 뒤쪽 배경 묘사의 「shoes」 같은 낱말에 걸리지 않게
     return any(w in t for w in TIGHT) and not any(w in t for w in WIDE)
 CROP = (" Framing rule: keep this exact shot size; crop the picture tightly as described, the legs and feet are outside the frame and must not be shown; "
         "do not pull the camera back to a full body view.")
