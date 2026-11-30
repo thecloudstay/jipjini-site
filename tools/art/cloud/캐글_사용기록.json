@@ -1,15 +1,21 @@
 {
   "week": "2026-W49",
   "cap_hours": 25.0,
-  "total_hours": 0.667,
+  "total_hours": 1.334,
   "runs": [
     {
       "name": "jjprop_test_20261130-1352",
       "start": "2026-11-30 13:52 UTC",
       "state": "예약",
       "hours": 0.667
+    },
+    {
+      "name": "jjprop_test_20261130-1354",
+      "start": "2026-11-30 13:54 UTC",
+      "state": "예약",
+      "hours": 0.667
     }
   ],
   "history": [],
-  "left_hours": 24.333
+  "left_hours": 23.666
 }
