@@ -3,7 +3,7 @@
  "이름": "새댁",
  "상태": "초안",
  "등신": 4.3,
- "지시어": "1girl, adult woman, brown hair, bob cut, blunt bangs, grey eyes, (thick black eyebrows:1.3), (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, slim",
+ "지시어": "1girl, young woman, petite, brown hair, bob cut, blunt bangs, grey eyes, (thick black eyebrows:1.3), (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, slim",
  "필수꼬리표": [
   "1girl",
   "bob cut",
@@ -35,7 +35,10 @@
   "mature female",
   "green eyes",
   "blue eyes",
-  "red eyes"
+  "red eyes",
+  "realistic proportions",
+  "tall female",
+  "long legs"
  ],
  "표정": {
   "기본": "closed mouth, looking at viewer",
@@ -61,5 +64,5 @@
  "참고그림": "규격서/인물/sae_색견본.png",
  "참고세기": 0.5,
  "참고방식": "얼굴",
- "_판9_까닭": "2026-11-30 대표 지적(판12): 얼굴 규격·눈썹 모양·눈 색·몸매가 그림마다 바뀜 → 눈 색·굵은 검은 눈썹을 인물 지시어에 고정, 몸매 금지어, 대표 채택 그림을 얼굴 참고·색 견본으로"
+ "_판9_까닭": "2026-11-30 대표 지적(판12): 얼굴 규격·눈썹 모양·눈 색·몸매가 그림마다 바뀜 → 눈 색·굵은 검은 눈썹을 인물 지시어에 고정, 몸매 금지어, 대표 채택 그림을 얼굴 참고·색 견본으로 / 판13: 뼈대 없이 그려 어른 7~8등신·실사풍으로 자람 → 모든 자세에 4.5등신 뼈대, adult woman→young woman, petite"
 }

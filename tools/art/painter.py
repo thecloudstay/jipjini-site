@@ -22,9 +22,25 @@ def rules(): return load(os.path.join(ART, "규격서", "지시어.json"), {})
 
 def person(pid): return load(os.path.join(ART, "규격서", "인물", pid + ".json"), {}) or {}
 
+AUTO_POSE = (("teacup", "자세/차마시기_45.png"), ("sitting", "자세/앉기_45.png"), ("running", "자세/달리기_45.png"),
+             ("from side", "자세/옆걷기_45.png"), ("walking", "자세/옆걷기_45.png"), ("waving", "자세/손흔들기_45.png"))
+
+def auto_pose(o):
+    """2026-11-30 대표 「성장해 버림」(판13): 뼈대 없이 그리면 그림 모델 기본 비율(어른 7~8등신)로 돌아감.
+    인물 그림에 자세가 없으면 지시어를 보고 4.5등신 뼈대를 골라 건다(없으면 서기)."""
+    if not o.get("인물") or o.get("자세") == "없음": return o
+    if o.get("자세") and os.path.exists(os.path.join(ART, o["자세"])): return o
+    t = (o.get("지시어_추가") or "").lower()
+    pick = next((f for k, f in AUTO_POSE if k in t), "자세/서기_45.png")
+    if os.path.exists(os.path.join(ART, pick)): o = dict(o, 자세=pick, 제어종류="openpose")
+    return o
+
 def prompt_of(o, R):
     # 판 8: 그림 모델 권장 순서 — 인물 꼬리표 → 공통 그림체 → 표정·자세 → 품질 꼬리표(공통_뒤)
-    parts = [person(pid).get("지시어", "") for pid in o.get("인물") or []] + [o.get("공통") or R.get("공통", "")]   # 사람이 아닌 그림(동물·식물·소품)은 주문서의 「공통」으로 바꿔 씀
+    com = o.get("공통") or R.get("공통", "")
+    if o.get("자세") and "서기" not in o["자세"]:   # 앉기·걷기 뼈대인데 공통의 「서 있음·정면」이 남아 자세와 싸우던 것
+        com = ", ".join(t for t in com.split(", ") if t.strip() not in ("standing", "front view"))
+    parts = [person(pid).get("지시어", "") for pid in o.get("인물") or []] + [com]   # 사람이 아닌 그림(동물·식물·소품)은 주문서의 「공통」으로 바꿔 씀
     for pid in o.get("인물") or []:
         p = person(pid)
         for fld, dic in (("표정", "표정"), ("자세", "자세"), ("몸짓", "자세")):
@@ -232,6 +248,7 @@ def paint(round_name, stage="초안", only=None):
     for o in orders:
         dst = os.path.join(out, o["id"] + ".png")
         if os.path.exists(dst): continue
+        o = auto_pose(o)
         v = o.get("학습파일")
         fk = [it if isinstance(it, str) else it[0] for it in v] if isinstance(v, list) else []
         o = dict(o, _표정학습=[k[3:] for k in fk if k.startswith("공개:") and k[3:] in FACE_KEYS])

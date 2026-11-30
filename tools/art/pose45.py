@@ -1,0 +1,82 @@
+# -*- coding: utf-8 -*-
+r"""4.5등신 자세 뼈대 그림 만들기 — 자세 제어(오픈포즈)에 넣는 뼈대를 규격서 비율 그대로 여러 자세로 만든다.
+
+2026-11-30 대표 「갑자기 성인·실사가 돼서 귀여운 느낌이 사라짐, 성장해 버림」(판13).
+원인: 앉기·옆걸음처럼 서기 뼈대(서기_45.png)가 없는 자세는 뼈대를 빼고 그렸더니, 그림 모델 기본 비율(7~8등신 어른)로 돌아갔다.
+고침: 서기_45.png 의 마디 길이(머리·몸통·팔·다리)를 그대로 써서 자세만 바꾼 뼈대를 만든다. 모든 인물 그림에 뼈대를 건다.
+
+  python pose45.py            → D:\art_train\자세\ 에 앉기_45.png · 차마시기_45.png · 옆걷기_45.png · 달리기_45.png · 손흔들기_45.png
+"""
+import math, os, sys
+from PIL import Image, ImageDraw
+
+W, H = 832, 1216
+OUT = r"D:\art_train\자세" if os.name == "nt" else os.path.join(os.path.dirname(os.path.abspath(__file__)), "자세_시험")
+# 오픈포즈 표준 그리기(controlnet_aux 와 같은 마디 순서·색)
+LIMBS = [(1, 2), (1, 5), (2, 3), (3, 4), (5, 6), (6, 7), (1, 8), (8, 9), (9, 10), (1, 11), (11, 12), (12, 13), (1, 0), (0, 14), (14, 16), (0, 15), (15, 17)]
+COLORS = [(255, 0, 0), (255, 85, 0), (255, 170, 0), (255, 255, 0), (170, 255, 0), (85, 255, 0), (0, 255, 0), (0, 255, 85), (0, 255, 170),
+          (0, 255, 255), (0, 170, 255), (0, 85, 255), (0, 0, 255), (85, 0, 255), (170, 0, 255), (255, 0, 255), (255, 0, 170), (255, 0, 85)]
+# 서기_45.png 에서 잰 마디 길이(픽셀)
+NECK_NOSE, SHO, UARM, FARM, TORSO, HIP, THIGH, SHIN = 113, 112, 145, 133, 295, 58, 220, 225
+
+def P(x, y): return (float(x), float(y))
+def go(a, deg, ln):   # deg: 아래쪽이 0, 시계 반대(화면 오른쪽)로 +
+    r = math.radians(deg); return P(a[0] + ln * math.sin(r), a[1] + ln * math.cos(r))
+
+def head(neck, side=0, dx=0):
+    nose = P(neck[0] + dx, neck[1] - NECK_NOSE)
+    k = {0: nose}
+    if side >= 0: k[15] = P(nose[0] + 38, nose[1] - 27); k[17] = P(nose[0] + 88, nose[1] - 14)
+    if side <= 0: k[14] = P(nose[0] - 38, nose[1] - 27); k[16] = P(nose[0] - 88, nose[1] - 14)
+    if side == 1: k[15] = P(nose[0] - 20, nose[1] - 27); k[17] = P(nose[0] - 70, nose[1] - 10)   # 오른쪽을 보는 옆모습: 보이는 눈·귀 하나
+    return k
+
+def front(neck, hipy, arms, legs):
+    k = {1: neck, 2: P(neck[0] - SHO, neck[1] + 27), 5: P(neck[0] + SHO, neck[1] + 27), 8: P(neck[0] - HIP, hipy), 11: P(neck[0] + HIP, hipy)}
+    k.update(head(neck))
+    (ra, rf), (la, lf) = arms
+    k[3] = go(k[2], ra, UARM); k[4] = go(k[3], rf, FARM); k[6] = go(k[5], la, UARM); k[7] = go(k[6], lf, FARM)
+    (rt, rs), (lt, ls) = legs
+    k[9] = go(k[8], rt[0], rt[1]); k[10] = go(k[9], rs, SHIN); k[12] = go(k[11], lt[0], lt[1]); k[13] = go(k[12], ls, SHIN)
+    return k
+
+def side(neck, arms, legs):
+    """오른쪽을 보는 옆모습. 어깨·엉덩이가 겹친다."""
+    k = {1: neck, 2: P(neck[0] - 6, neck[1] + 27), 5: P(neck[0] + 6, neck[1] + 27)}
+    hip = P(neck[0] - 8, neck[1] + TORSO); k[8] = P(hip[0] - 5, hip[1]); k[11] = P(hip[0] + 5, hip[1])
+    k.update(head(neck, side=1, dx=28))
+    (ra, rf), (la, lf) = arms
+    k[3] = go(k[2], ra, UARM); k[4] = go(k[3], rf, FARM); k[6] = go(k[5], la, UARM); k[7] = go(k[6], lf, FARM)
+    (rt, rs), (lt, ls) = legs
+    k[9] = go(k[8], rt, THIGH); k[10] = go(k[9], rs, SHIN); k[12] = go(k[11], lt, THIGH); k[13] = go(k[12], ls, SHIN)
+    return k
+
+def fit(k):
+    """발끝이 아래 여백 위에 오도록, 몸 가운데가 화면 가운데에 오도록 옮긴다."""
+    xs = [p[0] for p in k.values()]; ys = [p[1] for p in k.values()]
+    dx = W / 2 - (min(xs) + max(xs)) / 2; dy = 1090 - max(ys)
+    return {i: P(p[0] + dx, p[1] + dy) for i, p in k.items()}
+
+def draw(k, path):
+    im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
+    for i, (a, b) in enumerate(LIMBS):
+        if a in k and b in k:
+            c = tuple(int(v * 0.6) for v in COLORS[i])
+            d.line([k[a], k[b]], fill=c, width=8)
+    for i in range(18):
+        if i in k: x, y = k[i]; d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=COLORS[i])
+    im.save(path)
+
+POSES = {
+    # 서기_45 와 같은 마디로 자세만 바꿈
+    "앉기_45": front(P(416, 485), 780, ((10, -5), (-10, 5)), (((8, 75), 0), ((-8, 75), 0))),
+    "차마시기_45": front(P(416, 485), 780, ((15, 115), (-15, -115)), (((8, 75), 0), ((-8, 75), 0))),
+    "손흔들기_45": front(P(416, 345), 640, ((10, -5), (140, 175)), (((3, THIGH), 0), ((-3, THIGH), 0))),
+    "옆걷기_45": side(P(416, 345), ((-20, -10), (20, 35)), ((20, 0), (-18, -25))),
+    "달리기_45": side(P(430, 345), ((-45, 30), (45, 150)), ((55, 10), (-30, -100))),
+}
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    for name, k in POSES.items():
+        draw(fit(k), os.path.join(OUT, name + ".png")); print("만듦", name)
