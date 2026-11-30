@@ -697,6 +697,11 @@ def wf_retouch(img, pos, neg, lora, denoise, seed, S, R, hold=None):
         wf["5"]["inputs"]["positive"] = ["43", 0]; wf["5"]["inputs"]["negative"] = ["43", 1]
     return wf, pos
 
+def rt_extra(order, src):
+    """인물별 덧붙임 지시(주문 "추가": {"파일 이름 앞머리": "지시"}). 나이·머리색처럼 인물마다 달라야 하는 것(눈썹 색·숱 등)을 공통 지시어에 섞지 않으려고."""
+    base = os.path.basename(src)
+    return "".join(", " + v for k, v in (order.get("추가") or {}).items() if base.startswith(k) and v)
+
 def rt_plan(order, rn, art=ART):
     """(입력, 세기, 저장 경로) 목록. 파일은 만들지 않는다."""
     out = os.path.join(art, "결과", rn + "_평가용", "완성")
@@ -728,7 +733,7 @@ def main_retouch(rn):
         if not os.path.exists(src): print("  입력 없음:", src, flush=True); continue
         t = time.time()
         try:
-            wf, pos = wf_retouch(comfy.to_input(src), pos0, neg, lora, s, order.get("씨앗") or RT_SEED, S, R, order.get("선잡기"))
+            wf, pos = wf_retouch(comfy.to_input(src), pos0 + rt_extra(order, src), neg, lora, s, order.get("씨앗") or RT_SEED, S, R, order.get("선잡기"))
             res = comfy.run(wf, timeout=1800)
             imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
             if not imgs: print("  결과 없음", os.path.basename(dst), flush=True); continue
