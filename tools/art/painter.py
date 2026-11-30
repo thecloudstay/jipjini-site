@@ -121,6 +121,8 @@ def lora_list(o, default, R):
     """주문서 「학습파일」: 비우면 끔, 하나면 그것, [[파일, 세기], ...] 목록이면 차례로 겹쳐 씀(2026-11-30 우리 판 + 공개 판 섞기)."""
     v = o.get("학습파일")
     if v == "": return []
+    if v is None:   # 2026-11-30 대표 채택: 주문서에 없으면 규격서 기본(사람 그림 · 사물/동물/배경 그림 따로)
+        v = R.get("기본학습파일_인물" if o.get("인물") else "기본학습파일_사물") or None
     if isinstance(v, list):
         out = []
         for it in v:
