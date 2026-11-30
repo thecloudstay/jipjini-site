@@ -99,6 +99,37 @@ def main2511(rn):
     try: extra2511(rn, diff, ref, out)
     except Exception as e: print("  각도·자세 시험 실패", str(e)[:300], flush=True)
 
+FIX_SAY = ("Redraw the girl in image 2 so that she is exactly the character from image 1: same face, same hairstyle and hair color, same sweater, "
+           "same pants, same slippers, same body proportions and the same art style and line weight as image 1. "
+           "Keep the pose, gesture, facial expression, props and composition of image 2. Plain white background.")
+FIX_SRC = [("화남", r"결과\판25_연한그림체\완성\판25-화남-기본.png"), ("달리기", r"결과\판16_감정상황\완성\판16-새댁-달리기.png"),
+           ("짐들기", r"결과\판16_감정상황\완성\판16-새댁-짐들기.png"), ("우산", r"결과\판16_감정상황\완성\판16-새댁-비.png"),
+           ("놀람", r"결과\판16_감정상황\완성\판16-새댁-놀람.png"), ("앉아차", r"결과\판20_원인가르기\완성\판23-앉아차-끔.png")]
+
+def main_fix(rn):
+    """2026-11-30 대표 「큐원이 검수만 하게 하면 어때?」 — 우리 모델이 그린 컷을 2511이 기준 그림대로 고쳐 그리는 마무리 단계 시험.
+    자세·구도·소품은 우리 그림(2번)을 따르고 인물 생김새·그림체는 기준 그림(1번)을 따르게 한다."""
+    import art_setup
+    if not os.path.exists(art_setup.Q25DONE):
+        if not art_setup.step_qwen2511(): return
+    diff = open(art_setup.Q25DONE, encoding="utf-8").read().strip()
+    if not comfy.start(): return
+    ref = os.path.join(ART, "규격서", "인물", "sae_기준.png")
+    out = os.path.join(ART, "결과", rn, "완성"); os.makedirs(out, exist_ok=True)
+    for name, src in FIX_SRC:
+        sp = os.path.join(ART, src); dst = os.path.join(out, f"{rn}-새댁-{name}-고침.png")
+        if not os.path.exists(sp) or os.path.exists(dst): continue
+        shutil.copyfile(sp, os.path.join(out, f"{rn}-새댁-{name}-원본.png"))
+        t = time.time()
+        try:
+            res = comfy.run(wf_edit2511(ref, sp, FIX_SAY, 20003, diff, True), timeout=3600)
+            imgs = [x for n in res.values() for x in (n.get("images") or [])]
+            if not imgs: print("  결과 없음", name); continue
+            shutil.move(comfy.out_path(imgs[0]), dst)
+            json.dump({"지시어": FIX_SAY, "원본": src, "걸린초": round(time.time() - t, 1), "허가": "Apache 2.0 — 상업 가능"}, open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+            print(f"  {name}-고침 {time.time() - t:.0f}초", flush=True)
+        except Exception as e: print("  실패", name, str(e)[:400], flush=True)
+
 ANGLES = [("오른쪽옆", "right side view"), ("뒤", "back view"), ("왼쪽앞", "front-left quarter view"), ("오른쪽뒤", "back-right quarter view")]
 POSE_SAY = ("Make the person in image 1 do the exact same pose of the person in image 2. "
             "Changing the style and background of the image of the person in image 1 is undesirable, so don't do it.")
@@ -173,4 +204,4 @@ def main(rn="판17_큐원"):
 
 if __name__ == "__main__":
     _rn = sys.argv[1] if len(sys.argv) > 1 else "판17_큐원"
-    main2511(_rn) if "2511" in _rn else main(_rn)
+    main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
