@@ -664,7 +664,7 @@ def rt_loras(order, R, resolve=None):
     if drop: print("  인물 학습 파일로 보여 뺌:", drop, flush=True)
     return [(n, w) for n, w in use if n not in drop]
 
-def wf_retouch(img, pos, neg, lora, denoise, seed, S, R):
+def wf_retouch(img, pos, neg, lora, denoise, seed, S, R, hold=None):
     """img: 그림 프로그램 입력 이름(comfy.to_input 결과). 원래 크기 그대로 VAEEncode → KSampler(denoise=세기)."""
     import painter
     if lora:   # painter.workflow 와 같게 학습 파일 부름말을 맨 앞에
@@ -686,6 +686,15 @@ def wf_retouch(img, pos, neg, lora, denoise, seed, S, R):
         wf[k] = {"class_type": "LoraLoader", "inputs": {"model": m, "clip": c, "lora_name": n, "strength_model": w, "strength_clip": w}}
         m, c = [k, 0], [k, 1]
     wf["2"]["inputs"]["clip"] = c; wf["3"]["inputs"]["clip"] = c; wf["5"]["inputs"]["model"] = m
+    if hold:   # 선잡기: 입력 그림의 윤곽선만 뽑아 붙잡고(모양 유지) 세기를 높여 우리 모델이 선을 제 손으로 다시 긋게 함
+        wf["40"] = {"class_type": "AnimeLineArtPreprocessor", "inputs": {"image": ["17", 0], "resolution": 1024}}
+        wf["41"] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": comfy.UNION}}
+        cn = ["41", 0]
+        if comfy.has_node("SetUnionControlNetType"):
+            wf["42"] = {"class_type": "SetUnionControlNetType", "inputs": {"control_net": ["41", 0], "type": "canny/lineart/anime_lineart/mlsd"}}; cn = ["42", 0]
+        wf["43"] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": ["2", 0], "negative": ["3", 0], "control_net": cn, "image": ["40", 0],
+                    "strength": float(hold.get("세기", 0.5)), "start_percent": 0.0, "end_percent": float(hold.get("끝", 0.6))}}
+        wf["5"]["inputs"]["positive"] = ["43", 0]; wf["5"]["inputs"]["negative"] = ["43", 1]
     return wf, pos
 
 def rt_plan(order, rn, art=ART):
@@ -719,7 +728,7 @@ def main_retouch(rn):
         if not os.path.exists(src): print("  입력 없음:", src, flush=True); continue
         t = time.time()
         try:
-            wf, pos = wf_retouch(comfy.to_input(src), pos0, neg, lora, s, order.get("씨앗") or RT_SEED, S, R)
+            wf, pos = wf_retouch(comfy.to_input(src), pos0, neg, lora, s, order.get("씨앗") or RT_SEED, S, R, order.get("선잡기"))
             res = comfy.run(wf, timeout=1800)
             imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
             if not imgs: print("  결과 없음", os.path.basename(dst), flush=True); continue
