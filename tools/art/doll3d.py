@@ -136,7 +136,11 @@ def render(k, fwd, up, yaw_deg, out_prefix, exag=0.0):
 
 ALIAS = {"Neck": "Neck1", "UpperArm_R": "RightArm", "LowerArm_R": "RightForeArm", "Hand_R": "RightHand", "UpperArm_L": "LeftArm",
          "LowerArm_L": "LeftForeArm", "Hand_L": "LeftHand", "UpperLeg_R": "RightUpLeg", "LowerLeg_R": "RightLeg", "Foot_R": "RightFoot",
-         "UpperLeg_L": "LeftUpLeg", "LowerLeg_L": "LeftLeg", "Foot_L": "LeftFoot"}   # 반다이남코 연구용 자료 뼈 이름 → 카네기멜런대 이름
+         "UpperLeg_L": "LeftUpLeg", "LowerLeg_L": "LeftLeg", "Foot_L": "LeftFoot",
+         # 100스타일(엑스센스 뼈 이름) — 카네기멜런대 자료에는 RightArm 이 따로 있어 아래 줄은 그쪽에 영향 없음(없을 때만 채움)
+         "RightHip": "RightUpLeg", "RightKnee": "RightLeg", "RightAnkle": "RightFoot", "LeftHip": "LeftUpLeg", "LeftKnee": "LeftLeg",
+         "LeftAnkle": "LeftFoot", "RightShoulder": "RightArm", "RightElbow": "RightForeArm", "RightWrist": "RightHand",
+         "LeftShoulder": "LeftArm", "LeftElbow": "LeftForeArm", "LeftWrist": "LeftHand"}   # 반다이남코 연구용 자료 뼈 이름 → 카네기멜런대 이름
 
 def from_bvh(bvh, frame, yaw, out_prefix, exag=0.0):
     import mocap45 as M

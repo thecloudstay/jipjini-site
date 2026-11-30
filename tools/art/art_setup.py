@@ -297,6 +297,37 @@ def step_omomo(per_obj=6):
     log("  오모모 받음", len(out), seen)
     return True
 
+STYLE100_URL = "https://zenodo.org/records/8127870/files/100STYLE.zip?download=1"
+STYLE100_WANT = ["Angry", "Depressed", "Drunk", "Elated", "Old", "Proud", "Skip", "Stomp", "Strutting", "Sneaky", "Tired", "Neutral", "March",
+                 "Cat", "Zombie", "Star", "Flapping", "WildArms", "Balance", "Rushed", "Lean", "OnToes", "Chicken", "Superman", "Kick"]
+def step_100style():
+    """100스타일(걷기·달리기·서 있기를 100가지 말투로, 400만 칸) — CC BY 4.0(출처만 밝히면 상업 사용 가능).
+    감정·성격이 드러나는 말투만 골라 푼다. 반다이남코(비상업) 감정 걷기를 상업용으로 대신할 자료."""
+    d = os.path.join(ART, "동작_100스타일"); os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, "이용허가_읽어보기.txt"), "w", encoding="utf-8").write(
+        "100STYLE Dataset (Ian Mason 외, 2022) — 받은 곳: zenodo.org/records/8127870\n허가: CC BY 4.0. 상업 사용 가능, 결과물 소개 글에 출처 표시.\n")
+    z = os.path.join(d, "100STYLE.zip")
+    if not os.path.exists(z): fetch(STYLE100_URL, z)
+    want = {w.lower() for w in STYLE100_WANT}; got, styles = [], set()
+    with zipfile.ZipFile(z) as zf:
+        for n in zf.namelist():
+            b = os.path.basename(n)
+            if not b.lower().endswith(".bvh"): continue
+            st, _, mv = b[:-4].partition("_"); styles.add(st)
+            if st.lower() in want and mv in ("FW", "ID", "FR"):
+                with zf.open(n) as src, open(os.path.join(d, b), "wb") as o: shutil.copyfileobj(src, o)   # 이름만 써서 폴더 밖으로 못 나가게
+                got.append(b)
+    names = []
+    if got:
+        for ln in open(os.path.join(d, got[0]), encoding="utf-8", errors="ignore"):
+            t = ln.split()
+            if t and t[0] in ("ROOT", "JOINT"): names.append(t[1])
+            if t and t[0] == "MOTION": break
+    open(os.path.join(d, "구조보고.txt"), "w", encoding="utf-8").write(
+        f"푼 파일 {len(got)}개\n전체 말투 {sorted(styles)}\n뼈 이름 {names}\n")
+    log("  100스타일 받음", len(got))
+    return True
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
@@ -305,6 +336,9 @@ def selftest():
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "연구자료":
     os.makedirs(ART, exist_ok=True); print("결과", step_research()); sys.exit(0)
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "스타일걷기":
+    os.makedirs(ART, exist_ok=True); print("결과", step_100style()); sys.exit(0)
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "연구동작":
     os.makedirs(ART, exist_ok=True); print("결과", step_omomo()); sys.exit(0)
