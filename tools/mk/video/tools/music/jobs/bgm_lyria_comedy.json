@@ -1,0 +1,8 @@
+{
+ "out": "bgm_lyria_comedy",
+ "model": "lyria-3.5",
+ "prompt": "Anime background music, comedy scene, playful and bouncy. Tempo 126 BPM, city pop flavor. Bouncy synth bass, pizzicato strings, staccato FM electric piano, vibraphone hits, cowbell and conga accents, short brass stabs for gags. Loop-friendly, ends cleanly. Length about 30 seconds. Shared instrument palette for the whole series: FM electric piano with bell-like tone, vibraphone, slap/fingered electric bass, clean funk guitar, synth strings, light brass, warm analog pads, Latin percussion (cowbell, congas). Warm analog tape saturation, late-1970s to early-1990s Japanese city pop production, polished studio mix. Instrumental only. No vocals, no singing, no choir, no humming, no vocal chops, no spoken words.",
+ "length_s": 30,
+ "seed": 0,
+ "format": "mp3"
+}

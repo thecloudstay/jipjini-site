@@ -1,0 +1,8 @@
+{
+ "out": "ed_lyria_b",
+ "model": "lyria-3.5",
+ "prompt": "Late-night Japanese city pop instrumental, anime ending theme, quiet drive home through empty city streets, bittersweet and cozy. Tempo 92 BPM, B-flat major. Electric piano (FM and Rhodes-style), fingered electric bass, side-stick rim shots, soft warm synth pad, vibraphone lead melody, a little light synth string swell. [0:00 - 0:30] Vibraphone theme over laid-back groove. [0:30 - 0:40] Soft outro, settles on the tonic. Length about 40 seconds. Shared instrument palette for the whole series: FM electric piano with bell-like tone, vibraphone, slap/fingered electric bass, clean funk guitar, synth strings, light brass, warm analog pads, Latin percussion (cowbell, congas). Warm analog tape saturation, late-1970s to early-1990s Japanese city pop production, polished studio mix. Instrumental only. No vocals, no singing, no choir, no humming, no vocal chops, no spoken words.",
+ "length_s": 40,
+ "seed": 0,
+ "format": "mp3"
+}

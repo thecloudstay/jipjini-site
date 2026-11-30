@@ -1,0 +1,8 @@
+{
+ "out": "op_lyria_a",
+ "model": "lyria-3.5",
+ "prompt": "Late-1970s to early-1990s Japanese city pop instrumental, opening theme for an anime. Night drive through a glittering city, neon and highway lights, glamorous and euphoric. Tempo 112 BPM, F major. Starts immediately at full-energy chorus hook on the first beat, no intro. Rolling slap bass groove, FM electric piano (bell tone) and vibraphone carry the main melody in unison, funk cutting guitars hard-panned left and right, brass stabs answering the melody, lush synth strings, cowbell and congas, saxophone very soft and far in the background. [0:00 - 0:20] Chorus hook, full band. [0:20 - 0:30] Repeat hook with brass lift, clean ending on the tonic. Length about 30 seconds. Shared instrument palette for the whole series: FM electric piano with bell-like tone, vibraphone, slap/fingered electric bass, clean funk guitar, synth strings, light brass, warm analog pads, Latin percussion (cowbell, congas). Warm analog tape saturation, late-1970s to early-1990s Japanese city pop production, polished studio mix. Instrumental only. No vocals, no singing, no choir, no humming, no vocal chops, no spoken words.",
+ "length_s": 30,
+ "seed": 0,
+ "format": "mp3"
+}

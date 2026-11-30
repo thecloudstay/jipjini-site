@@ -1,0 +1,8 @@
+{
+ "out": "bgm_lyria_gamsang",
+ "model": "lyria-3.5",
+ "prompt": "Anime background music, emotional sentimental scene, tender and reflective at night. Tempo 84 BPM, F major. Warm electric piano chords, soft string section, vibraphone melody, gentle fingered bass, warm analog pad, no drums or only light brushes. Ends gently. Length about 30 seconds. Shared instrument palette for the whole series: FM electric piano with bell-like tone, vibraphone, slap/fingered electric bass, clean funk guitar, synth strings, light brass, warm analog pads, Latin percussion (cowbell, congas). Warm analog tape saturation, late-1970s to early-1990s Japanese city pop production, polished studio mix. Instrumental only. No vocals, no singing, no choir, no humming, no vocal chops, no spoken words.",
+ "length_s": 30,
+ "seed": 0,
+ "format": "mp3"
+}

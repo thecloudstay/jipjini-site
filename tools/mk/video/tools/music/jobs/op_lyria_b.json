@@ -1,0 +1,8 @@
+{
+ "out": "op_lyria_b",
+ "model": "lyria-3.5",
+ "prompt": "Japanese city pop instrumental from around 1980, anime opening theme, glamorous night-time city drive under bright city lights. Tempo 112 BPM, F major (may lift to G major in the last bars). Begins instantly on the catchy chorus, no intro. Funky slap bass with octave pops, FM electric piano bell melody doubled by vibraphone, stereo left/right muted cutting guitars, punchy brass answers, shimmering synth strings, cowbell and conga groove, faint background saxophone pad. [0:00 - 0:20] Chorus melody, full arrangement. [0:20 - 0:30] Final chorus with brass hits, tidy button ending. Length about 30 seconds. Shared instrument palette for the whole series: FM electric piano with bell-like tone, vibraphone, slap/fingered electric bass, clean funk guitar, synth strings, light brass, warm analog pads, Latin percussion (cowbell, congas). Warm analog tape saturation, late-1970s to early-1990s Japanese city pop production, polished studio mix. Instrumental only. No vocals, no singing, no choir, no humming, no vocal chops, no spoken words.",
+ "length_s": 30,
+ "seed": 0,
+ "format": "mp3"
+}

@@ -1,0 +1,8 @@
+{
+ "out": "bgm_lyria_tension",
+ "model": "lyria-3.5",
+ "prompt": "Anime background music, tension and suspense scene, same 1980s city pop sound world but dark. Tempo 100 BPM, minor key. Low pulsing synth bass, dark sustained analog pads, muted electric piano stabs, soft vibraphone motif, sparse congas and rim clicks, subtle synth string swells. Loop-friendly, ends cleanly. Length about 30 seconds. Shared instrument palette for the whole series: FM electric piano with bell-like tone, vibraphone, slap/fingered electric bass, clean funk guitar, synth strings, light brass, warm analog pads, Latin percussion (cowbell, congas). Warm analog tape saturation, late-1970s to early-1990s Japanese city pop production, polished studio mix. Instrumental only. No vocals, no singing, no choir, no humming, no vocal chops, no spoken words.",
+ "length_s": 30,
+ "seed": 0,
+ "format": "mp3"
+}

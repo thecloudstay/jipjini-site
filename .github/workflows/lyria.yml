@@ -1,0 +1,33 @@
+name: 음악 생성(리리아)
+on:
+  push:
+    branches: [main]
+    paths: ['tools/mk/video/tools/music/jobs/**']
+  workflow_dispatch:
+    inputs:
+      only:
+        description: '이름 앞부분이 같은 작업만(비우면 전부)'
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency: lyria
+jobs:
+  lyria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - name: 지시문을 연주곡으로
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MUSIC_ONLY: ${{ github.event.inputs.only }}
+        run: python3 tools/mk/video/tools/music/lyria.py
+      - name: 결과 올리기
+        if: always()
+        run: |
+          git config user.name "jipjini-bot"
+          git config user.email "bot@jipjini.com"
+          git add mk/music_out
+          git diff --cached --quiet || (git commit -m "음악 생성 결과(리리아)" && git pull --rebase origin main && git push)
