@@ -9,7 +9,7 @@ r"""큐원 그림 2.1 — 기준 그림 한 장을 놓고 「자세·표정만 �
 
   python qwen_edit.py [회차]      → 기준 그림(규격서\인물\sae_기준.png) × 4.5등신 뼈대 자세들
 """
-import json, os, re, shutil, sys, time
+import json, math, os, re, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import comfy
 
@@ -35,6 +35,42 @@ def wf_edit(ref, pose, prompt, seed, lora=1.0, steps=25, res=1024):
         wf["7"]["inputs"]["model"] = ["10", 0]
     return wf
 
+# ── 캔버스 크기(2026-11-30 4:3 시험 전 점검) ─────────────────────────────────────────────
+# 원인: 「100만 화소로 다시 맞추기」(ImageScaleToTotalPixels, 화소 단위 반올림)는 1152×864(99.5만 화소)를 1182×887 로 바꾸고,
+# 이어지는 VAE 가 8 배수로 잘라 1176×880 이 됨 — 4:3 도, 32 배수도 아님. 2.1 읽기 노드(TextEncodeQwenImage21)도 읽기크기 1024 면
+# 첫째 그림을 1184×896 으로 바꿈(ComfyUI comfy_extras/nodes_qwen.py: round(sqrt(res²·비율)/32)*32). 읽기크기 0 이면 제 크기(32 배수 반올림).
+# → 그림 크기를 파이썬에서 먼저 정해, 이미 32 배수이고 약 100만 화소(0.75~1.25)면 그대로 두고, 아니면 32 배수로 정확히 맞춘다.
+def fit_1mp(w, h, mp=1.0):
+    """(가로, 세로) → 캔버스로 쓸 (가로, 세로). 32 배수이고 화소 수가 mp 의 0.75~1.25 배면 그대로."""
+    if w % 32 == 0 and h % 32 == 0 and 0.75 <= (w * h) / (mp * 1024 * 1024) <= 1.25: return w, h
+    k = math.sqrt(mp * 1024 * 1024 / (w * h))
+    return max(32, round(w * k / 32) * 32), max(32, round(h * k / 32) * 32)
+
+def node21_size(w, h, res):
+    """2.1 읽기 노드가 그림 한 장을 바꾸는 크기(ComfyUI 원본 계산을 그대로 옮김). 첫째 그림의 이 크기가 곧 그릴 캔버스."""
+    if res > 0:
+        r = w / h; w2, h2 = round(math.sqrt(res * res * r) / 32) * 32, round(math.sqrt(res * res / r) / 32) * 32
+    else: w2, h2 = round(w / 32) * 32, round(h / 32) * 32
+    return max(32, w2), max(32, h2)
+
+def _img_size(path):
+    try:
+        from PIL import Image
+        with Image.open(path) as im: return im.size
+    except Exception: return None
+
+def _scale_node(wf, src_path, node="14", inp=("4", 0)):
+    """그림 맞추기 노드를 넣고 이어 쓸 출력 자리를 돌려줌. 크기를 못 읽으면 옛 방식(100만 화소 노드)."""
+    sz = _img_size(src_path)
+    if sz:
+        tw, th = fit_1mp(*sz)
+        if (tw, th) == tuple(sz): return list(inp)   # 그대로 캔버스(맞추기 노드 없음)
+        wf[node] = {"class_type": "ImageScale", "inputs": {"image": list(inp), "upscale_method": "lanczos", "width": tw, "height": th, "crop": "disabled"}}
+        return [node, 0]
+    if comfy.has_node("ImageScaleToTotalPixels") is False: return list(inp)
+    wf[node] = {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": list(inp), "upscale_method": "lanczos", "megapixels": 1.0}}
+    return [node, 0]
+
 def wf_edit2511(ref, pose, prompt, seed, diff, fast=True, res=1024, extra=()):
     """큐원 그림 고치기 2511(아파치 2.0, 상업 가능). 기준 그림(1번)과 뼈대(2번)를 함께 넣고 글로 바꿀 것을 말한다."""
     LT = "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
@@ -42,11 +78,10 @@ def wf_edit2511(ref, pose, prompt, seed, diff, fast=True, res=1024, extra=()):
     wf = {"1": {"class_type": "UNETLoader", "inputs": {"unet_name": diff, "weight_dtype": "default"}},
           "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors", "type": "qwen_image", "device": "default"}},
           "3": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
-          "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}},
-          "14": {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": ["4", 0], "upscale_method": "lanczos", "megapixels": 1.0}},
-          "15": {"class_type": "VAEEncode", "inputs": {"pixels": ["14", 0], "vae": ["3", 0]}}}
-    if comfy.has_node("ImageScaleToTotalPixels") is False: wf.pop("14"); wf["15"]["inputs"]["pixels"] = ["4", 0]
-    img = {"image1": ["14", 0] if "14" in wf else ["4", 0]}
+          "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}}}
+    s = _scale_node(wf, ref)
+    wf["15"] = {"class_type": "VAEEncode", "inputs": {"pixels": s, "vae": ["3", 0]}}
+    img = {"image1": s}
     if pose:
         wf["5"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(pose)}}; img["image2"] = ["5", 0]
     wf["6"] = {"class_type": "TextEncodeQwenImageEditPlus", "inputs": dict(img, clip=["2", 0], vae=["3", 0], prompt=prompt)}
@@ -196,9 +231,8 @@ def wf_read(ref, pose, prompt, key, te=TE25):
     """읽기만: 글 읽는 모델 + 기준 그림(+둘째 그림) → 읽은 결과를 파일로."""
     wf = {"2": {"class_type": "CLIPLoader", "inputs": {"clip_name": te, "type": "qwen_image", "device": "default"}},
           "3": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
-          "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}},
-          "14": {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": ["4", 0], "upscale_method": "lanczos", "megapixels": 1.0}}}
-    img = {"image1": ["14", 0]}
+          "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}}}
+    img = {"image1": _scale_node(wf, ref)}   # 그리기(wf_draw)와 같은 계산 → 읽은 결과와 캔버스 크기가 늘 같음
     if pose:
         wf["5"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(pose)}}; img["image2"] = ["5", 0]
     wf["6"] = {"class_type": "TextEncodeQwenImageEditPlus", "inputs": dict(img, clip=["2", 0], vae=["3", 0], prompt=prompt)}
@@ -211,11 +245,10 @@ def wf_draw(ref, key, seed, diff, extra=()):
     wf = {"1": {"class_type": "UNETLoader", "inputs": {"unet_name": diff, "weight_dtype": "default"}},
           "3": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
           "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}},
-          "14": {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": ["4", 0], "upscale_method": "lanczos", "megapixels": 1.0}},
-          "15": {"class_type": "VAEEncode", "inputs": {"pixels": ["14", 0], "vae": ["3", 0]}},
           "21": {"class_type": "JJLoadCond", "inputs": {"name": key}},
           "17": {"class_type": "FluxKontextMultiReferenceLatentMethod", "inputs": {"conditioning": ["21", 0], "reference_latents_method": "index_timestep_zero"}},
           "10": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": LT, "strength_model": 1.0}}}
+    wf["15"] = {"class_type": "VAEEncode", "inputs": {"pixels": _scale_node(wf, ref), "vae": ["3", 0]}}
     model = ["10", 0]
     for i, (ln, lw) in enumerate(extra):
         wf[str(30 + i)] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": model, "lora_name": ln.replace("/", os.sep), "strength_model": lw}}; model = [str(30 + i), 0]
@@ -677,9 +710,9 @@ def ep_variants(mjobs, exists=os.path.exists):
     for j in mjobs:
         if not j["인물항목"] or not exists(j["dst"]): continue
         base = j["dst"][:-4]; w = j["기록"]["인물"]
-        jobs.append({"이름": j["이름"] + "_blink", "dst": base + "_blink.png", "ref": j["dst"], "pose": None, "prompt": EP_BLINK, "seed": EP_SEED, "기록": {"인물": w, "뼈대": None, "원본": j["이름"]}})
+        jobs.append({"이름": j["이름"] + "_blink", "dst": base + "_blink.png", "ref": j["dst"], "pose": None, "prompt": EP_BLINK, "seed": EP_SEED, "기록": {"인물": w, "뼈대": None, "원본": j["이름"], "방식": "변형"}})
         if j["입벌림"]:
-            jobs.append({"이름": j["이름"] + "_open", "dst": base + "_open.png", "ref": j["dst"], "pose": None, "prompt": EP_OPEN, "seed": EP_SEED, "기록": {"인물": w, "뼈대": None, "원본": j["이름"]}})
+            jobs.append({"이름": j["이름"] + "_open", "dst": base + "_open.png", "ref": j["dst"], "pose": None, "prompt": EP_OPEN, "seed": EP_SEED, "기록": {"인물": w, "뼈대": None, "원본": j["이름"], "방식": "변형"}})
     return jobs
 
 def _ep_revive():
@@ -699,17 +732,31 @@ def _small(path, side):
         im.resize((max(32, round(w * k / 32) * 32), max(32, round(h * k / 32) * 32)), Image.LANCZOS).save(out)
     return out
 
+def ep_read_plan(j, read_res=None, shrink=None):
+    """일감 하나의 (읽기 크기, 인물 기준 그림 줄일 긴 변). 그림 프로그램 없이 계산만.
+    배치캔버스: 첫째 그림(배치)이 곧 캔버스라 읽기 크기를 0(제 크기)으로 고정 — 1152×864 가 그대로 캔버스(읽기크기 1024 면 1184×896 으로 바뀌던 것의 근본 수리).
+    읽기 노드는 모든 그림에 같은 크기 규칙을 쓰므로, 인물 기준 그림은 「인물축소」(없으면 주문 읽기크기)를 긴 변으로 줄여 넣는다."""
+    rr = READ_RES if read_res is None else read_res; sh = REF_SHRINK if shrink is None else shrink
+    how = (j.get("기록") or {}).get("방식")
+    if how == "배치캔버스": return 0, (sh or rr or 0)
+    if how == "변형": return 0, 0   # 눈 감음·입 벌림: 다 그린 그림이 첫째 그림 — 그 크기 그대로(4:3 이 다시 바뀌지 않게)
+    return rr, 0
+
 def _ep_batch(jobs, fast, label):
     """읽기 전부 → comfy.free() → 그리기 전부. 이미 있는 결과는 건너뛰고, 같은 지시문·같은 그림은 읽은 결과를 재사용."""
     t0 = time.time(); n_read = 0
     for j in jobs:
-        if REF_SHRINK and (j.get("기록") or {}).get("방식") == "배치캔버스" and not j.get("_줄임"):
-            j["pose"] = _small(j.get("pose"), REF_SHRINK); j["layout"] = _small(j.get("layout"), REF_SHRINK); j["_줄임"] = True
-        j["key"] = _key(j["prompt"], j["ref"], j.get("pose"), TE, "21", j.get("layout"), READ_RES)
+        res, side = ep_read_plan(j); j["읽기크기"] = res
+        if side and not j.get("_줄임"):
+            j["pose"] = _small(j.get("pose"), side); j["layout"] = _small(j.get("layout"), side); j["_줄임"] = True
+        if (j.get("기록") or {}).get("방식") == "배치캔버스" and not j.get("_크기봄"):
+            j["_크기봄"] = True; sz = _img_size(j["ref"])
+            if sz and node21_size(sz[0], sz[1], 0) != tuple(sz): print(f"  {j['이름']}: 배치 그림 {sz[0]}x{sz[1]} 가 32의 배수가 아님 — 캔버스가 {node21_size(sz[0], sz[1], 0)} 로 바뀜(scene3d 화면을 32 배수로)", flush=True)
+        j["key"] = _key(j["prompt"], j["ref"], j.get("pose"), TE, "21", j.get("layout"), res)
         if os.path.exists(j["dst"]): continue
         if os.path.exists(os.path.join(_cond_dir(), j["key"] + ".pt")) and os.path.exists(os.path.join(_cond_dir(), j["key"] + ".lat.pt")): j["읽기초"] = 0.0; continue
         t = time.time()
-        try: comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], j["key"], res=READ_RES, layout=j.get("layout")), timeout=3600); n_read += 1
+        try: comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], j["key"], res=j["읽기크기"], layout=j.get("layout")), timeout=3600); n_read += 1
         except Exception as e:
             print("  읽기 실패", j["이름"], str(e)[:500], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True); j["실패"] = True
             _ep_revive(); continue
@@ -725,7 +772,7 @@ def _ep_batch(jobs, fast, label):
             if not imgs: print("  결과 없음", j["이름"], flush=True); continue
             os.makedirs(os.path.dirname(j["dst"]), exist_ok=True); shutil.move(comfy.out_path(imgs[0]), j["dst"]); n += 1
             rec = dict(j.get("기록") or {}, 허가=EP_LIC, 지시문=j["prompt"], 기준=j["ref"], 씨앗=j["seed"], 걸음=4 if fast else 25,
-                       읽기초=j.get("읽기초"), 그리기초=round(time.time() - t, 1))
+                       읽기초=j.get("읽기초"), 그리기초=round(time.time() - t, 1), 읽기크기=j.get("읽기크기"), 캔버스=list(_img_size(j["dst"]) or []))
             with open(j["dst"][:-4] + ".json", "w", encoding="utf-8") as f: json.dump(rec, f, ensure_ascii=False, indent=1)
             print(f"  그리기 {j['이름']} {time.time() - t:.0f}초", flush=True)
         except Exception as e:
@@ -876,6 +923,8 @@ def main_episode(rn):
     import art_setup
     ex = art_setup.step_qwen21_fast(); fast = ex.get("4걸음")
     print(f"  4걸음 학습 파일: {fast or '없음(25걸음)'}", flush=True)
+    if order.get("걸음") and int(order["걸음"]) == 4 and not fast:
+        print("  주문서 「걸음」 4 인데 4걸음 학습 파일이 없음 — 멈춤(25걸음으로 몰래 바꾸지 않음)", flush=True); return
     _put_node()
     if not comfy.start(): return
     for w in plan["기준없음"]: print(f"  {w}: 기준 없음 — 후보 {int(order.get('장수') or 3)}장 → {plan['cand']}", flush=True)
@@ -1102,6 +1151,17 @@ def self_test():
     must(j["배치검수"] == "/x/c01a_검수.json" and j["인물들"] == ["sae", "sin"] and j["배경"], "화그림 일감에 배치검수·인물들·배경 표시")
     pl2 = ep_plan(dict(order, 레트로끔=True), "점검", exists=lambda q: True)
     must(EP_RETRO in j["prompt"] and EP_RETRO not in pl2["본"][0]["prompt"], "주문서 「레트로끔」")
+    # 4:3 캔버스(2026-11-30): 1152×864 배치 그림이 그대로 캔버스가 되는가
+    must(node21_size(1152, 864, 1024) == (1184, 896), "원인 재현: 읽기크기 1024 면 1152×864 가 1184×896 으로 바뀜(ComfyUI 계산)")
+    must(node21_size(1152, 864, 0) == (1152, 864) and node21_size(832, 1248, 0) == (832, 1248), "읽기크기 0 이면 32 배수 캔버스는 그대로")
+    for rr, sh in ((1024, 0), (1024, 512), (0, 512), (0, 0)):
+        res, side = ep_read_plan(j, rr, sh)
+        must(res == 0 and node21_size(1152, 864, res) == (1152, 864) and side == (sh or rr), f"배치캔버스는 주문 읽기크기 {rr}·인물축소 {sh} 와 상관없이 1152×864 캔버스(인물 줄임 {side})")
+    must(ep_read_plan({"기록": {"방식": "변형"}}, 1024, 512) == (0, 0), "눈 감음·입 벌림 변형도 그린 그림 크기 그대로")
+    must(ep_read_plan({"기록": {}}, 1024, 512) == (1024, 0), "배치 없는 그림은 주문 읽기크기 그대로")
+    must(fit_1mp(1152, 864) == (1152, 864) and fit_1mp(832, 1248) == (832, 1248), "2511 경로: 32 배수 약 100만 화소는 맞추기 없이 그대로")
+    w2, h2 = fit_1mp(1000, 750)
+    must(w2 % 32 == 0 and h2 % 32 == 0, f"2511 경로: 다른 크기는 32 배수로 맞춤 {w2}x{h2}(옛 100만 화소 노드는 1182×887 같은 크기를 냄)")
     print("자체 검사", "통과" if ok else "실패")
     return ok
 
