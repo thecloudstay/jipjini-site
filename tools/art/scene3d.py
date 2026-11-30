@@ -467,6 +467,8 @@ def _occluded(cam, pt, others):
 def solve_camera(scene):
     """방위가 주어지지 않으면 기본 방위에서 좌우로 조금씩 돌려 대상 얼굴이 다른 인물에 가리지 않는 첫 자리를 고른다."""
     cs = scene["카메라_원본"]; angle = norm_angle(cs.get("각도"))
+    if cs.get("묶음"):   # 덧붙임(2026-12-01 시점 묶음): 조감·부감·앙각·창밖 등은 camera_presets 가 카메라를 풂(카메라묶음.json)
+        import camera_presets as CP; return CP.solve(scene)
     first = _solve_camera(scene, None)
     if cs.get("방위") is not None or angle in ("어깨 너머", "바로 위", "뒷모습") or norm_size(cs.get("크기")) == "끼워 넣기": return first
     cam, size, angle, main, persons, note, az0 = first
@@ -1019,6 +1021,8 @@ def measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head
         if any("물러남" in n for n in note): fails.append("가로 화면: 두 사람을 넣으려고 물러남(크기 기준이 무너짐 — 자리 간격을 좁힐 것)")
     # ── 눈으로 보면 걸리는 것들(2026-11-30 작화 검수에서 자동 검사가 놓친 자리) ──
     fails += eye_checks(cam, scene, size, angle, main, tpersons, P_, ID, vis, res, bool(shot.get("검사완화")))
+    if (shot.get("카메라") or {}).get("묶음"):   # 덧붙임(2026-12-01 시점 묶음): 크기 규칙을 묶음 규칙(인물키·발·하늘·방 밖 비율)으로
+        import camera_presets as CP; fails = CP.check(shot, scene, cam, ID, res, fails)
     res.update(shorts_safe(cam, main, tpersons, P_))
     res["검사"] = {"통과": not fails, "걸림": fails}
     real = [p for p in persons if p.spec.get("종류") != "상자"]   # 통장 같은 상자 인형은 축 기준에서 뺀다
