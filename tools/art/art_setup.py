@@ -184,6 +184,27 @@ def step_qwen2511():
     open(Q25DONE, "w", encoding="utf-8").write(fn)
     return True
 
+QX = {"각도": "fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA", "자세": "lilylilith/AnyPose"}
+def step_qwen2511_extra():
+    """큐원 2511 덧붙임(무료): 카메라 각도 바꾸기·자세 옮기기 학습 파일. 저장소의 허가 꼬리표를 읽어 기록하고, 받은 파일 이름을 적어 둔다.
+    2026-11-30 대표가 보여 준 「사진 한 장으로 원하는 각도」 영상은 연구 전용 2.1 기반이라, 같은 일을 상업 가능한 2511 쪽 도구로 한다."""
+    import json as _j
+    d = os.path.join(APP, "ComfyUI", "models", "loras", "큐원2511"); os.makedirs(d, exist_ok=True)
+    rec = {}
+    for kind, repo in QX.items():
+        try:
+            info = _j.loads(urllib.request.urlopen(urllib.request.Request(f"https://huggingface.co/api/models/{repo}", headers={"User-Agent": "jj-art/1.0"}), timeout=60).read())
+            lic = [t.split(":", 1)[1] for t in info.get("tags", []) if t.startswith("license:")]
+            files = [x["rfilename"] for x in info.get("siblings", []) if x["rfilename"].endswith(".safetensors")]
+            got = []
+            for f in files[:3]:
+                name = f"{kind}_{os.path.basename(f)}"; fetch(f"https://huggingface.co/{repo}/resolve/main/{f}", os.path.join(d, name)); got.append("큐원2511/" + name)
+            rec[kind] = {"저장소": repo, "허가": lic, "파일": got}
+            log("  받음", kind, lic, got)
+        except Exception as e: log("  받기 실패", kind, str(e)[:150]); rec[kind] = {"저장소": repo, "허가": [], "파일": []}
+    _j.dump(rec, open(os.path.join(ART, "학습", "큐원2511_덧붙임.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return rec
+
 MVDONE = os.path.join(ART, "설치_끝_동작도구.txt")
 
 def step_motion():

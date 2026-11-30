@@ -35,7 +35,7 @@ def wf_edit(ref, pose, prompt, seed, lora=1.0, steps=25, res=1024):
         wf["7"]["inputs"]["model"] = ["10", 0]
     return wf
 
-def wf_edit2511(ref, pose, prompt, seed, diff, fast=True, res=1024):
+def wf_edit2511(ref, pose, prompt, seed, diff, fast=True, res=1024, extra=()):
     """큐원 그림 고치기 2511(아파치 2.0, 상업 가능). 기준 그림(1번)과 뼈대(2번)를 함께 넣고 글로 바꿀 것을 말한다."""
     LT = "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
     fast = fast and os.path.exists(os.path.join(comfy.COMFY, "models", "loras", LT))
@@ -58,6 +58,8 @@ def wf_edit2511(ref, pose, prompt, seed, diff, fast=True, res=1024):
         pos, neg = ["17", 0], ["18", 0]
     if fast:
         wf["10"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": model, "lora_name": LT, "strength_model": 1.0}}; model = ["10", 0]
+    for i, (ln, lw) in enumerate(extra):   # 각도·자세 학습 파일 겹치기
+        wf[str(30 + i)] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": model, "lora_name": ln.replace("/", os.sep), "strength_model": lw}}; model = [str(30 + i), 0]
     if comfy.has_node("ModelSamplingAuraFlow"):
         wf["11"] = {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": model, "shift": 3.1}}; model = ["11", 0]
     if comfy.has_node("CFGNorm"):
@@ -94,6 +96,40 @@ def main2511(rn):
                           open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
                 print(f"  {name}-{tag} {time.time() - t:.0f}초", flush=True)
             except Exception as e: print("  실패", name, str(e)[:400], flush=True)
+    try: extra2511(rn, diff, ref, out)
+    except Exception as e: print("  각도·자세 시험 실패", str(e)[:300], flush=True)
+
+ANGLES = [("오른쪽옆", "right side view"), ("뒤", "back view"), ("왼쪽앞", "front-left quarter view"), ("오른쪽뒤", "back-right quarter view")]
+POSE_SAY = ("Make the person in image 1 do the exact same pose of the person in image 2. "
+            "Changing the style and background of the image of the person in image 1 is undesirable, so don't do it.")
+
+def extra2511(rn, diff, ref, out):
+    """각도 바꾸기 4장 + 자세 옮기기 4장. 허가 꼬리표가 상업 가능(apache-2.0·mit)이 아니면 결과를 평가용 폴더로 보낸다."""
+    import art_setup
+    rec = art_setup.step_qwen2511_extra()
+    def where(kind):
+        ok = any(x in ("apache-2.0", "mit") for x in rec[kind]["허가"])
+        d = out if ok else os.path.join(ART, "결과", rn + "_평가용", "완성"); os.makedirs(d, exist_ok=True); return d, ok
+    jobs = []
+    if rec["각도"]["파일"]:
+        d, ok = where("각도")
+        for name, az in ANGLES:
+            jobs.append((os.path.join(d, f"{rn}-새댁-각도-{name}.png"), None, f"<sks> {az} eye-level shot medium shot", [(rec["각도"]["파일"][0], 1.0)], ok, rec["각도"]["허가"]))
+    if rec["자세"]["파일"]:
+        d, ok = where("자세")
+        for name, pose in (("화남", "자세/화남_45.png"), ("달리기", "자세/달리기_45.png"), ("놀람", "자세/놀람_45.png"), ("앉기", "자세/차마시기_45.png")):
+            jobs.append((os.path.join(d, f"{rn}-새댁-자세옮김-{name}.png"), os.path.join(ART, pose), POSE_SAY, [(f, 0.7) for f in rec["자세"]["파일"][:2]], ok, rec["자세"]["허가"]))
+    for dst, pose, prompt, ex, ok, lic in jobs:
+        if os.path.exists(dst): continue
+        t = time.time()
+        try:
+            res = comfy.run(wf_edit2511(ref, pose if (pose and os.path.exists(pose)) else None, prompt, 20003, diff, True, extra=ex), timeout=3600)
+            imgs = [x for n in res.values() for x in (n.get("images") or [])]
+            if not imgs: print("  결과 없음", dst); continue
+            shutil.move(comfy.out_path(imgs[0]), dst)
+            json.dump({"지시어": prompt, "덧붙임": ex, "덧붙임허가": lic, "상업가능": ok, "걸린초": round(time.time() - t, 1)}, open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+            print(f"  {os.path.basename(dst)} {time.time() - t:.0f}초", flush=True)
+        except Exception as e: print("  실패", os.path.basename(dst), str(e)[:400], flush=True)
 
 KEEP = ("Keep the character from <image1> exactly the same: same face, same bob haircut and brown hair, same thick black eyebrows, "
         "same cream cable-knit sweater, same mint green pants, same pink slippers, same proportions (4.5 heads tall), "
