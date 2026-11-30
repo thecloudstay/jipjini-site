@@ -19,7 +19,7 @@ r"""셀풍 하늘 생성기 — 90년대 TV 셀 애니 배경판 하늘(포스�
   python sky_gen.py 자체검사
 
 배경판에 넣기: paste_sky(배경판, 하늘마스크, 하늘) — 하늘마스크는 하늘마스크_깊이(배경깊이 그림, 0 = 맞은 것 없음 = 하늘)로 얻는다.
-painter.py·qwen_edit.py 는 고치지 않았다. 붙일 자리는 art/배경/_하늘_붙일자리.md.
+실내 창: 창_하늘(창 유리 전체 + 앞 물체 지킴 + 맞은편 동, 2026-12-01 0330) — painter.bg_finish 가 부름.
 """
 import argparse, datetime as dt, hashlib, math, os, sys
 
@@ -398,6 +398,72 @@ def paste_sky(배경판, 하늘마스크, 하늘그림, 선지킴=72, 선폭=3, 
 
 
 # ───────────────────────── 견본 ─────────────────────────
+# ───────────────────────── 실내 창: 창 유리 전체 · 앞 물체 지킴 · 맞은편 동 ─────────────────────────
+# 2026-12-01 0330 원인(0230 식탁 창 위쪽 절반만 동트기 전 하늘, 아래는 그림 모델이 그린 밝은 파랑 + 꽃무늬): painter.bg_finish 가 창 마스크를
+# 「위쪽 45%」로 잘라 아래는 「맞은편 동」 몫으로 남겨 두었는데 맞은편 동을 그리는 곳이 없었음 → 창 유리 전체를 하늘로, 아래쪽 띠에 맞은편 동 실루엣을 셀풍으로 얹음.
+def 창_앞물체(배치그림, 창마스크, 넓힘=4):
+    """3D 배경색 그림에서 창 테두리 상자 안의 「창 색이 아닌 칸」(수도꼭지·창틀·화분 등 창 앞 물체) → bool 마스크(넓힘 칸만큼 키움).
+    그린 배경판의 물체가 3D 와 몇 픽셀 어긋나도 하늘이 물체를 먹지 않게 넓힌다."""
+    m = np.asarray(창마스크, bool)
+    if not m.any(): return np.zeros_like(m)
+    ys, xs = np.nonzero(m); y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
+    box = np.zeros_like(m); box[y0:y1 + 1, x0:x1 + 1] = True
+    앞 = box & ~m   # 상자 끝의 창 밖 칸이 섞여도 하늘 마스크 밖이라 상관없음
+
+    if 넓힘 > 0 and 앞.any():
+        앞 = np.asarray(Image.fromarray((앞 * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(넓힘 * 2 + 1))) > 127
+    return 앞 & box
+
+
+옆동색 = {   # 시간대 → (먼 동, 가까운 동, 불 켠 창 또는 None, 꺼진 창)
+    "새벽": ("#5B6592", "#3F4874", "#F2CF8E", "#353D63"), "동트기전": ("#7A7FA8", "#575C86", "#F4D296", "#4C5079"),
+    "해돋이": ("#A99FB6", "#857C98", None, "#776F8A"), "아침": ("#C9CCD2", "#ABB1BA", None, "#9AA1AB"), "낮": ("#C5CBD3", "#A7AFBA", None, "#959EAA"),
+    "오후": ("#D2C6B4", "#B5AB9E", None, "#A1988C"), "해질녘": ("#9C8496", "#76647A", "#F6C989", "#66566B"), "밤": ("#2C3354", "#20263F", "#E9C77E", "#1B2036"),
+}
+
+
+def 옆동(크기, 창마스크, 시간대="낮", 씨앗=1, 높이=(0.18, 0.40)):
+    """창 유리 아래쪽 띠에 맞은편 아파트 동 실루엣(먼 동·가까운 동 두 겹, 작은 창 격자, 이른 시간·밤엔 몇 개만 불 켬) → RGBA(창 유리 안만).
+    셀풍: 평평한 색, 그러데이션 없음, 지붕선만 한 톤 어두운 선."""
+    W, H = 크기; t = 별칭.get(시간대, 시간대)
+    m = np.asarray(창마스크, bool)
+    if m.shape != (H, W): m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((W, H), Image.NEAREST)) > 127
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    if not m.any(): return out
+    ys, xs = np.nonzero(m); y0, y1, x0, x1 = int(ys.min()), int(ys.max()), int(xs.min()), int(xs.max()); wh, ww = y1 - y0 + 1, x1 - x0 + 1
+    rng = np.random.default_rng(int(씨앗) * 7919 + 17)
+    먼, 가까운, 불, 꺼짐 = 옆동색.get(t, 옆동색["낮"])
+    d = ImageDraw.Draw(out)
+    for 겹, 색_, 낮춤 in ((0, 먼, 0.0), (1, 가까운, 0.35)):
+        x = x0 - int(rng.uniform(0, 0.2) * ww)
+        while x < x1:
+            bw = int(rng.uniform(0.22, 0.42) * ww); top = int(y1 - wh * rng.uniform(*높이) * (1 - 낮춤))
+            if 겹 == 1 and rng.random() < 0.3: x += int(bw * rng.uniform(0.3, 0.6)); continue   # 가까운 동 사이 틈
+            d.rectangle([x, top, x + bw, y1 + 2], fill=색_)
+            d.line([(x, top), (x + bw, top)], fill=꺼짐, width=max(1, ww // 300))   # 지붕선 한 톤 어둡게
+            if 겹 == 1:   # 창 격자: 층마다 작은 사각형
+                fh = max(4, int(wh * 0.055)); cw = max(3, int(bw * 0.07)); gap = max(2, cw)
+                for yy in range(top + fh // 2, y1, fh):
+                    for xx in range(x + gap, x + bw - cw, cw + gap):
+                        lit = 불 is not None and rng.random() < 0.14
+                        d.rectangle([xx, yy, xx + cw - 1, yy + max(2, fh // 2) - 1], fill=불 if lit else 꺼짐)
+            x += bw + int(rng.uniform(0.02, 0.10) * ww)
+    a = np.asarray(out).copy(); a[..., 3] = np.where(m, a[..., 3], 0)
+    return Image.fromarray(a, "RGBA")
+
+
+def 창_하늘(배경판, 창마스크, 하늘그림, 시간대="낮", 씨앗=1, 앞물체=None, 맞은편동=True):
+    """실내 판의 창 유리 전체를 하늘로 갈고(앞 물체는 남김) 아래쪽에 맞은편 동을 얹음 → (PIL, 기록)."""
+    m = np.asarray(창마스크, bool).copy()
+    if 앞물체 is not None: m &= ~np.asarray(앞물체, bool)
+    out = paste_sky(배경판, m, 하늘그림, 선폭=4)
+    rec = {"하늘자리": "창 유리 전체", "앞물체지킴": int(np.asarray(앞물체, bool).sum()) if 앞물체 is not None else 0}
+    if 맞은편동:
+        lay = 옆동(out.size, m, 시간대, 씨앗)
+        out = Image.alpha_composite(out.convert("RGBA"), lay).convert("RGB"); rec["맞은편동"] = round(float((np.asarray(lay)[..., 3] > 0).mean()), 4)
+    return out, rec
+
+
 def _글꼴(크기):
     후보 = [os.path.join(ROOT, "art/글꼴/NanumGothic-Bold.ttf"), os.path.join(ROOT, "art/글꼴/NanumGothic-Regular.ttf"),
            "/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc", r"C:\Windows\Fonts\malgun.ttf"]
@@ -501,6 +567,18 @@ def 자체검사():
     must(abs(out[10, 100] - np.asarray(sky)[10, 100]).sum() < 3, "하늘 자리는 새 하늘")
     must(abs(out[100, 100] - np.array([200, 180, 160])).sum() == 0, "땅 자리는 그대로")
     must(out[60, 100].sum() < 200, "경계 외곽선은 남김")
+    # 실내 창(0330): 창 유리 전체가 하늘, 창 앞 물체(수도꼭지)는 남고, 아래쪽 띠에 맞은편 동
+    W2, H2 = 240, 180; 배 = np.zeros((H2, W2, 3), np.uint8); 배[:] = (184, 189, 162); 배[30:140, 60:200] = (190, 214, 230); 배[90:140, 125:132] = (130, 133, 138)
+    판 = Image.new("RGB", (W2, H2), (110, 150, 115)); pd = ImageDraw.Draw(판); pd.rectangle([60, 30, 199, 139], fill=(90, 160, 220)); pd.rectangle([125, 90, 131, 139], fill=(120, 120, 125))
+    cm = np.asarray(하늘마스크_색(Image.fromarray(배))) > 127; 앞 = 창_앞물체(Image.fromarray(배), cm, 넓힘=1)
+    sky2, _, _ = 하늘("동트기전", "맑음", 크기=(W2, H2))
+    o2, r2 = 창_하늘(판, cm, sky2, "동트기전", 3, 앞)
+    o2 = np.asarray(o2).astype(int)
+    must(abs(o2[40, 100] - np.asarray(sky2)[40, 100]).sum() < 3, "창 위쪽은 새 하늘")
+    must(abs(o2[120, 70] - np.array([90, 160, 220])).sum() > 30, f"창 아래쪽도 그림 모델의 파랑이 남지 않음(하늘 또는 맞은편 동) {o2[120, 70]}")
+    must(abs(o2[120, 128] - np.array([120, 120, 125])).sum() == 0, "창 앞 수도꼭지는 그대로")
+    must(abs(o2[10, 10] - np.array([110, 150, 115])).sum() == 0, "창 밖 벽은 그대로")
+    must(r2.get("맞은편동", 0) > 0.01 and r2["하늘자리"] == "창 유리 전체", f"맞은편 동이 창 아래쪽에 들어감 {r2}")
     # 카메라 사전 변환
     b, p, hf = 카메라_하늘값({"자리": [0, 0, 1.5], "보는점": [0, 10, 1.5], "세로화각": 45})
     must(abs(b) < 1e-6 and abs(p) < 1e-6 and 57 < hf < 59, f"scene3d 카메라 → 방위 {b:.0f} 올려 {p:.0f} 가로화각 {hf:.1f}")

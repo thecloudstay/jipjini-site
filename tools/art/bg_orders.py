@@ -287,28 +287,65 @@ PLACE_COLORS = {
     "아파트앞": "Colors of this place: cream and pale apricot concrete walls with brown stains, gray steel railings, brown wooden doors, a light gray sidewalk, medium gray asphalt, "
               "small green shrubs; no neon, no saturated teal."}
 COLOR_INIT = 0.8   # 색 밑그림 잡음 제거 세기(1 = 밑그림 무시). 낮을수록 색 배치를 더 붙잡고 붓 맛은 줄어듦
-TIME_GRADE = {     # 시간대 → (곱할 색, (섞을 색, 비율)). 그린 뒤 한 번만(지시어의 빛 낱말과 겹쳐 두 번 어두워지지 않게 약하게)
-    "동트기전": ((0.84, 0.88, 1.0), ((64, 74, 118), 0.12)),
-    "새벽": ((0.88, 0.92, 1.0), ((80, 92, 130), 0.10)),
-    "새벽3시": ((0.66, 0.70, 0.88), ((28, 34, 70), 0.16)),
-    "밤": ((0.66, 0.70, 0.88), ((28, 34, 70), 0.16)),
-    "아침": ((1.0, 1.0, 1.02), None),
+# 2026-12-01 0330: 0230 식탁 판 「색 밑그림 켬 = 색 안정·민무늬 / 끔 = 꽃무늬·질감 살아 있음」. 주문의 「세기」는 잡음 제거 값이라 낮추면 3D 민무늬 색판을 더 붙잡는다
+# (0.45 로 낮추면 더 민무늬). 밑그림 힘을 절반으로 = 잡음 제거 0.9(밑그림이 남기는 몫 0.2 → 0.1). 비교판 「-색밑그림중간」이 이 값.
+COLOR_INIT_MID = 0.9
+# 시간대 색 기울임(그린 뒤 한 번, 배경판과 합성한 인물 층에 같은 값).
+#   채도: 회색 쪽으로 당김(1 = 그대로) · 곱: 채널별 밝기 · 섞음: (색, 비율) · 창빛: (창 둘레 곱, 세기) — 창 마스크를 넓게 번진 빛 지도로 바꿔 창 쪽만 덜 어둡게.
+# 2026-12-01 0330 원인(0230 식탁 「동트기 전」인데 대낮처럼 밝은 초록 벽): 0230 값은 「지시어 빛 낱말과 겹쳐 두 번 어두워지지 않게」 일부러 약하게(곱 0.84~1.0, 섞음 12%) —
+#   밝기 약 10% 내림·채도 그대로·방 전체 고르게라 눈으로는 안 걸린 것과 같았음. 동트기 전 = 밝기 약 40% 내림 + 채도 절반 + 푸른 쪽, 창 쪽만 밝게.
+TIME_GRADE = {
+    "동트기전": {"채도": 0.55, "곱": (0.64, 0.68, 0.84), "섞음": ((40, 48, 96), 0.12), "창빛": ((0.90, 0.90, 1.00), 0.85)},
+    "새벽": {"채도": 0.65, "곱": (0.70, 0.74, 0.88), "섞음": ((56, 66, 110), 0.12), "창빛": ((0.94, 0.94, 1.02), 0.75)},
+    "새벽3시": {"채도": 0.6, "곱": (0.52, 0.56, 0.74), "섞음": ((24, 30, 66), 0.18), "창빛": None},
+    "밤": {"채도": 0.6, "곱": (0.52, 0.56, 0.74), "섞음": ((24, 30, 66), 0.18), "창빛": None},
+    "아침": {"채도": 1.0, "곱": (1.0, 1.0, 1.02), "섞음": None, "창빛": None},
     "낮": None,
-    "오후": ((1.04, 1.0, 0.93), ((255, 226, 180), 0.05)),
-    "저녁": ((1.03, 0.93, 0.86), ((240, 150, 110), 0.08)),
-    "일출": ((1.03, 0.96, 0.92), ((255, 190, 150), 0.07)),
+    "오후": {"채도": 1.0, "곱": (1.04, 1.0, 0.93), "섞음": ((255, 226, 180), 0.05), "창빛": None},
+    "저녁": {"채도": 0.9, "곱": (1.0, 0.88, 0.80), "섞음": ((240, 150, 110), 0.10), "창빛": ((1.04, 0.95, 0.86), 0.6)},
+    "일출": {"채도": 0.85, "곱": (0.92, 0.86, 0.84), "섞음": ((255, 190, 150), 0.08), "창빛": ((1.04, 0.98, 0.94), 0.7)},
 }
+GLOW_REACH = 0.45   # 창빛이 번지는 거리(화면 긴 변 대비)
 
-def grade(img, t):
-    """배경판 그림(경로 또는 PIL)에 시간대 색 기울임 → PIL(없으면 그대로). 인물 합성 전 배경판에만 건다."""
+def window_glow(mask, reach=GLOW_REACH):
+    """창 마스크(bool H×W) → 창빛 지도(0~1, 창 안 1, 멀어질수록 0). 작게 줄여 넓게 흐린 뒤 키움(빠름)."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    m = np.asarray(mask, bool)
+    if not m.any(): return None
+    H, W = m.shape; k = 8
+    sm = Image.fromarray((m * 255).astype(np.uint8)).resize((max(1, W // k), max(1, H // k)), Image.BILINEAR)
+    g = np.asarray(sm.filter(ImageFilter.GaussianBlur(max(1.0, reach * max(W, H) / k / 2.5)))).astype(np.float32)
+    g = g / max(1.0, float(g.max()))
+    g = np.asarray(Image.fromarray((g * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)).astype(np.float32) / 255.0
+    g = np.maximum(g, m.astype(np.float32))
+    return np.clip(g, 0, 1) ** 0.8
+
+def grade_arr(a, t, glow=None):
+    """RGB 배열(float, 0~255) 에 시간대 색 기울임 → 같은 꼴 배열. 인물 층(qwen_edit 합성)도 이것으로 배경판과 같은 빛을 받는다."""
+    import numpy as np
+    g = TIME_GRADE.get(TIME_ALIAS.get(t, t))
+    if not g: return a
+    a = np.asarray(a, np.float32)
+    if g.get("채도", 1.0) != 1.0:
+        L = (a * np.array((0.299, 0.587, 0.114), np.float32)).sum(-1, keepdims=True); a = L + (a - L) * float(g["채도"])
+    m0 = np.array(g["곱"], np.float32)
+    if g.get("창빛") and glow is not None:
+        m1, k = np.array(g["창빛"][0], np.float32), float(g["창빛"][1]); w = (np.asarray(glow, np.float32) * k)[..., None]
+        a = a * (m0 * (1 - w) + m1 * w)
+    else: a = a * m0
+    if g.get("섞음"): c, k = g["섞음"]; a = a * (1 - k) + np.array(c, np.float32) * k
+    return np.clip(a, 0, 255)
+
+def grade(img, t, glow=None):
+    """배경판 그림(경로 또는 PIL)에 시간대 색 기울임 → PIL(없으면 그대로). glow: window_glow 결과(실내 창빛)."""
     import numpy as np
     from PIL import Image
     im = Image.open(img).convert("RGB") if isinstance(img, str) else img.convert("RGB")
-    g = TIME_GRADE.get(TIME_ALIAS.get(t, t))
-    if not g: return im
-    a = np.asarray(im).astype(np.float32) * np.array(g[0], np.float32)
-    if g[1]: c, k = g[1]; a = a * (1 - k) + np.array(c, np.float32) * k
-    return Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8))
+    if not TIME_GRADE.get(TIME_ALIAS.get(t, t)): return im
+    if glow is not None and glow.shape != (im.size[1], im.size[0]):
+        glow = np.asarray(Image.fromarray((glow * 255).astype(np.uint8)).resize(im.size, Image.BILINEAR)).astype(np.float32) / 255.0
+    return Image.fromarray((grade_arr(np.asarray(im).astype(np.float32), t, glow) + 0.5).astype(np.uint8))
 
 def cam_say(pitch):
     """배경카메라 숙임각(도, +면 올려봄) → 배경 지시어의 카메라 높이 낱말. 2026-12-01 k04a: 카메라를 낮춰 올려보게 바꿨는데 지시어에 「eye level」이 남으면 어긋남."""
@@ -325,7 +362,22 @@ GLASSES_OLD = re.compile(r"\bsquare horn-rimmed glasses\b|\bsquare glasses\b|\bh
 
 def _rel(*p): return "/".join(x.strip("/") for x in p if x)
 
-def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=40001, mode="흰바탕", mats=None):
+# 2026-12-01 0330 의상 대장 5절 「안팎」(장면별의상표_s01L.json): 컷마다 바깥·현관(신발 신은 채)·실내. 인물 설정 파일(대표 승인본)의 실내화 꼬리표는 그대로 두고
+# 주문 「안팎」으로 신발 문장을 덮어쓴다(qwen_edit.ep_life_place 가 「생활장소」보다 먼저 읽음). 표가 없으면 건너뜀.
+OUTFIT_TABLE = os.path.join(HERE, "..", "..", "art", "의상", "장면별의상표_s01L.json")
+def outfit_sides(path=OUTFIT_TABLE):
+    """장면별 의상표 → {컷: 안팎}. 「해당 없음」 장면은 뺌."""
+    try:
+        with open(path, encoding="utf-8") as f: T = json.load(f)
+    except Exception: return {}
+    out = {}
+    for sc in T.get("장면") or []:
+        v = str(sc.get("안팎") or "")
+        if not v or v.startswith("해당"): continue
+        for k in sc.get("컷") or []: out[k] = v
+    return out
+
+def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=40001, mode="흰바탕", mats=None, sides=None):
     """→ (배경판 주문, 화그림 주문, 공유표). place_dir: {컷: 장소 폴더 이름}(대표 컴퓨터 입체\\s01L\\<폴더>\\).
     mats: {장소: 재질}(배치 파일 「공통.재질」) — 판 주문 「재질」로 넣음(3D 배경카메라.json 에 재질이 없을 때 painter 가 씀)."""
     plate_rn = plate_rn or rn + "_배경판"
@@ -383,6 +435,8 @@ def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=
             if hp: it["소품상자"] = hp; it["소품상자색"] = "gray" if cm.get("소품색") == "회색" else "yellow"
             else: it.pop("소품상자", None)
         if cm.get("야외"): it["생활장소"] = "집밖"   # 2026-12-01 k04a 바깥 실내화: 흰 바탕 단계가 장소 낱말을 지워도 신발 규칙이 바깥을 알게
+        sd = (outfit_sides() if sides is None else sides).get(k)
+        if sd: it["안팎"] = sd
         it.update({"씨앗": int(g.get("씨앗") or seed0), "배경판": plate, "배경판방식": mode, "배치캔버스": True,
                    "인형층": base + "_인형층.png", "인형마스크": base + "_인형마스크.png", "인형전체마스크": base + "_인형전체마스크.png",
                    "앞가림": base + "_앞가림.png", "바닥마스크": base + "_바닥마스크.png", "배경카메라": base + "_배경카메라.json",
@@ -512,10 +566,21 @@ def self_test():
          "바깥 판: 올려보는 카메라 낱말(숙임 +19도) · 땅 나눔(보도·화단·주차선)")
     must("refrigerator" in P2["a"]["지시어_추가"] and "sink" in P2["a"]["지시어_추가"], "식탁 판: 부엌 살림 문장")
     must("no purple" in P2["a"]["지시어_추가"] and P2["a"]["색밑그림"]["그림"].endswith("a_배경색.png") and 0 < P2["a"]["색밑그림"]["세기"] < 1, "식탁 판: 장소 색표 문장 + 색 밑그림(3D 배경색)")
+    _p4, fo4, _t4 = build(hwa2, bgo2, cams2, {"a": "식탁", "o": "아파트앞"}, rn="시험4", sides={"a": "실내", "o": "현관(신발 신은 채)"})
+    F4 = {x["id"]: x for x in fo4["그림"]}
+    must(F4["a"].get("안팎") == "실내" and F4["o"].get("안팎", "").startswith("현관"), f"의상표 안팎을 주문에(인물 설정은 그대로) {F4['a'].get('안팎')} / {F4['o'].get('안팎')}")
+    sd0 = outfit_sides(); must(sd0.get("k04a") == "바깥" and sd0.get("k05c", "").startswith("현관") and sd0.get("k12e") == "실내" or not os.path.exists(OUTFIT_TABLE), f"장면별 의상표 읽기 k04a·k05c·k12e {[sd0.get(k) for k in ('k04a', 'k05c', 'k12e')]}")
     cams3 = dict(cams2, a=dict(cams2["a"], 소품색="회색")); _p3, fo3, _t3 = build(hwa2, bgo2, cams3, {"a": "식탁", "o": "아파트앞"}, rn="시험3")
     must({x["id"]: x for x in fo3["그림"]}["a"]["소품상자색"] == "gray" and "black smartphone" in {x["id"]: x for x in fo3["그림"]}["a"]["소품상자"], "사람이 든 소품: 회색 상자 + 색은 글로")
     gi = np.full((4, 4, 3), 200, np.uint8); ga = np.asarray(grade(Image.fromarray(gi), "동트기 전")).astype(int)[0, 0]
     must(ga[2] > ga[0] and ga.mean() < 200 and np.array_equal(np.asarray(grade(Image.fromarray(gi), "낮")), gi), f"시간대 색 기울임: 동트기 전은 푸르스름하게 어둡게 {ga}, 낮은 그대로")
+    wall = np.zeros((60, 80, 3), np.uint8); wall[:] = (111, 151, 116)   # 0230 식탁 판의 초록 벽
+    wm = np.zeros((60, 80), bool); wm[5:25, 30:60] = True; gl = window_glow(wm)
+    gw = np.asarray(grade(Image.fromarray(wall), "동트기전", gl)).astype(int)
+    sat = lambda c: int(c.max() - c.min())
+    must(gw[55, 2].mean() < 0.72 * wall[0, 0].mean() and gw[55, 2][2] >= gw[55, 2][1] >= gw[55, 2][0] and sat(gw[55, 2]) < sat(wall[0, 0]),
+         f"동트기 전: 창에서 먼 벽은 밝기 0.72 배 밑·초록이 빠지고 푸른 쪽 {gw[55, 2]}")
+    must(gw[27, 45].mean() > gw[55, 2].mean() + 12 and gl[15, 45] == 1.0 and gl[55, 2] < 0.3, f"동트기 전: 창 바로 아래 벽이 먼 벽보다 밝음 {gw[27, 45]} > {gw[55, 2]}")
     print("자체 검사", "통과" if ok else "실패")
     return ok
 

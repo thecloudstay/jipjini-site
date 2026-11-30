@@ -662,11 +662,27 @@ def ep_feet_in_frame(g):
     except Exception: return None
 
 EP_LIFE_PLACES = ("집안", "현관", "집밖", "가게·사무실")
+# 2026-12-01 0330 의상 대장 5절 「안팎」: 주문 「안팎」(bg_orders 가 장면별의상표에서 넣음)이 가장 먼저. 인물 설정 파일(대표 승인본)의 실내화 꼬리표는 고치지 않고 이 문장이 덮어씀.
+# 「현관(신발 신은 채)」 = 막 들어선 현관 — 생활규칙 「현관」(집 안쪽 사람은 양말)과 달리 바깥 신발을 신은 채(1화 5장면).
+EP_ENTRANCE_SHOD = "현관신발"
+EP_ENTRANCE_SAY = ("at the home entrance, just arrived and still standing on the entrance step: everyone still wears their outdoor shoes such as sneakers, "
+                   "never indoor slippers, socks only or bare feet")
+
+def ep_side_place(v):
+    """주문 「안팎」 글 → 생활 규칙 장소(집밖·현관신발·현관·집안) 또는 None."""
+    v = str(v or "").strip()
+    if not v or v.startswith("해당"): return None
+    if v.startswith(("바깥", "밖", "집밖")): return "집밖"
+    if v.startswith("현관"): return EP_ENTRANCE_SHOD if ("신은" in v or "신발" in v) else "현관"
+    if v.startswith(("실내", "안", "집안")): return "집안"
+    return None
 
 def ep_life_place(g, text=""):
     """생활 규칙(신발)의 장소. 2026-12-01 고침(k04a 새댁이 바깥에서 분홍 실내화): 흰 바탕 단계는 지시문의 장소 낱말을 먼저 지우는데(ep_strip_place)
     신발 규칙은 지운 뒤의 글로 장소를 찾아 장소 없음 → 신발 문장이 안 붙고 기준 그림의 실내화가 그대로 나왔음.
-    차례: 주문 「생활장소」(bg_orders 가 넣음) → 배경카메라.json 「야외」(참이면 집밖) → 지우기 전 지시문 낱말."""
+    차례: 주문 「안팎」(의상 대장 5절, 0330) → 주문 「생활장소」(bg_orders 가 넣음) → 배경카메라.json 「야외」(참이면 집밖) → 지우기 전 지시문 낱말."""
+    sp = ep_side_place((g or {}).get("안팎"))
+    if sp: return sp
     v = (g or {}).get("생활장소")
     if v in EP_LIFE_PLACES: return v
     bc = (g or {}).get("배경카메라")
@@ -691,7 +707,10 @@ def ep_canvas_feet(say, g, place=None):
     if feet:
         if m and "must not be shown" in m.group(0): say = (say[:m.start()] + say[m.end():]).strip()
         if "Footwear rule" in say: return say
-        add, _p, _c = scene_rules.rule("Full body shot. " + say, ep_who(g), place)
+        if place == EP_ENTRANCE_SHOD:   # 현관(신발 신은 채): 바깥 신발 문장에서 장소 말만 현관으로
+            add, _p, _c = scene_rules.rule("Full body shot. " + say, ep_who(g), "집밖")
+            add = add.replace(scene_rules.R["장소"]["집밖"]["신발"], EP_ENTRANCE_SAY)
+        else: add, _p, _c = scene_rules.rule("Full body shot. " + say, ep_who(g), place)
         return say.rstrip() + ("" if "Framing rule" in add else add)
     i = say.find(" Footwear rule")
     if i < 0: i = say.find("Footwear rule")
@@ -1138,7 +1157,7 @@ def ep_white_audit(src, bp, who=(), chk=None, save=None):
         people = np.zeros(nonwhite.shape, bool)
         try:   # 2026-12-01: 인형보다 크게 그린 사람(원경)은 배경이 아님 — 사람별 덩어리는 빼고 잰다(합성도 그 덩어리를 통째로 씀)
             ck_ = _load_json(chk if (not chk or _isabs(chk)) else os.path.join(ART, chk)) if chk else None
-            pp = ep_people_parts(nonwhite.astype(np.float32), _doll_persons(ck_, W, H), W, H) if ck_ else None
+            pp = ep_people_parts(nonwhite.astype(np.float32), _doll_persons(ck_, W, H), W, H, bottom_ok=not ep_feet_in_frame({"배치검수": chk})) if ck_ else None
             for _p, m_ in (pp or []): people |= m_
             if pp: r["사람덩어리"] = len(pp)
         except Exception as e: r["사람덩어리실패"] = str(e)[:100]
@@ -1174,6 +1193,8 @@ def ep_plate_match(dst, plate, bp, shade=COMP_SHADE, tol=8):
     P = np.asarray(Image.open(plate).convert("RGB").resize((W, H), Image.LANCZOS)).astype(np.float32)
     keep = ep_keep_region(bp, W, H)
     r = {"밖같음": None, "통과": None}
+    pm = _mask_of(dst[:-4] + "_인물자리.png", W, H)   # 0330: 사람별 길은 인형 둘레 밖으로 나간 사람 몸을 자르지 않음 — 합성한 인물 자리는 대조에서 뺌
+    if keep is not None and pm is not None: keep = keep | pm; r["인물자리뺌"] = True
     if keep is not None and (~keep).any():
         d1 = np.abs(im - P.astype(np.int16)).max(-1) <= tol
         d2 = np.abs(im - (P * shade).astype(np.int16)).max(-1) <= tol
@@ -1335,10 +1356,11 @@ def _fill_feet(c):
         out[by0:y1 + 1] = fb
     return out
 
-def ep_people_parts(a, persons, W, H):
+def ep_people_parts(a, persons, W, H, bottom_ok=False):
     """(2026-12-01 0110 k04a 원인 확정: 큐원이 인형(화면 20%)을 따르지 않고 사람을 70% 크기로 온전히 그렸는데, 인형 둘레로 오려 허리 아래·등만 남김)
     흰 바탕 그림에서 실제로 그려진 사람을 사람별로 가른다: 흰색이 아닌 덩어리 중 사람다운 큰 것(화면 세 변 이상에 닿지 않고 화면 60% 미만)을
-    인물 수만큼 고르고, 붙어 있으면 가운데 기둥(가장 덜 칠해진 세로줄)에서 나눈 뒤, 좌우 순서로 인형과 짝짓는다. → [(인형, 마스크)] 또는 None."""
+    인물 수만큼 고르고, 붙어 있으면 가운데 기둥(가장 덜 칠해진 세로줄)에서 나눈 뒤, 좌우 순서로 인형과 짝짓는다. → [(인형, 마스크)] 또는 None.
+    bottom_ok(2026-12-01 0330, 허리 컷): 발이 화면 밖인 컷은 사람이 화면 아래 끝에 걸치는 것이 정상 — 아래 끝 닿음은 모서리로 세지 않음."""
     import numpy as np
     m = a > 0.5
     if not persons or not m.any(): return None
@@ -1349,7 +1371,7 @@ def ep_people_parts(a, persons, W, H):
     for i in range(1, n + 1):
         if areas[i] < PART_MIN * W * H or areas[i] > 0.6 * W * H: continue
         ys, xs = np.nonzero(lab == i)
-        edges = int(ys.min() <= 1) + int(ys.max() >= H - 2) + int(xs.min() <= 1) + int(xs.max() >= W - 2)
+        edges = int(ys.min() <= 1) + int(ys.max() >= H - 2 and not bottom_ok) + int(xs.min() <= 1) + int(xs.max() >= W - 2)
         if edges >= 2: continue   # 땅·벽·건물처럼 화면 모서리에 걸친 것
         hh, ww = ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
         if hh >= 1.1 * ww: strict.append((int(areas[i]), lab == i))   # 사람 한 명은 세로로 긺
@@ -1383,10 +1405,89 @@ def ep_people_parts(a, persons, W, H):
     if len(comps) != len(ps): return None
     return list(zip(ps, comps))
 
-def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE):
+HEAD_FIT_SCALE = (0.8, 1.25)   # 머리 맞춤 배율 한도(머리 크기 비로 키우고 줄이는 몫 — 넘으면 한도로)
+HEAD_FIT_MAX = 0.3             # 그린 머리와 인형 머리가 화면 높이의 이 비율보다 멀면 옮기지 않음(사람을 잘못 짝지었을 수 있음)
+
+def _drawn_head(m, people, W, H, hw_doll):
+    """덩어리 m 안에 머리 점이 든 사람(framefit) → {"x","y","크기","근거"}. 없으면 덩어리 꼭대기에서 머리 폭만큼 내려온 띠의 가운데(크기 없음)."""
+    import numpy as np
+    best = None
+    try:
+        import framefit
+        mg = _grow(m, max(4, int(0.01 * W)))
+        for pp in people or []:
+            h = framefit.head_of(pp)
+            if not h: continue
+            xi, yi = int(round(h["x"])), int(round(h["y"]))
+            if 0 <= xi < W and 0 <= yi < H and mg[yi, xi] and (best is None or h["크기"] > best["크기"]): best = dict(h, 근거="자세 인식 머리")
+    except Exception: pass
+    if best: return best
+    rows = np.nonzero(m.any(1))[0]
+    if not len(rows): return None
+    t0 = int(rows[0]); band = m[t0:t0 + max(4, int(0.6 * hw_doll))]
+    xs = np.nonzero(band)[1]
+    return {"x": float(xs.mean()), "y": t0 + 0.5 * hw_doll, "크기": None, "근거": "덩어리 꼭대기(머리 못 찾음)"} if len(xs) else None
+
+def _head_fit(im, a, m, p, chk, people, W, H, kx, ky, warn):
+    """발이 화면 밖인 사람 한 명: 그린 머리를 인형 머리 가운데·크기에 맞춰 옮김 → (기록, RGBA 층 float)."""
+    import numpy as np
+    from PIL import Image
+    v = ((chk or {}).get("인물") or {}).get(p["id"]) or {}
+    hc = v.get("머리가운데"); hw = float(v.get("머리폭px") or p.get("머리폭") or 100) * kx
+    ab = a * m
+    L = np.dstack([np.asarray(im).astype(np.float32), ab * 255.0])
+    r = {"인물": [p["id"]], "맞춤": "머리 자리 · 사람별", "배율": 1.0, "옮김px": [0, 0]}
+    dh = _drawn_head(m, people, W, H, hw)
+    if not hc or dh is None:
+        r["맞춤"] = "그대로(머리 자리 모름) · 사람별"; return r, L
+    tx, ty = float(hc[0]) * kx, float(hc[1]) * ky
+    s = 1.0
+    if dh.get("크기"): s = min(max(hw / float(dh["크기"]), HEAD_FIT_SCALE[0]), HEAD_FIT_SCALE[1])
+    ys, xs = np.nonzero(m); bot, top, lef, rig = int(ys.max()), int(ys.min()), int(xs.min()), int(xs.max())
+    at_b, at_l, at_r = bot >= H - 3, lef <= 2, rig >= W - 3
+    if at_b or at_l or at_r: s = max(s, 1.0)   # 화면 끝에 걸친 사람은 줄이면 끝에서 떨어져 빈틈이 남음 — 키우기만
+    dx, dy = tx - dh["x"] * s, ty - dh["y"] * s   # 새 좌표 = 옛 좌표 × s + (dx, dy)
+    if at_b: dy = max(dy, (H - 1) - bot * s)      # 아래 끝에 걸친 사람은 위로 떠오르지 않게
+    if at_l: dx = min(dx, -lef * s)
+    if at_r: dx = max(dx, (W - 1) - rig * s)
+    off = math.hypot(dh["x"] - tx, dh["y"] - ty) / H
+    r.update({"그린머리": [round(dh["x"], 1), round(dh["y"], 1)], "인형머리": [round(tx, 1), round(ty, 1)], "머리근거": dh["근거"], "머리어긋남%": round(100 * off, 1)})
+    if off > HEAD_FIT_MAX:
+        warn.append(f"{p['id']}: 그린 머리가 인형 머리에서 화면 높이의 {off * 100:.0f}% 떨어짐 — 짝을 잘못 지었을 수 있어 옮기지 않음")
+        r["맞춤"] = "그대로(머리가 너무 멂) · 사람별"; return r, L
+    if abs(s - 1) < 1e-3 and abs(dx) < 0.5 and abs(dy) < 0.5: return r, L
+    Li = Image.fromarray(np.clip(L, 0, 255).astype(np.uint8), "RGBA").transform((W, H), Image.AFFINE, (1 / s, 0, -dx / s, 0, 1 / s, -dy / s), resample=Image.BICUBIC)
+    r.update({"배율": round(s, 3), "옮김px": [round(tx - dh["x"], 1), round(ty - dh["y"], 1)], "끝걸침": [k for k, b in (("아래", at_b), ("왼쪽", at_l), ("오른쪽", at_r)) if b]})
+    return r, np.asarray(Li).astype(np.float32)
+
+def _people_grade(lay, plate, bp, W, H):
+    """인물 층(lay RGBA float, 제자리 수정)에 배경판과 같은 시간대 색 기울임. 시간대는 배경판 이름(s01L-배경-<장소>-<시간대>-<컷>)에서,
+    창빛 지도는 같은 컷 3D 배경색 그림(배경카메라.json 옆)에서. 주문 「인물색보정」이 거짓이면 끔. → 건 시간대 또는 None."""
+    import numpy as np
+    if (bp or {}).get("인물색보정") is False: return None
+    try:
+        import bg_orders
+        t = bg_orders.time_of({"id": os.path.splitext(os.path.basename(plate or ""))[0]})
+        if not bg_orders.TIME_GRADE.get(bg_orders.TIME_ALIAS.get(t, t)): return None
+        glow = None; cp = (bp or {}).get("배경카메라")
+        if cp and cp.endswith("_배경카메라.json") and os.path.exists(cp[:-len("_배경카메라.json")] + "_배경색.png"):
+            from PIL import Image
+            import sky_gen
+            ci = Image.open(cp[:-len("_배경카메라.json")] + "_배경색.png").convert("RGB").resize((W, H), Image.NEAREST)
+            cam = _load_json(cp) or {}
+            wm = np.asarray(sky_gen.하늘마스크_색(ci)) > 127
+            if not cam.get("야외") and wm.any(): glow = bg_orders.window_glow(wm)
+        lay[..., :3] = bg_orders.grade_arr(lay[..., :3], t, glow)
+        return t + (" · 창빛" if glow is not None else "")
+    except Exception as e:
+        print("  인물 층 색 기울임 실패", str(e)[:150], flush=True); return None
+
+def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE, people=None):
     """「다」 마무리: 흰 바탕 인물 그림을 오려, 인물마다 발 닿는 점·인형 키에 맞춰 옮기고 키운 뒤 배경판 위에 합성.
     앞가림 자리는 배경판(가구)이 이김. 발밑 그림자는 바닥 면 안에서만(바닥마스크), 바닥을 내려다보는 각에 맞춘 납작한 타원.
-    원래 그림은 <id>_흰바탕.png(다시 돌면 늘 이것에서 다시 만듦). 기록은 <id>.json 「흰바탕합성」."""
+    원래 그림은 <id>_흰바탕.png(다시 돌면 늘 이것에서 다시 만듦). 기록은 <id>.json 「흰바탕합성」.
+    people(2026-12-01 0330): 흰 바탕 그림에서 찾은 사람(framefit.fit 「사람」) — 발이 화면 밖인 컷에서 머리 자리·크기 맞춤에 씀.
+    합성한 인물 자리는 <id>_인물자리.png 로 남김(배경판 대조가 인형 둘레 밖으로 나간 사람 몸을 배경판 어긋남으로 세지 않게)."""
     import numpy as np
     from PIL import Image
     bp = bp or {}
@@ -1414,15 +1515,26 @@ def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE):
     # 2026-12-01 정식 길(점경 단계): 모든 인물의 발이 화면 안이면 흰 바탕에서 실제로 그린 사람을 사람별 덩어리로 통째로 오려, 인형 키에 맞춰 배율 제한 없이 줄이고 늘려
     # 발 닿는 점에 붙인다. 인형 둘레 밖 버림은 고르지 않은 덩어리(다른 것·잡물)를 버리는 것으로 대신하고 사람 몸은 자르지 않는다. 원경은 크게 그려 줄이는 것이 정상.
     parts = None
-    if persons and cam is not None and not bp.get("소품만") and all((cont.get(p["id"]) or {}).get("화면안") and (cont.get(p["id"]) or {}).get("점") for p in persons):
+    feet_all = bool(persons) and all((cont.get(p["id"]) or {}).get("화면안") and (cont.get(p["id"]) or {}).get("점") for p in persons)
+    if persons and cam is not None and not bp.get("소품만") and feet_all:
         parts = ep_people_parts(a, persons, W, H)
+    elif persons and chk and not bp.get("소품만") and not feet_all and not bp.get("옛오리기"):
+        # 2026-12-01 0330 정식 길(머리 단계): 발이 화면 밖인 컷(허리·가슴 컷). 원인(0230 k12e): 큐원이 두 사람을 인형보다 70~100픽셀 왼쪽 위에 그렸고,
+        # 옛 길은 그대로 두고 인형 둘레(+60픽셀) 밖을 버려 신랑·새댁 등이 세로로 잘림 + 흰 바탕 검사 「배경 그려짐 8~11%」 + 따름 「머리자리 11~15%」로 3번 모두 다시 그림.
+        # → 사람별 덩어리를 통째로 오려 그린 머리를 인형 머리 자리·크기에 맞춰 옮긴다(아래·옆 끝에 걸친 사람은 끝에서 떨어지지 않게).
+        parts = ep_people_parts(a, persons, W, H, bottom_ok=True)
+        if parts: parts = [(p, m, "머리") for p, m in parts]
+    if parts and len(parts[0]) == 2: parts = [(p, m, "발") for p, m in parts]
     if parts:
         how += "·사람별 덩어리"
         used = np.zeros((H, W), bool)
-        for p, m in parts: used |= m
+        for p, m, _k in parts: used |= m
         cut_px = float(((a > 0.5) & ~used).mean())
         if cut_px > 0.005: warn.append(f"사람이 아닌 덩어리 {cut_px * 100:.1f}% 를 버림(흰 바탕 단계에서 그린 잡물)")
-        for p, m in parts:
+        for p, m, kind in parts:
+            if kind == "머리":
+                r, L = _head_fit(im, a, m, p, chk, people, W, H, kx, ky, warn)
+                order.append((p.get("발y") or H, L, r)); rec_p[p["id"]] = r; continue
             c = cont[p["id"]]; cx, cy = c["점"]; ab = np.maximum(a * m, m & (a <= 0.5))   # 채운 신발 안쪽은 불투명
             rows = np.nonzero(m.any(1))[0]; top_p, bot_p = int(rows[0]), int(rows[-1])
             top_d = None
@@ -1520,6 +1632,7 @@ def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE):
     for _, La, _r in sorted(order, key=lambda t: t[0]):   # 먼(화면 위) 사람부터
         al = La[..., 3:4] / 255.0
         lay[..., :3] = La[..., :3] * al + lay[..., :3] * (1 - al); lay[..., 3:4] = al + lay[..., 3:4] * (1 - al)
+    tg = _people_grade(lay, plate, bp, W, H)   # 2026-12-01 0330: 배경판과 같은 시간대 색 기울임을 인물 층에도(인물이 배경보다 떠 보이지 않게)
     fa = _front_fill(_mask_of(front_path, W, H)) if front_path else None
     A = lay[..., 3]
     if keep is not None and not parts: A = A * keep   # 옛 길: 옮긴 뒤에도 인형 둘레 밖은 배경판(사람별 길은 사람 몸을 자르지 않음)
@@ -1529,9 +1642,11 @@ def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE):
     B = P.copy(); B[shadow] *= shade
     out = lay[..., :3] * A[..., None] + B * (1 - A[..., None])
     Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8)).save(dst)
+    try: Image.fromarray(np.where(_grow(A > 0.5, 3), 255, 0).astype(np.uint8)).save(dst[:-4] + "_인물자리.png")
+    except Exception as e: warn.append("인물자리 저장 실패 " + str(e)[:80])
     rec = {"오리기": how, "인물면적": round(float((A > 0.5).mean()), 3), "그림자": int(sum(1 for r in rec_p.values() if r.get("그림자"))),
            "그림자면적": round(float(shadow.mean()), 4), "인물": rec_p, "경고": warn, "배경판": plate, "바닥마스크": bool(floor is not None), "배경카메라": bool(cam is not None),
-           "남길영역": keep is not None, "버린면적": round(cut_px, 4)}
+           "남길영역": keep is not None, "버린면적": round(cut_px, 4), "인물색보정": tg}
     _ep_mark(dst, "흰바탕합성", rec)
     return rec
 
@@ -1772,7 +1887,7 @@ def _ep_batch(jobs, fast, label):
     return n
 
 def _ep_files(dst):
-    b = dst[:-4]; return [dst, b + ".json", b + "_원본.png", b + "_자세.json", b + "_흰바탕.png", b + "_되돌리기전.png"]
+    b = dst[:-4]; return [dst, b + ".json", b + "_원본.png", b + "_자세.json", b + "_흰바탕.png", b + "_되돌리기전.png", b + "_인물자리.png"]
 
 def _ep_stash(dst, tag, back=False):
     """한 번 그린 결과(그림·기록·원본·자세)를 <id>_<tag>… 로 옮김. back=True 면 되돌림."""
@@ -1819,11 +1934,11 @@ def _ep_follow(mjobs, fast, order):
             except Exception as e: print(f"  흰 바탕 검사 실패 {j['이름']}: {str(e)[:200]}", flush=True)
         if white:   # 2026-11-30 「다」: 자리·크기는 합성 때 발 닿는 점으로 맞추므로, 합성한 뒤의 그림을 검사(합성 전 흰 그림의 자리 어긋남으로 다시 그리지 않게)
             try:
-                feet = ep_feet_in_frame({"배치검수": j["배치검수"]})
-                if not feet:   # 발이 화면 밖인 컷은 발로 못 맞추므로 예전처럼 머리 크기로 화면 맞춤(자르기)을 먼저
-                    fr0 = framefit.fit(j["dst"], j["배치검수"], refs=j["_refs"]); fr0.pop("사람", None); _ep_mark(j["dst"], "화면맞춤", fr0)
+                feet = ep_feet_in_frame({"배치검수": j["배치검수"]}); ppl0 = None
+                if not feet:   # 발이 화면 밖인 컷은 발로 못 맞추므로 예전처럼 머리 크기로 화면 맞춤(자르기)을 먼저 — 찾은 사람(머리)은 합성의 머리 맞춤에 넘김(0330)
+                    fr0 = framefit.fit(j["dst"], j["배치검수"], refs=j["_refs"]); ppl0 = fr0.pop("사람", None); _ep_mark(j["dst"], "화면맞춤", fr0)
                 if bp.get("배경판") and os.path.exists(bp["배경판"]):
-                    r = ep_whitecomp(j["dst"], ep_plate_for(j), bp.get("앞가림"), j["배치검수"], bp)
+                    r = ep_whitecomp(j["dst"], ep_plate_for(j), bp.get("앞가림"), j["배치검수"], bp, people=ppl0)
                     print(f"  오려 합성 {j['이름']} 시도{k}: {ep_comp_line(r)}", flush=True)
                 else: print(f"  {j['이름']}: 배경판 없음 — 흰 바탕 그대로 검사(배경판 그리기가 먼저 돌아야 함) {bp.get('배경판')}", flush=True)
             except Exception as e: print(f"  오려 합성 실패 {j['이름']}: {str(e)[:300]}", flush=True)
@@ -2378,6 +2493,14 @@ def self_test_da():
     must("Turn each yellow box into the object" in sp["prompt"] and "no people at all" in sp["prompt"] and sp["배경판"]["소품만"] and not sp["인물항목"], "사람 없는 소품 컷: 노랑 상자만 소품으로, 흰 바탕")
     jj = [{"이름": "a", "key": "k1", "seed": 1, "dst": "/x/a.png"}, {"이름": "b", "key": "k1", "seed": 1, "dst": "/x/b.png"}, {"이름": "c", "key": "k1", "seed": 2, "dst": "/x/c.png"}]
     must(ep_mark_same(jj, exists=lambda q: False) == 1 and jj[1].get("같은작업") == "/x/a.png" and not jj[2].get("같은작업"), "같은 읽은 결과·같은 씨앗 장은 그리지 않고 표시(B2 실패 재발 방지)")
+    # 0330 의상 대장 5절 안팎: 주문 「안팎」이 신발 문장을 정함(인물 설정의 실내화 꼬리표는 그대로 두고 덮어씀)
+    gE = dict(base, 배치검수=ck, 안팎="현관(신발 신은 채)"); sE = ep_canvas_feet("Two people.", gE, ep_life_place(gE))
+    must("still standing on the entrance step" in sE and "white sneakers" in sE and "pink soft indoor slippers" not in sE, f"현관(신발 신은 채): 바깥 신발 문장 — {sE[-160:]}")
+    gO = dict(base, 배치검수=ck, 안팎="바깥"); sO = ep_canvas_feet("Two people.", gO, ep_life_place(gO))
+    must("outdoor shoes" in sO and "white sneakers" in sO, "바깥: 바깥 신발 문장")
+    gI = dict(base, 배치검수=ck, 안팎="실내", 생활장소="집밖"); sI = ep_canvas_feet("Two people.", gI, ep_life_place(gI))
+    must("pink soft indoor slippers" in sI and "sneakers" not in sI, "실내: 「생활장소」·바깥 카메라보다 「안팎」이 먼저 — 실내화 문장")
+    must(ep_side_place("해당 없음") is None and ep_side_place("현관") == "현관", "안팎 「해당 없음」은 건너뜀, 그냥 「현관」은 생활 규칙 현관(양말)")
     must(_ep_files("/x/k.png")[4].endswith("_흰바탕.png"), "다시 그릴 때 흰바탕 원본도 함께 옮김(옛 합성 원본이 새 그림을 가리지 않게)")
     # 발 닿는 점 맞춤: 흰 그림의 두 사람이 인형보다 왼쪽·작게 그려짐 → 발이 3D 닿는 점으로, 키가 인형 높이로
     yy, xx = np.mgrid[0:H, 0:W]
@@ -2432,7 +2555,26 @@ def self_test_da():
     cutout.MODEL = "/없음"
     try: r4 = ep_whitecomp(wd, os.path.join(d, "판.png"), None, ck3, {})
     finally: cutout.MODEL = m0
-    must(all("발이 화면 밖" in v["맞춤"] for v in r4["인물"].values()) and r4["그림자"] == 0, "발이 화면 밖인 컷은 옮기지 않고 그림자도 안 그림(머리 크기 화면 맞춤에 맡김)")
+    o4 = np.asarray(Image.open(wd)).astype(int); r4y, r4x = np.nonzero(np.abs(o4 - (200, 60, 60)).sum(-1) < 40)
+    must(all(v["맞춤"].startswith("머리 자리") for v in r4["인물"].values()) and r4["그림자"] == 0 and abs(r4x.mean() - 80) <= 3 and abs(r4y.min() - 57) <= 3,
+         f"0330 발이 화면 밖인 컷: 사람별 덩어리를 인형 머리 자리로 옮기고 그림자는 안 그림(새댁 가운데 {r4x.mean():.0f}·꼭대기 {r4y.min()}) {[v['맞춤'] for v in r4['인물'].values()]}")
+    cutout.MODEL = "/없음"
+    try: r4o = ep_whitecomp(wd, os.path.join(d, "판.png"), None, ck3, {"옛오리기": True})
+    finally: cutout.MODEL = m0
+    must(all("발이 화면 밖" in v["맞춤"] for v in r4o["인물"].values()), "주문 「옛오리기」면 옛 길(그대로 두고 머리 크기 화면 맞춤에 맡김)")
+    wb = np.full((H, W, 3), 255, np.uint8); wb[100:H, 55:71] = (200, 60, 60); wb[60:200, 205:221] = (60, 90, 200)   # 새댁이 화면 아래 끝에 걸침(허리 컷)
+    wbd = os.path.join(d, "k12e_b.png"); Image.fromarray(wb).save(wbd)
+    cutout.MODEL = "/없음"
+    try: rb = ep_whitecomp(wbd, os.path.join(d, "판.png"), None, ck3, {})
+    finally: cutout.MODEL = m0
+    ob_ = np.asarray(Image.open(wbd)).astype(int); by_, bx_ = np.nonzero(np.abs(ob_ - (200, 60, 60)).sum(-1) < 40)
+    must(by_.max() >= H - 2 and abs(bx_.mean() - 80) <= 3 and os.path.exists(wbd[:-4] + "_인물자리.png"),
+         f"아래 끝에 걸친 사람은 위로 떠오르지 않고(맨 아래 {by_.max()}) 옆으로만 머리 자리에 맞춤(가운데 {bx_.mean():.0f}) · 인물자리 그림 남김")
+    mt_ = ep_plate_match(wbd, os.path.join(d, "판.png"), {"인형전체마스크": bp["인형전체마스크"]})
+    lg = np.zeros((4, 4, 4), np.float32); lg[..., :3] = (230, 200, 170); lg[..., 3] = 255
+    tg_ = _people_grade(lg, "/x/s01L-배경-식탁-동트기전-k12e.png", {}, 4, 4); tn_ = _people_grade(lg.copy(), "/x/s01L-배경-식탁-낮-k12e.png", {}, 4, 4)
+    must(tg_ == "동트기전" and lg[0, 0, :3].mean() < 0.8 * 200 and lg[0, 0, 2] > lg[0, 0, 0] - 40 and tn_ is None, f"인물 층도 배경판 이름의 시간대로 같은 색 기울임(동트기 전 {lg[0, 0, :3]}), 낮은 그대로")
+    must(mt_.get("인물자리뺌") and mt_.get("통과"), f"배경판 대조는 합성한 인물 자리를 뺌(인형 둘레 밖으로 나간 몸을 어긋남으로 안 셈) {mt_}")
     # 2026-12-01 k04a 고침: 흰 바탕 단계 지시문에서 장소를 지움 · 인형 둘레 밖 버림 · 배경 그려짐·인형 색 묻음 검사 · 최종 배경판 대조
     k04 = ("Full-body shot from behind, slightly low angle: the woman from <image1> and the man from <image2> stand side by side with their backs to us on a pavement and tilt their heads far back, "
            "looking up at a very old gray four-story apartment building with stained walls, a cracked entrance and a leaning balcony railing. Pale pastel colors. "

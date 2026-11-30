@@ -476,36 +476,47 @@ def bg_floor_check(o, path, band=24):
         print("  벽바닥 색 차 재기 실패", str(e)[:120], flush=True); return None
 
 def bg_finish(o, dst):
-    """(2026-12-01 0230) 배경판 저장 직후: ① 시간대 색 기울임(bg_orders.grade) ② 하늘을 셀풍 하늘 생성기로 갈아 끼움(sky_gen.paste_sky).
-    원인(0110 k04a 오후인데 하늘이 어두운 녹색·검정): 하늘 색을 그림 모델에 맡김. 바깥 = 깊이 0 자리, 실내 = 배경색 그림의 창 색 자리 위쪽 45%(아래는 맞은편 동).
-    주문 「색보정」「하늘붙이기」 가 거짓이면 끔. → 기록 사전."""
+    """(2026-12-01 0230) 배경판 저장 직후: ① 시간대 색 기울임(bg_orders.grade) ② 하늘을 셀풍 하늘 생성기로 갈아 끼움(sky_gen).
+    원인(0110 k04a 오후인데 하늘이 어두운 녹색·검정): 하늘 색을 그림 모델에 맡김. 바깥 = 깊이 0 자리.
+    0330 고침: 실내 = 배경색 그림의 창 유리 전체(옛 「위쪽 45%」는 아래 절반을 그림 모델의 파랑·꽃무늬로 남겼음) + 창 앞 물체(수도꼭지 등) 지킴 + 아래쪽 맞은편 동(sky_gen.창_하늘).
+    색 기울임은 창빛 지도(창 쪽만 덜 어둡게)와 함께 — 0230 값은 약해서 동트기 전 방이 대낮처럼 보였음(bg_orders.TIME_GRADE 설명).
+    주문 「색보정」「하늘붙이기」「맞은편동」 이 거짓이면 끔. → 기록 사전."""
     rec = {}
     try:
-        import bg_orders
+        import bg_orders, numpy as np
         from PIL import Image
         t = bg_orders.time_of(o); im = Image.open(dst).convert("RGB")
+        cp = art_path(o.get("배경카메라")) if o.get("배경카메라") else _bg_sib(o, "_배경카메라.json")
+        cam = load(cp, {}) if (cp and os.path.exists(cp)) else {}
+        out_ = bool(cam.get("야외")) if cam else bool(o.get("_야외"))
+        win, front, cimg = None, None, None
+        if not out_:   # 실내: 창 유리 자리(3D 배경색 그림의 창 색)
+            ci = o.get("색밑그림"); cp2 = art_path(ci.get("그림") if isinstance(ci, dict) else ci) if ci else _bg_sib(o, "_배경색.png")
+            if not (cp2 and os.path.exists(cp2)): cp2 = _bg_sib(o, "_배경색.png")   # 「색밑그림끔」 비교판도 창 자리는 3D 배경색 그림에서
+            if cp2 and os.path.exists(cp2):
+                import sky_gen
+                cimg = Image.open(cp2).convert("RGB").resize(im.size, Image.NEAREST)
+                win = np.asarray(sky_gen.하늘마스크_색(cimg)) > 127
+                if win.any(): front = sky_gen.창_앞물체(cimg, win, 넓힘=max(2, im.size[0] // 280))
+                else: win = None
         if o.get("색보정", True) and bg_orders.TIME_GRADE.get(t):
-            im = bg_orders.grade(im, t); rec["색보정"] = t
+            glow = bg_orders.window_glow(win) if win is not None else None
+            im = bg_orders.grade(im, t, glow); rec["색보정"] = t; rec["창빛"] = glow is not None
         if o.get("하늘붙이기", True):
-            import numpy as np, sky_gen
-            cp = art_path(o.get("배경카메라")) if o.get("배경카메라") else _bg_sib(o, "_배경카메라.json")
-            cam = load(cp, {}) if (cp and os.path.exists(cp)) else {}
-            out_ = bool(cam.get("야외")) if cam else bool(o.get("_야외"))
+            import sky_gen
             m = None
             if out_:
                 dp = o.get("깊이"); dp = art_path(dp.get("그림") if isinstance(dp, dict) else dp)
                 if dp and os.path.exists(dp): m = np.asarray(sky_gen.하늘마스크_깊이(dp)) > 127; rec["하늘자리"] = "깊이 0"
-            else:
-                ci = o.get("색밑그림"); cp2 = art_path(ci.get("그림") if isinstance(ci, dict) else ci) if ci else _bg_sib(o, "_배경색.png")
-                if cp2 and os.path.exists(cp2):
-                    m = np.asarray(sky_gen.하늘마스크_색(cp2)) > 127
-                    if m.any():
-                        ys = np.nonzero(m.any(1))[0]; cut = int(ys.min() + 0.45 * (ys.max() - ys.min())); m[cut:] = False; rec["하늘자리"] = "창 위쪽 45%"
+            else: m = win
             if m is not None and m.mean() > 0.002 and cam.get("자리"):
                 if m.shape != (im.size[1], im.size[0]): m = np.asarray(Image.fromarray(m.astype(np.uint8) * 255).resize(im.size, Image.NEAREST)) > 127
                 방위, 올려, 화각 = sky_gen.카메라_하늘값(dict(cam, 크기=tuple(cam.get("화면") or im.size)))
                 sky, 층, _info = sky_gen.하늘(t, o.get("날씨") or "맑음", 방위, 화각, 올려, im.size, 씨앗=int(o.get("씨앗") or 1))
-                im = sky_gen.paste_sky(im, m, sky, 층=None); rec.update({"하늘": t, "하늘면적": round(float(m.mean()), 4)})
+                if out_: im = sky_gen.paste_sky(im, m, sky, 층=None)
+                else:
+                    im, r2 = sky_gen.창_하늘(im, m, sky, t, int(o.get("씨앗") or 1), front, 맞은편동=o.get("맞은편동", True)); rec.update(r2)
+                rec.update({"하늘": t, "하늘면적": round(float(m.mean()), 4)})
             elif m is None: rec["하늘"] = "자리 없음(깊이·배경색 그림 없음)"
         im.save(dst)
     except Exception as e: rec["실패"] = str(e)[:200]; print("  배경판 마무리(색 보정·하늘) 실패", o.get("id"), str(e)[:200], flush=True)
@@ -768,6 +779,20 @@ def self_test():
         fa = np.asarray(Image.open(os.path.join(d, "판.png"))).astype(int)
         must(fr.get("하늘자리") == "깊이 0" and fa[20, 160, 2] > 150 and fa[20, 160].mean() > 120 and abs(fa[200, 160] - np.array([20, 60, 40]) * 1.0).max() < 25 and fr.get("색보정") == "오후",
              f"배경판 마무리: 오후 색 기울임 + 깊이 0 자리를 셀풍 하늘로(위 {fa[20, 160]}, 아래 {fa[200, 160]}) {fr}")
+        import bg_orders
+        # 2026-12-01 0330: 실내 창 유리 전체 하늘 + 수도꼭지 지킴 + 맞은편 동 · 동트기 전 색 기울임은 창 쪽만 덜 어둡게
+        bc = np.zeros((H, W, 3), np.uint8); bc[:] = (184, 189, 162); bc[40:150, 80:240] = (190, 214, 230); bc[110:150, 158:166] = (130, 133, 138)
+        Image.fromarray(bc).save(os.path.join(d, "k12e_배경색.png"))
+        ci_ = dict(cj); ci_.pop("야외", None); ci_["야외"] = False; json.dump(ci_, open(os.path.join(d, "k12e_배경카메라.json"), "w", encoding="utf-8"))
+        pl = np.zeros((H, W, 3), np.uint8); pl[:] = (111, 151, 116); pl[40:150, 80:240] = (90, 160, 220); pl[110:150, 158:166] = (120, 120, 125)
+        Image.fromarray(pl).save(os.path.join(d, "판2.png"))
+        oi = dict(ob, id="s01L-배경-식탁-동트기전-k12e", 씨앗=3, 깊이={"그림": os.path.join(d, "k12e_배경깊이.png")}, 배경카메라=os.path.join(d, "k12e_배경카메라.json"),
+                  색밑그림={"그림": os.path.join(d, "k12e_배경색.png"), "세기": 0.8})
+        fr2 = bg_finish(oi, os.path.join(d, "판2.png")); f2 = np.asarray(Image.open(os.path.join(d, "판2.png"))).astype(int)
+        must(fr2.get("하늘자리") == "창 유리 전체" and abs(f2[140, 90] - np.array([90, 160, 220])).sum() > 30 and abs(f2[130, 162] - np.asarray(bg_orders.grade(Image.fromarray(np.full((1, 1, 3), (120, 120, 125), np.uint8)), "동트기전", np.ones((1, 1), np.float32)))[0, 0].astype(int)).sum() < 30,
+             f"실내 판: 창 아래쪽까지 그림 모델의 파랑이 남지 않음({f2[140, 90]}) · 수도꼭지 남음({f2[130, 162]}) {fr2}")
+        must(fr2.get("창빛") and f2[230, 300].mean() < 0.75 * pl[230, 300].mean() and f2[155, 160].mean() > f2[230, 300].mean(),
+             f"실내 동트기 전: 창에서 먼 벽은 어둡게({f2[230, 300]}), 창 바로 아래는 덜 어둡게({f2[155, 160]})")
     finally: comfy.has_node, comfy.to_input = h0, t0
     print("자체 검사", "통과" if ok else "실패")
     return ok

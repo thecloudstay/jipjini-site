@@ -13,7 +13,8 @@ r"""자산 수집기 — 열쇠 없이 되는 공개 자산 창고에서 낱말�
 
 이용 조건 문지기(2026-12-01 대표 결정, judge_license)
   허용: CC0 · 공공영역(PDM) · QAL(Quaternius, 상업 가능·표기 불필요) · CC BY(표기 의무 — 대장 「표기필요」=참, 쓴 화의 크레딧에 자동으로 쌓임)
-  거절: 비상업(NC) · 변경금지(ND) · 동일조건(SA) · 조건 불명 — 거절 사유는 자산창고\거절기록.jsonl 에 남김
+        · 공공누리 제1유형(출처 표시만 하면 상업·변경 가능 — 표기 의무) · 오픈 글꼴 사용권(SIL OFL — 글꼴로 만든 그림·영상은 자유, 글꼴 파일 단독 판매만 금지)
+  거절: 비상업(NC) · 변경금지(ND) · 동일조건(SA) · 공공누리 제2유형(상업 금지)·제3유형(변경 금지)·제4유형(둘 다 금지) · 조건 불명 — 거절 사유는 자산창고\거절기록.jsonl 에 남김
 
 자산창고 구조(작품·갈래로 나누어 쌓기)
   D:\art_train\자산창고\<창고>\<갈래>\<자산id>\   원본 파일 + 정보.json(창고가 준 원래 정보) + 미리보기
@@ -175,6 +176,16 @@ def judge_license(name):
     비상업(NC)·변경금지(ND)·동일조건(SA)·조건 불명은 거절(SA 는 우리 결과물까지 같은 조건으로 풀어야 해서 뺌)."""
     t = re.sub(r"[\s_]+", "-", str(name or "").strip().lower())
     if not t or t in ("-", "none", "unknown", "미상", "?"): return False, None, "조건 불명"
+    # 2026-12-01 공공누리(공공저작물 자유이용허락, 문화체육관광부) — 유형 번호로 가름. 1유형 = 출처 표시만, 2 = +상업 금지, 3 = +변경 금지, 4 = 둘 다.
+    if "공공누리" in t or "kogl" in t or "koreaopengovernmentlicense" in t.replace("-", ""):
+        m = re.search(r"(?:제|type|유형|-)?-?([1-4])-?(?:유형|형)?", re.sub(r"kogl|공공누리", "", t))
+        n = int(m.group(1)) if m else None
+        if n == 1: return True, True, "공공누리 제1유형(출처 표시 — 상업·변경 가능)"
+        why = {2: "상업적 이용 금지", 3: "변경 금지", 4: "상업적 이용 금지·변경 금지"}.get(n)
+        return False, None, (f"공공누리 제{n}유형({why})" if why else "공공누리 유형 불명")
+    # 오픈 글꼴 사용권(SIL Open Font License 1.1): 글꼴을 써서 만든 그림·영상·인쇄물은 상업 사용 자유, 표기 의무 없음. 글꼴 파일 단독 판매·예약 글꼴 이름으로 고친 글꼴 배포만 금지
+    if re.match(r"^(sil-?)?ofl(-?[0-9.]+)?$", t) or "open-font-license" in t or "openfontlicense" in t.replace("-", "") or "오픈-글꼴" in t or "오픈글꼴" in t:
+        return True, False, "오픈 글꼴 사용권(SIL OFL — 결과물 상업 사용 가능, 글꼴 단독 판매 금지)"
     if "nc" in re.split(r"[^a-z]+", t) or "noncommercial" in t or "non-commercial" in t: return False, None, "비상업(NC)"
     if "nd" in re.split(r"[^a-z]+", t) or "noderiv" in t: return False, None, "변경금지(ND)"
     if "sa" in re.split(r"[^a-z]+", t) or "sharealike" in t or "share-alike" in t: return False, None, "동일조건(SA)"
@@ -443,7 +454,10 @@ def self_test():
          "문지기: 동일조건(SA)은 받은 파일을 지우고 거절 사유를 기록")
     for nm, want in (("CC0 1.0", (True, False)), ("pdm", (True, False)), ("CC-BY 4.0", (True, True)), ("by", (True, True)), ("Attribution 4.0 International", (True, True)),
                      ("CC BY-NC 4.0", (False, None)), ("CC BY-ND 4.0", (False, None)), ("CC BY-SA 3.0", (False, None)), ("", (False, None)), ("Custom", (False, None)),
-                     ("QAL 1.0", (True, False))):
+                     ("QAL 1.0", (True, False)),
+                     ("공공누리 제1유형", (True, True)), ("KOGL Type 1", (True, True)), ("공공누리 1유형: 출처표시", (True, True)),
+                     ("공공누리 제2유형", (False, None)), ("KOGL Type 3", (False, None)), ("공공누리 제4유형", (False, None)), ("공공누리", (False, None)),
+                     ("SIL Open Font License 1.1", (True, False)), ("OFL-1.1", (True, False)), ("OFL", (True, False))):
         g = judge_license(nm)
         must(g[:2] == want, f"문지기 판정 「{nm or '빈칸'}」 → {g[2]}")
     # Poly Pizza: 열쇠 없으면 건너뜀, 있으면 CC0·CC BY 만
