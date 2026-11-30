@@ -449,6 +449,15 @@ def step_probe_vlm():
             except Exception as e: out.append("   목록 실패 " + str(e)[:100])
     except Exception as e: out.append("저장소 찾기 실패 " + str(e)[:150])
     os.makedirs(os.path.join(ART, "학습"), exist_ok=True)
+    try:   # 2026-11-30: 본체 구성(중앙처리장치·메모리·메인보드·디스크 여유)도 함께 — 무엇을 바꾸면 빨라지는지 판단용
+        ps = ("$c=Get-CimInstance Win32_Processor|Select -First 1;$b=Get-CimInstance Win32_BaseBoard;$m=Get-CimInstance Win32_PhysicalMemory;"
+              "'CPU: '+$c.Name+' / 코어 '+$c.NumberOfCores+' / 스레드 '+$c.NumberOfLogicalProcessors;'메인보드: '+$b.Manufacturer+' '+$b.Product;"
+              "'메모리: '+[math]::Round(($m|Measure Capacity -Sum).Sum/1GB)+'GB / '+$m.Count+'개 / 속도 '+(($m|%{$_.Speed}) -join ',')+' / 종류코드 '+(($m|%{$_.SMBIOSMemoryType}) -join ',');"
+              "'메모리 슬롯: '+(Get-CimInstance Win32_PhysicalMemoryArray).MemoryDevices;"
+              "Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3'|%{'디스크 '+$_.DeviceID+' 여유 '+[math]::Round($_.FreeSpace/1GB)+'GB / 전체 '+[math]::Round($_.Size/1GB)+'GB'}")
+        r2 = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=120, creationflags=0x08000000 if os.name == "nt" else 0)
+        open(os.path.join(ART, "학습", "본체_조사.txt"), "w", encoding="utf-8").write(out[0] + "\n" + (r2.stdout.strip() or r2.stderr.strip()[:300]))
+    except Exception as e: log("  본체 조사 실패", str(e)[:120])
     open(os.path.join(ART, "학습", "눈모델_조사.txt"), "w", encoding="utf-8").write("\n".join(out))
     log("  눈 모델 조사 끝"); return True
 
