@@ -1,0 +1,979 @@
+{
+ "설명": "자산창고 묶음 받기 목록 — asset_packs.py 가 읽음. 방식: 자동(주소로 바로) · 쪽찾기(공식 쪽에서 zip 주소를 찾음, robots·조건 재확인) · 손으로(브라우저로 받아 _손으로받기\\<id>\\ 에 둠) · 창구(Poly Haven). 상태 「보류」는 받지 않음.",
+ "확인날짜": "2026-12-01",
+ "묶음": [
+  {
+   "id": "quaternius_ual1_standard",
+   "창고": "Quaternius",
+   "이름": "Universal Animation Library (Standard)",
+   "갈래": "동작",
+   "꼬리표": [
+    "동작",
+    "인간형뼈대",
+    "전투",
+    "일상"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip",
+   "쪽주소": "https://opengameart.org/content/universal-animation-library",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 묶음 쪽 License: CC0 · 공식 쪽 quaternius.com/packs/universalanimationlibrary.html 「CC0」",
+   "예상MB": 14.5,
+   "비고": "무료판 동작 45개(전체 120개 넘음은 유료 원본판)",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_ual2_standard",
+   "창고": "Quaternius",
+   "이름": "Universal Animation Library 2 (Standard)",
+   "갈래": "동작",
+   "꼬리표": [
+    "동작",
+    "인간형뼈대",
+    "전투",
+    "일상"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/universal_animation_library_2standard.zip",
+   "쪽주소": "https://opengameart.org/content/universal-animation-library-2",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 묶음 쪽 License: CC0(2026-01-23 올림)",
+   "예상MB": 10.3,
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kaykit_character_animations_1_2",
+   "창고": "KayKit",
+   "이름": "KayKit Character Animations 1.2",
+   "갈래": "동작",
+   "꼬리표": [
+    "동작",
+    "전투",
+    "일상",
+    "기사",
+    "모험가"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/kaykit_character_animations_1.2.zip",
+   "쪽주소": "https://opengameart.org/content/kaykit-character-animations",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 쪽 「Free for personal and commercial use, no attribution required. (CC0)」",
+   "예상MB": 8,
+   "비고": "옛판 29개 동작. 133개 판은 아래 손으로 받기",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_fantasy_props_megakit",
+   "창고": "Quaternius",
+   "이름": "Fantasy Props MegaKit (Standard)",
+   "갈래": "판타지",
+   "꼬리표": [
+    "소품",
+    "중세",
+    "무기",
+    "보물",
+    "가구"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/fantasy_props_megakitstandard.zip",
+   "쪽주소": "https://opengameart.org/content/fantasy-props-megakit",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 쪽 License: CC0(2025-06-03)",
+   "예상MB": 73.7,
+   "비고": "모형 94개",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_stylized_nature_megakit",
+   "창고": "Quaternius",
+   "이름": "Stylized Nature MegaKit (Standard)",
+   "갈래": "자연",
+   "꼬리표": [
+    "나무",
+    "바위",
+    "풀",
+    "꽃"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/stylized_nature_megakitstandard.zip",
+   "쪽주소": "https://opengameart.org/content/stylized-nature-megakit",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 쪽 License: CC0(2025-04-16)",
+   "예상MB": 104.1,
+   "비고": "모형 68개",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_animated_monster_2018",
+   "창고": "Quaternius",
+   "이름": "Animated Monster Pack",
+   "갈래": "판타지",
+   "꼬리표": [
+    "괴물",
+    "동작"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/Animated%20Monster%20Pack%20by%20%40Quaternius.zip",
+   "쪽주소": "https://opengameart.org/content/lowpoly-animated-monsters",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 쪽 License: CC0(2018-08-16)",
+   "예상MB": 1.4,
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_farm_animals_2018",
+   "창고": "Quaternius",
+   "이름": "Animated Farm Animal Pack",
+   "갈래": "동물",
+   "꼬리표": [
+    "말",
+    "소",
+    "돼지",
+    "양",
+    "개",
+    "동작"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/Farm%20Animals%20by%20%40Quaternius.zip",
+   "쪽주소": "https://opengameart.org/content/lowpoly-animated-farm-animal-pack",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 쪽 License: CC0(2018-06-08)",
+   "예상MB": 7,
+   "비고": "말 포함. 동작이 일부(서기·쓰러짐)만 들었다는 댓글 있음",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kaykit_medieval_builder_1_0",
+   "창고": "KayKit",
+   "이름": "KayKit Medieval Builder Pack 1.0",
+   "갈래": "건물",
+   "꼬리표": [
+    "중세",
+    "마을",
+    "성벽",
+    "길",
+    "물"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/kaykit_medieval_builder_pack_1.0.zip",
+   "쪽주소": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 쪽 「Free for personal and commercial use, no attribution required」 CC0",
+   "예상MB": 15.5,
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_castle_kit",
+   "창고": "Kenney",
+   "이름": "Castle Kit",
+   "갈래": "건물",
+   "꼬리표": [
+    "성",
+    "중세",
+    "성벽",
+    "탑"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/kenney_castle-kit.zip",
+   "쪽주소": "https://opengameart.org/content/castle-kit",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 쪽 License: CC0(2024-03-31, 지은이 Kenney)",
+   "예상MB": 2.2,
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_modular_dungeon_kit",
+   "창고": "Kenney",
+   "이름": "Modular Dungeon Kit 1.0",
+   "갈래": "판타지",
+   "꼬리표": [
+    "던전",
+    "중세"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/kenney_modular-dungeon-kit_1.0.zip",
+   "쪽주소": "https://opengameart.org/content/modular-dungeon-kit",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 쪽 License: CC0(2025-08-19)",
+   "예상MB": 4.8,
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_graveyard_kit_5",
+   "창고": "Kenney",
+   "이름": "Graveyard Kit 5.0",
+   "갈래": "판타지",
+   "꼬리표": [
+    "묘지",
+    "폐허",
+    "해골",
+    "울타리"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/kenney_graveyard-kit_5.0.zip",
+   "쪽주소": "https://opengameart.org/content/graveyard-kit",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 쪽 License: CC0(2025-10-17)",
+   "예상MB": 3.6,
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_pirate_kit",
+   "창고": "Kenney",
+   "이름": "Pirate Kit",
+   "갈래": "탈것",
+   "꼬리표": [
+    "배",
+    "항구",
+    "바다"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/kenney_pirate-kit.zip",
+   "쪽주소": "https://opengameart.org/content/pirate-kit",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 쪽 License: CC0(2024-12-25)",
+   "예상MB": 2.9,
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_furniture_pack_2018",
+   "창고": "Kenney",
+   "이름": "Furniture Pack(옛판)",
+   "갈래": "생활",
+   "꼬리표": [
+    "가구",
+    "가전",
+    "주방"
+   ],
+   "방식": "자동",
+   "주소": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
+   "쪽주소": "https://opengameart.org/content/furniture-kit",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "OpenGameArt 쪽 License: CC0(2018-01-03)",
+   "예상MB": 5.6,
+   "비고": "모형 120개",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kaykit_character_pack_adventures_1_0",
+   "창고": "KayKit",
+   "이름": "KayKit Character Pack: Adventurers",
+   "갈래": "인물",
+   "꼬리표": [
+    "기사",
+    "모험가",
+    "마법사",
+    "도적",
+    "뼈대",
+    "동작"
+   ],
+   "방식": "자동",
+   "주소": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/archive/refs/heads/main.zip",
+   "쪽주소": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/blob/main/LICENSE.txt",
+   "조건근거": "저장소 README 「Licensed under CC0 1.0 Universal, see LICENSE.txt」",
+   "예상MB": 40,
+   "비고": "모험가 4명, 뼈대·동작 75개 · 고도 엔진 덧붙임 꼴(addons/) — 스크립트(.gd)는 풀지 않음 · 큰 파일 저장(LFS) 이면 포인터만 받혀 자동 실패 처리",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kaykit_character_pack_skeletons_1_0",
+   "창고": "KayKit",
+   "이름": "KayKit Character Pack: Skeletons",
+   "갈래": "판타지",
+   "꼬리표": [
+    "해골",
+    "괴물",
+    "뼈대",
+    "동작"
+   ],
+   "방식": "자동",
+   "주소": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0/archive/refs/heads/main.zip",
+   "쪽주소": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0/blob/main/LICENSE.txt",
+   "조건근거": "저장소 README 「Licensed under CC0 1.0 Universal, see LICENSE.txt」",
+   "예상MB": 40,
+   "비고": "해골 4종, 동작 90개 넘음 · 고도 엔진 덧붙임 꼴(addons/) — 스크립트(.gd)는 풀지 않음 · 큰 파일 저장(LFS) 이면 포인터만 받혀 자동 실패 처리",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kaykit_dungeon_remastered_1_0",
+   "창고": "KayKit",
+   "이름": "KayKit Dungeon Remastered",
+   "갈래": "판타지",
+   "꼬리표": [
+    "던전",
+    "소품",
+    "무기"
+   ],
+   "방식": "자동",
+   "주소": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/archive/refs/heads/main.zip",
+   "쪽주소": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/blob/main/LICENSE.txt",
+   "조건근거": "저장소 README 「Licensed under CC0 1.0 Universal, see LICENSE.txt」",
+   "예상MB": 30,
+   "비고": "던전 자산 200개 넘음 · 고도 엔진 덧붙임 꼴(addons/) — 스크립트(.gd)는 풀지 않음 · 큰 파일 저장(LFS) 이면 포인터만 받혀 자동 실패 처리",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kaykit_medieval_hexagon_pack_1_0",
+   "창고": "KayKit",
+   "이름": "KayKit Medieval Hexagon Pack",
+   "갈래": "건물",
+   "꼬리표": [
+    "중세",
+    "마을",
+    "성",
+    "지형"
+   ],
+   "방식": "자동",
+   "주소": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/archive/84fa4e91af6a88989be7c99e0891cede11f2ca38.zip",
+   "쪽주소": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/blob/main/LICENSE.txt",
+   "조건근거": "저장소 README 「Licensed under CC0 1.0 Universal, see LICENSE.txt」",
+   "예상MB": 40,
+   "비고": "타일·건물·소품 200개 넘음 · 고도 엔진 덧붙임 꼴(addons/) — 스크립트(.gd)는 풀지 않음 · 큰 파일 저장(LFS) 이면 포인터만 받혀 자동 실패 처리",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_fantasy_town_kit",
+   "창고": "Kenney",
+   "이름": "Fantasy Town Kit",
+   "갈래": "건물",
+   "꼬리표": [
+    "중세",
+    "마을",
+    "집",
+    "성벽"
+   ],
+   "방식": "쪽찾기",
+   "쪽주소": "https://kenney.nl/assets/fantasy-town-kit",
+   "무늬": "https?://(?:www\\.)?kenney\\.nl/media/[^\\\"'\\s]+?\\.zip",
+   "조건확인무늬": "CC0|Creative Commons Zero|public domain",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://kenney.nl/support",
+   "조건근거": "같은 지은이(Kenney)의 OpenGameArt 묶음은 모두 CC0. 공식 쪽은 작업 공간에서 열람이 막혀(robots) 받을 때 쪽 글자로 다시 확인",
+   "예상MB": 15,
+   "손파일": "kenney_fantasy-town-kit*.zip",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_nature_kit",
+   "창고": "Kenney",
+   "이름": "Nature Kit",
+   "갈래": "자연",
+   "꼬리표": [
+    "나무",
+    "바위",
+    "풀",
+    "꽃",
+    "지형"
+   ],
+   "방식": "쪽찾기",
+   "쪽주소": "https://kenney.nl/assets/nature-kit",
+   "무늬": "https?://(?:www\\.)?kenney\\.nl/media/[^\\\"'\\s]+?\\.zip",
+   "조건확인무늬": "CC0|Creative Commons Zero|public domain",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://kenney.nl/support",
+   "조건근거": "같은 지은이(Kenney)의 OpenGameArt 묶음은 모두 CC0. 공식 쪽은 작업 공간에서 열람이 막혀(robots) 받을 때 쪽 글자로 다시 확인",
+   "예상MB": 20,
+   "손파일": "kenney_nature-kit*.zip",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_furniture_kit",
+   "창고": "Kenney",
+   "이름": "Furniture Kit",
+   "갈래": "생활",
+   "꼬리표": [
+    "가구",
+    "가전",
+    "주방"
+   ],
+   "방식": "쪽찾기",
+   "쪽주소": "https://kenney.nl/assets/furniture-kit",
+   "무늬": "https?://(?:www\\.)?kenney\\.nl/media/[^\\\"'\\s]+?\\.zip",
+   "조건확인무늬": "CC0|Creative Commons Zero|public domain",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://kenney.nl/support",
+   "조건근거": "같은 지은이(Kenney)의 OpenGameArt 묶음은 모두 CC0. 공식 쪽은 작업 공간에서 열람이 막혀(robots) 받을 때 쪽 글자로 다시 확인",
+   "예상MB": 10,
+   "손파일": "kenney_furniture-kit*.zip",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_food_kit",
+   "창고": "Kenney",
+   "이름": "Food Kit",
+   "갈래": "생활",
+   "꼬리표": [
+    "음식",
+    "주방"
+   ],
+   "방식": "쪽찾기",
+   "쪽주소": "https://kenney.nl/assets/food-kit",
+   "무늬": "https?://(?:www\\.)?kenney\\.nl/media/[^\\\"'\\s]+?\\.zip",
+   "조건확인무늬": "CC0|Creative Commons Zero|public domain",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://kenney.nl/support",
+   "조건근거": "같은 지은이(Kenney)의 OpenGameArt 묶음은 모두 CC0. 공식 쪽은 작업 공간에서 열람이 막혀(robots) 받을 때 쪽 글자로 다시 확인",
+   "예상MB": 10,
+   "손파일": "kenney_food-kit*.zip",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_retro_medieval_kit",
+   "창고": "Kenney",
+   "이름": "Retro Medieval Kit",
+   "갈래": "건물",
+   "꼬리표": [
+    "중세",
+    "성",
+    "마을"
+   ],
+   "방식": "쪽찾기",
+   "쪽주소": "https://kenney.nl/assets/retro-medieval-kit",
+   "무늬": "https?://(?:www\\.)?kenney\\.nl/media/[^\\\"'\\s]+?\\.zip",
+   "조건확인무늬": "CC0|Creative Commons Zero|public domain",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://kenney.nl/support",
+   "조건근거": "같은 지은이(Kenney)의 OpenGameArt 묶음은 모두 CC0. 공식 쪽은 작업 공간에서 열람이 막혀(robots) 받을 때 쪽 글자로 다시 확인",
+   "예상MB": 5,
+   "손파일": "kenney_retro-medieval-kit*.zip",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kaykit_character_animations_133",
+   "창고": "KayKit",
+   "이름": "KayKit Character Animations(133개 판)",
+   "갈래": "동작",
+   "꼬리표": [
+    "동작",
+    "전투",
+    "일상"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://kaylousberg.itch.io/kaykit-character-animations",
+   "손파일": "*nimation*.zip",
+   "예상MB": 12,
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "itch 쪽 「Creative Commons Zero v1.0 Universal」 「Free for personal and commercial use, no attribution required」",
+   "비고": "무료판에 동작 100개 넘음",
+   "받는법": "Download Now → 「No thanks, just take me to the downloads」 → 무료판(Free·Standard) zip",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kaykit_furniture_bits",
+   "창고": "KayKit",
+   "이름": "KayKit Furniture Bits",
+   "갈래": "생활",
+   "꼬리표": [
+    "가구",
+    "가전",
+    "주방"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://kaylousberg.itch.io/furniture-bits",
+   "손파일": "*urniture*.zip",
+   "예상MB": 10,
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "itch 쪽 「Creative Commons Zero v1.0 Universal」",
+   "비고": "무료판 모형 50개 넘음",
+   "받는법": "Download Now → 「No thanks, just take me to the downloads」 → 무료판(Free·Standard) zip",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_medieval_village_megakit",
+   "창고": "Quaternius",
+   "이름": "Medieval Village MegaKit (Standard)",
+   "갈래": "건물",
+   "꼬리표": [
+    "중세",
+    "마을",
+    "집",
+    "성벽"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.itch.io/medieval-village-megakit",
+   "손파일": "Medieval Village MegaKit*Standard*.zip",
+   "예상MB": 153,
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "itch 쪽 「Creative Commons Zero v1.0 Universal」 · 공식 쪽도 CC0",
+   "비고": "300개 넘는 조각",
+   "받는법": "Download Now → 「No thanks, just take me to the downloads」 → 무료판(Free·Standard) zip",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_ultimatemonsters",
+   "창고": "Quaternius",
+   "이름": "Ultimate Monsters",
+   "갈래": "판타지",
+   "꼬리표": [
+    "괴물",
+    "용",
+    "동작"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/ultimatemonsters.html",
+   "손파일": "*.zip",
+   "예상MB": 60,
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "공식 쪽 「CC0 … free to use in personal and commercial projects」",
+   "비고": "움직이는 괴물 50종(용 포함 여부는 쪽에 없음)",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_ultimateanimatedanimals",
+   "창고": "Quaternius",
+   "이름": "Ultimate Animated Animal Pack",
+   "갈래": "동물",
+   "꼬리표": [
+    "동물",
+    "말",
+    "사슴",
+    "동작"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+   "손파일": "*.zip",
+   "예상MB": 40,
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "공식 쪽 「CC0」",
+   "비고": "동물 12종, 동작 12개 넘음",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_ultimatemodularruins",
+   "창고": "Quaternius",
+   "이름": "Ultimate Modular Ruins Pack",
+   "갈래": "판타지",
+   "꼬리표": [
+    "폐허",
+    "중세",
+    "돌"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/ultimatemodularruins.html",
+   "손파일": "*.zip",
+   "예상MB": 40,
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "공식 쪽 「CC0」",
+   "비고": "모형 90개",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_modularcharacteroutfitsfantasy",
+   "창고": "Quaternius",
+   "이름": "Modular Character Outfits - Fantasy (Standard)",
+   "갈래": "인물",
+   "꼬리표": [
+    "옷",
+    "갑옷",
+    "모험가",
+    "뼈대"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/modularcharacteroutfitsfantasy.html",
+   "손파일": "*.zip",
+   "예상MB": 40,
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "공식 쪽 「CC0」",
+   "비고": "Universal Base Characters 와 함께 씀",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_universalbasecharacters",
+   "창고": "Quaternius",
+   "이름": "Universal Base Characters (Standard)",
+   "갈래": "인물",
+   "꼬리표": [
+    "인물",
+    "뼈대"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/universalbasecharacters.html",
+   "손파일": "*.zip",
+   "예상MB": 40,
+   "이용조건": "QAL 1.0",
+   "조건주소": "https://quaternius.com/license.html",
+   "조건근거": "공식 쪽이 QAL 로 연결(상업 가능·표기 불필요·원본 되팔기 금지)",
+   "비고": "UAL 동작과 같은 뼈대",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_charactersfantasyraces",
+   "창고": "Quaternius",
+   "이름": "Characters - Fantasy Races (Standard)",
+   "갈래": "인물",
+   "꼬리표": [
+    "기사",
+    "모험가",
+    "엘프",
+    "드워프",
+    "뼈대"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/charactersfantasyraces.html",
+   "손파일": "*.zip",
+   "예상MB": 40,
+   "이용조건": "QAL 1.0",
+   "조건주소": "https://quaternius.com/license.html",
+   "조건근거": "공식 쪽이 QAL 로 연결",
+   "비고": "무료판은 일부 종족만",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_bestiarydungeonmonsterskit",
+   "창고": "Quaternius",
+   "이름": "Bestiary - Dungeon Monsters Kit (Standard)",
+   "갈래": "판타지",
+   "꼬리표": [
+    "괴물",
+    "던전",
+    "뼈대"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/bestiarydungeonmonsterskit.html",
+   "손파일": "*.zip",
+   "예상MB": 30,
+   "이용조건": "QAL 1.0",
+   "조건주소": "https://quaternius.com/license.html",
+   "조건근거": "공식 쪽이 QAL 로 연결",
+   "비고": "무기 든 괴물 7종(무료판은 일부)",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "quaternius_ultimatefantasyrts",
+   "창고": "Quaternius",
+   "이름": "Ultimate Fantasy RTS",
+   "갈래": "판타지",
+   "꼬리표": [
+    "중세",
+    "건물",
+    "병사"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/ultimatefantasyrts.html",
+   "손파일": "*.zip",
+   "예상MB": 40,
+   "이용조건": "미확인",
+   "조건주소": "https://quaternius.com/packs/ultimatefantasyrts.html",
+   "조건근거": "",
+   "비고": "조건 미확인",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "보류",
+   "작품": [
+    "공통"
+   ],
+   "보류사유": "공식 쪽 조건 문구를 아직 열어 보지 않음 — 총감독이 쪽에서 CC0/QAL 확인 뒤 「받기」로 바꿈"
+  },
+  {
+   "id": "quaternius_medievalweapons",
+   "창고": "Quaternius",
+   "이름": "Modular Weapons Pack",
+   "갈래": "판타지",
+   "꼬리표": [
+    "무기",
+    "검",
+    "도끼"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/medievalweapons.html",
+   "손파일": "*.zip",
+   "예상MB": 5,
+   "이용조건": "미확인",
+   "조건주소": "https://quaternius.com/packs/medievalweapons.html",
+   "조건근거": "",
+   "비고": "조건 미확인",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "보류",
+   "작품": [
+    "공통"
+   ],
+   "보류사유": "공식 쪽 조건 문구를 아직 열어 보지 않음 — 총감독이 쪽에서 CC0/QAL 확인 뒤 「받기」로 바꿈"
+  },
+  {
+   "id": "quaternius_knightcharacter",
+   "창고": "Quaternius",
+   "이름": "Animated Knight Pack",
+   "갈래": "인물",
+   "꼬리표": [
+    "기사",
+    "동작"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/knightcharacter.html",
+   "손파일": "*.zip",
+   "예상MB": 5,
+   "이용조건": "미확인",
+   "조건주소": "https://quaternius.com/packs/knightcharacter.html",
+   "조건근거": "",
+   "비고": "조건 미확인",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "보류",
+   "작품": [
+    "공통"
+   ],
+   "보류사유": "공식 쪽 조건 문구를 아직 열어 보지 않음 — 총감독이 쪽에서 CC0/QAL 확인 뒤 「받기」로 바꿈"
+  },
+  {
+   "id": "quaternius_ships",
+   "창고": "Quaternius",
+   "이름": "Ships Pack",
+   "갈래": "탈것",
+   "꼬리표": [
+    "배"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/ships.html",
+   "손파일": "*.zip",
+   "예상MB": 5,
+   "이용조건": "미확인",
+   "조건주소": "https://quaternius.com/packs/ships.html",
+   "조건근거": "",
+   "비고": "조건 미확인",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "보류",
+   "작품": [
+    "공통"
+   ],
+   "보류사유": "공식 쪽 조건 문구를 아직 열어 보지 않음 — 총감독이 쪽에서 CC0/QAL 확인 뒤 「받기」로 바꿈"
+  },
+  {
+   "id": "quaternius_ultimatehomeinterior",
+   "창고": "Quaternius",
+   "이름": "Ultimate House Interior Pack",
+   "갈래": "생활",
+   "꼬리표": [
+    "가구",
+    "가전",
+    "주방"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/ultimatehomeinterior.html",
+   "손파일": "*.zip",
+   "예상MB": 20,
+   "이용조건": "미확인",
+   "조건주소": "https://quaternius.com/packs/ultimatehomeinterior.html",
+   "조건근거": "",
+   "비고": "조건 미확인",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "보류",
+   "작품": [
+    "공통"
+   ],
+   "보류사유": "공식 쪽 조건 문구를 아직 열어 보지 않음 — 총감독이 쪽에서 CC0/QAL 확인 뒤 「받기」로 바꿈"
+  },
+  {
+   "id": "quaternius_ultimatestylizednature",
+   "창고": "Quaternius",
+   "이름": "Ultimate Stylized Nature Pack",
+   "갈래": "자연",
+   "꼬리표": [
+    "나무",
+    "바위",
+    "꽃"
+   ],
+   "방식": "손으로",
+   "쪽주소": "https://quaternius.com/packs/ultimatestylizednature.html",
+   "손파일": "*.zip",
+   "예상MB": 40,
+   "이용조건": "미확인",
+   "조건주소": "https://quaternius.com/packs/ultimatestylizednature.html",
+   "조건근거": "",
+   "비고": "조건 미확인",
+   "받는법": "쪽의 Download → 「Just give me the Download」 → 무료판(Standard) zip(구글 드라이브로 넘어가면 거기서 내려받기)",
+   "확인날짜": "2026-12-01",
+   "상태": "보류",
+   "작품": [
+    "공통"
+   ],
+   "보류사유": "공식 쪽 조건 문구를 아직 열어 보지 않음 — 총감독이 쪽에서 CC0/QAL 확인 뒤 「받기」로 바꿈"
+  },
+  {
+   "id": "polyhaven_all_models",
+   "창고": "polyhaven",
+   "이름": "Poly Haven 입체 전체(형상만, 1k)",
+   "갈래": "자동",
+   "꼬리표": [
+    "입체"
+   ],
+   "방식": "창구",
+   "쪽주소": "https://polyhaven.com/models",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://polyhaven.com/license",
+   "조건근거": "공식 쪽 「All assets … CC0」 · 연결 창구 약관 확인(앞 담당)",
+   "예상MB": 2500,
+   "비고": "자산마다 따로 받음(asset_fetch.ph_fetch) — 갈래는 자산 분류로 자동, 40만 면 넘는 것은 뺌, 질감은 받지 않음",
+   "확인날짜": "2026-12-01",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  }
+ ]
+}

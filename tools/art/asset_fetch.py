@@ -5,9 +5,15 @@ r"""자산 수집기 — 열쇠 없이 되는 공개 자산 창고에서 낱말�
   polyhaven  입체(glTF). 자산은 CC0(상업 사용·변형 자유, 출처 표기 의무 없음) https://polyhaven.com/license
              연결 창구 https://api.polyhaven.com (열쇠 없음, 고유한 이름표(User-Agent) 필수) — 이용약관 2.5 의 「Powered by Poly Haven」 표기는
              살아 있는 연결 창구를 남(사용자)에게 보여 줄 때의 조건이고, 받아 둔 CC0 자산에는 해당 없음(Public-API ToS.md)
-  openverse  그림(2D) 검색. 기본은 CC0·공공영역(pdm)만 받음. 열쇠 없이 한 쪽 20건까지(넘으면 401). 창고 목록 통째 긁기는 약관 위반이라 낱말 검색만.
+  openverse  그림(2D) 검색. 기본은 CC0·공공영역(pdm)·CC BY(표기 의무) 받음(2026-12-01 대표 결정 「표기 필요한 것도 쓴다」). 열쇠 없이 한 쪽 20건까지(넘으면 401). 창고 목록 통째 긁기는 약관 위반이라 낱말 검색만.
              이용 조건은 원 출처(위키미디어 등) 표시를 그대로 옮겨 적고 「원출처확인」 칸을 둔다(오픈버스가 조건을 보증하지 않음).
-  열쇠가 필요한 창고(poly.pizza·sketchfab·스미스소니언)는 코드에 열쇠를 넣지 않는다 — D:\art_train\열쇠\<창고>.txt 에서 읽게만 해 둠(지금은 쓰지 않음).
+  polypizza  입체(glb). 자산마다 CC0 또는 CC BY — 열쇠 파일 D:\art_train\열쇠\polypizza.txt 가 있을 때만 켜짐(없으면 건너뜀, 코드·기록에 열쇠를 남기지 않음).
+             연결 창구 https://api.poly.pizza/v1 (머리글 X-Auth-Token). 열쇠는 대표가 poly.pizza 가입 → 설정의 연결 창구(API) 쪽에서 직접 발급.
+  sketchfab·objaverse 는 쓰지 않음(생성 모델 쪽 쓰임 제한).
+
+이용 조건 문지기(2026-12-01 대표 결정, judge_license)
+  허용: CC0 · 공공영역(PDM) · QAL(Quaternius, 상업 가능·표기 불필요) · CC BY(표기 의무 — 대장 「표기필요」=참, 쓴 화의 크레딧에 자동으로 쌓임)
+  거절: 비상업(NC) · 변경금지(ND) · 동일조건(SA) · 조건 불명 — 거절 사유는 자산창고\거절기록.jsonl 에 남김
 
 자산창고 구조(작품·갈래로 나누어 쌓기)
   D:\art_train\자산창고\<창고>\<갈래>\<자산id>\   원본 파일 + 정보.json(창고가 준 원래 정보) + 미리보기
@@ -20,6 +26,9 @@ r"""자산 수집기 — 열쇠 없이 되는 공개 자산 창고에서 낱말�
   python asset_fetch.py 찾기 polyhaven chair [개수]          (받지 않고 후보만 보여 줌)
   python asset_fetch.py 받기 polyhaven chair 2 [--갈래 생활] [--작품 분투기] [--해상도 1k] [--질감]
   python asset_fetch.py 받기 openverse dog 3 [--조건 cc0,pdm]
+  python asset_fetch.py 받기 polypizza dragon 3           (열쇠 파일이 있을 때만)
+  python asset_fetch.py 쓰임 <창고> <자산id> <화> <컷> [방식]   (실제로 쓴 화·컷 기록 → 표기 의무면 크레딧에 쌓임)
+  python asset_fetch.py 크레딧 <화>                        (그 화 엔딩 크레딧용 출처 표기 목록 → 자산창고\크레딧\<화>_출처표기.txt·.json)
   python asset_fetch.py 대장
   python asset_fetch.py 자체검사
 창 없이 뒤에서 도는 작업 줄(art_jobs 「실행」 → 도구\자산시험.py)이 부르는 것을 전제로 한다. 인증 키·비밀값은 기록·화면에 남기지 않는다.
@@ -154,17 +163,46 @@ def ph_fetch(aid, info, dst, res="1k", textures=False, get=http_get):
                형식="glTF", 해상도=res, 질감=bool(textures), 면수=info.get("polycount"))
     return rec, got
 
+
+# ── 이용 조건 문지기(2026-12-01 대표 결정) ─────────────────────────────────────────────
+def judge_license(name):
+    """이용 조건 글자 → (허용?, 표기필요?, 사유). CC0·공공영역·QAL 은 표기 없이, CC BY 는 표기 의무로 허용.
+    비상업(NC)·변경금지(ND)·동일조건(SA)·조건 불명은 거절(SA 는 우리 결과물까지 같은 조건으로 풀어야 해서 뺌)."""
+    t = re.sub(r"[\s_]+", "-", str(name or "").strip().lower())
+    if not t or t in ("-", "none", "unknown", "미상", "?"): return False, None, "조건 불명"
+    if "nc" in re.split(r"[^a-z]+", t) or "noncommercial" in t or "non-commercial" in t: return False, None, "비상업(NC)"
+    if "nd" in re.split(r"[^a-z]+", t) or "noderiv" in t: return False, None, "변경금지(ND)"
+    if "sa" in re.split(r"[^a-z]+", t) or "sharealike" in t or "share-alike" in t: return False, None, "동일조건(SA)"
+    if t.startswith(("cc0", "cc-0", "cczero")) or "publicdomain-zero" in t or t in ("pdm", "public-domain", "publicdomain", "공공영역") or "공공영역" in t:
+        return True, False, "CC0·공공영역"
+    if t.startswith("qal") or "quaternius" in t: return True, False, "QAL(상업 가능·표기 불필요)"
+    if re.match(r"^(cc-?)?by(-?[0-9.]+)?$", t) or t.startswith("cc-by") or t.startswith("attribution"):
+        return True, True, "CC BY(표기 의무)"
+    return False, None, f"조건 불명({str(name)[:40]})"
+
+def reject_log(store, aid, lic, why, root=None, extra=None):
+    """거절한 자산을 기록(왜 안 받았는지 나중에 볼 수 있게)."""
+    d = root or ROOT
+    if os.name != "nt" and d == ROOT: return
+    try:
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "거절기록.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps(dict({"때": time.strftime("%Y-%m-%d %H:%M:%S"), "창고": store, "id": aid, "이용조건": lic, "사유": why}, **(extra or {})), ensure_ascii=False) + "\n")
+    except Exception: pass
+
 # ── 창고: Openverse(그림 2D) ─────────────────────────────────────────────────────
 OV = "https://api.openverse.org/v1/images/"
 OV_LIC = {"cc0": ("CC0 1.0", False), "pdm": ("공공영역 표시(PDM)", False), "by": ("CC BY", True), "by-sa": ("CC BY-SA", True)}
+OV_DEFAULT = "cc0,pdm,by"   # 2026-12-01 대표 결정: 표기 의무(CC BY)도 받음. by-sa·nc·nd 는 넣지 않음
 
-def ov_search(q, n=5, lic="cc0,pdm", get=http_get, category="illustration"):
+def ov_search(q, n=5, lic=OV_DEFAULT, get=http_get, category="illustration"):
     ps = {"q": q, "license": lic, "page_size": min(20, max(n * 3, 5)), "mature": "false"}
     if category: ps["category"] = category
     rs = (get(OV + "?" + urllib.parse.urlencode(ps)) or {}).get("results") or []
     if len(rs) < n and category:   # 그림(삽화)이 모자라면 사진까지
         ps.pop("category"); rs += [r for r in ((get(OV + "?" + urllib.parse.urlencode(ps)) or {}).get("results") or []) if r.get("id") not in {x.get("id") for x in rs}]
-    ok = [r for r in rs if str(r.get("license", "")).lower() in [x.strip() for x in lic.split(",")]]   # 창구가 준 조건을 다시 한 번 거름
+    want = [x.strip() for x in lic.split(",")]
+    ok = [r for r in rs if str(r.get("license", "")).lower() in want]   # 창구가 준 조건을 다시 한 번 거름(문지기는 fetch 에서 한 번 더)
     return [(r["id"], r) for r in ok[:n]]
 
 def ov_fetch(aid, r, dst, get=http_get, **_):
@@ -175,13 +213,49 @@ def ov_fetch(aid, r, dst, get=http_get, **_):
     lic = str(r.get("license", "")).lower(); name, need = OV_LIC.get(lic, (lic, True))
     if r.get("license_version") and lic not in ("cc0", "pdm"): name += " " + str(r["license_version"])
     rec = {"종류": "그림", "이름": r.get("title") or aid, "지은이": r.get("creator") or "", "이용조건": name,
-           "조건주소": r.get("license_url") or "", "상업": lic in ("cc0", "pdm", "by", "by-sa"), "변형": True, "표기필요": need,
-           "표기문": r.get("attribution") or "", "출처주소": r.get("foreign_landing_url") or url, "원래창고": r.get("source") or r.get("provider"),
+           "조건주소": r.get("license_url") or "", "상업": lic in ("cc0", "pdm", "by"), "변형": True, "표기필요": need,
+           "표기문": r.get("attribution") or "", "조건원문": lic, "출처주소": r.get("foreign_landing_url") or url, "원래창고": r.get("source") or r.get("provider"),
            "원래꼬리표": [t.get("name") for t in (r.get("tags") or []) if isinstance(t, dict)][:30], "크기": [r.get("width"), r.get("height")],
            "원출처확인": "필요(오픈버스는 원 출처의 조건 표시를 옮겨 줄 뿐 보증하지 않음)", "학습금지조항": "원 출처마다 다름 — 미확인"}
     return rec, [p]
 
-STORES = {"polyhaven": (ph_search, ph_fetch), "openverse": (ov_search, ov_fetch)}
+
+# ── 창고: Poly Pizza(입체 glb, 자산마다 CC0 또는 CC BY) — 열쇠 파일이 있을 때만 ─────────────────
+PP = "https://api.poly.pizza/v1"
+
+def pp_key():
+    return read_key("polypizza")
+
+def pp_search(q, n=5, get=http_get, **_):
+    k = pp_key()
+    if not k: log("  polypizza 열쇠 파일 없음 → 건너뜀", os.path.join(KEYDIR, "polypizza.txt")); return []
+    rs = (get(f"{PP}/search/{urllib.parse.quote(q)}?" + urllib.parse.urlencode({"limit": min(32, max(n * 3, 6))}), headers={"X-Auth-Token": k}) or {}).get("results") or []
+    out = []
+    for r in rs:
+        r = dict(r); r["license"] = r.get("Licence") or r.get("License") or ""
+        r["name"] = r.get("Title"); r["tags"] = r.get("Tags") or []; r["categories"] = [r.get("Category")] if r.get("Category") else []
+        out.append((str(r.get("ID")), r))
+    return out[:n * 3]
+
+def pp_fetch(aid, r, dst, get=http_get, **_):
+    url = r.get("Download")
+    if not url: raise RuntimeError("내려받기 주소 없음")
+    p = os.path.join(dst, safe_name(aid) + ".glb"); open(p, "wb").write(get(url, binary=True)); got = [p]
+    if r.get("Thumbnail"):
+        try: tp = os.path.join(dst, "미리보기.jpg"); open(tp, "wb").write(get(r["Thumbnail"], binary=True)); got.append(tp)
+        except Exception as e: log("  미리보기 못 받음", str(e)[:80])
+    lic = str(r.get("license") or ""); okk, need, why = judge_license(lic)
+    cr = r.get("Creator") or {}
+    who = cr.get("Username") if isinstance(cr, dict) else str(cr)
+    rec = {"종류": "입체", "이름": r.get("Title") or aid, "지은이": who or "", "이용조건": lic, "조건원문": lic,
+           "조건주소": "https://creativecommons.org/licenses/by/4.0/" if need else "https://creativecommons.org/publicdomain/zero/1.0/",
+           "상업": bool(okk), "변형": bool(okk), "표기필요": bool(need), "출처주소": f"https://poly.pizza/m/{aid}",
+           "지은이주소": cr.get("PURL") if isinstance(cr, dict) else "", "형식": "glb", "면수": r.get("TriangleCount"), "움직임": r.get("Animated"),
+           "원래꼬리표": r.get("Tags") or [], "학습금지조항": "미확인(창구 약관 확인 필요)"}
+    if need: rec["표기문"] = f"\"{rec['이름']}\" by {who or '지은이 미상'} ({lic}) — poly.pizza/m/{aid}"
+    return rec, got
+
+STORES = {"polyhaven": (ph_search, ph_fetch), "openverse": (ov_search, ov_fetch), "polypizza": (pp_search, pp_fetch)}
 
 # ── 대장 ─────────────────────────────────────────────────────────────────────────
 def ledger_path(root=None): return os.path.join(root or ROOT, LEDGER)
@@ -198,23 +272,57 @@ def save_ledger(L, root=None):
 def find_rec(L, store, aid):
     return next((r for r in L["자산"] if r.get("창고") == store and r.get("id") == aid), None)
 
-def mark_used(store, aid, round_name, how, root=None):
-    """자산을 실제로 쓴 회차·방식을 대장에 더하고, 표기 의무가 있으면 출처표기 목록을 다시 만든다."""
+def mark_used(store, aid, round_name, how, root=None, 화=None, 컷=None, 부품=None):
+    """자산을 실제로 쓴 회차·방식(그리고 화·컷)을 대장에 더하고, 표기 의무가 있으면 출처표기 목록을 다시 만든다.
+    round_name: 옛 부름(회차 이름) 그대로 둠. 화·컷: 본편에서 쓸 때 — 엔딩 크레딧을 화별로 뽑는 근거.
+    부품: 묶음(asset_packs.py) 안의 낱개 파일(상대 경로)을 썼을 때."""
     root = root or ROOT; L = load_ledger(root); r = find_rec(L, store, aid)
     if not r: log("  대장에 없는 자산", store, aid); return None
     use = r.setdefault("쓰임", [])
-    if not any(u.get("회차") == round_name and u.get("방식") == how for u in use):
-        use.append({"회차": round_name, "방식": how, "때": time.strftime("%Y-%m-%d %H:%M")})
+    u = {"회차": round_name, "방식": how}
+    if 화: u["화"] = str(화)
+    if 컷: u["컷"] = str(컷)
+    if 부품: u["부품"] = str(부품)
+    if not any(all(x.get(k) == v for k, v in u.items()) for x in use):
+        use.append(dict(u, 때=time.strftime("%Y-%m-%d %H:%M")))
     save_ledger(L, root); write_credits(L, root); return r
+
+def record_use(store, aid, 화, 컷, how="장면", root=None, 부품=None):
+    """본편용 쓰임 기록(화·컷). 장면 조립·덧칠 쪽이 자산을 실제 컷에 넣을 때 부른다. 잠금 없이 대장만 고침(짧음)."""
+    return mark_used(store, aid, str(화), how, root=root, 화=화, 컷=컷, 부품=부품)
+
+def _credit_line(r):
+    t = r.get("표기문") or f"\"{r.get('이름')}\" — {r.get('지은이') or '지은이 미상'}, {r.get('이용조건')}"
+    return t
 
 def write_credits(L, root=None):
     rows = [r for r in L["자산"] if r.get("표기필요") and r.get("쓰임")]
     lines = ["# 출처 표기 목록 — 표기 의무가 있는 자산 중 실제로 쓴 것(자동 생성, 손으로 고치지 말 것)", ""]
     for r in sorted(rows, key=lambda x: (x.get("창고", ""), x.get("이름", ""))):
-        t = r.get("표기문") or f"\"{r.get('이름')}\" — {r.get('지은이') or '지은이 미상'}, {r.get('이용조건')}"
-        lines.append(f"{t} · {r.get('출처주소', '')} · 쓴 회차: {', '.join(sorted({u['회차'] for u in r['쓰임']}))}")
+        hw = sorted({u["화"] for u in r["쓰임"] if u.get("화")}) or sorted({u["회차"] for u in r["쓰임"]})
+        lines.append(f"{_credit_line(r)} · {r.get('출처주소', '')} · 쓴 화: {', '.join(hw)}")
     if not rows: lines.append("(없음 — 지금까지 쓴 자산은 모두 표기 의무 없음)")
     with open(os.path.join(root or ROOT, CREDITS), "w", encoding="utf-8") as f: f.write("\n".join(lines) + "\n")
+
+def credits_for(화, root=None, write=True):
+    r"""그 화에 실제로 쓴 표기 의무 자산 → 엔딩 크레딧용 목록 [{이름, 지은이, 조건, 조건주소, 출처주소, 컷, 문구}].
+    write=True 면 자산창고\크레딧\<화>_출처표기.txt(크레딧에 그대로 붙일 줄) · .json(편집 도구용) 을 쓴다."""
+    root = root or ROOT; L = load_ledger(root); 화 = str(화); out = []
+    for r in L["자산"]:
+        if not r.get("표기필요"): continue
+        cuts = sorted({u.get("컷") for u in (r.get("쓰임") or []) if u.get("화") == 화 and u.get("컷")})
+        if not any(u.get("화") == 화 for u in (r.get("쓰임") or [])): continue
+        out.append({"이름": r.get("이름"), "지은이": r.get("지은이") or "지은이 미상", "조건": r.get("이용조건"), "조건주소": r.get("조건주소", ""),
+                    "출처주소": r.get("출처주소", ""), "창고": r.get("창고"), "id": r.get("id"), "컷": cuts,
+                    "문구": f"{r.get('이름')} — {r.get('지은이') or '지은이 미상'} · {r.get('이용조건')} · {r.get('출처주소', '')}"})
+    out.sort(key=lambda x: (str(x["지은이"]).lower(), str(x["이름"]).lower()))
+    if write:
+        d = os.path.join(root, "크레딧"); os.makedirs(d, exist_ok=True)
+        head = [f"# {화} 엔딩 크레딧 — 출처 표기(자산창고 대장에서 자동 생성 {time.strftime('%Y-%m-%d %H:%M')})", ""]
+        body = [x["문구"] for x in out] or ["(이 화에 쓴 표기 의무 자산 없음)"]
+        with open(os.path.join(d, f"{safe_name(화)}_출처표기.txt"), "w", encoding="utf-8") as f: f.write("\n".join(head + body) + "\n")
+        with open(os.path.join(d, f"{safe_name(화)}_출처표기.json"), "w", encoding="utf-8") as f: json.dump({"화": 화, "항목": out}, f, ensure_ascii=False, indent=1)
+    return out
 
 # ── 받기 ─────────────────────────────────────────────────────────────────────────
 def fetch(store, q, n=1, group=None, works=("공통",), lic=None, res="1k", textures=False, root=None, get=http_get, only_free_credit=True, max_faces=None):
@@ -225,11 +333,14 @@ def fetch(store, q, n=1, group=None, works=("공통",), lic=None, res="1k", text
     with Lock(root):
         L = load_ledger(root)
         kw = {"lic": lic} if (lic and store == "openverse") else {}
+        if store == "polypizza" and not pp_key():
+            log("  polypizza 열쇠 파일이 없어 건너뜀(대표가 발급해 D:\\art_train\\열쇠\\polypizza.txt 에 두면 켜짐)"); return out
         cands = search(q, n * 3 if max_faces else n, get=get, **kw)
         if max_faces:
             cands = [c for c in cands if not (c[1].get("polycount") and int(c[1]["polycount"]) > max_faces)][:n]
         log(f"[{store}] 「{q}」 후보 {len(cands)}건")
         for aid, info in cands:
+            if len(out) >= n: break   # 거절로 모자랄 때를 대비해 후보를 넉넉히 받아 오므로, n 개 채우면 멈춤
             aid_s = safe_name(aid)
             old = find_rec(L, store, aid_s)
             if old: log("  이미 있음", aid_s); out.append(old); continue
@@ -241,8 +352,16 @@ def fetch(store, q, n=1, group=None, works=("공통",), lic=None, res="1k", text
                 rec, files = fetch_one(aid, info, dst, get=get, res=res, textures=textures)
             except Exception as e:
                 log("  받기 실패", aid_s, repr(e)[:200]); continue
-            if only_free_credit and not rec.get("상업"):
-                log("  상업 사용 불가 조건이라 버림", aid_s, rec.get("이용조건")); continue
+            okk, need, why = judge_license(rec.get("조건원문") or rec.get("이용조건"))
+            if only_free_credit and not okk:   # 2026-12-01 대표 결정: CC0·공공영역·QAL + CC BY 만. NC·ND·SA·불명은 거절하고 사유를 남김
+                log("  이용 조건 거절", aid_s, rec.get("이용조건"), "—", why); reject_log(store, aid_s, rec.get("이용조건"), why, root, {"출처주소": rec.get("출처주소")})
+                for f in files:
+                    try: os.remove(f)
+                    except Exception: pass
+                try: os.rmdir(dst)
+                except Exception: pass
+                continue
+            rec["표기필요"] = bool(need); rec["조건판정"] = why
             json.dump(info, open(os.path.join(dst, "정보.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
             rec = dict(rec, 창고=store, id=aid_s, 갈래=g, 작품=list(works), 찾은낱말=q,
                        꼬리표=sorted({w.lower() for w in words if isinstance(w, str) and w and len(w) < 40})[:40],
@@ -284,9 +403,17 @@ def self_test():
         if url.startswith(f"{PH}/search"): return {"results": {"WoodenChair_01": 0.7, "courtyard": 0.5, "kite_shield": 0.4}}
         if url.startswith(OV):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
-            must(q.get("license") == ["cc0,pdm"] and int(q["page_size"][0]) <= 20, "오픈버스: 조건 거름 cc0·pdm, 한 쪽 20건 넘지 않음(열쇠 없이)")
+            must(q.get("license")[0].startswith("cc0,pdm") and int(q["page_size"][0]) <= 20, "오픈버스: 조건 거름(cc0·pdm·by), 한 쪽 20건 넘지 않음(열쇠 없이)")
             return {"results": [{"id": "ov1", "title": "dog drawing", "url": "https://img/dog.png", "license": "cc0", "creator": "a", "tags": [{"name": "dog"}]},
-                                {"id": "ov2", "title": "dog nc", "url": "https://img/d2.png", "license": "by-nc", "tags": []}]}
+                                {"id": "ov2", "title": "dog nc", "url": "https://img/d2.png", "license": "by-nc", "tags": []},
+                                {"id": "ov3", "title": "dog by", "url": "https://img/d3.png", "license": "by", "license_version": "4.0", "creator": "김작가",
+                                 "license_url": "https://creativecommons.org/licenses/by/4.0/", "attribution": "\"dog by\" by 김작가 is licensed under CC BY 4.0.", "tags": []},
+                                {"id": "ov4", "title": "dog sa", "url": "https://img/d4.png", "license": "by-sa", "tags": []}]}
+        if url.startswith(PP):
+            return {"results": [{"ID": "pp1", "Title": "Dragon", "Licence": "CC-BY 4.0", "Creator": {"Username": "용장이", "PURL": "https://poly.pizza/u/x"},
+                                 "Download": "https://static.poly.pizza/pp1.glb", "Tags": ["dragon"], "TriangleCount": 3000},
+                                {"ID": "pp2", "Title": "Knight", "Licence": "CC0 1.0", "Creator": {"Username": "b"}, "Download": "https://static.poly.pizza/pp2.glb", "Tags": ["knight"]},
+                                {"ID": "pp3", "Title": "Odd", "Licence": "", "Creator": {"Username": "c"}, "Download": "https://static.poly.pizza/pp3.glb", "Tags": []}]}
         return FAKE[url]
     r = fetch("polyhaven", "chair", 2, root=root, get=get)
     must(len(r) == 2 and r[0]["id"] == "WoodenChair_01" and r[0]["갈래"] == "생활", "폴리헤이븐: 검색 → 입체만, 의자는 「생활」 갈래")
@@ -302,7 +429,28 @@ def self_test():
     n0 = len(calls); fetch("polyhaven", "chair", 1, root=root, get=get)
     must(not any("/files/" in c for c in calls[n0:]), "이미 받은 자산은 다시 받지 않음")
     r2 = fetch("openverse", "dog", 3, root=root, get=get, group="동물")
-    must(len(r2) == 1 and r2[0]["종류"] == "그림" and r2[0]["갈래"] == "동물", "오픈버스: 비상업(by-nc)은 창구가 보내도 다시 걸러 버림")
+    must(len(r2) == 2 and r2[0]["종류"] == "그림" and r2[0]["갈래"] == "동물", "오픈버스: 비상업(by-nc)·동일조건(by-sa)은 창구가 보내도 다시 걸러 버림, CC0·CC BY 받음")
+    rby = next((x for x in r2 if x["id"] == "ov3"), {})
+    must(rby.get("표기필요") is True and "김작가" in rby.get("표기문", ""), "CC BY 는 표기 의무로 대장에 적힘(표기문 포함)")
+    fetch("openverse", "dog", 4, root=root, get=get, group="동물", lic="cc0,pdm,by,by-sa")
+    rj = [json.loads(x) for x in open(os.path.join(root, "거절기록.jsonl"), encoding="utf-8")]
+    must(any(x["id"] == "ov4" and "SA" in x["사유"] for x in rj) and not os.path.exists(os.path.join(root, "openverse", "동물", "ov4")),
+         "문지기: 동일조건(SA)은 받은 파일을 지우고 거절 사유를 기록")
+    for nm, want in (("CC0 1.0", (True, False)), ("pdm", (True, False)), ("CC-BY 4.0", (True, True)), ("by", (True, True)), ("Attribution 4.0 International", (True, True)),
+                     ("CC BY-NC 4.0", (False, None)), ("CC BY-ND 4.0", (False, None)), ("CC BY-SA 3.0", (False, None)), ("", (False, None)), ("Custom", (False, None)),
+                     ("QAL 1.0", (True, False))):
+        g = judge_license(nm)
+        must(g[:2] == want, f"문지기 판정 「{nm or '빈칸'}」 → {g[2]}")
+    # Poly Pizza: 열쇠 없으면 건너뜀, 있으면 CC0·CC BY 만
+    old_kd = KEYDIR
+    globals()["KEYDIR"] = os.path.join(root, "열쇠없음")
+    must(fetch("polypizza", "dragon", 2, root=root, get=get) == [] and not any(c.startswith(PP) for c in calls), "폴리피자: 열쇠 파일이 없으면 창구를 부르지 않고 건너뜀")
+    kd = os.path.join(root, "열쇠"); os.makedirs(kd, exist_ok=True); open(os.path.join(kd, "polypizza.txt"), "w").write("가짜열쇠")
+    globals()["KEYDIR"] = kd
+    r3 = fetch("polypizza", "dragon", 3, root=root, get=get)
+    globals()["KEYDIR"] = old_kd
+    must({x["id"] for x in r3} == {"pp1", "pp2"} and next(x for x in r3 if x["id"] == "pp1")["표기필요"] is True, "폴리피자: CC BY(표기 의무)·CC0 받고 조건 빈칸은 거절")
+    must(not any("가짜열쇠" in str(x) for x in r3) and "가짜열쇠" not in open(os.path.join(root, LEDGER), encoding="utf-8").read(), "열쇠는 대장에 남지 않음")
     mark_used("polyhaven", "WoodenChair_01", "자산시험", "깊이·윤곽", root=root)
     c = open(os.path.join(root, CREDITS), encoding="utf-8").read()
     must("없음" in c, "출처표기 목록: CC0 만 썼으면 「없음」")
@@ -310,6 +458,15 @@ def self_test():
     save_ledger(L, root); mark_used("x", "by1", "s02", "밑그림 0.7", root=root)
     c = open(os.path.join(root, CREDITS), encoding="utf-8").read()
     must("벤치" in c and "CC BY 4.0" in c and "s02" in c, "출처표기 목록: 표기 의무 자산을 쓰면 자동으로 쌓임")
+    record_use("openverse", "ov3", "1화", "c012", "배경 밑그림", root=root)
+    record_use("polypizza", "pp1", "1화", "c030", "용 형태", root=root); record_use("polypizza", "pp1", "1화", "c031", "용 형태", root=root)
+    record_use("polypizza", "pp2", "1화", "c030", "기사 형태", root=root); record_use("polypizza", "pp1", "2화", "c101", "용 형태", root=root)
+    cr = credits_for("1화", root=root)
+    must(len(cr) == 2 and {x["id"] for x in cr} == {"ov3", "pp1"} and next(x for x in cr if x["id"] == "pp1")["컷"] == ["c030", "c031"],
+         "화별 크레딧: 1화에 쓴 표기 의무 자산만(CC0 기사는 빠짐), 컷 목록 포함")
+    t = open(os.path.join(root, "크레딧", "1화_출처표기.txt"), encoding="utf-8").read()
+    must("용장이" in t and "CC-BY 4.0" in t and "poly.pizza/m/pp1" in t, "크레딧 문구: 자산 이름·제작자·조건·주소")
+    must(len(credits_for("3화", root=root)) == 0, "쓰지 않은 화는 빈 목록")
     with Lock(root):
         try: Lock(root).__enter__(); must(False, "잠금")
         except FileExistsError: must(True, "잠금: 동시에 두 번 돌지 않음")
@@ -327,6 +484,14 @@ def _opt(args, k, d=None):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a or a[0] == "자체검사": sys.exit(0 if self_test() else 1)
+    if a[0] == "쓰임" and len(a) >= 5:
+        r = record_use(a[1], a[2], a[3], a[4], a[5] if len(a) > 5 else "장면")
+        print("기록함" if r else "대장에 없는 자산", flush=True); sys.exit(0 if r else 1)
+    if a[0] == "크레딧" and len(a) >= 2:
+        rows = credits_for(a[1])
+        print(f"{a[1]} 출처 표기 {len(rows)}건 → {os.path.join(ROOT, '크레딧')}", flush=True)
+        for x in rows: print(" ", x["문구"], "· 컷", ",".join(x["컷"]), flush=True)
+        sys.exit(0)
     if a[0] == "대장":
         L = load_ledger(); from collections import Counter
         print(len(L["자산"]), "건", dict(Counter((r.get("창고"), r.get("갈래")) for r in L["자산"])))
