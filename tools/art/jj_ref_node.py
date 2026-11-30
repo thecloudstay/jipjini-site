@@ -17,13 +17,14 @@ class JJRefTokens:
         return {"required": {"model": ("MODEL",), "reference": ("LATENT",), "latent": ("LATENT",),
                              "where": (["all", "output", "middle_output", "input"], {"default": "output"}),
                              "start": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01}),
-                             "end": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01})}}
+                             "end": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01})},
+                "optional": {"cond_only": ("BOOLEAN", {"default": True})}}
 
     RETURN_TYPES = ("MODEL", "LATENT")
     FUNCTION = "apply"
     CATEGORY = "jipjini"
 
-    def apply(self, model, reference, latent, where="output", start=0.0, end=1.0):
+    def apply(self, model, reference, latent, where="output", start=0.0, end=1.0, cond_only=True):
         m = model.clone()
         gen, ref = latent["samples"], reference["samples"][:1]
         if ref.shape[2:] != gen.shape[2:]:
@@ -39,8 +40,11 @@ class JJRefTokens:
             if blk[0] not in allow: return q, k, v
             if sig is not None and not (s_lo <= float(sig.max()) <= s_hi): return q, k, v
             if q.shape[0] % batch: return q, k, v            # 묶음 모양이 예상과 다르면 건드리지 않음
+            cu = extra.get("cond_or_uncond") or []            # 묶음 차례: 0 = 지시어 쪽, 1 = 빼는 말 쪽
             k2 = torch.cat((k, k), dim=1)                     # 기본은 제 토큰을 두 번(=영향 없음)
-            for o in range(0, q.shape[0], batch):             # 조건·무조건 묶음마다
+            for i, o in enumerate(range(0, q.shape[0], batch)):
+                # 2026-11-30 판23: 양쪽 모두 기준 그림을 보게 하니 그림이 하얗게 바램(지시어 쪽과 빼는 말 쪽이 같아져 안내가 힘을 잃음) → 지시어 쪽만
+                if cond_only and i < len(cu) and cu[i] == 1: continue
                 k2[o:o + n, q.shape[1]:] = q[o + n].unsqueeze(0)   # 그리는 그림은 기준 그림 토큰을 덧붙여 봄
             return q, k2, k2
 

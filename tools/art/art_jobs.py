@@ -140,7 +140,11 @@ def run(spawn=True):
         except Exception: pass
         try: os.remove(RUNNING)
         except Exception: pass
-    for p in sorted(glob.glob(os.path.join(REQ, "*.json")), key=os.path.getmtime):
+    def _order(p):   # 2026-11-30: 요청에 "먼저": true 가 있으면 줄 맨 앞으로(급한 시험을 몇 시간짜리 받기 뒤에 세우지 않게)
+        try: first = bool(json.load(open(p, encoding="utf-8")).get("먼저"))
+        except Exception: first = False
+        return (0 if first else 1, os.path.getmtime(p))
+    for p in sorted(glob.glob(os.path.join(REQ, "*.json")), key=_order):
         if os.path.basename(p) in ("진행중.json", "감시중.json"): continue   # 2026-11-30: 감시 표시 파일을 요청으로 읽어 「끝」으로 옮기는 바람에 감시가 매번 꺼졌음
         name = os.path.basename(p)[:-5]
         try: j = json.load(open(p, encoding="utf-8"))
