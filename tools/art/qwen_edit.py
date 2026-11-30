@@ -289,6 +289,81 @@ def main_batch(rn):
     run_batch(jobs, diff)
 
 
+# ── 2.1 몰아서 처리(2026-11-30 대표 「2.1을 기본으로」 「2511은 아예 배제」) ─ 결과는 평가용 폴더 ─────────────
+KEEP21 = ("Keep the character from <image1> exactly the same: same face, same hairstyle and hair color, same sweater, same pants, same slippers, "
+          "same body proportions, and the same art style, line weight and coloring as <image1>. Plain white background, full body.")
+FIX21 = ("Redraw the girl in <image2> so that she is exactly the character from <image1>: same face, same hairstyle and hair color, same sweater, "
+         "same pants, same slippers, same body proportions and the same art style and line weight as <image1>. "
+         "Keep the pose, gesture, facial expression, props and composition of <image2>. Plain white background.")
+
+def wf_read21(ref, pose, prompt, key, res=1024):
+    wf = {"2": {"class_type": "CLIPLoader", "inputs": {"clip_name": TE, "type": "qwen_image", "device": "default"}},
+          "3": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
+          "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}}}
+    enc = {"clip": ["2", 0], "vae": ["3", 0], "prompt": prompt, "negative_prompt": "", "resolution": res, "images.image_1": ["4", 0]}
+    if pose:
+        wf["5"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(pose)}}; enc["images.image_2"] = ["5", 0]
+    wf["6"] = {"class_type": "TextEncodeQwenImage21", "inputs": enc}
+    wf["20"] = {"class_type": "JJSaveCond", "inputs": {"conditioning": ["6", 0], "name": key}}
+    wf["22"] = {"class_type": "JJSaveLatent", "inputs": {"latent": ["6", 2], "name": key}}
+    return wf
+
+def wf_draw21(key, seed, lora=1.0, steps=25):
+    wf = {"1": {"class_type": "UNETLoader", "inputs": {"unet_name": DIFF, "weight_dtype": "default"}},
+          "3": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
+          "21": {"class_type": "JJLoadCond", "inputs": {"name": key}},
+          "23": {"class_type": "JJLoadLatent", "inputs": {"name": key}},
+          "7": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["21", 0], "negative": ["21", 0], "latent_image": ["23", 0],
+                "seed": seed, "steps": steps, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}},
+          "8": {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["3", 0]}},
+          "9": {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": "jj/qwen21"}}}
+    if lora and os.path.exists(os.path.join(comfy.COMFY, "models", "loras", LORA)):
+        wf["10"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": LORA, "strength_model": lora}}
+        wf["7"]["inputs"]["model"] = ["10", 0]
+    return wf
+
+def main_batch21(rn):
+    """판28: 2.1 로 감정·자세 8장 + 우리 그림 고치기 6장. 읽기 전부 → 그리기 전부. 시간은 읽기·그리기로 나눠 적는다."""
+    _put_node()
+    if not comfy.start(): return
+    ref = os.path.join(ART, "규격서", "인물", "sae_기준.png")
+    out = os.path.join(ART, "결과", rn + "_평가용", "완성"); os.makedirs(out, exist_ok=True)
+    lic = {"허가": "Qwen Research License — 평가용"}
+    jobs = []
+    for name, pose, what in TESTS:
+        pp = os.path.join(ART, pose); has = os.path.exists(pp)
+        prompt = f"{what}, matching the stick-figure pose in <image2>. Do not draw the stick figure. {KEEP21}" if has else f"{what}. {KEEP21}"
+        jobs.append({"이름": name, "dst": os.path.join(out, f"{rn}-새댁-{name}.png"), "ref": ref, "pose": pp if has else None, "prompt": prompt, "기록": dict(lic, 뼈대=pose)})
+    for name, src in FIX_SRC:
+        sp = os.path.join(ART, src)
+        if not os.path.exists(sp): continue
+        shutil.copyfile(sp, os.path.join(out, f"{rn}-새댁-{name}-원본.png"))
+        jobs.append({"이름": name + "-고침", "dst": os.path.join(out, f"{rn}-새댁-{name}-고침.png"), "ref": ref, "pose": sp, "prompt": FIX21, "기록": dict(lic, 원본=src)})
+    t0 = time.time(); n_read = 0
+    for j in jobs:
+        j["key"] = _key(j["prompt"], j["ref"], j.get("pose"), TE, "21")
+        if os.path.exists(j["dst"]): continue
+        if os.path.exists(os.path.join(_cond_dir(), j["key"] + ".pt")) and os.path.exists(os.path.join(_cond_dir(), j["key"] + ".lat.pt")): j["읽기초"] = 0.0; continue
+        t = time.time()
+        try: comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], j["key"]), timeout=3600); n_read += 1
+        except Exception as e: print("  읽기 실패", j["이름"], str(e)[:500], flush=True); j["실패"] = True; continue
+        j["읽기초"] = round(time.time() - t, 1); print(f"  읽기 {j['이름']} {j['읽기초']:.0f}초", flush=True)
+    t1 = time.time(); print(f"  ── 읽기 끝: 새로 읽은 것 {n_read}개, {t1 - t0:.0f}초", flush=True); n = 0
+    for j in jobs:
+        if os.path.exists(j["dst"]) or j.get("실패"): continue
+        t = time.time()
+        try:
+            res = comfy.run(wf_draw21(j["key"], 20003), timeout=3600)
+            imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
+            if not imgs: print("  결과 없음", j["이름"]); continue
+            shutil.move(comfy.out_path(imgs[0]), j["dst"]); n += 1
+            json.dump(dict(j["기록"], 지시어=j["prompt"], 본체=DIFF, 글읽는모델=TE, 걸음=25, 읽기초=j.get("읽기초"), 그리기초=round(time.time() - t, 1), 방식="몰아서"),
+                      open(j["dst"][:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+            print(f"  그리기 {j['이름']} {time.time() - t:.0f}초", flush=True)
+        except Exception as e: print("  그리기 실패", j["이름"], str(e)[:500], flush=True)
+    print(f"  ── 그리기 끝: {n}장, {time.time() - t1:.0f}초 / 전체 {time.time() - t0:.0f}초", flush=True)
+
+
 def main(rn="판17_큐원"):
     import art_setup
     if not os.path.exists(art_setup.QWDONE):
@@ -317,4 +392,4 @@ def main(rn="판17_큐원"):
 
 if __name__ == "__main__":
     _rn = sys.argv[1] if len(sys.argv) > 1 else "판17_큐원"
-    main_batch(_rn) if "몰아" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
+    main_batch21(_rn) if "몰아" in _rn else main_batch(_rn) if "2511몰" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
