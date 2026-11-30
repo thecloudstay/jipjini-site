@@ -54,6 +54,9 @@ def _cmd(j):
     if w == "스타일걷기받기": return py("art_setup.py", "스타일걷기")   # 2026-11-30: 100스타일(CC BY 4.0, 상업 가능) 감정·성격 걷기
     if w == "연구동작받기": return py("art_setup.py", "연구동작")   # 2026-11-30: 사람-물건 동작 자료(오모모, 비상업) 연구용 연결
     if w == "동작도구설치": return py("art_setup.py", "동작도구")   # 2026-11-30: 블렌더·완 2.2 애니메이트·애니독 코드
+    if w == "실행" and j.get("파일") and SAFE.match(str(j["파일"])) and os.path.exists(os.path.join(CODE, "도구", str(j["파일"]) + ".py")):
+        # 2026-11-30 대표 「명령 돌리는 방법으로 전환」: 코드 폴더의 도구\<이름>.py 만 돌린다(작업 목록을 고치지 않아도 되어 30초 안에 돎). 인자는 글자·숫자만
+        return py(os.path.join("도구", str(j["파일"]) + ".py"), *[str(a) for a in (j.get("인자") or []) if SAFE.match(str(a))][:8])
     if w == "그림프로그램점검": return py("comfy_check.py")   # 2026-11-30: 켜지는지·영상 노드·켜질 때 기록 끝부분
     if w == "영상모델받기": return py("art_setup.py", "영상모델")   # 2026-11-30: 완 2.2 그림→영상 A14B 줄인 판 + 4걸음 파일 + GGUF 확장(전부 아파치 2.0)
     if w == "영상" and j.get("회차"): return py("wan_flf.py", rn)   # 2026-11-30: 열쇠 그림들 → 사이를 채워 한 번에 찍은 듯 이은 영상(주문\<회차>.json)
