@@ -82,7 +82,9 @@ def prompt_of(o, R):
     neg = [R.get("빼는말", "")]
     for pid in o.get("인물") or []:
         neg += person(pid).get("금지꼬리표", [])
-    return ", ".join(x.strip(" ,") for x in parts if x), ", ".join(x.strip(" ,") for x in neg if x)
+    # 원인 가르기용: 주문서가 지시어·빼는 말을 통째로 정하면 그대로 씀(옛 판을 글자 그대로 되살려 한 가지씩만 바꿔 보기)
+    return (o.get("지시어_통째") or ", ".join(x.strip(" ,") for x in parts if x),
+            o.get("빼는말_통째") or ", ".join(x.strip(" ,") for x in neg if x))
 
 # 2026-11-30 대표 「이걸 더해서 쓰자」: 공개 학습 파일(허가 확인한 것만). 주문서에 「공개:이름」으로 적으면 처음 한 번 받아 둔다.
 NTC = "https://huggingface.co/ntc-ai/SDXL-LoRA-slider.{}/resolve/main/{}.safetensors"
@@ -251,7 +253,7 @@ def workflow(o, stage, R, lora):
                 wf["12"] = {"class_type": "SetUnionControlNetType", "inputs": {"control_net": ["11", 0], "type": o.get("제어종류", "openpose")}}
                 cn = ["12", 0]
             wf["13"] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": ["2", 0], "negative": ["3", 0], "control_net": cn,
-                        "image": ["10", 0], "strength": float(R.get("자세세기", 0.6)), "start_percent": 0.0, "end_percent": float(R.get("자세끝", 0.8)),
+                        "image": ["10", 0], "strength": float(o.get("자세세기", R.get("자세세기", 0.6))), "start_percent": 0.0, "end_percent": float(R.get("자세끝", 0.8)),
                         "vae": ["1", 2]}}
             wf["5"]["inputs"]["positive"] = ["13", 0]; wf["5"]["inputs"]["negative"] = ["13", 1]
             dp = p[:-4] + "_깊이.png"   # 4.5등신 마네킹 깊이 — 머리 크기·몸 두께까지 붙잡음(2026-11-30 「등신 배율이 무너진다」)
