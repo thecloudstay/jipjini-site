@@ -603,6 +603,7 @@ def _ep_retouch(mjobs, rd):
     for j in mjobs:
         if not os.path.exists(j["dst"]): continue
         if not j["인물항목"] and not rd.get("소품도"): continue
+        if j["기록"].get("인물") in (rd.get("제외") or []): continue   # 덧칠하지 않고 원래 그림을 유지할 인물(예: 새댁)
         rec = {}
         try:
             with open(j["dst"][:-4] + ".json", encoding="utf-8") as f: rec = json.load(f)
