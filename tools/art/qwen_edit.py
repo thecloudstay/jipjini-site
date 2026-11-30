@@ -524,7 +524,8 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
     for w in missing:
         p = ep_cand_prompt(first[w])
         for i in range(1, int(order.get("장수") or 3) + 1):
-            cjobs.append({"이름": f"{w}_후보{i}", "dst": os.path.join(cand, f"{w}_후보{i}.png"), "ref": sae, "pose": None, "prompt": p,
+            nm = f"{w}_{'다시' if w in redo else ''}후보{i}"   # 다시 뽑는 인물은 이름을 달리해 옛 후보를 덮지 않고, 「이미 있음」으로 건너뛰지도 않게
+            cjobs.append({"이름": nm, "dst": os.path.join(cand, nm + ".png"), "ref": sae, "pose": None, "prompt": p,
                           "seed": EP_SEED + i, "기록": {"인물": w, "종류": "기준후보", "원래항목": first[w].get("id")}})
     mjobs, skipped = [], []
     for g in items:
