@@ -481,10 +481,10 @@ EP_KEEP = (" Keep the character from <image1> exactly the same: same face, same 
            "same body proportions, and the same art style, line weight and coloring as <image1>. Plain white background.")
 EP_POSE = ", matching the stick-figure pose in <image2>. Do not draw the stick figure."
 EP_CAND = "Draw a completely different character in exactly the same art style, line weight and coloring as <image1>. Do not draw the girl from <image1>. "
-EP_CAND2 = ("Redesign the girl in <image1> into a different person, but keep the drawing itself the same. Keep exactly the same art style as <image1>: "
-            "the same thick black outlines, the same very large glossy eyes drawn the same way with big highlights, the same simple nose and mouth, "
-            "the same flat cel coloring with the same saturation. Keep the same big head size and the same short body proportions as <image1>. "
-            "Change only who it is: ")   # 원인: 「전혀 다른 인물을 그려라」는 그림체까지 새로 그림 → 「같은 그림을 고쳐 다른 사람으로」
+EP_CAND2 = ("Keep the drawing in <image1> exactly as it is: the same thick bold black outlines of the same width, the same head shape and head size, "
+            "the same very large glossy eyes with the same big highlights and thick upper eyelid line, the same tiny nose and mouth, the same hands, "
+            "the same body size and short legs, the same flat cel coloring. Do not redraw it in another style and do not make the lines thinner. "
+            "Only replace these things so it becomes another person: ")   # 4차 「다른 사람으로 다시 디자인」은 선이 가늘어짐 → 「그대로 두고 이것만 바꿔라」
 EP_RATIO = (" Very important: use exactly the same head-to-body ratio as the girl in <image1> — a stylized character about 4.5 heads tall, "
             "with a large head that is nearly one quarter of the total height, a short torso and short legs. "
             "Do not draw realistic tall adult proportions; an adult is shown by face, hair and clothes, not by a taller body.")   # 원인: 「30대 남자」 같은 말이 등신을 6~7로 끌어올림
@@ -532,7 +532,7 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
     for w in missing:
         p = ep_cand_prompt(first[w])
         for i in range(1, int(order.get("장수") or 3) + 1):
-            nm = f"{w}_{'변신' if w in redo else ''}후보{i}"; stand = _ep_pose("서기", art); stand = stand if (w not in EP_THING and exists(stand)) else None   # 다시 뽑는 인물은 이름을 달리해 옛 후보를 덮지 않고, 「이미 있음」으로 건너뛰지도 않게
+            nm = f"{w}_{'바꿈' if w in redo else ''}후보{i}"; stand = _ep_pose("서기", art); stand = stand if (w not in EP_THING and exists(stand)) else None   # 다시 뽑는 인물은 이름을 달리해 옛 후보를 덮지 않고, 「이미 있음」으로 건너뛰지도 않게
             cjobs.append({"이름": nm, "dst": os.path.join(cand, nm + ".png"), "ref": sae, "pose": stand, "prompt": p,
                           "seed": EP_SEED + i, "기록": {"인물": w, "종류": "기준후보", "원래항목": first[w].get("id")}})
     mjobs, skipped = [], []
