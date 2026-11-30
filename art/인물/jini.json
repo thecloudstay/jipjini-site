@@ -1,0 +1,21 @@
+{
+ "id": "jini",
+ "이름": "지니(집지니 안내 요정)",
+ "상태": "초안",
+ "지시어": "1boy, child, small house spirit, (tiny red-roof house shaped hat:1.2), short green hair, (green overalls:1.2), yellow shirt, tape measure belt, rolled blueprint in hand, white sneakers",
+ "필수꼬리표": [],
+ "금지꼬리표": [
+  "blue skin",
+  "lamp",
+  "turban",
+  "wings",
+  "long hair"
+ ],
+ "표정": {
+  "기본": "smile, looking at viewer",
+  "웃음": "grin, open mouth",
+  "놀람": "surprised, open mouth"
+ },
+ "자세": {},
+ "판": 8
+}

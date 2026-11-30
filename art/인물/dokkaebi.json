@@ -1,0 +1,21 @@
+{
+ "id": "dokkaebi",
+ "이름": "새는돈 도깨비",
+ "상태": "초안",
+ "지시어": "1boy, small goblin, (blue skin:1.2), single short horn, mischievous grin, messy black hair, (striped orange tank top:1.2), baggy brown shorts, bare feet, coins dripping from pockets, carrying leaky money bag",
+ "필수꼬리표": [],
+ "금지꼬리표": [
+  "wings",
+  "tail",
+  "weapon",
+  "long hair",
+  "muscular"
+ ],
+ "표정": {
+  "기본": "smile, looking at viewer",
+  "웃음": "grin, open mouth",
+  "놀람": "surprised, open mouth"
+ },
+ "자세": {},
+ "판": 8
+}
