@@ -480,6 +480,8 @@ EP_SHOT = {"전신": " Full body shot, the whole figure from head to feet visibl
 EP_KEEP = (" Keep the character from <image1> exactly the same: same face, same hairstyle and hair color, same clothes and colors, "
            "same body proportions, and the same art style, line weight and coloring as <image1>. Plain white background.")
 EP_POSE = ", matching the stick-figure pose in <image2>. Do not draw the stick figure."
+EP_SCENE = (" Keep the character from <image1> exactly the same: same face, same hairstyle and hair color, same clothes and colors, same short stylized body proportions "
+            "(about 4.5 heads tall), and draw the whole picture, background included, in the same art style, line weight and flat cel coloring as <image1>. One character only, no text.")
 EP_TOGETHER = (" Keep both characters exactly the same as in their reference images: the first character is the one in <image1> and the second character is the one in <image2> — "
                "same faces, same hairstyles and hair colors, same clothes and colors, same short stylized body proportions (about 4.5 heads tall), the man slightly taller than the woman. "
                "Draw both of them together in one single picture, in the same art style, line weight and coloring as <image1>. Exactly two people, no extra people, no text.")
@@ -512,6 +514,8 @@ def ep_prompt(g, has_pose):
         return ("Keep the character from <image1> exactly the same: same face, same hairstyle and hair color, same body proportions, same pose, "
                 "and the same art style, line weight and coloring as <image1>. Only change the clothes to: " + g["옷"].strip().rstrip(".") +
                 ". Draw the new clothes in the same thick-outline flat cel style. Full body, plain white background.")
+    if g.get("장면") and not g.get("함께"):   # 한 인물을 배경까지 한 장면으로(영상용 열쇠 그림): 흰 바탕 지시를 붙이지 않는다
+        return say + EP_SCENE
     if g.get("함께"):   # 두 인물을 한 그림에: 1번 그림 = 이 항목의 인물 기준, 2번 그림 = 「함께」 인물 기준(뼈대 자리를 씀). 지시문에서 <image1>·<image2> 로 부른다
         return say + EP_SHOT.get(g.get("구도") or "", "") + EP_TOGETHER
     if has_pose: say = say.rstrip().rstrip(".") + EP_POSE
