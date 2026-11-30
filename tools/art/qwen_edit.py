@@ -632,6 +632,124 @@ def check_episode(order_path, rn="점검"):
     for j in ep_variants(p2["본"], exists=lambda q: True): print(f"[변형] {j['이름']}")
     print("건너뜀(기준 없을 때):", p["건너뜀"])
 
+
+# ── 덧칠(2026-11-30) ─ 2.1 이 그린 새 인물 기준 후보를 우리 그림 모델로 약하게 한 번 더 지나가게(그림 → 그림) ─────────
+# 원인: 2.1 후보는 생김새는 다른 사람으로 잘 바뀌지만 선이 가늘고 눈·색면이 새댁 그림체(굵은 먹선·세로로 긴 큰 눈·평평한 색면)와 다름.
+# 그래서 painter.py 와 같은 체크포인트·그림체 학습 파일·표본기 설정으로, 입력 그림을 원래 크기 그대로 밑그림 삼아 낮은 세기로 덧그린다.
+# 인물 학습 파일(새댁)은 붙이지 않는다 — 붙이면 새신랑·엄마 얼굴이 새댁으로 바뀜.
+# 주문 D:\art_train\주문\<회차>.json = {"그림": [입력 png 전체 경로, ...], "세기": [0.3, 0.45, 0.6], "지시어": "...", "빼는말": "...",
+#                                     (선택) "씨앗": 20003, "학습파일": painter 주문서와 같은 형식, "단계": "완성"}
+# 결과 D:\art_train\결과\<회차>_평가용\완성\<입력이름>_세기NN.png (+ 같은 이름 .json)
+RT_STYLE = ("thick bold black outlines, 1990s retro anime cel style, large glossy eyes with big white highlights, "
+            "flat saturated colors, plain white background")
+RT_SEED = 20003
+RT_CHAR = ("sae", "saechar", "인물학습")   # 인물 학습 파일로 보이는 이름은 덧칠에서 뺀다
+
+def rt_prompts(order, R):
+    """지시어·빼는 말. 비우면 painter 의 그림체 지시어(공통 + 그림자 + 품질) 사이에 레트로 꼬리표를 더한 것."""
+    if order.get("지시어"): pos = order["지시어"]
+    else:
+        sh = (R.get("그림자") or {}).get(R.get("그림자_기본") or "없음", "")
+        pos = ", ".join(x.strip(" ,") for x in (R.get("공통", ""), RT_STYLE, sh, R.get("공통_뒤", "")) if x and x.strip(" ,"))
+    return pos, order.get("빼는말") or R.get("빼는말", "")
+
+def rt_loras(order, R, resolve=None):
+    """painter 와 같은 그림체 학습 파일: 주문서 「학습파일」이 있으면 그것, 없으면 사람 그림 기본(규격서 기본학습파일_인물, 비었으면 채택.txt).
+    resolve: (주문, 채택 판) → [(파일, 세기)] — 점검 때는 그림 프로그램 폴더를 건드리지 않게 바꿔 끼움."""
+    import painter
+    if resolve is None: resolve = lambda o: painter.lora_list(o, painter.lora_name(), R)
+    o = {"학습파일": order["학습파일"]} if "학습파일" in order else {"인물": ["덧칠"]}   # 「인물」은 사람 그림 기본값을 고르기 위한 표시일 뿐(인물 지시어·참고는 안 씀)
+    use = resolve(o)
+    drop = [n for n, _ in use if any(k in n.lower() for k in RT_CHAR)]
+    if drop: print("  인물 학습 파일로 보여 뺌:", drop, flush=True)
+    return [(n, w) for n, w in use if n not in drop]
+
+def wf_retouch(img, pos, neg, lora, denoise, seed, S, R):
+    """img: 그림 프로그램 입력 이름(comfy.to_input 결과). 원래 크기 그대로 VAEEncode → KSampler(denoise=세기)."""
+    import painter
+    if lora:   # painter.workflow 와 같게 학습 파일 부름말을 맨 앞에
+        pre = ", ".join(t for t in dict.fromkeys(painter.TRIG.get(n, "jjstyle") for n, _ in lora) if t)
+        if pre: pos = pre + ", " + pos
+    wf = {"1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": comfy.CKPT}},
+          "2": {"class_type": "CLIPTextEncode", "inputs": {"text": pos, "clip": ["1", 1]}},
+          "3": {"class_type": "CLIPTextEncode", "inputs": {"text": neg, "clip": ["1", 1]}},
+          "17": {"class_type": "LoadImage", "inputs": {"image": img}},
+          "19": {"class_type": "VAEEncode", "inputs": {"pixels": ["17", 0], "vae": ["1", 2]}},
+          "5": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["2", 0], "negative": ["3", 0], "latent_image": ["19", 0],
+                "seed": int(seed), "steps": S["steps"], "cfg": S["cfg"], "sampler_name": R.get("표본기", "euler_ancestral"),
+                "scheduler": R.get("일정", "normal"), "denoise": float(denoise)}},
+          "6": {"class_type": "VAEDecode", "inputs": {"samples": ["5", 0], "vae": ["1", 2]}},
+          "7": {"class_type": "SaveImage", "inputs": {"images": ["6", 0], "filename_prefix": "jj/retouch"}}}
+    m, c = ["1", 0], ["1", 1]
+    for i, (n, w) in enumerate(lora):   # painter.workflow 와 같은 번호(8, 20, 21 …)로 차례로 겹침
+        k = "8" if i == 0 else str(19 + i)
+        wf[k] = {"class_type": "LoraLoader", "inputs": {"model": m, "clip": c, "lora_name": n, "strength_model": w, "strength_clip": w}}
+        m, c = [k, 0], [k, 1]
+    wf["2"]["inputs"]["clip"] = c; wf["3"]["inputs"]["clip"] = c; wf["5"]["inputs"]["model"] = m
+    return wf, pos
+
+def rt_plan(order, rn, art=ART):
+    """(입력, 세기, 저장 경로) 목록. 파일은 만들지 않는다."""
+    out = os.path.join(art, "결과", rn + "_평가용", "완성")
+    jobs = []
+    for src in order.get("그림") or []:
+        base = os.path.splitext(os.path.basename(src))[0]
+        for s in order.get("세기") or [0.3, 0.45, 0.6]:
+            jobs.append((src, float(s), os.path.join(out, f"{base}_세기{int(round(float(s) * 100)):02d}.png")))
+    return out, jobs
+
+def main_retouch(rn):
+    import painter
+    path = os.path.join(ART, "주문", rn + ".json")
+    if not os.path.exists(path): print("  주문 파일 없음:", path, flush=True); return
+    with open(path, encoding="utf-8") as f: order = json.load(f)
+    R = painter.rules()
+    S = (R.get("단계") or {}).get(order.get("단계") or "완성") or {"steps": 28, "cfg": 5.0}
+    out, jobs = rt_plan(order, rn); os.makedirs(out, exist_ok=True)
+    pos0, neg = rt_prompts(order, R)
+    if not comfy.start(): return
+    print("  2.1 내리기:", "됨" if comfy.free() else "실패(그대로 진행)", flush=True)
+    try: lora = rt_loras(order, R)
+    except Exception as e: print("  학습 파일 준비 실패", str(e)[:300], flush=True); return
+    print(f"  체크포인트 {comfy.CKPT} · 학습 파일 {lora or '없음'} · 표본기 {R.get('표본기', 'euler_ancestral')}/{R.get('일정', 'normal')} "
+          f"· 걸음 {S['steps']} · 안내 {S['cfg']} · {len(jobs)}장", flush=True)
+    t0 = time.time(); n = 0
+    for src, s, dst in jobs:
+        if os.path.exists(dst): continue
+        if not os.path.exists(src): print("  입력 없음:", src, flush=True); continue
+        t = time.time()
+        try:
+            wf, pos = wf_retouch(comfy.to_input(src), pos0, neg, lora, s, order.get("씨앗") or RT_SEED, S, R)
+            res = comfy.run(wf, timeout=1800)
+            imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
+            if not imgs: print("  결과 없음", os.path.basename(dst), flush=True); continue
+            shutil.move(comfy.out_path(imgs[0]), dst); n += 1
+            with open(dst[:-4] + ".json", "w", encoding="utf-8") as f:
+                json.dump({"방식": "덧칠", "입력": src, "세기": s, "지시어": pos, "빼는말": neg, "체크포인트": comfy.CKPT, "학습파일": lora,
+                           "표본기": R.get("표본기", "euler_ancestral"), "일정": R.get("일정", "normal"), "걸음": S["steps"], "안내": S["cfg"],
+                           "씨앗": int(order.get("씨앗") or RT_SEED), "허가": "입력은 " + EP_LIC + " 그림 — 결과도 평가용", "걸린초": round(time.time() - t, 1)},
+                          f, ensure_ascii=False, indent=1)
+            print(f"  덧칠 {os.path.basename(dst)} {time.time() - t:.0f}초", flush=True)
+        except Exception as e:
+            print("  덧칠 실패", os.path.basename(dst), str(e)[:500], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True)
+            _ep_revive()
+    print(f"  ── 덧칠 끝 {n}장, {time.time() - t0:.0f}초 → {out}", flush=True)
+
+def check_retouch(order_path, rules_path=None, rn="점검"):
+    """그림 프로그램 없이 조립만 점검: 일감 목록과 첫 일감의 작업 흐름 JSON 을 찍는다."""
+    import painter
+    with open(order_path, encoding="utf-8") as f: order = json.load(f)
+    R = json.load(open(rules_path, encoding="utf-8")) if rules_path else painter.rules()
+    S = (R.get("단계") or {}).get(order.get("단계") or "완성") or {"steps": 28, "cfg": 5.0}
+    out, jobs = rt_plan(order, rn)
+    pos0, neg = rt_prompts(order, R)
+    fake = lambda o: [("jj_style_test.safetensors", 0.8)] + ([("sae_char_test.safetensors", 0.7)] if "인물" in o else [])   # 인물 학습 파일이 빠지는지도 봄
+    lora = rt_loras(order, R, resolve=fake)
+    for src, s, dst in jobs: print(f"[일감] {os.path.basename(src)} 세기 {s} → {dst}")
+    wf, _ = wf_retouch("jj/" + os.path.basename(jobs[0][0]), pos0, neg, lora, jobs[0][1], order.get("씨앗") or RT_SEED, S, R)
+    print(json.dumps(wf, ensure_ascii=False, indent=1))
+    return wf
+
 def main(rn="판17_큐원"):
     import art_setup
     if not os.path.exists(art_setup.QWDONE):
@@ -662,4 +780,5 @@ if __name__ == "__main__":
     _rn = sys.argv[1] if len(sys.argv) > 1 else "판17_큐원"
     if _rn.startswith("검수_"):   # 감시를 다시 띄우지 않고도 검수를 돌리려고 같은 작업 이름을 빌림. 「검수_<결과 폴더>」 또는 「검수_<결과 폴더>@<모델>」
         import inspector; _f, _, _m = _rn[3:].partition("@"); inspector.main(_f, _m or inspector.MODEL); sys.exit(0)
+    if _rn.startswith("덧칠"): main_retouch(_rn); sys.exit(0)   # 「화그림」보다 앞: 2.1 기준 후보를 우리 그림체로 약하게 덧그림
     main_episode(_rn) if "화그림" in _rn else main_steps21(_rn) if "걸음비교" in _rn else main_speed21(_rn) if "속도" in _rn else main_batch21(_rn) if "몰아" in _rn else main_batch(_rn) if "2511몰" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
