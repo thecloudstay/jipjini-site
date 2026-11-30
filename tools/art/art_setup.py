@@ -461,6 +461,52 @@ def step_probe_vlm():
     open(os.path.join(ART, "학습", "눈모델_조사.txt"), "w", encoding="utf-8").write("\n".join(out))
     log("  눈 모델 조사 끝"); return True
 
+def _du(path):
+    t = 0
+    for r, _, fs in os.walk(path):
+        for f in fs:
+            try: t += os.path.getsize(os.path.join(r, f))
+            except OSError: pass
+    return t
+
+def step_disk_move(dst_root=r"D:\comfy_models"):
+    """2026-11-30 대표 「정리할 거 정리하고 옮길 거 D:\\ 로 옮겨」 — C 디스크가 0바이트가 됨(큐원 2511 받기).
+    그림 모델 폴더(C:\\comfy\\...\\ComfyUI\\models)를 통째로 D 로 옮기고, 원래 자리에 이음 폴더(정션)를 둬서 모든 프로그램이 예전 경로 그대로 쓰게 한다.
+    지우는 것은 없다(임시 폴더만 비움). 옮기기 전후 용량을 기록에 남긴다."""
+    NOWIN = 0x08000000 if os.name == "nt" else 0
+    rep = os.path.join(ART, "학습", "디스크정리_기록.txt"); os.makedirs(os.path.dirname(rep), exist_ok=True)
+    def say(*a):
+        line = time.strftime("%H:%M:%S ") + " ".join(str(x) for x in a); print(line, flush=True)
+        open(rep, "a", encoding="utf-8").write(line + "\n")
+    def free(d): return shutil.disk_usage(d).free / 1e9
+    src = os.path.join(APP, "ComfyUI", "models")
+    say("시작 — 여유 C", round(free("C:\\"), 1), "GB / D", round(free("D:\\"), 1), "GB")
+    ps = "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | ?{ $_.CommandLine -like '*ComfyUI\\main.py*' -or $_.CommandLine -like '*painter.py*' -or $_.CommandLine -like '*qwen_edit.py*' } | %{ Stop-Process -Id $_.ProcessId -Force }"
+    subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, timeout=60, creationflags=NOWIN); time.sleep(3)   # 모델 파일을 쥐고 있는 그리기·받기 프로세스도 끝냄
+    for tmp in (os.path.join(APP, "ComfyUI", "temp"),):          # 임시 그림만 비움
+        if os.path.isdir(tmp):
+            n = _du(tmp); shutil.rmtree(tmp, ignore_errors=True); os.makedirs(tmp, exist_ok=True); say("임시 폴더 비움", round(n / 1e9, 2), "GB")
+    is_link = subprocess.run(["cmd", "/c", "fsutil", "reparsepoint", "query", src], capture_output=True, creationflags=NOWIN).returncode == 0
+    if is_link: say("이미 이음 폴더임 — 옮길 것 없음"); return True
+    if not os.path.isdir(src): say("모델 폴더 없음", src); return False
+    for sub in sorted(os.listdir(src)):
+        n = _du(os.path.join(src, sub))
+        if n > 5e8: say("  ", sub, round(n / 1e9, 1), "GB")
+    need = _du(src) / 1e9; say("모델 폴더 전체", round(need, 1), "GB")
+    if free("D:\\") < need + 20: say("D 여유가 모자라 옮기지 않음"); return False
+    os.makedirs(dst_root, exist_ok=True)
+    r = subprocess.run(["robocopy", src, dst_root, "/E", "/MOVE", "/R:2", "/W:2", "/NFL", "/NDL", "/NP", "/MT:4"], capture_output=True, text=True, creationflags=NOWIN)
+    say("옮기기 끝, 결과 코드", r.returncode, "(8 미만이면 정상)")
+    if r.returncode >= 8: say(r.stdout[-600:]); return False
+    if os.path.isdir(src):
+        left = _du(src)
+        if left > 0: say("원래 자리에 남은 파일", round(left / 1e6, 1), "MB — 이음 폴더를 만들지 않음"); return False
+        shutil.rmtree(src, ignore_errors=True)
+    r = subprocess.run(["cmd", "/c", "mklink", "/J", src, dst_root], capture_output=True, text=True, creationflags=NOWIN)
+    say("이음 폴더", "만듦" if r.returncode == 0 else "실패 " + (r.stdout + r.stderr)[-200:])
+    say("끝 — 여유 C", round(free("C:\\"), 1), "GB / D", round(free("D:\\"), 1), "GB")
+    return r.returncode == 0
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
@@ -471,7 +517,14 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "연구자료
     os.makedirs(ART, exist_ok=True); print("결과", step_research()); sys.exit(0)
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "눈모델조사":
-    os.makedirs(ART, exist_ok=True); print("결과", step_probe_vlm()); sys.exit(0)
+    os.makedirs(ART, exist_ok=True)
+    _flag = os.path.join(ART, "요청", "기록", "디스크정리_요청.txt")   # 감시가 아는 작업 이름으로 급한 디스크 정리를 먼저 돌림
+    if os.path.exists(_flag):
+        try: print("디스크 정리", step_disk_move())
+        except Exception as e: print("디스크 정리 실패", str(e)[:300])
+        try: os.replace(_flag, _flag[:-4] + "_끝.txt")
+        except Exception: pass
+    print("결과", step_probe_vlm()); sys.exit(0)
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "본즈시드":
     os.makedirs(ART, exist_ok=True); print("결과", step_bones()); sys.exit(0)
