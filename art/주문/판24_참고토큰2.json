@@ -1,0 +1,379 @@
+[
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-화남-뒤층_0.0",
+  "장면": "화남",
+  "자세": "자세/화남_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, angry, v-shaped eyebrows, clenched teeth, clenched hands, leaning forward, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "output"
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-화남-뒤층_0.2",
+  "장면": "화남",
+  "자세": "자세/화남_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, angry, v-shaped eyebrows, clenched teeth, clenched hands, leaning forward, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "output",
+   "시작": 0.2
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-화남-뒤층_0.35",
+  "장면": "화남",
+  "자세": "자세/화남_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, angry, v-shaped eyebrows, clenched teeth, clenched hands, leaning forward, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "output",
+   "시작": 0.35
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-화남-뒤층_0.5",
+  "장면": "화남",
+  "자세": "자세/화남_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, angry, v-shaped eyebrows, clenched teeth, clenched hands, leaning forward, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "output",
+   "시작": 0.5
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-화남-전부_0.2",
+  "장면": "화남",
+  "자세": "자세/화남_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, angry, v-shaped eyebrows, clenched teeth, clenched hands, leaning forward, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "all",
+   "시작": 0.2
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-화남-전부_0.35",
+  "장면": "화남",
+  "자세": "자세/화남_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, angry, v-shaped eyebrows, clenched teeth, clenched hands, leaning forward, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "all",
+   "시작": 0.35
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-화남-전부_0.5",
+  "장면": "화남",
+  "자세": "자세/화남_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, angry, v-shaped eyebrows, clenched teeth, clenched hands, leaning forward, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "all",
+   "시작": 0.5
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-화남-양쪽_뒤층_0.35",
+  "장면": "화남",
+  "자세": "자세/화남_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, angry, v-shaped eyebrows, clenched teeth, clenched hands, leaning forward, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "output",
+   "시작": 0.35,
+   "지시어쪽만": false
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-달리기-뒤층_0.2",
+  "장면": "달리기",
+  "자세": "자세/달리기_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, running, from side, determined, open mouth, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "output",
+   "시작": 0.2
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-달리기-뒤층_0.35",
+  "장면": "달리기",
+  "자세": "자세/달리기_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, running, from side, determined, open mouth, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "output",
+   "시작": 0.35
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-달리기-뒤층_0.5",
+  "장면": "달리기",
+  "자세": "자세/달리기_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, running, from side, determined, open mouth, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "output",
+   "시작": 0.5
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-달리기-전부_0.35",
+  "장면": "달리기",
+  "자세": "자세/달리기_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, running, from side, determined, open mouth, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "all",
+   "시작": 0.35
+  }
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "인물": [
+   "sae"
+  ],
+  "구도": "전신",
+  "몸짓": "없음",
+  "표정": "기본",
+  "제어종류": "openpose",
+  "빼는말_통째": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, glasses, hood, hoodie, long hair, twintails, ponytail, hairband, hair ribbon, tall, skirt, school uniform, antenna hair",
+  "참고들": [],
+  "마네킹": false,
+  "색맞춤": false,
+  "얼굴고침": false,
+  "등신검사": false,
+  "자세세기": 0.6,
+  "학습파일": [],
+  "id": "판24-달리기-전부_0.5",
+  "장면": "달리기",
+  "자세": "자세/달리기_45.png",
+  "지시어_통째": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers, solo, full body, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, running, from side, determined, open mouth, cel shading, anime coloring, masterpiece, high score, great score, absurdres",
+  "참고토큰": {
+   "어디": "all",
+   "시작": 0.5
+  }
+ }
+]

@@ -307,7 +307,8 @@ def workflow(o, stage, R, lora):
             wf["71"] = {"class_type": "ImageScale", "inputs": {"image": ["70", 0], "upscale_method": "lanczos", "width": S["w"], "height": S["h"], "crop": "center"}}
             wf["72"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["71", 0], "vae": ["1", 2]}}
             wf["73"] = {"class_type": "JJRefTokens", "inputs": {"model": wf["5"]["inputs"]["model"], "reference": ["72", 0], "latent": wf["5"]["inputs"]["latent_image"],
-                        "where": rt.get("어디", "output"), "start": float(rt.get("시작", 0.0)), "end": float(rt.get("끝", 1.0))}}
+                        "where": rt.get("어디", "output"), "start": float(rt.get("시작", 0.0)), "end": float(rt.get("끝", 1.0)),
+                        "cond_only": bool(rt.get("지시어쪽만", True))}}
             wf["5"]["inputs"]["model"] = ["73", 0]; wf["5"]["inputs"]["latent_image"] = ["73", 1]
             wf["74"] = {"class_type": "LatentFromBatch", "inputs": {"samples": ["5", 0], "batch_index": 0, "length": 1}}   # 기준 그림 칸은 버리고 그린 그림만
             wf["6"]["inputs"]["samples"] = ["74", 0]
