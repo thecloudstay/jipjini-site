@@ -203,6 +203,24 @@ def step_motion():
             with zipfile.ZipFile(z) as zf: zf.extractall(ART)
             os.rename(os.path.join(ART, "AniDoc-main"), ad); os.remove(z)
         except Exception as e: log("  애니독 코드 받기 실패", str(e)[:200])
+    # 공개 3D 동작 묶음(CC0): 검격·연속기·마법·활·던지기 등 → 블렌더로 관절 자리 JSON 뽑기
+    md = os.path.join(ART, "동작자료"); os.makedirs(os.path.join(md, "칸"), exist_ok=True)
+    for url in ("https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip",
+                "https://opengameart.org/sites/default/files/universal_animation_library_2standard.zip",
+                "https://opengameart.org/sites/default/files/kaykit_character_animations_1.0.zip"):
+        z = os.path.join(md, os.path.basename(url)); ed = z[:-4]
+        try:
+            fetch(url, z)
+            if not os.path.exists(ed):
+                with zipfile.ZipFile(z) as zf: zf.extractall(ed)
+        except Exception as e: log("  동작 묶음 받기 실패", os.path.basename(url), str(e)[:150]); continue
+    bl = os.path.join(bd, "blender.exe"); sc = os.path.join(os.path.dirname(os.path.abspath(__file__)), "anim_export.py")
+    if os.path.exists(bl):
+        for root, _, fs in os.walk(md):
+            for f in fs:
+                if f.lower().endswith((".glb", ".fbx")) and "칸" not in root:
+                    run([bl, "-b", "-P", sc, "--", os.path.join(root, f), os.path.join(md, "칸"), "12"], timeout=900)
+        log("  동작 JSON", len(os.listdir(os.path.join(md, "칸"))), "개")
     if ok: open(MVDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
     return ok
 

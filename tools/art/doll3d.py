@@ -123,5 +123,14 @@ def from_bvh(bvh, frame, yaw, out_prefix):
     k, fwd, up = skeleton(M.world(joints, order, data[fi]))
     return render(k, fwd, up, yaw, out_prefix)
 
+def from_json(path, frame, yaw, out_prefix):
+    """anim_export.py 가 블렌더에서 뽑은 공개 3D 동작(JSON)으로 인형 세우기."""
+    import json
+    fr = json.load(open(path, encoding="utf-8"))["칸"]
+    pw = {k: np.array(v, float) for k, v in fr[min(len(fr) - 1, max(0, int(frame)))].items()}
+    if "Head" not in pw: pw["Head"] = pw["Neck1"] + np.array([0, 10.0, 0])
+    k, fwd, up = skeleton(pw)
+    return render(k, fwd, up, yaw, out_prefix)
+
 if __name__ == "__main__":
     print(from_bvh(sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), sys.argv[4]))

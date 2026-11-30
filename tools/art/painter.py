@@ -302,8 +302,12 @@ def paint(round_name, stage="초안", only=None):
             try:
                 import doll3d
                 d = o["인형"]; ddir = os.path.join(ART, "인형", round_name); os.makedirs(ddir, exist_ok=True)
-                pre = doll3d.from_bvh(os.path.join(ART, "자세", "동작_원본", d.get("동작기록", "13_01") + ".bvh"), int(d.get("칸", 30)),
-                                      float(d.get("각도", 0)), os.path.join(ddir, o["id"]))
+                if d.get("동작묶음"):   # 공개 3D 동작(검격·마법·활 등, 블렌더로 뽑은 JSON)
+                    pre = doll3d.from_json(os.path.join(ART, "동작자료", "칸", d["동작묶음"] + ".json"), int(d.get("칸", 6)),
+                                           float(d.get("각도", 0)), os.path.join(ddir, o["id"]))
+                else:
+                    pre = doll3d.from_bvh(os.path.join(ART, "자세", "동작_원본", d.get("동작기록", "13_01") + ".bvh"), int(d.get("칸", 30)),
+                                          float(d.get("각도", 0)), os.path.join(ddir, o["id"]))
                 o = dict(o, 자세=pre + ".png", 제어종류="openpose", _인형색=pre + "_색.png")
             except Exception as e: print("  3D 인형 실패", o["id"], str(e)[:200])
         o = auto_pose(o)
