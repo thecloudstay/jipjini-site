@@ -296,8 +296,8 @@ FIX21 = ("Redraw the girl in <image2> so that she is exactly the character from 
          "same pants, same slippers, same body proportions and the same art style and line weight as <image1>. "
          "Keep the pose, gesture, facial expression, props and composition of <image2>. Plain white background.")
 
-def wf_read21(ref, pose, prompt, key, res=1024):
-    wf = {"2": {"class_type": "CLIPLoader", "inputs": {"clip_name": TE, "type": "qwen_image", "device": "default"}},
+def wf_read21(ref, pose, prompt, key, res=1024, te=None):
+    wf = {"2": {"class_type": "CLIPLoader", "inputs": {"clip_name": te or TE, "type": "qwen_image", "device": "default"}},
           "3": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
           "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}}}
     enc = {"clip": ["2", 0], "vae": ["3", 0], "prompt": prompt, "negative_prompt": "", "resolution": res, "images.image_1": ["4", 0]}
@@ -308,19 +308,82 @@ def wf_read21(ref, pose, prompt, key, res=1024):
     wf["22"] = {"class_type": "JJSaveLatent", "inputs": {"latent": ["6", 2], "name": key}}
     return wf
 
-def wf_draw21(key, seed, lora=1.0, steps=25):
+def wf_draw21(key, seed, lora=1.0, steps=25, fast=None, shift=None):
+    """fast: 4걸음 학습 파일 이름(있으면 걸음 4, 안내 세기 1). shift: 숫자를 주면 잡음 일정표를 그 값으로(1.0 = 곧은 일정 1.0·0.75·0.5·0.25)."""
     wf = {"1": {"class_type": "UNETLoader", "inputs": {"unet_name": DIFF, "weight_dtype": "default"}},
           "3": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
           "21": {"class_type": "JJLoadCond", "inputs": {"name": key}},
-          "23": {"class_type": "JJLoadLatent", "inputs": {"name": key}},
-          "7": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["21", 0], "negative": ["21", 0], "latent_image": ["23", 0],
-                "seed": seed, "steps": steps, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}},
-          "8": {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["3", 0]}},
-          "9": {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": "jj/qwen21"}}}
+          "23": {"class_type": "JJLoadLatent", "inputs": {"name": key}}}
+    model = ["1", 0]
     if lora and os.path.exists(os.path.join(comfy.COMFY, "models", "loras", LORA)):
-        wf["10"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": LORA, "strength_model": lora}}
-        wf["7"]["inputs"]["model"] = ["10", 0]
+        wf["10"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": model, "lora_name": LORA, "strength_model": lora}}; model = ["10", 0]
+    if fast:
+        wf["11"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": model, "lora_name": fast, "strength_model": 1.0}}; model = ["11", 0]
+    if shift is not None and comfy.has_node("ModelSamplingAuraFlow"):
+        wf["12"] = {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": model, "shift": shift}}; model = ["12", 0]
+    wf["7"] = {"class_type": "KSampler", "inputs": {"model": model, "positive": ["21", 0], "negative": ["21", 0], "latent_image": ["23", 0],
+               "seed": seed, "steps": 4 if fast else steps, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}}
+    wf["8"] = {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["3", 0]}}
+    wf["9"] = {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": "jj/qwen21"}}
     return wf
+
+def main_speed21(rn):
+    """판30: 속도 손잡이 비교(메모리 40GB 뒤). 같은 지시문 8개로 ① 25걸음(읽은 결과 재사용 — 메모리 추가 전 123초/70초와 비교) ② 4걸음 학습 파일
+    ③ 4걸음 + 곧은 일정(2장) ④ 가벼운 글 읽는 모델로 다시 읽고 4걸음(3장). 결과는 평가용 폴더."""
+    import art_setup
+    ex = art_setup.step_qwen21_fast()
+    _put_node()
+    if not comfy.start(): return
+    ref = os.path.join(ART, "규격서", "인물", "sae_기준.png")
+    out = os.path.join(ART, "결과", rn + "_평가용", "완성"); os.makedirs(out, exist_ok=True)
+    base = []
+    for name, pose, what in TESTS:
+        pp = os.path.join(ART, pose); has = os.path.exists(pp)
+        prompt = f"{what}, matching the stick-figure pose in <image2>. Do not draw the stick figure. {KEEP21}" if has else f"{what}. {KEEP21}"
+        base.append({"이름": name, "ref": ref, "pose": pp if has else None, "prompt": prompt})
+    def read(j, te):
+        key = _key(j["prompt"], j["ref"], j.get("pose"), te, "21")
+        if os.path.exists(os.path.join(_cond_dir(), key + ".pt")) and os.path.exists(os.path.join(_cond_dir(), key + ".lat.pt")): return key, 0.0
+        t = time.time(); comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], key, te=te), timeout=3600); return key, round(time.time() - t, 1)
+    plan = []   # (꼬리표, 그림 정보, 글 읽는 모델, 그리기 설정)
+    if ex.get("가벼운읽기"):
+        for j in base:
+            if j["이름"] in ("화남", "놀람", "앉아차"): plan.append(("가벼운읽기-4걸음", j, ex["가벼운읽기"], {"fast": ex.get("4걸음")}))
+    for j in base: plan.append(("25걸음", j, TE, {}))
+    if ex.get("4걸음"):
+        for j in base: plan.append(("4걸음", j, TE, {"fast": ex["4걸음"]}))
+        for j in base:
+            if j["이름"] in ("화남", "달리기"): plan.append(("4걸음곧은", j, TE, {"fast": ex["4걸음"], "shift": 1.0}))
+    plan.sort(key=lambda x: 0 if x[2] != TE else 1)   # 글 읽는 모델별로 묶어 읽기(가벼운 것 먼저)
+    t0 = time.time(); todo = []
+    for tag, j, te, opt in plan:
+        dst = os.path.join(out, f"{rn}-새댁-{j['이름']}-{tag}.png")
+        if os.path.exists(dst): continue
+        try: key, sec = read(j, te)
+        except Exception as e:
+            print("  읽기 실패", j["이름"], tag, str(e)[:400], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True)
+            if not comfy.wait_alive(120):
+                import painter; painter.restart_comfy(); time.sleep(5); comfy.start()
+            continue
+        if sec: print(f"  읽기 {j['이름']} [{os.path.basename(te)[:22]}] {sec:.0f}초", flush=True)
+        todo.append((tag, j, te, opt, dst, key, sec))
+    comfy.free(); t1 = time.time(); print(f"  ── 읽기 끝 {t1 - t0:.0f}초", flush=True)
+    order = {"25걸음": 0, "4걸음": 1, "4걸음곧은": 2, "가벼운읽기-4걸음": 3}
+    for tag, j, te, opt, dst, key, sec in sorted(todo, key=lambda x: order.get(x[0], 9)):
+        t = time.time()
+        try:
+            res = comfy.run(wf_draw21(key, 20003, **opt), timeout=3600)
+            imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
+            if not imgs: print("  결과 없음", j["이름"], tag); continue
+            shutil.move(comfy.out_path(imgs[0]), dst)
+            json.dump({"허가": "Qwen Research License — 평가용", "덧붙임허가": ex.get("허가"), "지시어": j["prompt"], "방식": tag, "글읽는모델": te, "읽기초": sec, "그리기초": round(time.time() - t, 1)},
+                      open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+            print(f"  그리기 {j['이름']} [{tag}] {time.time() - t:.0f}초", flush=True)
+        except Exception as e:
+            print("  그리기 실패", j["이름"], tag, str(e)[:400], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True)
+            if not comfy.wait_alive(120):
+                import painter; painter.restart_comfy(); time.sleep(5); comfy.start()
+    print(f"  ── 그리기 끝 {time.time() - t1:.0f}초 / 전체 {time.time() - t0:.0f}초", flush=True)
 
 def main_batch21(rn):
     """판28: 2.1 로 감정·자세 8장 + 우리 그림 고치기 6장. 읽기 전부 → 그리기 전부. 시간은 읽기·그리기로 나눠 적는다."""
@@ -400,4 +463,4 @@ def main(rn="판17_큐원"):
 
 if __name__ == "__main__":
     _rn = sys.argv[1] if len(sys.argv) > 1 else "판17_큐원"
-    main_batch21(_rn) if "몰아" in _rn else main_batch(_rn) if "2511몰" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
+    main_speed21(_rn) if "속도" in _rn else main_batch21(_rn) if "몰아" in _rn else main_batch(_rn) if "2511몰" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)

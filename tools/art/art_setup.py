@@ -513,6 +513,40 @@ def step_disk_move(dst_root=r"D:\comfy_models"):
     say("끝 — 여유 C", round(free("C:\\"), 1), "GB / D", round(free("D:\\"), 1), "GB")
     return r.returncode == 0
 
+def step_qwen21_fast():
+    """2026-11-30 속도 조사 결과 반영 — 큐원 그림 2.1 용 ① 4걸음 학습 파일(LightX2V, 67MB) ② 가벼운 글 읽는 모델(W4A8, 약 6.3GB).
+    허가 꼬리표는 받을 때 읽어 학습\큐원21_덧붙임.json 에 적는다. 돌려주는 값: {"4걸음": 파일 이름 또는 None, "가벼운읽기": 파일 이름 또는 None}."""
+    import json as _j
+    M = os.path.join(APP, "ComfyUI", "models"); out = {"4걸음": None, "가벼운읽기": None, "허가": {}}
+    def lic(repo):
+        try:
+            info = _j.loads(urllib.request.urlopen(urllib.request.Request(f"https://huggingface.co/api/models/{repo}", headers={"User-Agent": "jj-art/1.0"}), timeout=60).read())
+            return [t.split(":", 1)[1] for t in info.get("tags", []) if t.startswith("license:")] or ["(적힌 것 없음)"]
+        except Exception as e: return ["(읽지 못함 " + str(e)[:60] + ")"]
+    try:
+        raw = os.path.join(M, "loras", "qwen21_lightning_4steps_raw.safetensors"); dst = os.path.join(M, "loras", "qwen21_lightning_4steps_comfy.safetensors")
+        os.makedirs(os.path.dirname(raw), exist_ok=True)
+        fetch("https://huggingface.co/lightx2v/Qwen-Image-2.1-Lightning/resolve/main/pytorch_lora_weights.safetensors", raw)
+        if not os.path.exists(dst):
+            code = ("import sys;from safetensors.torch import load_file,save_file;d=load_file(sys.argv[1]);o={}\n"
+                    "for k,v in d.items():\n k2=k.replace('.default.','.')\n k2=k2 if k2.startswith('diffusion_model.') else 'diffusion_model.'+k2.replace('transformer.','',1) if k2.startswith('transformer.') else 'diffusion_model.'+k2\n o[k2]=v\n"
+                    "save_file(o,sys.argv[2]);print(len(o), list(o)[:2])")
+            run([EPY, "-c", code, raw, dst])
+        if os.path.exists(dst): out["4걸음"] = os.path.basename(dst)
+        out["허가"]["4걸음"] = lic("lightx2v/Qwen-Image-2.1-Lightning")
+    except Exception as e: log("  4걸음 학습 파일 받기 실패", str(e)[:200])
+    try:
+        tree = _j.loads(urllib.request.urlopen(urllib.request.Request("https://huggingface.co/api/models/Comfy-Org/Qwen-Image-2.1/tree/main/text_encoders", headers={"User-Agent": "jj-art/1.0"}), timeout=60).read())
+        names = [os.path.basename(x["path"]) for x in tree if x.get("type") == "file"]; log("  글 읽는 모델 후보", names)
+        pick = next((n for n in names if "w4a8" in n.lower()), None)
+        if pick:
+            fetch("https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/" + pick, os.path.join(M, "text_encoders", pick))
+            if os.path.exists(os.path.join(M, "text_encoders", pick)): out["가벼운읽기"] = pick
+        out["허가"]["가벼운읽기"] = lic("Comfy-Org/Qwen-Image-2.1")
+    except Exception as e: log("  가벼운 글 읽는 모델 받기 실패", str(e)[:200])
+    _j.dump(out, open(os.path.join(ART, "학습", "큐원21_덧붙임.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    log("  큐원 2.1 덧붙임", out); return out
+
 APP_MOVE_PS = r"""
 $ErrorActionPreference = 'Continue'
 $src = 'C:\comfy\ComfyUI_windows_portable'; $dst = 'D:\comfy_app\ComfyUI_windows_portable'; $models = 'D:\comfy_models'
