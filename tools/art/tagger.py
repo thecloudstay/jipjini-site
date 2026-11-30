@@ -9,12 +9,39 @@ from PIL import Image
 MDIR = r"D:\art_train\모델\wd-vit-tagger-v3"
 _s = None
 
+def _small_card():
+    """카드가 둘 이상이면 메모리가 가장 작은 카드(학습에 안 쓰는 쪽) 번호. JJ_TAGGER_GPU 로 바꿀 수 있음."""
+    if os.environ.get("JJ_TAGGER_GPU"): return int(os.environ["JJ_TAGGER_GPU"])
+    try:
+        import subprocess
+        o = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.total", "--format=csv,noheader,nounits"], capture_output=True,
+                           text=True, timeout=20, creationflags=0x08000000 if os.name == "nt" else 0).stdout
+        g = sorted((int(m), int(i)) for i, m in (l.split(",") for l in o.strip().splitlines() if "," in l))
+        return g[0][1] if len(g) > 1 else 0
+    except Exception:
+        return 0
+
 def _load():
     global _s
     if _s: return _s
+    os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
     import onnxruntime as ort
-    prov = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in ort.get_available_providers()]
-    sess = ort.InferenceSession(os.path.join(MDIR, "model.onnx"), providers=prov)
+    # 2026-11-30: 그래픽카드 계산 부품(CUDA·cuDNN 라이브러리)을 못 찾아 중앙처리장치로만 돌았음(학습 자료 만들기 30분).
+    # 그림생성 프로그램 쪽 torch 가 가진 라이브러리를 먼저 불러온 뒤, 놀고 있는 작은 카드(GTX 1050)에서 돌린다.
+    try: ort.preload_dlls()
+    except Exception:
+        try: import torch  # noqa: F401
+        except Exception: pass
+    sess = None
+    if "CUDAExecutionProvider" in ort.get_available_providers():
+        try:
+            sess = ort.InferenceSession(os.path.join(MDIR, "model.onnx"),
+                                        providers=[("CUDAExecutionProvider", {"device_id": _small_card()}), "CPUExecutionProvider"])
+        except Exception as e:
+            print("꼬리표: 그래픽카드 실패, 중앙처리장치로", type(e).__name__)
+    if sess is None:
+        sess = ort.InferenceSession(os.path.join(MDIR, "model.onnx"), providers=["CPUExecutionProvider"])
+    print("꼬리표 계산:", sess.get_providers()[0])
     names, cats = [], []
     with open(os.path.join(MDIR, "selected_tags.csv"), encoding="utf-8") as f:
         for r in csv.DictReader(f):

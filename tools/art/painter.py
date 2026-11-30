@@ -22,14 +22,59 @@ def rules(): return load(os.path.join(ART, "규격서", "지시어.json"), {})
 
 def person(pid): return load(os.path.join(ART, "규격서", "인물", pid + ".json"), {}) or {}
 
+# 상황에 따른 몸 반응(2026-11-30 대표 「상황별 조건에 따른 신체 움직임 변화」) — 지시어에 상황 낱말이 있으면 몸 꼬리표를 더함
+SITU_BODY = (("rain", "hunched shoulders, holding umbrella, wet hair"), ("cold", "arms crossed, shivering, hunched shoulders, visible breath"),
+             ("hot", "fanning self, sweat, tired"), ("carrying", "carrying box, leaning back, bent knees"), ("tired", "slouching, drooping shoulders, half-closed eyes"),
+             ("hurry", "leaning forward, motion lines, looking at watch"), ("wind", "hand on own hair, leaning into wind"),
+             ("heavy", "struggling, bent knees, clenched teeth"), ("phone", "holding phone, looking at phone"), ("scared", "hands up, cowering, trembling"))
+EMO_BODY = {"자세/화남_45.png": "clenched hands, leaning forward, stomping", "자세/놀람_45.png": "hands up, leaning back, step back",
+            "자세/당황_45.png": "hands on own cheeks, knees together, shy", "자세/기쁨_45.png": "v, hand on hip, contrapposto",
+            "자세/슬픔_45.png": "hands on own face, slouching, head down", "자세/졸림_45.png": "stretching, arm up, yawning"}
+ACTION_FACE = (("running", "determined, open mouth, panting, sweat"), ("kick", "determined, shouting, v-shaped eyebrows"),
+               ("punch", "determined, shouting, v-shaped eyebrows"), ("jump", "excited, open mouth, smile"),
+               ("sweep", "focused, closed mouth"), ("wind", "squinting, hand on own hair"), ("teacup", "relaxed, gentle smile"))
+EMO_POSE = ((("화남", "격노", "angry"), "자세/화남_45.png"), (("놀람", "충격", "놀란눈", "surprised"), "자세/놀람_45.png"),
+            (("당황", "홍조", "embarrassed", "blush"), "자세/당황_45.png"), (("웃음", "뿌듯", "윙크", "의기양양", "smile", "one eye closed"), "자세/기쁨_45.png"),
+            (("울상", "걱정눈", "crying", "sad"), "자세/슬픔_45.png"), (("졸림", "졸린눈", "sleepy"), "자세/졸림_45.png"))
+AUTO_POSE = (("teacup", "자세/차마시기_45.png"), ("sitting", "자세/앉기_45.png"), ("running", "자세/달리기_45.png"),
+             ("from side", "자세/옆걷기_45.png"), ("walking", "자세/옆걷기_45.png"), ("waving", "자세/손흔들기_45.png"))
+
+def auto_pose(o):
+    """2026-11-30 대표 「성장해 버림」(판13): 뼈대 없이 그리면 그림 모델 기본 비율(어른 7~8등신)로 돌아감.
+    인물 그림에 자세가 없으면 지시어를 보고 4.5등신 뼈대를 골라 건다(없으면 서기)."""
+    if not o.get("인물") or o.get("자세") == "없음": return o
+    if o.get("자세") and os.path.exists(os.path.join(ART, o["자세"])): return o
+    t = (o.get("지시어_추가") or "").lower()
+    pick = next((f for k, f in AUTO_POSE if k in t), None)
+    if not pick:   # 동작이 없으면 감정에 맞는 연기 자세(얼굴만 화나고 몸은 차렷이던 부조화 고침)
+        ex = o.get("표정") or ""; fk = " ".join(o.get("_표정학습") or [])
+        pick = next((f for keys, f in EMO_POSE if any(k in ex or k in fk or k in t for k in keys)), "자세/서기_45.png")
+    if os.path.exists(os.path.join(ART, pick)): o = dict(o, 자세=pick, 제어종류="openpose")
+    return o
+
 def prompt_of(o, R):
     # 판 8: 그림 모델 권장 순서 — 인물 꼬리표 → 공통 그림체 → 표정·자세 → 품질 꼬리표(공통_뒤)
-    parts = [person(pid).get("지시어", "") for pid in o.get("인물") or []] + [R.get("공통", "")]
+    com = o.get("공통") or R.get("공통", "")
+    if o.get("자세") and "서기" not in o["자세"]:   # 앉기·걷기 뼈대인데 공통의 「서 있음·정면」이 남아 자세와 싸우던 것
+        com = ", ".join(t for t in com.split(", ") if t.strip() not in ("standing", "front view"))
+    parts = [person(pid).get("지시어", "") for pid in o.get("인물") or []] + [com]   # 사람이 아닌 그림(동물·식물·소품)은 주문서의 「공통」으로 바꿔 씀
     for pid in o.get("인물") or []:
         p = person(pid)
         for fld, dic in (("표정", "표정"), ("자세", "자세"), ("몸짓", "자세")):
             v = o.get(fld)
+            if fld == "표정" and o.get("_표정학습"): continue   # 2026-11-30: 기본 표정의 「입 다문」이 말하는 입 학습 파일을 이겨 입이 안 바뀌던 원인
+            if fld == "표정" and o.get("자세") in EMO_BODY and isinstance(p.get(dic), dict) and v in p[dic]:
+                parts.append(", ".join(x for x in p[dic][v].split(", ") if x not in ("arms at sides", "relaxed hands"))); continue
+            if fld == "표정" and v in (None, "기본"):   # 2026-11-30 대표 「달리는데 얼굴이 평화로움 — 움직임에 따른 감정」
+                t = (o.get("지시어_추가") or "").lower()
+                act = next((f for k, f in ACTION_FACE if k in t), None)
+                if act: parts.append(act); continue
             if v and isinstance(p.get(dic), dict) and v in p[dic]: parts.append(p[dic][v])
+    for k in o.get("_표정학습") or []:   # 표정·입 학습 파일마다 맞는 꼬리표를 함께(학습 파일만으로는 약함)
+        if FACE_TAGS.get(k): parts.append(FACE_TAGS[k])
+    if o.get("자세") in EMO_BODY: parts.append(EMO_BODY[o["자세"]])
+    _t = (o.get("지시어_추가") or "").lower()
+    parts += [b for k, b in SITU_BODY if k in _t]
     for k in ("표정_꼬리표", "몸짓_꼬리표", "구도_꼬리표", "배경_꼬리표", "지시어_추가"):
         if o.get(k): parts.append(o[k])
     parts.append((R.get("그림자") or {}).get(o.get("그림자") or R.get("그림자_기본") or "없음", ""))   # 판 9: 기본값은 규격서(그림자_기본)
@@ -39,20 +84,118 @@ def prompt_of(o, R):
         neg += person(pid).get("금지꼬리표", [])
     return ", ".join(x.strip(" ,") for x in parts if x), ", ".join(x.strip(" ,") for x in neg if x)
 
-def lora_name():
-    p = os.environ.get("JJ_LORA", "")   # 새 판 비교 시험용(기술 감독). 평소에는 대표가 채택한 판만
+# 2026-11-30 대표 「이걸 더해서 쓰자」: 공개 학습 파일(허가 확인한 것만). 주문서에 「공개:이름」으로 적으면 처음 한 번 받아 둔다.
+NTC = "https://huggingface.co/ntc-ai/SDXL-LoRA-slider.{}/resolve/main/{}.safetensors"
+HOT = "https://huggingface.co/JujoHotaru/lora/resolve/main/sdxl/{}.safetensors"
+def _ntc(slug, word, w=2.0): return (NTC.format(slug, word.replace(" ", "%20")), "open_ntc_" + slug.replace("-", "_") + ".safetensors", word, "MIT", w)
+def _hot(fn, w=1.0): return (HOT.format(fn), "open_hot_" + fn + ".safetensors", "", "MIT", w)   # 십조형 표정 모음: 부름말 없음
+# 이름: (주소, 저장 이름, 부름말, 허가, 권장 세기). 허가를 확인한 것만(MIT·openrail++). 2026-11-30 대표 「다 받아서 적용」
+OPEN = {
+    # 그림체
+    "90s슬라이더": _ntc("90s-anime", "90s anime"),
+    "셀채색": ("https://huggingface.co/strkyyy/anime-cel-shaded/resolve/main/anime-cel-shaded.safetensors",
+             "open_cel_shaded.safetensors", "4n1mec3l", "openrail++", 0.85),
+    "90년대레트로": ("https://huggingface.co/strkyyy/anime-90s-retro/resolve/main/anime-90s-retro.safetensors",
+                 "open_90s_retro.safetensors", "4n1m390s", "openrail++", 0.85),
+    # 몸짓·움직임
+    "동작장면": _ntc("action-shot", "action shot"),
+    "역동몸": _ntc("dynamic-anatomy", "dynamic anatomy"),
+    "당당한자세": _ntc("striking-a-confident-pose", "striking a confident pose"),
+    "움직임흐림": _ntc("motion-blur", "motion blur"),
+    "손바로": _ntc("nice-hands", "nice hands"),
+    # 음영·채광·날씨
+    "영화조명": _ntc("cinematic-lighting-with-moody-ambiance", "cinematic lighting with moody ambiance"),
+    "명암대비": _ntc("Chiaroscuro", "Chiaroscuro"),
+    "창빛": _ntc("looking-out-of-the-window", "looking out of the window"),
+    "비": _ntc("raining", "raining"),
+    "얼굴밝힘": _hot("facelightup_xl_v20"),
+    "밤장면": _hot("darkness_xl_v20"),
+    # 표정(눈)
+    "놀란눈": _hot("hotarueye_xl_surprised_v30"),
+    "감은눈": _hot("hotarueye_xl_closed1_v20"),
+    "윙크": _hot("wink1_left_xl_v20"),
+    "졸린눈": _hot("hotarueye_xl_sleepy_v20"),
+    "걱정눈": _hot("worriedeyes_xl_v10"),
+    "실눈": _hot("hotarueye_xl_jitome1_v20"),
+    "찡그린눈": _hot("hotarueye_xl_comic01_v20_ill"),
+    # 표정(얼굴)
+    "홍조": _hot("yudedako_xl_type1_v20"),
+    "격노": _hot("gekioko_xl_v20"),
+    "질림": _hot("paleface_xl_v20"),
+    "의기양양": _hot("doyagao_xl_v20"),
+    # 입 모양(말하는 입 — 움직이는 만화 입 맞추기용 아·이·우·에·오)
+    "입_아": _hot("talkmouth_xl_A_type1_v20"), "입_이": _hot("talkmouth_xl_I_type1_v20"),
+    "입_우": _hot("talkmouth_xl_U_type1_v20"), "입_에": _hot("talkmouth_xl_E_type1_v20"),
+    "입_오": _hot("talkmouth_xl_O_type1_v20"),
+    "크게벌린입": _hot("widemouth1_xl_v20"), "동그란입": _hot("hotarumouth_xl_circle1_v20"),
+    "이악문입": _hot("clenchedteeth1_xl_v10"),
+}
+TRIG = {v[1]: v[2] for v in OPEN.values()}
+FACE_TAGS = {"입_아": "open mouth, talking", "입_이": "parted lips, clenched teeth, talking", "입_우": "pursed lips, small mouth, talking",
+             "입_에": "open mouth, wide mouth, talking", "입_오": "open mouth, :o, talking", "크게벌린입": "wide open mouth",
+             "동그란입": ":o", "이악문입": "clenched teeth", "놀란눈": "surprised, wide-eyed", "감은눈": "closed eyes",
+             "윙크": "one eye closed", "졸린눈": "half-closed eyes, sleepy", "걱정눈": "worried", "실눈": "narrowed eyes",
+             "찡그린눈": ">_<", "홍조": "blush", "격노": "angry", "질림": "pale face", "의기양양": "smug"}
+FACE_KEYS = ("놀란눈", "감은눈", "윙크", "졸린눈", "걱정눈", "실눈", "찡그린눈", "홍조", "격노", "질림", "의기양양", "얼굴밝힘",
+             "입_아", "입_이", "입_우", "입_에", "입_오", "크게벌린입", "동그란입", "이악문입")
+
+def _fetch_open(key, d):
+    import urllib.request
+    url, fn, trig, lic, _w = OPEN[key]
+    dst = os.path.join(d, fn)
+    if os.path.exists(dst) and os.path.getsize(dst) > 1_000_000: return fn
+    tmp = dst + ".part"
+    print("  공개 학습 파일 받는 중:", key, flush=True)
+    req = urllib.request.Request(url, headers={"User-Agent": "jj-art/1.0"})
+    with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f: shutil.copyfileobj(r, f, 1 << 20)
+    with open(tmp, "rb") as f:   # 받은 것이 진짜 학습 파일(safetensors)인지 머리만 확인
+        n = int.from_bytes(f.read(8), "little"); head = f.read(1)
+    if not (0 < n < 50_000_000 and head == b"{"):
+        os.remove(tmp); raise RuntimeError("받은 파일이 학습 파일 형식이 아님: " + key)
+    os.replace(tmp, dst)
+    open(os.path.join(ART, "학습", "공개모델_허가.txt"), "a", encoding="utf-8").write(
+        f"{time.strftime('%Y-%m-%d %H:%M')}\t{key}\t{fn}\t{lic}\t{url}\t{os.path.getsize(dst)}\n")
+    return fn
+
+def lora_name(p=""):
+    p = p or os.environ.get("JJ_LORA", "")   # 새 판 비교 시험용(주문서의 「학습파일」 또는 환경 변수). 평소에는 대표가 채택한 판만
     if not p:
         try: p = open(os.path.join(ART, "학습", "채택.txt"), encoding="utf-8").read().strip()
         except Exception: return None
-    if not p or not os.path.exists(p): return None
     d = os.path.join(comfy.COMFY, "models", "loras"); os.makedirs(d, exist_ok=True)
+    if p.startswith("공개:") and p[3:] in OPEN: return _fetch_open(p[3:], d)
+    if p.startswith("연구:"):   # 연구용(허가 미확인·비상업) 학습 파일 — 연구용 회차에서만(paint 가 막음)
+        n = os.path.join("연구용", f"연구_{p[3:]}.safetensors")
+        return n if os.path.exists(os.path.join(d, n)) else None
+    if not os.path.exists(p): return None
     name = os.path.basename(p)
     if not os.path.exists(os.path.join(d, name)): shutil.copyfile(p, os.path.join(d, name))
     return name
 
+def lora_list(o, default, R):
+    """주문서 「학습파일」: 비우면 끔, 하나면 그것, [[파일, 세기], ...] 목록이면 차례로 겹쳐 씀(2026-11-30 우리 판 + 공개 판 섞기)."""
+    v = o.get("학습파일")
+    if v == "": return []
+    if v is None:   # 2026-11-30 대표 채택: 주문서에 없으면 규격서 기본(사람 그림 · 사물/동물/배경 그림 따로)
+        v = R.get("기본학습파일_인물" if o.get("인물") else "기본학습파일_사물") or None
+    if isinstance(v, list):
+        out = []
+        for it in v:
+            a, b = (it, None) if isinstance(it, str) else (it[0], it[1] if len(it) > 1 else None)
+            n = lora_name(a)
+            if b is None: b = OPEN[a[3:]][4] if a.startswith("공개:") and a[3:] in OPEN else 0.8
+            if n: out.append((n, float(b)))
+        return out
+    n = lora_name(v) if v else default
+    return [(n, float(o.get("학습파일세기") or R.get("학습파일세기", 0.8)))] if n else []
+
 def workflow(o, stage, R, lora):
     S = (R.get("단계") or {}).get(stage) or {"w": 832, "h": 1216, "steps": 28, "cfg": 5.0}
     pos, neg = prompt_of(o, R)
+    lora = lora or []
+    if lora:   # 학습 파일을 쓸 때는 학습 때 붙인 부름말을 맨 앞에(공개 판은 그 판의 부름말)
+        pre = ", ".join(t for t in dict.fromkeys(TRIG.get(n, "jjstyle") for n, _ in lora) if t)
+        if pre: pos = pre + ", " + pos
     wf = {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": comfy.CKPT}},
         "2": {"class_type": "CLIPTextEncode", "inputs": {"text": pos, "clip": ["1", 1]}},
@@ -64,10 +207,37 @@ def workflow(o, stage, R, lora):
         "6": {"class_type": "VAEDecode", "inputs": {"samples": ["5", 0], "vae": ["1", 2]}},
         "7": {"class_type": "SaveImage", "inputs": {"images": ["6", 0], "filename_prefix": f"jj/{o['id']}_{stage}"}},
     }
-    if lora:   # 우리 그림체 학습 파일
-        w = float(R.get("학습파일세기", 0.8))
-        wf["8"] = {"class_type": "LoraLoader", "inputs": {"model": ["1", 0], "clip": ["1", 1], "lora_name": lora, "strength_model": w, "strength_clip": w}}
-        wf["2"]["inputs"]["clip"] = ["8", 1]; wf["3"]["inputs"]["clip"] = ["8", 1]; wf["5"]["inputs"]["model"] = ["8", 0]
+    m, c = ["1", 0], ["1", 1]
+    for i, (n, w) in enumerate(lora):   # 학습 파일을 차례로 겹침(8, 20, 21 …)
+        k = "8" if i == 0 else str(19 + i)
+        wf[k] = {"class_type": "LoraLoader", "inputs": {"model": m, "clip": c, "lora_name": n, "strength_model": w, "strength_clip": w}}
+        m, c = [k, 0], [k, 1]
+    if lora:
+        wf["2"]["inputs"]["clip"] = c; wf["3"]["inputs"]["clip"] = c; wf["5"]["inputs"]["model"] = m
+    fl = o.get("_얼굴학습") or []
+    if (fl or o.get("인물")) and o.get("얼굴고침", True) and comfy.has_node("FaceDetailer") and comfy.has_node("UltralyticsDetectorProvider"):
+        fm, fc = m, c
+        for i, (n, w) in enumerate(fl):   # 표정 학습 파일은 몸 전체가 아니라 얼굴 고쳐 그리기에만(2026-11-30: 표정마다 골격·얼굴 규격이 바뀌던 원인)
+            k = str(50 + i)
+            wf[k] = {"class_type": "LoraLoader", "inputs": {"model": fm, "clip": fc, "lora_name": n, "strength_model": w, "strength_clip": w}}
+            fm, fc = [k, 0], [k, 1]
+        wf["40"] = {"class_type": "UltralyticsDetectorProvider", "inputs": {"model_name": "bbox/face_yolov8m.pt"}}
+        wf["43"] = {"class_type": "CLIPTextEncode", "inputs": {"text": pos, "clip": fc}}
+        wf["44"] = {"class_type": "CLIPTextEncode", "inputs": {"text": neg, "clip": fc}}
+        wf["42"] = {"class_type": "FaceDetailer", "inputs": {"image": ["6", 0], "model": fm, "clip": fc, "vae": ["1", 2],
+                    "positive": ["43", 0], "negative": ["44", 0], "bbox_detector": ["40", 0],
+                    "seed": int(o.get("씨앗") or 0), "steps": S["steps"], "cfg": S["cfg"], "sampler_name": R.get("표본기", "euler_ancestral"),
+                    "scheduler": R.get("일정", "normal"), "denoise": float(o.get("얼굴고침세기", 0.5)), "guide_size": 512, "guide_size_for": True,
+                    "max_size": 1024, "feather": 5, "noise_mask": True, "force_inpaint": True, "bbox_threshold": 0.5, "bbox_dilation": 10,
+                    "bbox_crop_factor": 3.0, "drop_size": 10, "wildcard": "", "cycle": 1}}
+        wf["7"]["inputs"]["images"] = ["42", 0]
+    # 2026-11-30: 참고 어댑터 고칠 때 이 자세 제어 묶음을 실수로 지워 판15부터 뼈대가 안 걸렸음 — 되살림
+    if o.get("_인형색") and os.path.exists(o["_인형색"]):
+        wf["17"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(o["_인형색"])}}
+        wf["18"] = {"class_type": "ImageScale", "inputs": {"image": ["17", 0], "upscale_method": "lanczos", "width": S["w"], "height": S["h"], "crop": "center"}}
+        wf["19"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["18", 0], "vae": ["1", 2]}}
+        wf["5"]["inputs"]["latent_image"] = ["19", 0]
+        wf["5"]["inputs"]["denoise"] = float(o.get("인형세기", 0.68))   # 클수록 그림체가 세지고 인형 모양은 덜 남음
     pose = o.get("자세")
     if pose and pose != "없음":   # 자세 뼈대 그림(자세선)이 있으면 자세 제어
         p = pose if os.path.isabs(pose) else os.path.join(ART, pose)
@@ -82,6 +252,39 @@ def workflow(o, stage, R, lora):
                         "image": ["10", 0], "strength": float(R.get("자세세기", 0.6)), "start_percent": 0.0, "end_percent": float(R.get("자세끝", 0.8)),
                         "vae": ["1", 2]}}
             wf["5"]["inputs"]["positive"] = ["13", 0]; wf["5"]["inputs"]["negative"] = ["13", 1]
+            dp = p[:-4] + "_깊이.png"   # 4.5등신 마네킹 깊이 — 머리 크기·몸 두께까지 붙잡음(2026-11-30 「등신 배율이 무너진다」)
+            if os.path.exists(dp) and o.get("마네킹", True):
+                wf["14"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(dp)}}
+                dcn = ["11", 0]
+                if comfy.has_node("SetUnionControlNetType"):
+                    wf["15"] = {"class_type": "SetUnionControlNetType", "inputs": {"control_net": ["11", 0], "type": "depth"}}; dcn = ["15", 0]
+                wf["16"] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": ["13", 0], "negative": ["13", 1], "control_net": dcn,
+                            "image": ["14", 0], "strength": float(R.get("마네킹세기", 0.45)), "start_percent": 0.0,
+                            "end_percent": float(R.get("마네킹끝", 0.6)), "vae": ["1", 2]}}
+                wf["5"]["inputs"]["positive"] = ["16", 0]; wf["5"]["inputs"]["negative"] = ["16", 1]
+    # 그림 참고 어댑터(여러 장 겹치기) — 2026-11-30 대표 「옷·주먹·신발까지 그림마다 달라짐, 외형 유지력」(판14)
+    refs = o.get("참고들")
+    if refs is None and o.get("참고그림"):
+        refs = [{"그림": o["참고그림"], "방식": o.get("참고방식", "전신"), "세기": o.get("참고세기", 0.6)}]
+    if refs is None and o.get("인물"):
+        P = person(o["인물"][0]); refs = P.get("참고들") or ([{"그림": P["참고그림"], "방식": P.get("참고방식", "얼굴"), "세기": P.get("참고세기", 0.5)}] if P.get("참고그림") else [])
+    if refs and comfy.has_node("IPAdapterAdvanced"):
+        cur = wf["5"]["inputs"]["model"]
+        wf["32"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"}}
+        for i, r in enumerate(refs):
+            rp = r["그림"] if os.path.isabs(r["그림"]) else os.path.join(ART, r["그림"])
+            if not os.path.exists(rp): continue
+            face = r.get("방식") == "얼굴"; k = 60 + i * 3
+            wf[str(k)] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(rp)}}
+            wf[str(k + 1)] = {"class_type": "IPAdapterModelLoader", "inputs": {"ipadapter_file":
+                              "ip-adapter-plus-face_sdxl_vit-h.safetensors" if face else "ip-adapter-plus_sdxl_vit-h.safetensors"}}
+            wf[str(k + 2)] = {"class_type": "IPAdapterAdvanced", "inputs": {"model": cur, "ipadapter": [str(k + 1), 0], "image": [str(k), 0],
+                              "clip_vision": ["32", 0], "weight": float(r.get("세기", 0.5)), "weight_type": "linear", "combine_embeds": "concat",
+                              "start_at": 0.0, "end_at": float(r.get("끝", 0.8)), "embeds_scaling": "V only"}}
+            cur = [str(k + 2), 0]
+        wf["5"]["inputs"]["model"] = cur
+        if "42" in wf:   # 얼굴 고침 단계도 같은 참고를 받게(얼굴만 다시 그릴 때 참고가 빠지면 얼굴이 다시 흔들림)
+            wf["50" if "50" in wf else "42"]["inputs"]["model"] = cur
     return wf, pos, neg
 
 def paint(round_name, stage="초안", only=None):
@@ -89,6 +292,8 @@ def paint(round_name, stage="초안", only=None):
     if isinstance(orders, dict): orders = orders.get("주문", [])
     if only: orders = [o for o in orders if o["id"] in only]
     if not orders: print("주문이 없습니다:", round_name); return 0
+    import threading
+    ipt = threading.Thread(target=_ip_setup, daemon=True); ipt.start()   # 2026-11-30 대표 「지금깔아」
     if not comfy.start(): return 0
     R = rules(); lora = lora_name()
     out = os.path.join(ART, "결과", round_name, stage); os.makedirs(out, exist_ok=True)
@@ -96,7 +301,35 @@ def paint(round_name, stage="초안", only=None):
     for o in orders:
         dst = os.path.join(out, o["id"] + ".png")
         if os.path.exists(dst): continue
-        wf, pos, neg = workflow(o, stage, R, lora)
+        if o.get("인형"):   # 2026-11-30 히나히마 방식: 3D 인형(4.5등신·동작 기록)으로 몸을 정하고 그 위에 우리 레트로 2D 그림체를 입힘
+            try:
+                import doll3d
+                d = o["인형"]; ddir = os.path.join(ART, "인형", round_name); os.makedirs(ddir, exist_ok=True)
+                if d.get("연구자료"):   # 반다이남코 동작 자료(CC BY-NC 4.0) — 연구용 회차(이름에 「연구용」)에서만 허용, 상업 결과물에 섞지 않음
+                    if "연구용" not in round_name: raise RuntimeError("연구용 자료는 회차 이름에 「연구용」이 있어야 씀(상업 결과물 분리)")
+                    pre = doll3d.from_bvh(os.path.join(ART, "연구용_반다이남코", d["연구자료"] + ".bvh"), int(d.get("칸", 60)),
+                                          float(d.get("각도", 0)), os.path.join(ddir, o["id"]), float(d.get("과장", 0)))
+                elif d.get("동작묶음"):   # 공개 3D 동작(검격·마법·활 등, 블렌더로 뽑은 JSON)
+                    pre = doll3d.from_json(os.path.join(ART, "동작자료", "칸", d["동작묶음"] + ".json"), int(d.get("칸", 6)),
+                                           float(d.get("각도", 0)), os.path.join(ddir, o["id"]), float(d.get("과장", 0)))
+                else:
+                    pre = doll3d.from_bvh(os.path.join(ART, "자세", "동작_원본", d.get("동작기록", "13_01") + ".bvh"), int(d.get("칸", 30)),
+                                          float(d.get("각도", 0)), os.path.join(ddir, o["id"]), float(d.get("과장", 0)))
+                o = dict(o, 자세=pre + ".png", 제어종류="openpose", _인형색=pre + "_색.png")
+            except Exception as e: print("  3D 인형 실패", o["id"], str(e)[:200])
+        o = auto_pose(o)
+        v = o.get("학습파일")
+        fk = [it if isinstance(it, str) else it[0] for it in v] if isinstance(v, list) else []
+        o = dict(o, _표정학습=[k[3:] for k in fk if k.startswith("공개:") and k[3:] in FACE_KEYS])
+        if "연구:" in json.dumps(o.get("학습파일") or "", ensure_ascii=False) and "연구용" not in round_name:
+            print("  연구용 학습 파일은 회차 이름에 「연구용」이 있어야 씀(상업 결과물 분리)", o["id"]); continue
+        try:
+            use = lora_list(o, lora, R)   # 주문서에서 시험 판 지정·끄기·겹치기
+            fn = {OPEN[k][1] for k in FACE_KEYS}
+            o = dict(o, _얼굴학습=[x for x in use if x[0] in fn] if comfy.has_node("FaceDetailer") else [])
+            if o["_얼굴학습"]: use = [x for x in use if x[0] not in fn]
+        except Exception as e: print("  학습 파일 준비 실패", o["id"], str(e)[:200]); continue
+        wf, pos, neg = workflow(o, stage, R, use)
         t = time.time()
         try:
             res = comfy.run(wf)
@@ -105,13 +338,84 @@ def paint(round_name, stage="초안", only=None):
         imgs = [x for n in res.values() for x in (n.get("images") or [])]
         if not imgs: print("  결과 없음", o["id"]); continue
         shutil.move(comfy.out_path(imgs[0]), dst)
-        json.dump({"주문": o, "단계": stage, "지시어": pos, "빼는말": neg, "학습파일": lora, "걸린초": round(time.time() - t, 1)},
+        for pid in (o.get("인물") or [])[:1]:   # 2026-11-30 대표 「그림마다 색 톤이 조금씩 다르다」
+            sw = os.path.join(ART, "규격서", "인물", pid + "_색견본.png")
+            if os.path.exists(sw) and o.get("색맞춤", True):
+                try: color_match(dst, sw)
+                except Exception as e: print("  색 맞추기 실패", str(e)[:120])
+        json.dump({"주문": o, "단계": stage, "지시어": pos, "빼는말": neg, "학습파일": use, "걸린초": round(time.time() - t, 1),
+                   "얼굴고침": "42" in wf, "참고": [wf[k]["inputs"]["weight"] for k in wf if wf[k]["class_type"] == "IPAdapterAdvanced"],
+                   "자세뼈대": (o.get("자세") if "13" in wf else None)},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
         print(f"  {done}. {o['id']} ({stage}) {time.time() - t:.0f}초")
+    fetch_all()   # 2026-11-30: 그린 뒤 빠진 공개 학습 파일을 마저 받아 둔다(다음 회차에 바로 쓰게)
+    ipt.join()
+    if _IP["새로"]: restart_comfy(); print("  그림 프로그램을 껐음 — 다음 그리기 때 참고 어댑터를 읽어 켜짐", flush=True)
     return done
 
+def _lab(rgb):
+    import numpy as np
+    c = rgb / 255.0; c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
+    xyz = c @ np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]]).T
+    xyz /= np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])], 1)
+
+def _rgb(lab):
+    import numpy as np
+    fy = (lab[:, 0] + 16) / 116; fx = fy + lab[:, 1] / 500; fz = fy - lab[:, 2] / 200
+    f = np.stack([fx, fy, fz], 1); xyz = np.where(f ** 3 > 0.008856, f ** 3, (f - 16 / 116) / 7.787) * np.array([0.95047, 1.0, 1.08883])
+    c = xyz @ np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]]).T
+    c = np.where(c > 0.0031308, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - 0.055, 12.92 * c)
+    return np.clip(c * 255, 0, 255)
+
+def color_match(path, swatch, amount=0.7):
+    """그림 전체 색 톤을 색 견본에 맞춘다(색 옮기기 업계 기본 방식: 명도·색 좌표의 평균·퍼짐을 견본에 맞춤).
+    덩어리마다 옮기는 방식은 얼굴이 노랗게 되는 등 엉뚱한 짝을 맺어 버렸다(2026-11-30 시험). 선·흰 바탕은 빼고 잰다."""
+    import numpy as np
+    from PIL import Image
+    im = np.asarray(Image.open(path).convert("RGB")).astype(float)
+    ref = np.asarray(Image.open(swatch).convert("RGB")).reshape(-1, 3).astype(float)
+    keep = lambda a: (a.mean(1) > 60) & (a.min(1) < 235)
+    R = _lab(ref[keep(ref)][::3]); flat = im.reshape(-1, 3); m = keep(flat)
+    S = _lab(flat[m]); mu_s, sd_s = S.mean(0), S.std(0) + 1e-6; mu_r, sd_r = R.mean(0), R.std(0) + 1e-6
+    T = (S - mu_s) * (sd_r / sd_s) + mu_r
+    flat[m] = _rgb(S + amount * (T - S))
+    Image.fromarray(flat.reshape(im.shape).astype("uint8")).save(path)
+
+def fetch_all():
+    """빠진 공개 학습 파일을 모두 받는다(하나가 실패해도 나머지는 계속)."""
+    d = os.path.join(comfy.COMFY, "models", "loras"); os.makedirs(d, exist_ok=True)
+    ok = bad = 0
+    for k in OPEN:
+        try: _fetch_open(k, d); ok += 1
+        except Exception as e: bad += 1; print("  받기 실패", k, str(e)[:150], flush=True)
+    print(f"공개 학습 파일: 있음 {ok} · 실패 {bad}")
+
+_IP = {"새로": False}
+def _ip_setup():
+    """그림 참고 어댑터가 아직 없으면 깐다(그리는 동안 뒤에서 받음)."""
+    try:
+        import art_setup
+        if not os.path.exists(art_setup.IPDONE):
+            print("  그림 참고 어댑터 받는 중(그리는 동안 뒤에서)", flush=True)
+            art_setup.step_ipadapter(); _IP["새로"] = True
+        if False:   # 얼굴 고침 꾸러미는 그림 프로그램이 확실히 꺼진 때(큐원 설치 단계)에만 깐다 — 그리면서 깔면 cv2 가 잠겨 실패
+            print("  얼굴 고침 도구 받는 중", flush=True)
+            if art_setup.step_impact(): _IP["새로"] = True
+            print("  얼굴 고침 도구 받기 끝", flush=True)
+    except Exception as e: print("  참고 어댑터 설치 실패", str(e)[:200], flush=True)
+
+def restart_comfy():
+    """새 확장을 읽히려면 그림 프로그램을 껐다 켜야 한다. 다음 그리기 때 저절로 켜진다."""
+    if os.name != "nt": return
+    import subprocess
+    ps = "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | ?{ $_.CommandLine -like '*ComfyUI\\main.py*' } | %{ Stop-Process -Id $_.ProcessId -Force }"
+    subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, timeout=60, creationflags=0x08000000)
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "받기": fetch_all(); sys.exit(0)
     rn = sys.argv[1] if len(sys.argv) > 1 else "고정시험"
     st = sys.argv[2] if len(sys.argv) > 2 else "초안"
     ids = set(open(sys.argv[3], encoding="utf-8").read().split()) if len(sys.argv) > 3 else None

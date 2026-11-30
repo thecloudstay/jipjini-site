@@ -1,0 +1,79 @@
+# -*- coding: utf-8 -*-
+r"""큐원 그림 2.1 — 기준 그림 한 장을 놓고 「자세·표정만 바꿔」 그리기(같은 인물 유지). ★ 평가용
+
+2026-11-30 대표 「그냥 적용해 2.1」.
+이용 허가 주의: Qwen-Image-2.1 은 큐원 연구 허가(연구·평가 목적만). 판매·광고 등 상업 쓰임은 알리바바에 따로 상업 허가를 받아야 함.
+→ 결과는 D:\art_train\결과\<회차>_평가용\ 에만 두고, 상업 결과물 파이프라인(painter.py)과 섞지 않는다.
+   상업 쓰임이 필요하면 같은 방식을 아파치 2.0 인 큐원 그림 고치기 2511 로 돌리거나 상업 허가를 받는다.
+애니 일관성 학습 파일(WarmBloodAban/Qwen-Image-2.1-LoRAs, 아파치 2.0)을 겹쳐 씀.
+
+  python qwen_edit.py [회차]      → 기준 그림(규격서\인물\sae_기준.png) × 4.5등신 뼈대 자세들
+"""
+import json, os, shutil, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import comfy
+
+ART = r"D:\art_train"
+DIFF = "qwen_image_2.1_int8_convrot.safetensors"; TE = "qwen3vl_8b_int8_convrot.safetensors"; VAE = "qwen_image_2.1_vae_bf16.safetensors"
+LORA = "qwen21_anime_consistency_comfy.safetensors"
+
+def wf_edit(ref, pose, prompt, seed, lora=1.0, steps=25, res=1024):
+    wf = {"1": {"class_type": "UNETLoader", "inputs": {"unet_name": DIFF, "weight_dtype": "default"}},
+          "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": TE, "type": "qwen_image", "device": "default"}},
+          "3": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
+          "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}},
+          "7": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["6", 0], "negative": ["6", 1], "latent_image": ["6", 2],
+                "seed": seed, "steps": steps, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}},
+          "8": {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["3", 0]}},
+          "9": {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": "jj/qwen21"}}}
+    enc = {"clip": ["2", 0], "vae": ["3", 0], "prompt": prompt, "negative_prompt": "", "resolution": res, "images.image_1": ["4", 0]}
+    if pose:
+        wf["5"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(pose)}}; enc["images.image_2"] = ["5", 0]
+    wf["6"] = {"class_type": "TextEncodeQwenImage21", "inputs": enc}
+    if lora and os.path.exists(os.path.join(comfy.COMFY, "models", "loras", LORA)):
+        wf["10"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": LORA, "strength_model": lora}}
+        wf["7"]["inputs"]["model"] = ["10", 0]
+    return wf
+
+KEEP = ("Keep the character from <image1> exactly the same: same face, same bob haircut and brown hair, same thick black eyebrows, "
+        "same cream cable-knit sweater, same mint green pants, same pink slippers, same proportions (4.5 heads tall), "
+        "same 1990s cel-animation art style with thick black outlines and flat colors, light single-tone shading, plain white background, full body.")
+TESTS = [  # (이름, 뼈대, 바꿀 것)
+    ("화남", "자세/화남_45.png", "Make her angry: furrowed brows, clenched fists, leaning forward, stomping"),
+    ("놀람", "자세/놀람_45.png", "Make her surprised: wide eyes, open mouth, both hands raised, leaning back"),
+    ("당황", "자세/당황_45.png", "Make her embarrassed: blushing, both hands on her cheeks, knees together"),
+    ("기쁨", "자세/기쁨_45.png", "Make her happy: big smile, one hand making a V sign near her face, other hand on hip"),
+    ("슬픔", "자세/슬픔_45.png", "Make her sad: crying, hands covering her eyes, shoulders slumped, head down"),
+    ("달리기", "자세/달리기_45.png", "Make her run to the right seen from the side, determined face, mouth open, panting"),
+    ("앉아차", "자세/차마시기_45.png", "Make her sit on a wooden chair holding a teacup with both hands, gentle smile"),
+    ("옆걷기", "자세/옆걷기_45.png", "Make her walk to the right seen from the side, relaxed face"),
+]
+
+def main(rn="판17_큐원"):
+    import art_setup
+    if not os.path.exists(art_setup.QWDONE):
+        if comfy.alive():   # 그림 프로그램을 새 판으로 올리려면 먼저 끔
+            import painter; painter.restart_comfy(); time.sleep(5)
+        art_setup.step_qwen21()
+    if not comfy.start(): return
+    ref = os.path.join(ART, "규격서", "인물", "sae_기준.png")
+    out = os.path.join(ART, "결과", rn + "_평가용", "완성"); os.makedirs(out, exist_ok=True)
+    for name, pose, what in TESTS:
+        for tag, lw in (("일관성", 1.0), ("없음", 0.0)) if name in ("화남", "달리기") else (("일관성", 1.0),):
+            dst = os.path.join(out, f"{rn}-새댁-{name}-{tag}.png")
+            if os.path.exists(dst): continue
+            pp = os.path.join(ART, pose)
+            prompt = f"{what}, matching the stick-figure pose in <image2>. {KEEP}" if os.path.exists(pp) else f"{what}. {KEEP}"
+            t = time.time()
+            try:
+                res = comfy.run(wf_edit(ref, pp if os.path.exists(pp) else None, prompt, 20003, lw), timeout=3600)
+                imgs = [x for n in res.values() for x in (n.get("images") or [])]
+                if not imgs: print("  결과 없음", name); continue
+                shutil.move(comfy.out_path(imgs[0]), dst)
+                json.dump({"지시어": prompt, "뼈대": pose, "일관성학습": lw, "걸린초": round(time.time() - t, 1), "허가": "Qwen Research License — 평가용"},
+                          open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+                print(f"  {name}-{tag} {time.time() - t:.0f}초", flush=True)
+            except Exception as e: print("  실패", name, str(e)[:300], flush=True)
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "판17_큐원")

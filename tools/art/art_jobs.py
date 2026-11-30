@@ -9,7 +9,8 @@ r"""미술팀 작업 요청 처리 — 10분마다 도는 대기 처리(plan_que
   {"작업": "묶음", "인물": "sae"}           → library.py 만들기
   {"작업": "묶음다시", "인물": "sae", "칸": [3, 7]}
   {"작업": "학습자료"}                      → make_dataset.py
-  {"작업": "학습"}                          → train_style.bat
+  {"작업": "학습"}                          → train_style.py
+  {"작업": "인물학습", "인물": "sae"}       → char_lora.py (인물 전용 학습 파일)
 처리한 요청은 요청\끝\ 으로 옮기고, 기록은 D:\art_train\요청\기록\<이름>.txt. 한 번에 하나만 돈다(앞 작업이 살아 있으면 기다림).
 """
 import glob, json, os, re, shutil, subprocess, time
@@ -43,10 +44,39 @@ def _cmd(j):
     if w == "묶음" and pid: return py("library.py", "만들기", pid)
     if w == "묶음다시" and pid: return py("library.py", "다시", pid, *[str(int(k)) for k in j.get("칸", [])])
     if w == "학습자료": return py("make_dataset.py")
-    if w == "학습": return ["cmd", "/c", os.path.join(ART, "train_style.bat")]
+    if w == "인물학습" and pid: return py("char_lora.py", pid)   
+    if w == "큐원": return py("qwen_edit.py", rn if rn != "고정시험" else "판17_큐원")   # 2026-11-30: 큐원 그림 2.1 평가(설치 포함)
+    if w == "연구자료받기": return py("art_setup.py", "연구자료")   # 2026-11-30: 허가 미확인 모델 연구용으로만
+    if w == "동작도구설치": return py("art_setup.py", "동작도구")   # 2026-11-30: 블렌더·완 2.2 애니메이트·애니독 코드
+    if w == "자세모음": return py("pose_import.py", str(int(j.get("장수", 300))))   # 2026-11-30: 공개 자세 그림 모음 → 4.5등신 뼈대   # 2026-11-30: 인물 전용 학습 파일(그리기→고르기→학습)
+    if w == "학습": return [EPY, "-u", os.path.join(ART, "train_style.py")]   # 2026-11-30: 배치 파일을 거치면 Ctrl+C 에 「일괄 작업을 끝내시겠습니까」로 끊겨 바로 실행
     return None
 
 WATCH = os.path.join(REQ, "감시중.json")
+
+def _hung(r, stale=600):
+    """2026-11-30: 학습이 오류(Traceback)로 끝났는데 자식 프로세스가 매달려 대기열 전체가 멈춘 일이 있었음.
+    학습 기록이 10분 넘게 한 글자도 늘지 않고 끝부분에 Traceback 이 찍혀 있으면 매달린 것으로 본다(학습 작업만).
+    고침(같은 날): 윈도는 쓰는 중인 파일의 수정 시각을 바로 바꾸지 않아, 수정 시각으로 재면 멀쩡히 도는 학습을 죽였음.
+    그래서 파일 크기가 늘었는지를 진행중.json 에 적어 두고 잰다. 경고 문구의 「Error」는 보지 않는다."""
+    if (r.get("요청") or {}).get("작업") != "학습": return False
+    logs = glob.glob(os.path.join(ART, "학습", "*_기록.txt"))
+    if not logs: return False
+    lg = max(logs, key=os.path.getmtime)
+    n = os.path.getsize(lg)
+    if r.get("기록크기") != n:
+        r["기록크기"], r["크기때"] = n, time.time()
+        try: json.dump(r, open(RUNNING, "w", encoding="utf-8"), ensure_ascii=False)
+        except Exception: pass
+        return False
+    if time.time() - r.get("크기때", time.time()) < stale: return False
+    try:
+        with open(lg, "rb") as f:
+            f.seek(max(0, n - 4000)); tail = f.read().decode("utf-8", "replace")
+    except Exception: return False
+    # 같은 날 6차: 오류 없이 「첫 걸음 0/전체」에서 16분 넘게 멈춘 일 → 끝부분이 0걸음 표시로 끝나 있어도 매달림으로 본다
+    last = tail.replace("\r", "\n").strip().splitlines()[-3:]
+    return "Traceback" in tail or any("steps:" in l and " 0/" in l for l in last) or (last and last[-1].startswith("epoch 1/"))
 
 def _ensure_watch():
     """요청을 30초마다 보는 감시를 하나만 창 없이 띄워 둔다(대기 처리가 10분마다 살아 있는지 확인) — 2026-11-30 대표 「빨리」."""
@@ -80,10 +110,28 @@ def run(spawn=True):
         if game_check.gaming(): return "게임 중이라 쉼"
     except Exception: pass
     os.makedirs(os.path.join(REQ, "끝"), exist_ok=True); os.makedirs(os.path.join(REQ, "기록"), exist_ok=True)
+    # 「끼어들기」 요청이 있으면 도는 작업을 끝내고 바로 시작한다(2026-11-30: 너무 느린 학습을 고친 판으로 바꿔 걸 때)
+    cut = False
+    for p in glob.glob(os.path.join(REQ, "*.json")):
+        if os.path.basename(p) in ("진행중.json", "감시중.json"): continue
+        try: cut = cut or bool(json.load(open(p, encoding="utf-8")).get("끼어들기"))
+        except Exception: pass
+    if cut and os.path.exists(RUNNING):
+        try:
+            r = json.load(open(RUNNING, encoding="utf-8"))
+            if _alive(r.get("pid", 0)):
+                subprocess.run(["taskkill", "/PID", str(int(r["pid"])), "/T", "/F"], capture_output=True, timeout=30, creationflags=0x08000000)
+                r["정리"] = "끼어들기 요청으로 끝냄"; r["끝난때"] = time.strftime("%Y-%m-%d %H:%M:%S")
+                open(os.path.join(REQ, "기록", "끝난작업.jsonl"), "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
+            os.remove(RUNNING)
+        except Exception: pass
     if os.path.exists(RUNNING):
         try:
             r = json.load(open(RUNNING, encoding="utf-8"))
-            if _alive(r.get("pid", 0)): return "진행 중"
+            if _alive(r.get("pid", 0)):
+                if not _hung(r): return "진행 중"
+                subprocess.run(["taskkill", "/PID", str(int(r["pid"])), "/T", "/F"], capture_output=True, timeout=30, creationflags=0x08000000)
+                r["정리"] = "학습 오류 뒤 매달린 프로세스를 끝냄"
             r["끝난때"] = time.strftime("%Y-%m-%d %H:%M:%S")
             open(os.path.join(REQ, "기록", "끝난작업.jsonl"), "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
         except Exception: pass

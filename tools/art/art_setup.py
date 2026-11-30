@@ -87,14 +87,185 @@ def step_train():
     for p in ("학습", os.path.join("학습자료", "10_jjstyle"), "logs"): os.makedirs(os.path.join(ART, p), exist_ok=True)
     return ok
 
+IPDONE = os.path.join(ART, "설치_끝_참고어댑터.txt")
+
+def step_ipadapter():
+    """2026-11-30 대표 「지금깔아」: 같은 인물을 컷마다 똑같이 — 그림 참고 어댑터.
+    확장 ComfyUI_IPAdapter_plus(cubiq, GPL-3.0, 우리 컴퓨터에서 도구로만 씀) + 모델 h94/IP-Adapter(아파치 2.0)."""
+    d = os.path.join(NODES, "ComfyUI_IPAdapter_plus")
+    if not os.path.exists(os.path.join(d, "__init__.py")):
+        z = os.path.join(NODES, "ipadapter_dl.zip")
+        fetch("https://github.com/cubiq/ComfyUI_IPAdapter_plus/archive/refs/heads/main.zip", z)
+        with zipfile.ZipFile(z) as zf: zf.extractall(NODES)
+        if os.path.exists(d): shutil.rmtree(d)
+        os.rename(os.path.join(NODES, "ComfyUI_IPAdapter_plus-main"), d); os.remove(z)
+        log("  참고 어댑터 확장 설치")
+    M = os.path.join(APP, "ComfyUI", "models")
+    os.makedirs(os.path.join(M, "clip_vision"), exist_ok=True); os.makedirs(os.path.join(M, "ipadapter"), exist_ok=True)
+    H = "https://huggingface.co/h94/IP-Adapter/resolve/main/"
+    fetch(H + "models/image_encoder/model.safetensors", os.path.join(M, "clip_vision", "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"))
+    for fn in ("ip-adapter-plus_sdxl_vit-h.safetensors", "ip-adapter-plus-face_sdxl_vit-h.safetensors"):
+        fetch(H + "sdxl_models/" + fn, os.path.join(M, "ipadapter", fn))
+    open(IPDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
+    return True
+
+FDDONE = os.path.join(ART, "설치_끝_얼굴고침2.txt")   # 1차(09:23)는 그림 프로그램이 켜져 있어 cv2 파일이 잠겨 꾸러미 설치 실패 → 꺼진 상태에서 다시
+
+def step_impact():
+    """2026-11-30 대표 「얼굴 규격이 바뀐다·골격이 바뀐다」: 표정 학습 파일을 몸 전체가 아니라 얼굴에만 쓰는 업계 표준 방식(얼굴 찾아 고쳐 그리기).
+    확장 ComfyUI-Impact-Pack(GPL-3.0) + Impact-Subpack(AGPL-3.0, 우리 컴퓨터 도구로만) + 얼굴 찾기 모델 Bingsu/adetailer face_yolov8m(아파치 2.0)."""
+    for repo, br, name in (("ComfyUI-Impact-Pack", "Main", "ComfyUI-Impact-Pack"), ("ComfyUI-Impact-Subpack", "main", "ComfyUI-Impact-Subpack")):
+        d = os.path.join(NODES, name)
+        if not os.path.exists(os.path.join(d, "__init__.py")):
+            z = os.path.join(NODES, name + "_dl.zip")
+            fetch(f"https://github.com/ltdrdata/{repo}/archive/refs/heads/{br}.zip", z)
+            with zipfile.ZipFile(z) as zf: zf.extractall(NODES)
+            if os.path.exists(d): shutil.rmtree(d)
+            os.rename(os.path.join(NODES, f"{repo}-{br}"), d); os.remove(z)
+            log("  확장 설치:", name)
+        rq = os.path.join(d, "requirements.txt")
+        if os.path.exists(rq) and not run([EPY, "-s", "-m", "pip", "install", "-q", "-r", rq]):
+            log("  꾸러미 설치 실패 — 그림 프로그램이 꺼진 때 다시 시도"); return False
+    M = os.path.join(APP, "ComfyUI", "models", "ultralytics", "bbox"); os.makedirs(M, exist_ok=True)
+    pt = os.path.join(M, "face_yolov8m.pt")
+    fetch("https://huggingface.co/Bingsu/adetailer/resolve/main/face_yolov8m.pt", pt)
+    # 안전 불러오기(weights_only)는 끄지 않는다. 불러오기가 막히면 대표 판단을 받는다.
+    open(FDDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
+    return True
+
+QWDONE = os.path.join(ART, "설치_끝_큐원21.txt")
+
+def step_qwen21():
+    """2026-11-30 대표 「그냥 적용해 2.1」 — 큐원 그림 2.1(연구·평가 허가) + 애니 일관성 학습 파일(아파치 2.0).
+    ① 그림 프로그램을 최신으로(2.1 전용 노드가 새 판에만 있음) ② 모델 받기(int8, 약 16GB) ③ 일관성 학습 파일 이름 바꾸기(디퓨저 → 그림 프로그램 형식)."""
+    M = os.path.join(APP, "ComfyUI", "models")
+    up = os.path.join(APP, "update", "update.py")
+    if os.path.exists(up):
+        log("  그림 프로그램 최신으로 올리는 중")
+        run([EPY, "-s", up, os.path.join(APP, "ComfyUI") + os.sep], cwd=os.path.join(APP, "update"), timeout=1800)
+        run([EPY, "-s", "-m", "pip", "install", "-q", "-r", os.path.join(APP, "ComfyUI", "requirements.txt")], timeout=1800)
+    if not os.path.exists(FDDONE):   # 그림 프로그램이 꺼진 지금 얼굴 고침 꾸러미도 다시
+        try: step_impact()
+        except Exception as e: log("  얼굴 고침 다시 설치 실패", str(e)[:200])
+    H = "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/"
+    for sub, fn in (("diffusion_models", "qwen_image_2.1_int8_convrot.safetensors"), ("text_encoders", "qwen3vl_8b_int8_convrot.safetensors"),
+                    ("vae", "qwen_image_2.1_vae_bf16.safetensors")):
+        os.makedirs(os.path.join(M, sub), exist_ok=True); log("  받는 중", fn); fetch(H + sub + "/" + fn, os.path.join(M, sub, fn))
+    raw = os.path.join(M, "loras", "Qwen2.1_Anime_consistency.safetensors"); dst = os.path.join(M, "loras", "qwen21_anime_consistency_comfy.safetensors")
+    fetch("https://huggingface.co/WarmBloodAban/Qwen-Image-2.1-LoRAs/resolve/main/Qwen2.1_Anime_consistency.safetensors", raw)
+    if not os.path.exists(dst):   # transformer_blocks.N.….lora_A.default.weight → diffusion_model.transformer_blocks.N.….lora_A.weight
+        code = ("import sys;from safetensors.torch import load_file,save_file;d=load_file(sys.argv[1]);o={}\n"
+                "for k,v in d.items():\n k2=k.replace('.default.','.')\n k2=k2 if k2.startswith('diffusion_model.') else 'diffusion_model.'+k2.replace('transformer.','',1) if k2.startswith('transformer.') else 'diffusion_model.'+k2\n o[k2]=v\n"
+                "save_file(o,sys.argv[2]);print(len(o))")
+        run([EPY, "-c", code, raw, dst])
+    open(QWDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
+    return True
+
+MVDONE = os.path.join(ART, "설치_끝_동작도구.txt")
+
+def step_motion():
+    """2026-11-30 대표 「완 2.2 애니메이트·애니독·블렌더 적용」.
+    ① 블렌더 4.2 장기지원판(GPL, 도구) — 3D 인형·집지니 실내 입체 배경용, D:\art_train\blender
+    ② 완 2.2 애니메이트(아파치 2.0) — 기준 그림 한 장 + 동작 영상 → 움직이는 영상. fp8 약 17GB + 글 이해·그림 읽기·영상 압축·4걸음 가속 파일
+       + 노드 꾸러미 ComfyUI-KJNodes(GPL-3.0)
+    ③ 애니독(코드 아파치 2.0) — 바탕 영상 모델(SVD)이 허깅페이스 동의 후 받기라 자동으로 못 받음 → 대표 동의 뒤 진행(여기서는 코드만 받아 둠)"""
+    ok = True
+    bz = os.path.join(ART, "blender.zip"); bd = os.path.join(ART, "blender")
+    if not os.path.exists(os.path.join(bd, "blender.exe")):
+        try:
+            log("  블렌더 받는 중"); fetch("https://download.blender.org/release/Blender4.2/blender-4.2.0-windows-x64.zip", bz)
+            with zipfile.ZipFile(bz) as zf: zf.extractall(ART)
+            inner = os.path.join(ART, "blender-4.2.0-windows-x64")
+            if os.path.exists(bd): shutil.rmtree(bd)
+            os.rename(inner, bd); os.remove(bz)
+        except Exception as e: ok = False; log("  블렌더 실패", str(e)[:200])
+    M = os.path.join(APP, "ComfyUI", "models")
+    for sub, url, fn in (
+        ("diffusion_models", "https://huggingface.co/Kijai/WanVideo_comfy_fp8_scaled/resolve/main/Wan22Animate/Wan2_2-Animate-14B_fp8_scaled_e4m3fn_KJ_v2.safetensors", "Wan2_2-Animate-14B_fp8_scaled_e4m3fn_KJ_v2.safetensors"),
+        ("text_encoders", "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors", "umt5_xxl_fp8_e4m3fn_scaled.safetensors"),
+        ("clip_vision", "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/clip_vision/clip_vision_h.safetensors", "clip_vision_h.safetensors"),
+        ("vae", "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors", "wan_2.1_vae.safetensors"),
+        ("loras", "https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/Lightx2v/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors", "lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors")):
+        try: os.makedirs(os.path.join(M, sub), exist_ok=True); log("  받는 중", fn); fetch(url, os.path.join(M, sub, fn))
+        except Exception as e: ok = False; log("  실패", fn, str(e)[:200])
+    d = os.path.join(NODES, "ComfyUI-KJNodes")
+    if not os.path.exists(os.path.join(d, "__init__.py")):
+        try:
+            z = os.path.join(NODES, "kjnodes_dl.zip"); fetch("https://github.com/kijai/ComfyUI-KJNodes/archive/refs/heads/main.zip", z)
+            with zipfile.ZipFile(z) as zf: zf.extractall(NODES)
+            os.rename(os.path.join(NODES, "ComfyUI-KJNodes-main"), d); os.remove(z)
+            ok = run([EPY, "-s", "-m", "pip", "install", "-q", "-r", os.path.join(d, "requirements.txt")]) and ok
+        except Exception as e: ok = False; log("  KJNodes 실패", str(e)[:200])
+    ad = os.path.join(ART, "AniDoc")
+    if not os.path.exists(ad):
+        try:
+            z = os.path.join(ART, "anidoc.zip"); fetch("https://github.com/yihao-meng/AniDoc/archive/refs/heads/main.zip", z)
+            with zipfile.ZipFile(z) as zf: zf.extractall(ART)
+            os.rename(os.path.join(ART, "AniDoc-main"), ad); os.remove(z)
+        except Exception as e: log("  애니독 코드 받기 실패", str(e)[:200])
+    # 공개 3D 동작 묶음(CC0): 검격·연속기·마법·활·던지기 등 → 블렌더로 관절 자리 JSON 뽑기
+    md = os.path.join(ART, "동작자료"); os.makedirs(os.path.join(md, "칸"), exist_ok=True)
+    for url in ("https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip",
+                "https://opengameart.org/sites/default/files/universal_animation_library_2standard.zip",
+                "https://opengameart.org/sites/default/files/kaykit_character_animations_1.0.zip"):
+        z = os.path.join(md, os.path.basename(url)); ed = z[:-4]
+        try:
+            fetch(url, z)
+            if not os.path.exists(ed):
+                with zipfile.ZipFile(z) as zf: zf.extractall(ed)
+        except Exception as e: log("  동작 묶음 받기 실패", os.path.basename(url), str(e)[:150]); continue
+    bl = os.path.join(bd, "blender.exe"); sc = os.path.join(os.path.dirname(os.path.abspath(__file__)), "anim_export.py")
+    if os.path.exists(bl):
+        for root, _, fs in os.walk(md):
+            for f in fs:
+                if f.lower().endswith((".glb", ".fbx")) and "칸" not in root:
+                    run([bl, "-b", "-P", sc, "--", os.path.join(root, f), os.path.join(md, "칸"), "12"], timeout=900)
+        log("  동작 JSON", len(os.listdir(os.path.join(md, "칸"))), "개")
+    if ok: open(MVDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
+    return ok
+
+RESEARCH_CIVITAI = {   # 2026-11-30 대표 「못 썼던 것들 연구용으로 연결」 — 이용 허가를 확인 못 한 시비타이 모델. 연구용 회차에서만 씀
+    "레트로트래시": 1195295, "극적조명": 1105685, "해질녘빛": 1143824, "바람원소": 488713}
+
+def step_research():
+    """시비타이 공개 정보(누리집 프로그램 접속점)로 최신 판 내려받기 주소를 찾아 받는다 → models\loras\연구용\.
+    받을 때마다 그 모델의 허가 표시(상업 사용 가능 여부)를 함께 적어 둔다 — 연구 결과를 상업에 옮길 때 판단 근거."""
+    import json as _j
+    d = os.path.join(APP, "ComfyUI", "models", "loras", "연구용"); os.makedirs(d, exist_ok=True)
+    rec = os.path.join(ART, "연구용_허가기록.txt")
+    for name, mid in RESEARCH_CIVITAI.items():
+        dst = os.path.join(d, f"연구_{name}.safetensors")
+        if os.path.exists(dst): continue
+        try:
+            req = urllib.request.Request(f"https://civitai.com/api/v1/models/{mid}", headers={"User-Agent": "jj-art/1.0"})
+            info = _j.loads(urllib.request.urlopen(req, timeout=60).read())
+            v = info["modelVersions"][0]; url = v.get("downloadUrl") or v["files"][0]["downloadUrl"]
+            fetch(url, dst)
+            open(rec, "a", encoding="utf-8").write(f"{time.strftime('%Y-%m-%d %H:%M')}\t{name}\t{mid}\t상업허용={info.get('allowCommercialUse')}\t파생허용={info.get('allowDerivatives')}\t기반={v.get('baseModel')}\n")
+            log("  연구용 받음", name)
+        except Exception as e: log("  연구용 받기 실패", name, str(e)[:150])
+    return True
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
             "t,r=tagger.tags(f[0]);print('등급',r,'꼬리표',', '.join(list(t)[:12]))") % os.path.dirname(os.path.abspath(__file__))
     return run([EPY, "-c", code])
 
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "연구자료":
+    os.makedirs(ART, exist_ok=True); print("결과", step_research()); sys.exit(0)
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "동작도구":
+    os.makedirs(ART, exist_ok=True); print("결과", step_motion()); sys.exit(0)
+
 if __name__ == "__main__":
     os.makedirs(ART, exist_ok=True)
+    if not os.path.exists(FDDONE):
+        try: step_impact()
+        except Exception as e: log("  실패: 얼굴 고침", type(e).__name__, str(e)[:300])
+    if not os.path.exists(IPDONE):   # 앞 설치가 끝났어도 새로 더한 참고 어댑터는 따로 깐다
+        try: step_ipadapter()
+        except Exception as e: log("  실패: 참고 어댑터", type(e).__name__, str(e)[:300])
     if os.path.exists(DONE): sys.exit(0)
     if os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 3 * 3600: sys.exit(0)
     if not os.path.exists(EPY): log("그림생성 프로그램이 없어 설치를 미룸"); sys.exit(0)
