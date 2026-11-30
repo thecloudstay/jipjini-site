@@ -98,8 +98,11 @@ def _ensure_watch():
     json.dump({"pid": pr.pid, "시작": time.strftime("%Y-%m-%d %H:%M:%S")}, open(WATCH, "w", encoding="utf-8"), ensure_ascii=False)
 
 def watch():
-    me = os.getpid()
+    me = os.getpid(); born = os.path.getmtime(os.path.abspath(__file__))
     while True:
+        try:
+            if os.path.getmtime(os.path.abspath(__file__)) != born: return   # 2026-11-30: 프로그램을 새로 넣어도 옛 감시가 옛 작업 목록으로 요청을 「허용되지 않음」 처리한 일 → 파일이 바뀌면 물러나 새 감시가 서게
+        except Exception: pass
         try:
             w = json.load(open(WATCH, encoding="utf-8"))
             if w.get("pid") != me: return            # 다른 감시가 대신 섰으면 물러남
