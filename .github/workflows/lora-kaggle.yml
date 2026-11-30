@@ -73,14 +73,14 @@ jobs:
         run: python3 tools/art/cloud/kaggle/hours.py check "${{ steps.cfg.outputs.name }}" "${{ steps.cfg.outputs.max }}" --quota /tmp/quota.json
       - name: 자료 준비(우리가 만든 그림만)
         run: |
-          mkdir -p data
+          rm -rf /tmp/lkdata && mkdir -p /tmp/lkdata   # 저장소에 이미 data 폴더가 있어 임시 자리를 씀
           if [ "${{ steps.cfg.outputs.bundle }}" = test ]; then
-            pip install -q pillow && python3 tools/art/cloud/make_test_data.py data
+            pip install -q pillow && python3 tools/art/cloud/make_test_data.py /tmp/lkdata
           else
             gh release download lora-data -R "$GITHUB_REPOSITORY" -p "${{ steps.cfg.outputs.bundle }}.zip" -D /tmp/zip --clobber
-            python3 -I tools/art/cloud/kaggle/unzip_safe.py "/tmp/zip/${{ steps.cfg.outputs.bundle }}.zip" data   # 윈도 압축 뒤빗금 경로 처리
+            python3 -I tools/art/cloud/kaggle/unzip_safe.py "/tmp/zip/${{ steps.cfg.outputs.bundle }}.zip" /tmp/lkdata   # 윈도 압축 뒤빗금 경로 처리
           fi
-          python3 -c "import shutil;shutil.make_archive('/tmp/data','zip','data')"
+          python3 -c "import shutil;shutil.make_archive('/tmp/data','zip','/tmp/lkdata')"
           python3 -I tools/art/cloud/kaggle/prepare.py --user "$KAGGLE_USER" --name "${{ steps.cfg.outputs.name }}" \
             --bundle "${{ steps.cfg.outputs.bundle }}" --steps "${{ steps.cfg.outputs.steps }}" \
             --deadline "${{ steps.cfg.outputs.max }}" --data-zip /tmp/data.zip --out /tmp/kg
