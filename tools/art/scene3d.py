@@ -50,7 +50,8 @@ def set_screen(wh):
 def short_side(): return min(W, H)
 UP = np.array([0.0, 0.0, 1.0])
 NEAR = 0.04
-KEY = {"sae": {"키": 1.58, "색": (232, 92, 64)}, "sin": {"키": 1.70, "색": (52, 104, 214)}}   # 기본 키(미터)·색. 다른 인물은 「키」「성별」로
+KEY = {"sae": {"키": 1.58, "색": (232, 92, 64)}, "sin": {"키": 1.70, "색": (52, 104, 214)},
+       "엄마": {"키": 1.55, "색": (150, 78, 200)}, "통장": {"키": 0.30, "색": (150, 205, 150)}}   # 인물마다 정해진 인형 색(보라=엄마). 순서로 색이 바뀌지 않게   # 기본 키(미터)·색. 다른 인물은 「키」「성별」로
 PALETTE = [(232, 92, 64), (52, 104, 214), (52, 168, 92), (150, 78, 200), (232, 168, 36), (30, 170, 180)]
 HEIGHT = {"남": 1.70, "여": 1.58, "아이": 1.15}
 
@@ -66,8 +67,8 @@ SIZES = {
 # 가로 화면(가로 > 세로)에서만 바꾸는 값: 얼굴 근접 머리 폭을 짧은 변의 0.62 → 0.50.
 #  까닭: 4:3 에서 쇼츠(9:16)로 자르는 띠 너비가 세로×0.5625(864 기준 486px)라, 0.62(536px)면 얼굴이 띠보다 넓어 쇼츠에서 늘 잘림.
 #  0.50(432px)이면 띠 안에 들어가고, 화면 높이의 절반을 머리가 차지해 근접 느낌은 그대로. 「아주 가까이」는 일부러 꽉 채우는 장이라 그대로.
-SIZES_WIDE = {"얼굴": ("머리폭", (0.50, 0.42), 30)}
-NEED_HEAD = {"얼굴": 0.5, "아주 가까이": 0.9}; NEED_HEAD_WIDE = {"얼굴": 0.45, "아주 가까이": 0.9}
+SIZES_WIDE = {"얼굴": ("머리폭", (0.55, 0.42), 30)}
+NEED_HEAD = {"얼굴": 0.5, "아주 가까이": 0.9}; NEED_HEAD_WIDE = {"얼굴": 0.50, "아주 가까이": 0.9}
 def size_spec(size): return SIZES_WIDE[size] if (W > H and size in SIZES_WIDE) else SIZES[size]
 SIZE_ALIAS = {"초근접": "아주 가까이", "아주가까이": "아주 가까이", "근접": "얼굴", "끼워넣기": "끼워 넣기", "인서트": "끼워 넣기", "풀샷": "전신", "상반신": "허리"}
 # 각도: (올려다/내려다 각(도) — 대상 기준 카메라 높낮이, 기울임(도))
@@ -121,10 +122,13 @@ POSE3 = {
     "걷기": {"rth": (0, -1, 0.35), "rsh": (0, -1, -0.05), "lth": (0, -1, -0.3), "lsh": (0, -1, -0.45),
              "rua": (-0.1, -1, -0.3), "lua": (0.1, -1, 0.3)},
     "고개숙이기": {"neck": (0, 1, 0.45), "spine": (0, -1, -0.08)},
+    "엎드림": {"rth": (0, -0.08, 1), "rsh": (0, -1, 0.05), "lth": (0, -0.08, 1), "lsh": (0, -1, 0.05),   # 앉아서 상체를 식탁 쪽으로 숙여 팔 위에 엎드림(잠든 뒷모습)
+             "spine": (0, -1, -1.9), "neck": (0, 1, 0.9),
+             "rua": (-0.25, -0.45, 1), "rfa": (0.35, -0.1, 1), "lua": (0.25, -0.45, 1), "lfa": (-0.35, -0.1, 1)},
     "앉기": {"rth": (0, -0.08, 1), "rsh": (0, -1, 0.05), "lth": (0, -0.08, 1), "lsh": (0, -1, 0.05),
              "rua": (-0.1, -1, 0.25), "rfa": (0.1, -0.3, 1), "lua": (0.1, -1, 0.25), "lfa": (-0.1, -0.3, 1)},
 }
-SITTING = {"앉기", "앉기_45", "차마시기_45"}
+SITTING = {"앉기", "엎드림", "앉기_45", "차마시기_45"}
 FRONT2D = {0: None}
 SIDE2D = {"옆걷기_45", "달리기_45"}
 FULL = {(2, 3): P.UARM, (3, 4): P.FARM, (5, 6): P.UARM, (6, 7): P.FARM, (8, 9): P.THIGH, (9, 10): P.SHIN, (11, 12): P.THIGH, (12, 13): P.SHIN}
@@ -476,7 +480,29 @@ def solve_camera(scene):
                 return r
     first[5].append("어느 방위에서도 얼굴이 가리거나 가구에 걸림 — 방위·자리를 직접 정할 것"); return first
 
+UP_PITCH_MAX = 20.5   # 올려보기 숙임각 상한(도). 넘으면 턱 밑에서 봐 얼굴이 안 보이고 머리가 위로 잘림
+
 def _solve_camera(scene, az_force):
+    """카메라 「화면내림」(0~0.4): 풀린 카메라를 위로 돌려 주인공을 화면 아래쪽으로 내림(위쪽을 실제 사진·글 자리로 비울 때). 0.25 = 머리 가운데가 화면 높이 75% 지점."""
+    r = _solve_camera_p(scene, az_force); sh = scene["카메라_원본"].get("화면내림")
+    if sh and isinstance(r[3], Person):
+        cam = r[0]; cam.aim(r[3].hc, W * 0.5, H * (0.5 + float(sh))); r[5].append(f"화면내림 {float(sh):.2f}: 주인공을 화면 아래로 내림")
+    return r
+
+def _solve_camera_p(scene, az_force):
+    """올려보기는 숙임각이 상한(+20도)을 넘지 않게 높낮이를 -22도부터 0도 쪽으로 줄여 가며 풂(직접 「높낮이각」을 준 장은 그대로 — 검사가 알림)."""
+    cs = scene["카메라_원본"]; r = _solve_camera0(scene, az_force)
+    if norm_angle(cs.get("각도")) != "올려보기" or cs.get("높낮이각") is not None or r[0].pitch() <= UP_PITCH_MAX: return r
+    best = r
+    try:
+        for e in (-18, -15, -12, -9, -6, -3, 0):
+            cs["높낮이각"] = e; r2 = _solve_camera0(scene, az_force); best = r2
+            if r2[0].pitch() <= UP_PITCH_MAX:
+                r2[5].append(f"올려보기 숙임각 {r[0].pitch():.0f}도 → 높낮이 {e}도로 낮춤(상한 +20도)"); return r2
+    finally: cs.pop("높낮이각", None)
+    return best
+
+def _solve_camera0(scene, az_force):
     cs = scene["카메라_원본"]; size = norm_size(cs.get("크기")); angle = norm_angle(cs.get("각도"))
     mode, vals, vfov = size_spec(size); vfov = float(cs.get("화각") or vfov)
     elev, roll = ANGLES[angle]; roll = float(cs.get("기울기", roll))
@@ -858,7 +884,7 @@ def build(shot):
         if p.spec.get("시선") == "카메라": p.look(cam.C)
     return scene, cam, size, angle, main, tpersons, note, warn
 
-def measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head_vis):
+def measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head_vis, ID=None):
     persons = scene["인물"]; res = {"id": shot.get("id"), "크기": size, "각도": angle, "화면": [W, H], "주의": warn + note}
     if W % 32 or H % 32: res["주의"].append(f"화면 {W}x{H} 가 32의 배수가 아님(그림 프로그램이 잘라 맞춤 — 1152x864 권장)")
     hz = cam.horizon()
@@ -955,18 +981,83 @@ def measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head
             hc_p = P_[p.id]["머리가운데"]
             if hc_p is None or not (0.08 * W <= hc_p[0] <= 0.92 * W): fails.append(f"가로 화면: {p.id} 머리가 좌우 가장자리(8% 밖)")
         if any("물러남" in n for n in note): fails.append("가로 화면: 두 사람을 넣으려고 물러남(크기 기준이 무너짐 — 자리 간격을 좁힐 것)")
+    # ── 눈으로 보면 걸리는 것들(2026-11-30 작화 검수에서 자동 검사가 놓친 자리) ──
+    fails += eye_checks(cam, scene, size, angle, main, tpersons, P_, ID, vis, res, bool(shot.get("검사완화")))
     res.update(shorts_safe(cam, main, tpersons, P_))
     res["검사"] = {"통과": not fails, "걸림": fails}
     real = [p for p in persons if p.spec.get("종류") != "상자"]   # 통장 같은 상자 인형은 축 기준에서 뺀다
     tr = [p for p in tpersons if p.spec.get("종류") != "상자"]
     if len(tr) >= 2: pair = tr[:2]
-    elif len(tr) == 1 and len(real) >= 2: pair = [tr[0], [p for p in real if p is not tr[0]][0]]
+    elif len(tr) == 1 and len(real) >= 2:   # 한 사람 장: 시선이 가는 인물(통장 같은 상자 포함)과 잇는 시선 축, 없으면 다른 사람
+        gz = tr[0].spec.get("시선"); gp = [p for p in persons if p is not tr[0] and isinstance(gz, str) and p.id == gz]
+        pair = [tr[0], gp[0]] if gp else [tr[0], [p for p in real if p is not tr[0]][0]]
     else: pair = None   # 물건·상자 인형만 잡는 끼워 넣기/가슴은 축 검사에서 제외(어느 쪽에서 봐도 사람 좌우가 안 뒤집힘)
     if pair:   # 180도 규칙 확인용: 장면 주인공 두 사람을 잇는 축의 어느 쪽에 카메라가 있나(묶음에서 비교)
         a_, b_ = pair; ln = b_.pos - a_.pos; v = cam.C - (a_.pos + b_.pos) / 2
         res["축"] = {"쌍": [a_.id, b_.id], "쪽": int(np.sign(ln[0] * v[1] - ln[1] * v[0])),
                      "자리": [[round(float(x), 2) for x in a_.pos[:2]], [round(float(x), 2) for x in b_.pos[:2]]]}   # 자리가 다르면 다른 장면(축이 새로 생김)
     return res
+
+PID = {nm: j for j, nm in enumerate(("몸통", "목", "오른팔", "왼팔", "다리", "발", "얼굴", "머리카락", "눈"))}   # render 의 부위 번호와 같게
+FACE_SIZES = ("얼굴", "아주 가까이", "가슴", "허리", "무릎")   # 얼굴이 보여야 하는 크기
+def eye_checks(cam, scene, size, angle, main, tpersons, P_, ID, vis, res, relax=False):
+    """눈검수에서 잡힌 것을 기계로: ① 가장자리 잘림 ② 인물 겹침 ③ 얼굴 방향(뒤통수만) ④ 올려보기 숙임 상한 ⑤ 인형 색.
+    어깨 너머의 가까운 사람·뒷모습·바로 위·끼워 넣기·상자 인형(통장)은 일부 항목에서 뺀다."""
+    f = []
+    for p in scene["인물"]:   # ⑤ 인형 색이 인물 정의와 다름
+        if p.id in KEY and tuple(int(c) for c in p.color) != tuple(KEY[p.id]["색"]):
+            f.append(f"{p.id} 인형 색 {tuple(int(c) for c in p.color)} 가 인물 정의 {KEY[p.id]['색']} 와 다름")
+    if relax: return f   # 자체검사용 시험 장(일부러 인물을 가까이·가장자리에 둠)은 색만 본다
+    pitch = cam.pitch()
+    if angle == "올려보기" and pitch > UP_PITCH_MAX: f.append(f"올려보기 숙임각 {pitch:.0f}도(상한 +20도 — 높낮이각을 낮출 것)")  # ④
+    if not isinstance(main, Person) or angle == "바로 위" or size == "끼워 넣기": return f
+    focus = [p for p in tpersons if not (angle == "어깨 너머" and p is not tpersons[0])]
+    J = None
+    try: J = screen_joints(cam, scene["인물"])
+    except Exception: pass
+    two = len(tpersons) >= 2 and angle != "어깨 너머"
+    for p in focus:
+        q = P_[p.id]
+        if getattr(p, "상자", False) or not q["머리가운데"] or q["머리폭px"] is None: continue
+        hx, hy = q["머리가운데"]; r = q["머리폭px"] / 2
+        # ① 가장자리 잘림
+        if size != "아주 가까이":
+            if hy - r < 0.0 * H + 2 or q["머리꼭대기"][1] < 0.012 * H: f.append(f"{p.id} 머리가 화면 위 가장자리에 닿거나 잘림(머리 꼭대기 y {q['머리꼭대기'][1]})")
+            if hx - r * 1.12 < 0.012 * W or hx + r * 1.12 > 0.988 * W: f.append(f"{p.id} 머리가 좌우 가장자리에 닿거나 잘림")
+        if two and not (0.14 * W <= hx <= 0.86 * W): f.append(f"{p.id} 이(가) 화면 양끝으로 밀림(머리 x {hx:.0f})")
+        if J and p.id in J and size in ("원경", "전신", "무릎", "허리", "가슴"):
+            pt = J[p.id]["점"]
+            for n, lab in (("1", "목"), ("2", "오른어깨"), ("5", "왼어깨")):
+                if n in pt and not (0.005 * W <= pt[n][0] <= 0.995 * W): f.append(f"{p.id} {lab} 가 좌우로 잘림(몸통이 가장자리 밖)"); break
+            for n, lab in (("4", "오른손"), ("7", "왼손")):
+                if n in pt and pt[n][1] < 0 and pt[n][1] < hy: f.append(f"{p.id} 든 {lab} 이 화면 위로 잘림"); break
+            for n, lab in (("4", "오른손"), ("7", "왼손")):
+                if n in pt and 0 <= pt[n][1] <= H and not (0 <= pt[n][0] <= W): res["주의"].append(f"{p.id} {lab} 이 좌우로 화면 밖(든 팔이 잘렸는지 확인)")
+        # ③ 얼굴 방향·얼굴 보임
+        if angle != "뒷모습" and size in FACE_SIZES:
+            if q["카메라와시선각"] > 105: f.append(f"{p.id} 카메라에 뒤통수·이마만 보임(얼굴 방향과 카메라 {q['카메라와시선각']}도)")
+            area = math.pi * r * r
+            if area > 0 and q["얼굴보이는점수"] / area < 0.10 and size != "아주 가까이" and len(tpersons) == 1: f.append(f"{p.id} 얼굴이 보이는 면이 머리의 {q['얼굴보이는점수'] / area * 100:.0f}%뿐")
+            if ID is not None and size in ("얼굴", "아주 가까이", "가슴"):
+                pi = [x.id for x in scene["인물"]].index(p.id); fid = 1000 + pi * 20 + PID["얼굴"]
+                ys, xs = np.nonzero(ID == fid)
+                if len(xs) > 200 and not (0.2 * W <= xs.mean() <= 0.8 * W): f.append(f"{p.id} 얼굴 면이 화면 가장자리 쪽에 치우침(얼굴 중심 x {xs.mean():.0f})")
+        # ② 인물 겹침
+        if ID is not None:
+            pi = [x.id for x in scene["인물"]].index(p.id); lo, hi = 1000 + pi * 20, 1020 + pi * 20
+            yy, xx = np.ogrid[:H, :W]; disk = (xx - hx) ** 2 + (yy - hy) ** 2 <= (r * 0.9) ** 2
+            if disk.any():
+                other = (ID[disk] >= 1000) & ~((ID[disk] >= lo) & (ID[disk] < hi))
+                own = ((ID[disk] >= lo) & (ID[disk] < hi)).mean()
+                if other.mean() > 0.15: f.append(f"{p.id} 얼굴 앞을 다른 인물이 {other.mean() * 100:.0f}% 가림")
+                elif own < 0.55 and 0 <= hx < W and 0 <= hy < H: f.append(f"{p.id} 얼굴이 물건에 가림(머리 원의 {own * 100:.0f}%만 보임)")
+            if len(tpersons) == 1 and size in FACE_SIZES:
+                oth = ((ID >= 1000) & ~((ID >= lo) & (ID < hi))).mean()
+                if oth > 0.12: res["주의"].append(f"한 사람 장인데 다른 인물이 화면의 {oth * 100:.0f}% 를 차지(얼굴만 가리지 않으면 통과 — 눈으로 확인)")
+    for p in scene["인물"]:   # 통장 같은 상자 인형이 이야기의 주체인 장: 다른 인물 몸에 가려 안 보이면 안 됨
+        if getattr(p, "상자", False) and vis[p.id][1] > 400 and vis[p.id][0] / vis[p.id][1] < 0.7 and size not in ("바로 위",):
+            f.append(f"{p.id} 이(가) 다른 인물·물건에 {100 - vis[p.id][0] * 100 // vis[p.id][1]}% 가려져 안 보임")
+    return f
 
 def shorts_safe(cam, main, tpersons, P_):
     """쇼츠(9:16) 세로 자르기 안전 영역: 높이 그대로 두고 너비 = 높이×9/16 인 띠. 가운데 띠 안에 주인공 머리(가운데 ± 반지름)가 다 들어오면 안전.
@@ -1056,7 +1147,7 @@ def _run_shot(shot, out_dir):
     Image.fromarray(col).save(pre + "_배치.png")
     Image.fromarray(np.stack([dep] * 3, -1)).save(pre + "_깊이.png")
     skeleton_img(cam, scene["인물"]).save(pre + "_뼈대.png")
-    res = measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head_vis)
+    res = measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head_vis, ID)
     res["파일"] = {"배치": pre + "_배치.png", "깊이": pre + "_깊이.png", "뼈대": pre + "_뼈대.png"}
     if shot.get("설명"): res["설명"] = shot["설명"]
     try: res["관절"] = screen_joints(cam, scene["인물"])   # 덧붙임(따름 검사용)
@@ -1181,11 +1272,17 @@ def self_test(out_dir=None):
     shots.append(dict(base, id="검사43_끼워넣기", 화면=F43, 카메라={"크기": "끼워 넣기", "각도": "내려보기", "보는대상": ["책상"]}))
     side = dict(base, 인물=[dict(base["인물"][0], 자리=[1.0, 1.4]), dict(base["인물"][1], 자리=[2.6, 1.4])])   # 쇼츠 띠 밖 시험: 두 사람을 멀리
     shots.append(dict(side, id="검사43_쇼츠띠밖", 화면=F43, 카메라={"크기": "전신", "각도": "눈높이", "보는대상": ["sae", "sin"]}))
+    for sh in shots:   # 시험 장은 두 사람을 일부러 가까이·가장자리에 둔 것이 많음 → 눈검수 항목은 아래 「눈검수_」 장에서 따로 시험
+        sh["검사완화"] = True
+    shots.append(dict(base, id="눈검수_가장자리잘림", 화면=F43, 검사완화=False, 인물=[dict(base["인물"][0], 자리=[0.2, 1.4]), dict(base["인물"][1], 자리=[3.4, 1.4])], 카메라={"크기": "허리", "각도": "눈높이", "보는대상": ["sae", "sin"]}))
     os.makedirs(out_dir, exist_ok=True); p = os.path.join(out_dir, "자체검사_배치.json")
     with open(p, "w", encoding="utf-8") as f: json.dump(shots, f, ensure_ascii=False)
     res = run_batch(p, out_dir) or []
-    bad = [r for r in res if not r["검사"]["통과"]]
+    neg = [r for r in res if r["id"].startswith("눈검수_")]   # 일부러 걸려야 하는 장
+    bad = [r for r in res if not r["검사"]["통과"] and not r["id"].startswith("눈검수_")]
     extra = []
+    for r in neg:
+        if r["검사"]["통과"]: extra.append(f"{r['id']}: 걸려야 하는 장이 통과함(새 검수 항목이 안 걸림)")
     def must(c, msg):
         if not c: extra.append(msg)
     must(all(r["화면"] == list(DEFAULT_SCREEN) for r in res[:n_old]), "「화면」 없는 장은 832x1248 이어야")
