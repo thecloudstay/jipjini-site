@@ -420,11 +420,22 @@ def bg_prep(o, exists=os.path.exists, out_dir=None):
     if o.get("재질문장", True):
         m, why = bg_material(o, exists)
         try:
-            import bg_orders; say = bg_orders.material_say(m) if m else ""
+            import bg_orders; say = bg_orders.material_say(m, o.get("지시어_추가") or "") if m else ""
         except Exception as e: say = ""; print("  재질 문장 실패", str(e)[:120], flush=True)
         if say:
             o["지시어_추가"] = ((o.get("지시어_추가") or "").rstrip() + say).strip(); o["_재질근거"] = why
         else: print(f"  {o.get('id')}: 벽·바닥 재질을 못 찾음(배경카메라.json 「재질」·주문 「재질」·설정표) — 재질 문장 없이 그림", flush=True)
+    if o.get("하늘문장", True):   # 2026-12-01 대표 「외부 환경 — 날씨나 다른 아파트로 채워야」: 바깥은 하늘·옆 동·먼 단지로 꽉, 실내는 창밖을 시간대에 맞게
+        try:
+            import bg_orders
+            cp = art_path(o.get("배경카메라")) if o.get("배경카메라") else _bg_sib(o, "_배경카메라.json")
+            out_ = bool((load(cp, {}) or {}).get("야외")) if (cp and exists(cp)) else ("Exterior" in (o.get("지시어_추가") or ""))
+            sk = bg_orders.sky_say(o, out_, o.get("지시어_추가") or "")
+            if sk and sk.strip() not in (o.get("지시어_추가") or ""):
+                o["지시어_추가"] = ((o.get("지시어_추가") or "").rstrip() + sk).strip(); o["_하늘"] = "바깥" if out_ else "창밖"
+                if o.get("빼는말_통째") and "blank sky" not in o["빼는말_통째"]: o["빼는말_통째"] = o["빼는말_통째"].rstrip(", ") + ", blank white sky, empty white area, white background"
+            o["_야외"] = out_
+        except Exception as e: print("  하늘 문장 실패", str(e)[:120], flush=True)
     try:
         p, why = bg_edge(o, out_dir, exists)
         if p:
@@ -505,7 +516,7 @@ def paint(round_name, stage="초안", only=None):
             if o["_얼굴학습"]: use = [x for x in use if x[0] not in fn]
         except Exception as e: print("  학습 파일 준비 실패", o["id"], str(e)[:200]); continue
         wf, pos, neg = workflow(o, stage, R, use)
-        t = time.time(); ratio = None; tries = 0; cm = None; wfd = None; wtries = 0
+        t = time.time(); ratio = None; tries = 0; cm = None; wfd = None; wtries = 0; blank = None; btries = 0
         while True:
             try:
                 res = comfy.run(wf)
@@ -526,6 +537,13 @@ def paint(round_name, stage="초안", only=None):
             if wfd is not None and wfd < BG_WF_MIN and wtries < int(o.get("벽바닥다시", 1)):
                 wtries += 1; print(f"  벽·바닥 색 차 {wfd:.1f} < {BG_WF_MIN} (벽과 바닥이 한 색) — 씨앗 바꿔 다시 그림 {wtries}", flush=True)
                 wf["5"]["inputs"]["seed"] += 1000 * (wtries + 5); os.remove(dst); continue
+            if o.get("종류") == "배경" or (not o.get("인물") and o.get("깊이")):   # 2026-12-01: 흰 빈 자리(빈 하늘·창) 검사 — 넓게 이어진 흰 칸이 8% 이상이면 씨앗 바꿔 다시
+                try:
+                    import bg_orders; blank = bg_orders.blank_ratio(dst)
+                    if blank >= float(o.get("빈자리한도", bg_orders.BLANK_MAX)) and btries < int(o.get("빈자리다시", 2)):
+                        btries += 1; print(f"  흰 빈 자리 {blank * 100:.1f}% ≥ {float(o.get('빈자리한도', bg_orders.BLANK_MAX)) * 100:.0f}% — 씨앗 바꿔 다시 그림 {btries}", flush=True)
+                        wf["5"]["inputs"]["seed"] += 1000 * (btries + 20); os.remove(dst); continue
+                except Exception as e: print("  빈 자리 재기 실패", str(e)[:120], flush=True)
             if ratio is None or abs(ratio - 1) <= 0.15 or tries >= 2: break
             tries += 1; print(f"  얼굴 크기 기준 대비 {ratio:.2f}배 — 다시 그림 {tries}", flush=True)
             for k in ("5", "42"):
@@ -535,7 +553,7 @@ def paint(round_name, stage="초안", only=None):
                    "얼굴고침": "42" in wf, "참고": [wf[k]["inputs"]["weight"] for k in wf if wf[k]["class_type"] == "IPAdapterAdvanced"],
                    "자세뼈대": (o.get("자세") if "13" in wf else None), "마네킹": "16" in wf, "참고토큰": (wf["73"]["inputs"]["where"] if "73" in wf else None),
                    "배경조건": [k for k, n in (("깊이", "82"), ("윤곽", "86")) if n in wf],
-                   "재질근거": o.get("_재질근거"), "벽바닥경계": o.get("_경계"), "벽바닥색차": (round(wfd, 1) if wfd is not None else None), "벽바닥다시": wtries,
+                   "재질근거": o.get("_재질근거"), "벽바닥경계": o.get("_경계"), "벽바닥색차": (round(wfd, 1) if wfd is not None else None), "벽바닥다시": wtries, "빈자리": (round(blank, 4) if blank is not None else None), "빈자리다시": btries, "하늘문장": o.get("_하늘"), "씨앗_실제": wf["5"]["inputs"]["seed"],
                    "색맞춤": cm, "얼굴크기_기준대비": (round(ratio, 3) if ratio else None), "다시그림": tries},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
@@ -680,6 +698,13 @@ def self_test():
         must("Walls and floor" not in o3["지시어_추가"] and o3["윤곽"]["그림"] == "/없음/x_배경윤곽.png", "재질·바닥마스크를 못 찾으면 알리고 그대로")
         o4 = bg_prep(dict(ob, 깊이={"그림": "/없음/x_배경깊이.png"}, 장소="아파트앞", 재질={"벽": {"재질": "?", "색": "따뜻한 베이지"}, "바닥": {"재질": "?", "색": "회청색"}}), out_dir=d)
         must("warm beige wall" in o4["지시어_추가"] and o4["_재질근거"] == "주문", "배경카메라에 없으면 주문 「재질」")
+        cj = json.load(open(os.path.join(d, "k04a_배경카메라.json"), encoding="utf-8")); cj["야외"] = True
+        json.dump(cj, open(os.path.join(d, "k04a_배경카메라.json"), "w", encoding="utf-8"))
+        o5 = bg_prep(dict(ob, 빼는말_통째="people"), out_dir=d)
+        must("late-afternoon sky" in o5["지시어_추가"] and "neighboring apartment blocks" in o5["지시어_추가"] and "blank white sky" in o5["빼는말_통째"] and o5["_하늘"] == "바깥",
+             "바깥 판(배경카메라 「야외」): 시간대 하늘·옆 동·먼 단지 문장 + 빼는 말에 빈 하늘")
+        o6 = bg_prep(dict(ob, id="s01L-배경-식탁-동트기전-k12e", 지시어_추가="kitchen, aluminum sash window", 깊이={"그림": "/없음/x_배경깊이.png"}), out_dir=d)
+        must("Through the window" in o6["지시어_추가"] and "pre-dawn" in o6["지시어_추가"] and o6["_하늘"] == "창밖", "실내 판: 창밖을 시간대(동트기 전) 하늘·맞은편 동으로")
         same = np.full((H, W, 3), (225, 195, 160), np.uint8); Image.fromarray(same).save(os.path.join(d, "같은색.png"))
         two = same.copy(); two[150:] = (130, 132, 138); Image.fromarray(two).save(os.path.join(d, "다른색.png"))
         a1, a2 = bg_floor_check(ob, os.path.join(d, "같은색.png")), bg_floor_check(ob, os.path.join(d, "다른색.png"))

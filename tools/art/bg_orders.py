@@ -162,21 +162,101 @@ def material_from_md(md_text):
         if m: out[m.group(1)] = {"재질": m.group(3).strip()}
     return out or None
 
-def material_say(mat):
-    """{"벽": {재질, 색, 색값}, "바닥": {…}} → 영어 지시문(없으면 ""). 벽과 바닥 밝기 차가 작으면 「바닥을 한 톤 다르게」를 더한다."""
+def _said(text, part):
+    """지시어에 이미 그 재질의 중심 낱말(벽지·장판·아스팔트 …)이 있나. 있으면 재질 문장에서 같은 말을 되풀이하지 않는다."""
+    t = (text or "").lower(); m = (part or {}).get("재질") or ""
+    keys = [en for ko, en in MAT_KEY if ko in m]
+    return bool(keys) and all(k in t for k in keys)
+MAT_KEY = (("벽지", "wallpaper"), ("장판", "vinyl floor"), ("아스팔트", "asphalt"), ("보도블록", "paving"), ("미장", "wall"), ("벽돌", "brick"), ("시멘트", "cement"))
+
+def material_say(mat, prompt=None):
+    """{"벽": {재질, 색, 색값}, "바닥": {…}} → 영어 지시문(없으면 ""). 벽과 바닥 밝기 차가 작으면 「바닥을 한 톤 다르게」를 더한다.
+    2026-12-01 고침(식탁 배경판이 22시 판보다 못해진 원인 중 하나): 긴 재질 문장(약 60 낱말, 「painted faded cream and pale green」)을 지시어 끝에 덧붙여
+    이미 있던 「yellowed floral wallpaper」를 칠한 단색 벽으로 끌고 감 → 지시어(prompt)에 이미 있는 재질은 되풀이하지 않고, 「painted」 없이 짧게."""
     if not mat: return ""
     w, f = _en(mat.get("벽"), "wall"), _en(mat.get("바닥"), "floor")
     if not (w or f): return ""
-    s = " Walls and floor must be clearly different:"
+    if prompt is not None:
+        if _said(prompt, mat.get("벽")): w = None
+        if _said(prompt, mat.get("바닥")): f = None
+    w = w.replace(", painted ", ", ") if w else w; f = f.replace(", painted ", ", ") if f else f
+    s = " Walls and floor must be clearly different:" if (w or f) else ""
     if w: s += f" the walls are {w}"
     if f: s += ("," if w else "") + f" the floor is {f}"
-    s += ", with a clear drawn line where the floor meets the walls or the building."
+    s += (", with a" if s else " A") + " clear drawn line where the floor meets the walls or the building."
     cw, cf = (mat.get("벽") or {}).get("색값"), (mat.get("바닥") or {}).get("색값")
     if cw and cf:
         d = _luma(cf) - _luma(cw)
         if abs(d) < 40: s += f" Paint the floor a clearly {'lighter' if d >= 0 else 'darker'} tone than the walls."
     return s
 
+
+# ───────────────────────── 하늘·창밖·빈 자리(2026-12-01 대표 「외부 환경 — 건물 외부, 날씨나 다른 아파트로 채워야」) ─────────────────────────
+# 바깥 배경판에 흰 빈 자리가 생기지 않게: 배경 주문 id 의 시간대(s01L-배경-<장소>-<시간대>-<컷>)와 주문 「날씨」로 하늘 문장을 붙이고,
+# 깊이 그림의 하늘(맞은 것 없음 = 0) 자리는 하늘·구름·먼 단지로 채우게 한다. 실내 컷은 창 안쪽을 시간대에 맞는 바깥으로.
+SKY = {"오후": "warm late-afternoon sky in pale blue fading to cream near the horizon, a few flat hard-edged clouds",
+       "낮": "clear pale blue daytime sky with a few flat white clouds",
+       "아침": "fresh pale morning sky, light blue with a few thin flat clouds",
+       "동트기전": "pre-dawn sky in deep blue-lavender, brighter pale lavender near the horizon, a few faint stars",
+       "새벽": "dawn sky in navy blue turning pale blue near the horizon",
+       "새벽3시": "dark navy night sky with a few small stars",
+       "밤": "deep navy blue night sky with a few small stars",
+       "일출": "sunrise sky, pale orange and pink near the horizon fading to light blue above, flat clouds lit from below",
+       "저녁": "evening sky, orange and pink near the horizon fading to dusky blue"}
+WEATHER = {"맑음": "", "흐림": "overcast sky covered with flat gray-blue clouds", "비": "rainy gray sky, thin diagonal rain lines", "눈": "pale gray snowy sky, a few snowflakes"}
+OUTDOOR_FILL = ("Fill the whole frame with the outdoor neighborhood: {sky} above the rooftops, "
+                "the neighboring apartment blocks at the sides and more apartment blocks far away, utility poles with electric wires, "
+                "a few trees and a small flower bed, a parked car and a bicycle, the sidewalk and asphalt on the ground.")
+WINDOW_FILL = "Through the window the outside is visible: {sky} and the wall of the opposite apartment block with a few small windows."
+TIME_ALIAS = {"동트기 전": "동트기전", "새벽 3시": "새벽3시", "해뜰녘": "일출", "해 질 녘": "저녁"}
+BLANK_MAX = 0.08     # 배경판에서 흰색에 가까운 칸이 이어진 면적이 화면의 8% 이상이면 「빈 하늘·빈 자리」
+
+def time_of(o):
+    """배경 주문 항목 → 시간대(주문 「시간대」 → id 넷째 칸)."""
+    t = o.get("시간대")
+    if not t:
+        parts = (o.get("id") or "").split("-")
+        t = parts[3] if len(parts) >= 5 else None
+    return TIME_ALIAS.get(t, t)
+
+def sky_say(o, outdoor, prompt=""):
+    """하늘·창밖 문장(영어). outdoor: 배경카메라.json 「야외」. 실내는 지시어에 창(window)이 있을 때만. 무대처럼 시간대가 하늘이 아니면 ""."""
+    t = time_of(o); sky = SKY.get(t)
+    w = WEATHER.get(o.get("날씨") or "맑음", "")
+    if w and sky: sky = w + ", " + sky.split(",")[0].replace("sky", "light")
+    elif w: sky = w
+    if not sky: return ""
+    if outdoor: return " " + OUTDOOR_FILL.format(sky=sky)
+    if "window" in (prompt or "").lower(): return " " + WINDOW_FILL.format(sky=sky)
+    return ""
+
+def blank_ratio(img, block=24, white=236, flat=14, fill=0.92):
+    """흰색에 가까운 빈 자리 면적(화면 대비). block 칸마다 「가장 어두운 채널 ≥ white · 채널 차 ≤ flat」 화소가 fill 이상이면 빈 칸,
+    빈 칸 중 서로 이어진 가장 큰 덩어리의 면적을 돌려준다(띄엄띄엄 흰 창틀·구름 조각은 안 셈). img: 경로 또는 넘파이 배열."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(img).convert("RGB")).astype(int) if isinstance(img, str) else np.asarray(img).astype(int)
+    H, W = a.shape[:2]; nb_y, nb_x = H // block, W // block
+    if not nb_y or not nb_x: return 0.0
+    m = (a.min(-1) >= white) & ((a.max(-1) - a.min(-1)) <= flat)
+    g = m[:nb_y * block, :nb_x * block].reshape(nb_y, block, nb_x, block).mean((1, 3)) >= fill
+    best, seen = 0, np.zeros_like(g)
+    for y0, x0 in zip(*np.nonzero(g)):
+        if seen[y0, x0]: continue
+        st, n = [(y0, x0)], 0; seen[y0, x0] = True
+        while st:
+            y, x = st.pop(); n += 1
+            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= yy < nb_y and 0 <= xx < nb_x and g[yy, xx] and not seen[yy, xx]: seen[yy, xx] = True; st.append((yy, xx))
+        best = max(best, n)
+    return best / float(nb_y * nb_x)
+
+# 장소별 붙박이 가구 문장(2026-12-01 식탁 배경판: 깊이의 식탁 상자가 바닥까지 막힌 상자라 타일 붙은 수납장처럼 그려짐 → 식탁보가 덮어 내려온 식탁으로 읽히게).
+# 붙박이 가구(식탁·의자)는 배경판에 남기고, 인물 앞에 오는 부분은 3D 앞가림이 처리한다. 손에 든 것·탁자 위 작은 물건만 인물과 함께 그린다.
+PLACE_FURN = {"식탁": "The dining table is a square wooden table covered with a pale vinyl tablecloth that hangs down over its edges, with simple wooden chairs that have low backs; "
+                      "its top is at waist height and its edge is clearly drawn."}
+# 그림 모델(SDXL)은 「not …」을 못 알아듣고 그 낱말을 오히려 그리므로, 빼고 싶은 것은 지시어가 아니라 빼는 말로(아래 PLACE_NEG, 바깥 빈 자리는 painter 가 빼는 말에 「blank white sky」).
+PLACE_NEG = {"식탁": "tiled counter, tiles on the table, kitchen island"}   # 「cabinet」은 상부장(지시어)과 부딪혀 뺌
 
 # ───────────────────────── 본편 주문 틀 ─────────────────────────
 PERSONLESS = ("없음", "", None)
@@ -203,6 +283,11 @@ def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=
                   "윤곽": {"그림": base + "_배경윤곽.png", "세기": 0.35, "끝": 0.5},
                   "배경카메라": base + "_배경카메라.json", "바닥마스크": base + "_바닥마스크.png", "벽바닥경계": base + "_벽바닥경계.png", "장소": pl})
         if (mats or {}).get(pl) and not o.get("재질"): o["재질"] = mats[pl]
+        o.setdefault("시간대", tm)
+        fs = PLACE_FURN.get(pl)
+        if fs and fs not in (o.get("지시어_추가") or ""): o["지시어_추가"] = ((o.get("지시어_추가") or "").rstrip() + " " + fs).strip()
+        ng = PLACE_NEG.get(pl)
+        if ng and o.get("빼는말_통째") and ng not in o["빼는말_통째"]: o["빼는말_통째"] = o["빼는말_통째"].rstrip(", ") + ", " + ng
         if not src: miss.append(k)
         plates.append(o)
     for g in items:
@@ -295,6 +380,20 @@ def self_test():
     must("walls are" in s and "asphalt" in s and "clear drawn line" in s and not re.search(r"[가-힣]", s), f"재질 문장(영어만): {s[:160]}")
     s2 = material_say({"벽": {"재질": "?", "색": "따뜻한 베이지", "색값": [226, 208, 178]}, "바닥": {"재질": "?", "색": "연한 황갈색", "색값": [206, 170, 110]}})
     must("warm beige wall" in s2 and "darker tone than the walls" in s2, f"모르는 재질은 색 이름으로, 밝기 차가 작으면 한 톤 다르게: {s2[:200]}")
+    k12 = {"벽": {"재질": "꽃무늬 벽지(위쪽 체리색 상부장)", "색": "빛바랜 크림·연녹", "색값": [204, 210, 180]}, "바닥": {"재질": "누런 비닐 장판", "색": "황갈색", "색값": [196, 158, 98]}}
+    s3 = material_say(k12, "yellowed floral wallpaper, aluminum sash window, yellowish vinyl floor")
+    must("wallpaper" not in s3 and "vinyl" not in s3 and "painted" not in s3 and "clear drawn line" in s3, f"지시어에 이미 있는 재질은 되풀이하지 않고 「painted」 없이(식탁 판 되돌림): {s3}")
+    must("painted" not in material_say(k12), "재질 문장에 「painted」 없음")
+    must("late-afternoon sky" in sky_say({"id": "s01L-배경-아파트앞-오후-k04a"}, True) and "neighboring apartment blocks" in sky_say({"id": "s01L-배경-아파트앞-오후-k04a"}, True) and " not " not in sky_say({"id": "s01L-배경-아파트앞-오후-k04a"}, True),
+         "바깥 판: 시간대(오후) 하늘 + 옆 동·먼 단지·전봇대로 채우기")
+    must("pre-dawn" in sky_say({"id": "s01L-배경-식탁-동트기전-k12e"}, False, "aluminum sash window") and sky_say({"id": "s01L-배경-식탁-동트기전-k12e"}, False, "a wall") == ""
+         and sky_say({"id": "s01L-배경-무대-무대-k02e"}, True) == "", "실내: 창이 있으면 창밖 하늘·맞은편 동, 창이 없거나 무대면 없음")
+    must("overcast" in sky_say({"id": "s01L-배경-아파트앞-오후-k04a", "날씨": "흐림"}, True), "주문 「날씨」 흐림")
+    bi = np.full((240, 320, 3), 120, np.uint8); bi[:96, :] = 250
+    must(abs(blank_ratio(bi) - 0.4) < 0.05 and blank_ratio(np.full((240, 320, 3), 120, np.uint8)) == 0.0, f"빈 자리: 위 40% 흰 띠 → {blank_ratio(bi):.2f}")
+    sp = bi.copy()
+    for x in range(24, 320, 72): sp[:96, x:x + 24] = 90   # 흰 띠가 칸 너비 기둥으로 끊기면 이어진 덩어리만 셈
+    must(blank_ratio(sp) < 0.4, "빈 자리: 이어진 덩어리만")
     must(material_from_md("- 벽: 꽃무늬 벽지\n- 바닥 재질: 장판") == {"벽": {"재질": "꽃무늬 벽지"}, "바닥": {"재질": "장판"}} and material_from_md("- 장면: x") is None, "설정표 md 의 벽·바닥 줄")
     # 주문 틀
     hwa = {"그림": [{"id": "a", "인물": "sae", "지시문": "x", "입체": {"배치파일": "배치/s01L_식탁.json", "장": "a"}},
@@ -313,8 +412,9 @@ def self_test():
     must(F["b"]["배경판"].endswith("s01L-배경-식탁-밤-a.png") and F["b"]["배경판공유"]["원판카메라"].endswith("a_배경카메라.json") and "배경판공유" not in F["a"], "공유 컷은 원판 배경판 + 원판 카메라")
     must(all(x["배경판방식"] == "흰바탕" and x["바닥마스크"].endswith("_바닥마스크.png") and x["배경카메라"].endswith("_배경카메라.json") for x in fo["그림"]), "인물 합성 항목: 다 방식·바닥마스크·배경카메라 경로")
     P = {x["id"]: x for x in po["주문"]}
-    must(P["s01L-배경-식탁-밤-a"]["컷"] == ["a", "b"] and P["s01L-배경-식탁-밤-a"]["지시어_추가"] == "kitchen" and P["s01L-배경-식탁-밤-a"]["배경카메라"].endswith("a_배경카메라.json"), "판 주문: 공유 컷 목록 · 원 배경 주문 글 이어받음 · 배경카메라 경로")
+    must(P["s01L-배경-식탁-밤-a"]["컷"] == ["a", "b"] and P["s01L-배경-식탁-밤-a"]["지시어_추가"].startswith("kitchen") and P["s01L-배경-식탁-밤-a"]["배경카메라"].endswith("a_배경카메라.json"), "판 주문: 공유 컷 목록 · 원 배경 주문 글 이어받음 · 배경카메라 경로")
     must(all(x["재질"]["바닥"]["재질"] == "누런 비닐 장판" for x in po["주문"]), "판 주문 「재질」: 배치 파일 공통 재질(3D 배경카메라에 없을 때 대비)")
+    must(all(x.get("시간대") in ("밤", "새벽") for x in po["주문"]) and all("tablecloth" in (x.get("지시어_추가") or "") for x in po["주문"]), "판 주문: 시간대 칸 · 식탁 장소 가구 문장")
     print("자체 검사", "통과" if ok else "실패")
     return ok
 

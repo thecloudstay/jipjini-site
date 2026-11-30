@@ -25,13 +25,64 @@ RUNNING = os.path.join(REQ, "진행중.json")
 FLAGS = (0x00000008 | 0x00000200 | 0x08000000) if os.name == "nt" else 0
 SAFE = re.compile(r"^[0-9A-Za-z가-힣_\-]{1,40}$")
 
-def _alive(pid):
+# 2026-12-01 일 1(23:22~23:49 줄이 27분 멈춤) 원인: run() 안의 「tasklist」 호출에 기다림 한도가 없었다. 재부팅 직후·게임(보안 프로그램)이 돌 때
+# tasklist 가 대답 없이 매달리면 감시 고리가 그 줄에서 멈춰 감시중.json 을 못 고치고, 10분마다 도는 대기 처리도 같은 run() 의 tasklist 에서 함께 매달려
+# (예약 작업은 앞 회차가 살아 있으면 새로 안 띄움) 감시를 다시 세울 쪽이 없어졌다. 대표가 프로세스를 죽이고 다시 부르자 바로 돈 것과 맞음.
+# 고침: ① 살아 있음은 tasklist 대신 윈도 API(OpenProcess)로 ② 남은 tasklist 는 15초 한도·실패하면 빈 결과 ③ 「게임중에도_그림.txt」가 있으면 tasklist 자체를 안 부름
+# ④ 감시 고리 안에 지킴이 줄(스레드): 한 바퀴가 2분을 넘기면 새 감시를 세우고 스스로 끝냄 ⑤ 대기 처리의 _ensure_watch 도 2분 넘게 갱신이 없으면 옛 감시를 끝내고 새로 세움
+# ⑥ 감시중.json 을 잠깐 못 읽어도(다른 쪽이 쓰는 중) 바로 물러나지 않음 ⑦ 「그림생성 프로그램이 켜지지 않았습니다」로 끝난 요청은 그림 프로그램이 뜬 뒤 한 번 다시 세움.
+STALE = 120          # 감시중.json 이 이 초 넘게 안 바뀌면 감시가 멈춘 것으로 봄
+LOOP_MAX = 120       # 감시 한 바퀴 한도(초)
+COMFY_FAIL = "그림생성 프로그램이 켜지지 않았습니다"
+WLOG = os.path.join(REQ, "기록", "감시_기록.txt")
+
+def _wlog(msg):
     try:
-        out = subprocess.run(["tasklist", "/FI", f"PID eq {int(pid)}", "/NH"], capture_output=True, text=True, errors="ignore",
-                             timeout=20, creationflags=0x08000000).stdout
-        return str(pid) in out
-    except Exception:
-        return False
+        os.makedirs(os.path.dirname(WLOG), exist_ok=True)
+        with open(WLOG, "a", encoding="utf-8") as f: f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+    except Exception: pass
+
+def _alive(pid):
+    """프로세스가 살아 있나. 윈도는 OpenProcess·GetExitCodeProcess(바깥 프로그램을 안 불러 매달릴 일이 없음), 그 밖은 os.kill(pid, 0)."""
+    try: pid = int(pid)
+    except Exception: return False
+    if pid <= 0: return False
+    if os.name == "nt":
+        try:
+            import ctypes
+            k = ctypes.windll.kernel32; h = k.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h: return False
+            code = ctypes.c_ulong(); ok = k.GetExitCodeProcess(h, ctypes.byref(code)); k.CloseHandle(h)
+            return bool(ok) and code.value == 259   # STILL_ACTIVE
+        except Exception:
+            out = _tasklist(["/FI", f"PID eq {pid}", "/NH"])
+            return str(pid) in out
+    try: os.kill(pid, 0); return True
+    except Exception: return False
+
+def _tasklist(args=("/FO", "CSV", "/NH"), timeout=15):
+    """tasklist 결과(소문자). 한도 안에 대답이 없거나 실패하면 "" — 감시 고리를 매달지 않게."""
+    try:
+        return subprocess.run(["tasklist", *args], capture_output=True, text=True, errors="ignore", timeout=timeout, creationflags=0x08000000).stdout.lower()
+    except Exception as e:
+        _wlog(f"tasklist 실패·한도 넘김({type(e).__name__}) — 빈 결과로 진행"); return ""
+
+def _kill(pid):
+    """창 없이 끝냄(윈도 TerminateProcess). 실패해도 그냥 넘어감."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            k = ctypes.windll.kernel32; h = k.OpenProcess(0x0001, False, int(pid))
+            if h: k.TerminateProcess(h, 1); k.CloseHandle(h); return True
+            return False
+        import signal; os.kill(int(pid), signal.SIGTERM); return True
+    except Exception: return False
+
+def _comfy_up():
+    try:
+        import urllib.request
+        urllib.request.urlopen("http://127.0.0.1:8188/system_stats", timeout=3).read(); return True
+    except Exception: return False
 
 def _cmd(j):
     w = j.get("작업"); rn = j.get("회차", "고정시험"); st = j.get("단계", "초안"); pid = j.get("인물", "")
@@ -90,30 +141,62 @@ def _hung(r, stale=600):
     last = tail.replace("\r", "\n").strip().splitlines()[-3:]
     return "Traceback" in tail or any("steps:" in l and " 0/" in l for l in last) or (last and last[-1].startswith("epoch 1/"))
 
-def _ensure_watch():
-    """요청을 30초마다 보는 감시를 하나만 창 없이 띄워 둔다(대기 처리가 10분마다 살아 있는지 확인) — 2026-11-30 대표 「빨리」."""
-    try:
-        w = json.load(open(WATCH, encoding="utf-8"))
-        if _alive(w.get("pid", 0)) and time.time() - os.path.getmtime(WATCH) < 180: return
-    except Exception: pass
+def _spawn_watch(why=""):
     import sys
     pr = subprocess.Popen([sys.executable, os.path.abspath(__file__), "감시"], cwd=CODE, creationflags=FLAGS, close_fds=True,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    json.dump({"pid": pr.pid, "시작": time.strftime("%Y-%m-%d %H:%M:%S")}, open(WATCH, "w", encoding="utf-8"), ensure_ascii=False)
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+    json.dump({"pid": pr.pid, "시작": time.strftime("%Y-%m-%d %H:%M:%S"), "까닭": why}, open(WATCH, "w", encoding="utf-8"), ensure_ascii=False)
+    _wlog(f"감시 새로 세움 pid {pr.pid} — {why}")
+    return pr.pid
+
+def _ensure_watch(stale=STALE):
+    """요청을 30초마다 보는 감시를 하나만 창 없이 띄워 둔다(대기 처리가 10분마다 살아 있는지 확인) — 2026-11-30 대표 「빨리」.
+    2026-12-01: 감시중.json 이 2분 넘게 안 바뀌면 살아 있어도 멈춘 것 → 옛 감시를 끝내고 새로 세움."""
+    w = {}
+    try: w = json.load(open(WATCH, encoding="utf-8"))
+    except Exception: pass
+    pid = w.get("pid", 0)
+    try: age = time.time() - os.path.getmtime(WATCH)
+    except Exception: age = 1e9
+    up = _alive(pid) if pid else False
+    if up and age < stale: return "살아 있음"
+    if up: _kill(pid); _wlog(f"감시 pid {pid} 가 {age:.0f}초 동안 갱신 없음 — 끝냄")
+    _spawn_watch(f"감시 없음·멈춤(갱신 {age:.0f}초 전, 살아 있음 {up})"); return "새로 세움"
+
+def _guard(state, me):
+    """감시 고리 지킴이(스레드): 한 바퀴가 LOOP_MAX 를 넘기면(바깥 프로그램 대기 등에 매달림) 새 감시를 세우고 이 프로세스를 끝낸다."""
+    while True:
+        time.sleep(15)
+        if time.time() - state["바퀴"] > LOOP_MAX:
+            try:
+                w = json.load(open(WATCH, encoding="utf-8"))
+                if w.get("pid") == me: _spawn_watch(f"감시 한 바퀴가 {time.time() - state['바퀴']:.0f}초 넘게 안 끝남(어디서: {state.get('자리')})")
+            except Exception: _spawn_watch("감시 표시를 못 읽음 + 한 바퀴 멈춤")
+            os._exit(3)
 
 def watch():
+    import threading
     me = os.getpid(); born = os.path.getmtime(os.path.abspath(__file__))
+    state = {"바퀴": time.time(), "자리": "시작"}
+    threading.Thread(target=_guard, args=(state, me), daemon=True).start()
+    miss = 0
     while True:
+        state["바퀴"] = time.time(); state["자리"] = "표시"
         try:
-            if os.path.getmtime(os.path.abspath(__file__)) != born: return   # 2026-11-30: 프로그램을 새로 넣어도 옛 감시가 옛 작업 목록으로 요청을 「허용되지 않음」 처리한 일 → 파일이 바뀌면 물러나 새 감시가 서게
+            if os.path.getmtime(os.path.abspath(__file__)) != born: _wlog("코드가 바뀌어 물러남"); return   # 2026-11-30: 프로그램을 새로 넣어도 옛 감시가 옛 작업 목록으로 요청을 「허용되지 않음」 처리한 일 → 파일이 바뀌면 물러나 새 감시가 서게
         except Exception: pass
         try:
-            w = json.load(open(WATCH, encoding="utf-8"))
+            w = json.load(open(WATCH, encoding="utf-8")); miss = 0
             if w.get("pid") != me: return            # 다른 감시가 대신 섰으면 물러남
             os.utime(WATCH, None)
-        except Exception: return
+        except Exception:   # 2026-12-01: 다른 쪽이 쓰는 중이라 잠깐 못 읽은 것으로 고리를 끝내지 않음(3번 이어 못 읽으면 물러남)
+            miss += 1
+            if miss >= 3: _wlog("감시 표시를 3번 이어 못 읽어 물러남"); return
+            time.sleep(5); continue
+        state["자리"] = "요청 보기"
         try: run(spawn=False)
-        except Exception: pass
+        except Exception as e: _wlog(f"요청 보기 오류 {type(e).__name__}: {str(e)[:150]}")
+        state["자리"] = "애니 표시"
         try:   # 2026-11-30 대표 「평면도는 애니 작업 시 모두 종료」: 작업이 돌거나 기다리는 동안 30초마다 표시를 새로 써서 평면도 쪽이 물러나게 한다(game_check.anime_on)
             busy = os.path.exists(RUNNING) or any(f.endswith(".json") and f not in ("진행중.json", "감시중.json") for f in os.listdir(REQ))
             fp = os.path.join(os.path.dirname(CODE), "anime_on.txt")
@@ -130,10 +213,13 @@ def run(spawn=True):
         import sys; sys.path.insert(0, CODE); import game_check
         # 2026-11-30: 게임을 끈 지 오래인데도 대표가 자리에 앉자마자 줄이 멈춤. 게임 감지가 뒤에서 늘 도는 라이엇 실행기(riotclientservices)까지
         # 「대기실」로 쳐서, 키보드만 만져도 게임 중으로 봤기 때문 → 그림 줄은 대전 화면·리그 대기실(leagueclient)·게임모드 표시만 게임으로 본다
-        out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="ignore", creationflags=0x08000000).stdout.lower()
         # 2026-11-30 23:13 대표 「내 목적: 게임도 즐기고 업무도 하고(그림 돌리기)」 → D:\\art_train\\게임중에도_그림.txt 가 있으면 게임 중에도 그림 줄을 돌린다(지우면 예전처럼 쉼)
+        # 2026-12-01: 이 표시가 있으면 tasklist 를 아예 부르지 않음(게임 중 tasklist 매달림이 27분 멈춤의 자리)
         if os.path.exists(os.path.join(os.path.dirname(REQ), "게임중에도_그림.txt")): pass
-        elif game_check.flag_on() or any(('"' + g + '"') in out for g in ("league of legends.exe", "leagueclient.exe", "leagueclientux.exe")): return "게임 중이라 쉼"
+        elif game_check.flag_on(): return "게임 중이라 쉼"
+        else:
+            out = _tasklist()
+            if any(('"' + g + '"') in out for g in ("league of legends.exe", "leagueclient.exe", "leagueclientux.exe")): return "게임 중이라 쉼"
     except Exception: pass
     os.makedirs(os.path.join(REQ, "끝"), exist_ok=True); os.makedirs(os.path.join(REQ, "기록"), exist_ok=True)
     # 2026-11-30: 감시와 10분 대기 처리가 같은 초에 들어와 요청 두 개(판24·판25)를 동시에 시작한 일 → 한 번에 하나만 들어오게 잠금
@@ -172,6 +258,8 @@ def _run_locked():
                 subprocess.run(["taskkill", "/PID", str(int(r["pid"])), "/T", "/F"], capture_output=True, timeout=30, creationflags=0x08000000)
                 r["정리"] = "학습 오류 뒤 매달린 프로세스를 끝냄"
             r["끝난때"] = time.strftime("%Y-%m-%d %H:%M:%S")
+            again = _requeue_if_comfy_failed(r)
+            if again: r["다시세움"] = again
             open(os.path.join(REQ, "기록", "끝난작업.jsonl"), "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
         except Exception: pass
         try: os.remove(RUNNING)
@@ -185,6 +273,7 @@ def _run_locked():
         name = os.path.basename(p)[:-5]
         try: j = json.load(open(p, encoding="utf-8"))
         except Exception: j = {}
+        if not _ready(j): continue   # 다시 세운 요청: 그림 프로그램이 뜰 때까지(최대 10분) 기다림
         cmd = _cmd(j)
         shutil.move(p, os.path.join(REQ, "끝", os.path.basename(p)))
         if not cmd:
@@ -198,7 +287,79 @@ def _run_locked():
         return "시작 " + name
     return "없음"
 
+RETRY_WAIT = 600     # 다시 세운 요청이 그림 프로그램을 기다리는 최대 초(넘으면 그냥 시작 — 자식이 스스로 켬)
+
+def _log_tail(name, n=4000):
+    p = os.path.join(REQ, "기록", name + ".txt")
+    try:
+        with open(p, "rb") as f:
+            f.seek(0, 2); z = f.tell(); f.seek(max(0, z - n)); return f.read().decode("utf-8", "replace")
+    except Exception: return ""
+
+def _requeue_if_comfy_failed(r):
+    """끝난 요청 기록 끝에 「그림생성 프로그램이 켜지지 않았습니다」가 있고 아직 다시 세운 적이 없으면, 요청을 한 번 다시 넣는다(맨 앞, 그림 프로그램이 뜬 뒤 시작).
+    → 새 요청 파일 이름(없으면 None)."""
+    j = dict(r.get("요청") or {}); name = r.get("이름") or ""
+    if not name or j.get("_재시도") or COMFY_FAIL not in _log_tail(name): return None
+    j.update({"_재시도": 1, "_다시때": time.time() + 30, "먼저": True})
+    nn = name + "_재시도"
+    json.dump(j, open(os.path.join(REQ, nn + ".json"), "w", encoding="utf-8"), ensure_ascii=False)
+    _wlog(f"{name}: 그림 프로그램이 안 켜져 끝남 — {nn} 로 한 번 다시 세움(그림 프로그램이 뜬 뒤 시작)")
+    return nn
+
+def _ready(j, now=None, up=None):
+    """요청을 지금 시작해도 되나. 다시 세운 요청은 「_다시때」가 지나고, 그림 프로그램이 대답하거나 RETRY_WAIT 가 지나야 시작."""
+    t = j.get("_다시때")
+    if not t: return True
+    now = time.time() if now is None else now
+    if now < t: return False
+    if now - t > RETRY_WAIT: return True
+    return _comfy_up() if up is None else up
+
+def self_test():
+    """그림 프로그램·윈도 없이: 다시 세우기·기다림 판단·멈춘 감시 다시 세우기 판단·tasklist 한도."""
+    import tempfile
+    global REQ, RUNNING, WATCH, WLOG
+    ok = True
+    def must(c, m):
+        nonlocal ok; print(("  통과 " if c else "  실패 ") + m); ok = ok and bool(c)
+    d = tempfile.mkdtemp(prefix="aj_"); old = (REQ, RUNNING, WATCH, WLOG)
+    REQ = d; RUNNING = os.path.join(d, "진행중.json"); WATCH = os.path.join(d, "감시중.json"); WLOG = os.path.join(d, "기록", "감시_기록.txt")
+    try:
+        os.makedirs(os.path.join(d, "기록"))
+        open(os.path.join(d, "기록", "s01L확인.txt"), "w", encoding="utf-8").write("=== 시작\n  그림생성 프로그램이 켜지지 않았습니다. 기록: x\n")
+        nn = _requeue_if_comfy_failed({"이름": "s01L확인", "요청": {"작업": "큐원", "회차": "s01L확인_화그림"}})
+        j = json.load(open(os.path.join(d, nn + ".json"), encoding="utf-8")) if nn else {}
+        must(nn == "s01L확인_재시도" and j.get("_재시도") == 1 and j.get("먼저") and j.get("작업") == "큐원", "그림 프로그램이 안 켜져 끝난 요청은 한 번 다시 세움(맨 앞)")
+        open(os.path.join(d, "기록", "s01L확인_재시도.txt"), "w", encoding="utf-8").write("그림생성 프로그램이 켜지지 않았습니다.\n")
+        must(_requeue_if_comfy_failed({"이름": "s01L확인_재시도", "요청": j}) is None, "다시 세운 요청이 또 실패하면 더 세우지 않음(무한 반복 막기)")
+        open(os.path.join(d, "기록", "보통.txt"), "w", encoding="utf-8").write("끝\n")
+        must(_requeue_if_comfy_failed({"이름": "보통", "요청": {"작업": "그리기"}}) is None, "다른 까닭으로 끝난 요청은 다시 안 세움")
+        t = j["_다시때"]
+        must(not _ready(j, t - 1, True) and not _ready(j, t + 5, False) and _ready(j, t + 5, True) and _ready(j, t + RETRY_WAIT + 1, False) and _ready({"작업": "그리기"}),
+             "다시 세운 요청: 그림 프로그램이 뜰 때 시작, 10분 넘으면 그냥 시작, 보통 요청은 바로")
+        must(not _alive(0) and not _alive(99999999) and _alive(os.getpid()), "살아 있음 판단(바깥 프로그램 없이)")
+        spawned = []
+        g = globals(); sp0 = g["_spawn_watch"]; g["_spawn_watch"] = lambda why="": spawned.append(why) or 1
+        try:
+            json.dump({"pid": os.getpid()}, open(WATCH, "w", encoding="utf-8"))
+            must(_ensure_watch() == "살아 있음" and not spawned, "감시가 살아 있고 갱신이 2분 안이면 그대로")
+            os.utime(WATCH, (time.time() - 300, time.time() - 300))
+            k0 = g["_kill"]; g["_kill"] = lambda pid: True
+            try: must(_ensure_watch() == "새로 세움" and spawned, "감시가 살아 있어도 2분 넘게 갱신이 없으면 끝내고 새로 세움(27분 멈춤 재발 막기)")
+            finally: g["_kill"] = k0
+        finally: g["_spawn_watch"] = sp0
+        import inspect
+        src = inspect.getsource(run) + inspect.getsource(_run_locked)
+        must('subprocess.run(["tasklist"' not in src, "감시 고리 안 tasklist 는 모두 한도 있는 _tasklist 로")
+        must(src.index("게임중에도_그림.txt") < src.index("_tasklist()"), "「게임중에도_그림」 표시가 있으면 tasklist 를 부르기 전에 넘어감")
+        must("_guard" in inspect.getsource(watch) and LOOP_MAX <= 120, "감시 한 바퀴 지킴이(2분)")
+    finally: REQ, RUNNING, WATCH, WLOG = old
+    print("자체 검사", "통과" if ok else "실패")
+    return ok
+
 if __name__ == "__main__":
     import sys
     if len(sys.argv) > 1 and sys.argv[1] == "감시": watch()
+    elif len(sys.argv) > 1 and sys.argv[1] == "자체검사": sys.exit(0 if self_test() else 1)
     else: print(run())
