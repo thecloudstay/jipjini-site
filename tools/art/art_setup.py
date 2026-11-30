@@ -161,6 +161,29 @@ def step_qwen21():
     open(QWDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
     return True
 
+Q25DONE = os.path.join(ART, "설치_끝_큐원2511.txt")
+def step_qwen2511():
+    """큐원 그림 고치기 2511(아파치 2.0 — 상업 사용 가능, 무료). 2026-11-30 대표 「이걸로, 무조건 무료 위주로」.
+    공개 저장소 파일 목록을 읽어 2511 본체 중 가장 가벼운 것(int8 → fp8 → 그 밖)을 고른다. 4걸음 가속 학습 파일도 받는다."""
+    import json as _j
+    M = os.path.join(APP, "ComfyUI", "models")
+    api = "https://huggingface.co/api/models/Comfy-Org/Qwen-Image-Edit_ComfyUI/tree/main/split_files/diffusion_models"
+    lst = _j.loads(urllib.request.urlopen(urllib.request.Request(api, headers={"User-Agent": "jj-art/1.0"}), timeout=60).read())
+    c = [(it["path"], it.get("size", 0)) for it in lst if "2511" in it["path"] and it["path"].endswith(".safetensors")]
+    rank = lambda n: 0 if "int8" in n else 1 if "fp8" in n else 2
+    c.sort(key=lambda x: (rank(x[0]), x[1]))
+    if not c: log("  2511 본체를 못 찾음", [it["path"] for it in lst][:20]); return False
+    path, size = c[0]; fn = os.path.basename(path)
+    log("  2511 본체 고름", fn, f"{size / 1e9:.1f}GB", "후보", [os.path.basename(x[0]) for x in c])
+    for sub, name, url in (
+        ("diffusion_models", fn, "https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI/resolve/main/" + path),
+        ("text_encoders", "qwen_2.5_vl_7b_fp8_scaled.safetensors", "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors"),
+        ("vae", "qwen_image_vae.safetensors", "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors"),
+        ("loras", "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors", "https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning/resolve/main/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors")):
+        os.makedirs(os.path.join(M, sub), exist_ok=True); log("  받는 중", name); fetch(url, os.path.join(M, sub, name))
+    open(Q25DONE, "w", encoding="utf-8").write(fn)
+    return True
+
 MVDONE = os.path.join(ART, "설치_끝_동작도구.txt")
 
 def step_motion():

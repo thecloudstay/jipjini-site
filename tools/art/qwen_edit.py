@@ -35,6 +35,66 @@ def wf_edit(ref, pose, prompt, seed, lora=1.0, steps=25, res=1024):
         wf["7"]["inputs"]["model"] = ["10", 0]
     return wf
 
+def wf_edit2511(ref, pose, prompt, seed, diff, fast=True, res=1024):
+    """큐원 그림 고치기 2511(아파치 2.0, 상업 가능). 기준 그림(1번)과 뼈대(2번)를 함께 넣고 글로 바꿀 것을 말한다."""
+    LT = "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
+    fast = fast and os.path.exists(os.path.join(comfy.COMFY, "models", "loras", LT))
+    wf = {"1": {"class_type": "UNETLoader", "inputs": {"unet_name": diff, "weight_dtype": "default"}},
+          "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors", "type": "qwen_image", "device": "default"}},
+          "3": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
+          "4": {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(ref)}},
+          "14": {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": ["4", 0], "upscale_method": "lanczos", "megapixels": 1.0}},
+          "15": {"class_type": "VAEEncode", "inputs": {"pixels": ["14", 0], "vae": ["3", 0]}}}
+    if comfy.has_node("ImageScaleToTotalPixels") is False: wf.pop("14"); wf["15"]["inputs"]["pixels"] = ["4", 0]
+    img = {"image1": ["14", 0] if "14" in wf else ["4", 0]}
+    if pose:
+        wf["5"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(pose)}}; img["image2"] = ["5", 0]
+    wf["6"] = {"class_type": "TextEncodeQwenImageEditPlus", "inputs": dict(img, clip=["2", 0], vae=["3", 0], prompt=prompt)}
+    wf["16"] = {"class_type": "TextEncodeQwenImageEditPlus", "inputs": dict(img, clip=["2", 0], vae=["3", 0], prompt="")}
+    pos, neg, model = ["6", 0], ["16", 0], ["1", 0]
+    if comfy.has_node("FluxKontextMultiReferenceLatentMethod"):   # 2511 권장: 참고 그림들을 시간 0 기준으로 묶음
+        wf["17"] = {"class_type": "FluxKontextMultiReferenceLatentMethod", "inputs": {"conditioning": pos, "reference_latents_method": "index_timestep_zero"}}
+        wf["18"] = {"class_type": "FluxKontextMultiReferenceLatentMethod", "inputs": {"conditioning": neg, "reference_latents_method": "index_timestep_zero"}}
+        pos, neg = ["17", 0], ["18", 0]
+    if fast:
+        wf["10"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": model, "lora_name": LT, "strength_model": 1.0}}; model = ["10", 0]
+    if comfy.has_node("ModelSamplingAuraFlow"):
+        wf["11"] = {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": model, "shift": 3.1}}; model = ["11", 0]
+    if comfy.has_node("CFGNorm"):
+        wf["12"] = {"class_type": "CFGNorm", "inputs": {"model": model, "strength": 1.0}}; model = ["12", 0]
+    wf["7"] = {"class_type": "KSampler", "inputs": {"model": model, "positive": pos, "negative": neg, "latent_image": ["15", 0], "seed": seed,
+               "steps": 4 if fast else 30, "cfg": 1.0 if fast else 4.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}}
+    wf["8"] = {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["3", 0]}}
+    wf["9"] = {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": "jj/qwen2511"}}
+    return wf
+
+def main2511(rn):
+    """상업 가능 경로 — 결과는 보통 회차 폴더(결과\\<회차>\\완성)에 둔다."""
+    import art_setup
+    if not os.path.exists(art_setup.Q25DONE):
+        if not art_setup.step_qwen2511(): return
+    diff = open(art_setup.Q25DONE, encoding="utf-8").read().strip()
+    if not comfy.start(): return
+    ref = os.path.join(ART, "규격서", "인물", "sae_기준.png")
+    out = os.path.join(ART, "결과", rn, "완성"); os.makedirs(out, exist_ok=True)
+    K = KEEP.replace("<image1>", "image 1")
+    for name, pose, what in TESTS:
+        for tag, fast in (("4걸음", True), ("30걸음", False)) if name in ("화남", "달리기") else (("4걸음", True),):
+            dst = os.path.join(out, f"{rn}-새댁-{name}-{tag}.png")
+            if os.path.exists(dst): continue
+            pp = os.path.join(ART, pose); has = os.path.exists(pp)
+            prompt = f"{what}, matching the stick-figure pose in image 2. Do not draw the stick figure. {K}" if has else f"{what}. {K}"
+            t = time.time()
+            try:
+                res = comfy.run(wf_edit2511(ref, pp if has else None, prompt, 20003, diff, fast), timeout=3600)
+                imgs = [x for n in res.values() for x in (n.get("images") or [])]
+                if not imgs: print("  결과 없음", name); continue
+                shutil.move(comfy.out_path(imgs[0]), dst)
+                json.dump({"지시어": prompt, "뼈대": pose, "본체": diff, "걸음": 4 if fast else 30, "걸린초": round(time.time() - t, 1), "허가": "Apache 2.0 — 상업 가능"},
+                          open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+                print(f"  {name}-{tag} {time.time() - t:.0f}초", flush=True)
+            except Exception as e: print("  실패", name, str(e)[:400], flush=True)
+
 KEEP = ("Keep the character from <image1> exactly the same: same face, same bob haircut and brown hair, same thick black eyebrows, "
         "same cream cable-knit sweater, same mint green pants, same pink slippers, same proportions (4.5 heads tall), "
         "same 1990s cel-animation art style with thick black outlines and flat colors, light single-tone shading, plain white background, full body.")
@@ -76,4 +136,5 @@ def main(rn="판17_큐원"):
             except Exception as e: print("  실패", name, str(e)[:300], flush=True)
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "판17_큐원")
+    _rn = sys.argv[1] if len(sys.argv) > 1 else "판17_큐원"
+    main2511(_rn) if "2511" in _rn else main(_rn)
