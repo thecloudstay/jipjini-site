@@ -232,12 +232,14 @@ def workflow(o, stage, R, lora):
                     "bbox_crop_factor": 3.0, "drop_size": 10, "wildcard": "", "cycle": 1}}
         wf["7"]["inputs"]["images"] = ["42", 0]
     # 2026-11-30: 참고 어댑터 고칠 때 이 자세 제어 묶음을 실수로 지워 판15부터 뼈대가 안 걸렸음 — 되살림
-    if o.get("_인형색") and os.path.exists(o["_인형색"]):
+    # 2026-11-30 판18: 인형 색 그림을 밑그림으로 0.58·0.68 세기로 덧그리면 인형 모양이 그대로 남음(윤곽선·얼굴·슬리퍼 사라짐).
+    # 기본은 인형에서 뼈대·깊이만 받아 처음부터 그리고(세기 1), 밑그림 덧그리기는 「인형세기」를 1보다 작게 줄 때만.
+    if o.get("_인형색") and os.path.exists(o["_인형색"]) and float(o.get("인형세기", 1.0)) < 1.0:
         wf["17"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(o["_인형색"])}}
         wf["18"] = {"class_type": "ImageScale", "inputs": {"image": ["17", 0], "upscale_method": "lanczos", "width": S["w"], "height": S["h"], "crop": "center"}}
         wf["19"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["18", 0], "vae": ["1", 2]}}
         wf["5"]["inputs"]["latent_image"] = ["19", 0]
-        wf["5"]["inputs"]["denoise"] = float(o.get("인형세기", 0.68))   # 클수록 그림체가 세지고 인형 모양은 덜 남음
+        wf["5"]["inputs"]["denoise"] = float(o.get("인형세기", 1.0))   # 클수록 그림체가 세지고 인형 모양은 덜 남음
     pose = o.get("자세")
     if pose and pose != "없음":   # 자세 뼈대 그림(자세선)이 있으면 자세 제어
         p = pose if os.path.isabs(pose) else os.path.join(ART, pose)
