@@ -513,6 +513,65 @@ def step_disk_move(dst_root=r"D:\comfy_models"):
     say("끝 — 여유 C", round(free("C:\\"), 1), "GB / D", round(free("D:\\"), 1), "GB")
     return r.returncode == 0
 
+APP_MOVE_PS = r"""
+$ErrorActionPreference = 'Continue'
+$src = 'C:\comfy\ComfyUI_windows_portable'; $dst = 'D:\comfy_app\ComfyUI_windows_portable'; $models = 'D:\comfy_models'
+$log = '__LOG__'
+function Say($m) { Add-Content -Path $log -Value ((Get-Date -Format 'HH:mm:ss') + ' ' + $m) -Encoding UTF8 }
+function FreeGB($d) { [math]::Round((Get-PSDrive $d).Free / 1GB, 1) }
+function IsLink($p) { (Test-Path $p) -and ((Get-Item $p -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) }
+function KillPy { Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like 'C:\comfy\*' -or $_.ExecutablePath -like 'D:\comfy_app\*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep 3 }
+Start-Sleep 6
+Say ('프로그램 옮기기 시작 — 여유 C ' + (FreeGB C) + ' GB / D ' + (FreeGB D) + ' GB')
+if (IsLink $src) { Say '이미 이음 폴더임 — 옮길 것 없음'; exit }
+if (-not (Test-Path $src)) { Say '프로그램 폴더 없음'; exit }
+$ml = Join-Path $src 'ComfyUI\models'
+KillPy
+if (Test-Path $ml) {
+  if (IsLink $ml) { cmd /c rmdir "$ml" | Out-Null; Say '모델 이음 폴더를 잠시 풂(모델은 D 에 그대로)' }
+  else { Say '모델 폴더가 이음 폴더가 아님 — 멈춤(아무것도 안 옮김)'; exit }
+}
+$rp = Get-ChildItem $src -Recurse -Force -Attributes ReparsePoint -ErrorAction SilentlyContinue
+if ($rp) { Say ('안에 다른 이음 폴더가 있어 멈춤: ' + (($rp | Select-Object -First 3 | ForEach-Object FullName) -join ', ')); cmd /c mklink /J "$ml" "$models" | Out-Null; exit }
+New-Item -ItemType Directory -Force -Path $dst | Out-Null
+$left = 1
+for ($i = 1; $i -le 4 -and $left -gt 0; $i++) {
+  KillPy
+  robocopy $src $dst /E /MOVE /XJ /R:2 /W:2 /NFL /NDL /NP /MT:8 | Out-Null
+  $rc = $LASTEXITCODE
+  $left = if (Test-Path $src) { @(Get-ChildItem $src -Recurse -Force -File -ErrorAction SilentlyContinue).Count } else { 0 }
+  Say ('옮기기 ' + $i + '회 — 결과 코드 ' + $rc + ' (8 미만이면 정상), 원래 자리에 남은 파일 ' + $left)
+}
+if ($left -gt 0) {
+  Say '남은 파일이 있어 이음 폴더를 만들지 않음 — 원래 자리의 모델 이음만 되살림(다시 걸면 이어서 옮김)'
+  if (-not (Test-Path $ml)) { New-Item -ItemType Directory -Force -Path (Split-Path $ml) | Out-Null; cmd /c mklink /J "$ml" "$models" | Out-Null }
+  exit
+}
+if (Test-Path $src) { cmd /c rmdir /s /q "$src" | Out-Null }
+if (Test-Path $src) { Start-Sleep 3; cmd /c rmdir /s /q "$src" | Out-Null }
+if (Test-Path $src) { $old = $src + '_old_empty'; Rename-Item -Path $src -NewName (Split-Path $old -Leaf) -ErrorAction SilentlyContinue; Say '빈 폴더가 잠겨 있어 이름만 바꿔 둠(파일 없음)' }
+cmd /c mklink /J "$src" "$dst" | Out-Null
+$ml2 = Join-Path $dst 'ComfyUI\models'
+if ((Test-Path $ml2) -and -not (IsLink $ml2) -and (@(Get-ChildItem $ml2 -Force).Count -eq 0)) { cmd /c rmdir "$ml2" | Out-Null }
+if (-not (Test-Path $ml2)) { cmd /c mklink /J "$ml2" "$models" | Out-Null }
+$ok = (IsLink $src) -and (IsLink $ml2) -and (Test-Path (Join-Path $src 'python_embeded\python.exe'))
+Say ('이음 폴더 ' + $(if ($ok) { '만듦 — 예전 경로 그대로 쓸 수 있음' } else { '확인 실패' }))
+Say ('프로그램 옮기기 끝 — 여유 C ' + (FreeGB C) + ' GB / D ' + (FreeGB D) + ' GB')
+"""
+
+def step_app_move():
+    """2026-11-30 대표 「모든 프로그램은 기본적으로 D 드라이브에」 — 그림 프로그램 본체(C:\\comfy\\ComfyUI_windows_portable)를 D:\\comfy_app 으로 옮기고
+    원래 자리에 이음 폴더를 둔다. 우리 작업이 전부 그 폴더 안의 파이썬으로 돌기 때문에, 파이썬이 아닌 별도 스크립트(파워셸, 창 없음)를 띄워 놓고 이 프로세스는 끝낸다.
+    안에 있는 모델 이음 폴더는 먼저 풀고(이음만 지움, 모델은 D 에 그대로) 옮긴 뒤 새 자리에 다시 잇는다. 지우는 파일은 없다."""
+    rep = os.path.join(ART, "학습", "디스크정리_기록.txt"); os.makedirs(os.path.dirname(rep), exist_ok=True)
+    ps1 = os.path.join(ART, "학습", "프로그램옮기기.ps1")
+    open(ps1, "w", encoding="utf-8-sig").write(APP_MOVE_PS.replace("__LOG__", rep))
+    cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps1]
+    for flags in (0x08000000 | 0x00000200 | 0x01000000, 0x08000000 | 0x00000200):   # 창 없음 + 새 묶음 (+ 작업 묶음에서 떼기, 안 되면 빼고)
+        try: subprocess.Popen(cmd, creationflags=flags, close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return True
+        except OSError: continue
+    return False
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
@@ -530,7 +589,13 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "눈모델조
         except Exception as e: print("디스크 정리 실패", str(e)[:300])
         try: os.replace(_flag, _flag[:-4] + "_끝.txt")
         except Exception: pass
-    print("결과", step_probe_vlm()); sys.exit(0)
+    print("결과", step_probe_vlm())
+    _flag2 = os.path.join(ART, "요청", "기록", "프로그램옮기기_요청.txt")
+    if os.path.exists(_flag2):
+        try: os.replace(_flag2, _flag2[:-4] + "_끝.txt")
+        except Exception: pass
+        print("프로그램 옮기기 띄움", step_app_move(), flush=True)
+    sys.exit(0)
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "본즈시드":
     os.makedirs(ART, exist_ok=True); print("결과", step_bones()); sys.exit(0)
