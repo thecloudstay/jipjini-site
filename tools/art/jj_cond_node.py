@@ -1,0 +1,60 @@
+# -*- coding: utf-8 -*-
+"""집지니 「읽은 결과 보관」 노드 — 글 읽는 모델이 만든 조건(지시문+기준 그림을 읽은 결과)을 파일로 두었다가 다시 쓴다.
+
+왜: 큐원 2511 은 글 읽는 모델(약 9GB)과 그리는 본체(약 20GB)를 한 장마다 번갈아 올려야 해서, 메모리가 모자란 컴퓨터에서는
+넣고 빼는 데 시간이 다 간다. 읽기를 먼저 몰아서 끝내고 파일로 남기면, 그릴 때는 본체만 올려 두면 된다. 같은 지시문은 다시 안 읽는다.
+파일에는 숫자 묶음(텐서)과 글자만 담고, 읽을 때도 그것만 허용한다(weights_only=True).
+"""
+import os
+import torch
+import folder_paths
+
+
+def _dir():
+    d = os.path.join(folder_paths.get_output_directory(), "jj_cond"); os.makedirs(d, exist_ok=True); return d
+
+
+def _plain(v):
+    if isinstance(v, torch.Tensor): return v.detach().cpu()
+    if isinstance(v, (list, tuple)): return [_plain(x) for x in v]
+    if isinstance(v, dict): return {str(k): _plain(x) for k, x in v.items()}
+    if isinstance(v, (str, int, float, bool)) or v is None: return v
+    return None   # 그 밖의 것은 담지 않음
+
+
+class JJSaveCond:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"conditioning": ("CONDITIONING",), "name": ("STRING", {"default": "cond"})}}
+    RETURN_TYPES = ()
+    FUNCTION = "save"
+    OUTPUT_NODE = True
+    CATEGORY = "jipjini"
+
+    def save(self, conditioning, name):
+        p = os.path.join(_dir(), os.path.basename(name) + ".pt")
+        torch.save([[_plain(c[0]), {k: v for k, v in _plain(c[1]).items() if v is not None}] for c in conditioning], p + ".tmp")
+        os.replace(p + ".tmp", p)
+        return {"ui": {"text": [os.path.basename(p)]}}
+
+
+class JJLoadCond:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"name": ("STRING", {"default": "cond"})}}
+    RETURN_TYPES = ("CONDITIONING",)
+    FUNCTION = "load"
+    CATEGORY = "jipjini"
+
+    @classmethod
+    def IS_CHANGED(cls, name):
+        p = os.path.join(_dir(), os.path.basename(name) + ".pt")
+        return os.path.getmtime(p) if os.path.exists(p) else 0
+
+    def load(self, name):
+        data = torch.load(os.path.join(_dir(), os.path.basename(name) + ".pt"), map_location="cpu", weights_only=True)
+        return ([[c[0], dict(c[1])] for c in data],)
+
+
+NODE_CLASS_MAPPINGS = {"JJSaveCond": JJSaveCond, "JJLoadCond": JJLoadCond}
+NODE_DISPLAY_NAME_MAPPINGS = {"JJSaveCond": "집지니 읽은 결과 보관", "JJLoadCond": "집지니 읽은 결과 불러오기"}
