@@ -595,6 +595,48 @@ def _ep_batch(jobs, fast, label):
     print(f"  ── {label} 끝 {n}장, {time.time() - t1:.0f}초 / 묶음 전체 {time.time() - t0:.0f}초", flush=True)
     return n
 
+def _ep_retouch(mjobs, rd):
+    """본 그림(2.1) → 우리 모델 덧칠. 원본은 완성\\덧칠전\\ 에 두고 완성 그림을 덧칠본으로 바꾼다. 변형(눈·입)은 이 뒤에 덧칠본에서 만든다
+    (덧칠 전 그림에서 변형을 만들거나 변형을 따로 덧칠하면 눈·입 말고 다른 곳이 달라져 깜빡일 때 화면이 떤다)."""
+    import painter
+    todo = []
+    for j in mjobs:
+        if not os.path.exists(j["dst"]): continue
+        if not j["인물항목"] and not rd.get("소품도"): continue
+        rec = {}
+        try:
+            with open(j["dst"][:-4] + ".json", encoding="utf-8") as f: rec = json.load(f)
+        except Exception: pass
+        if rec.get("덧칠"): continue
+        todo.append((j, rec))
+    if not todo: print("  ── 덧칠할 것 없음", flush=True); return 0
+    R = painter.rules(); S = (R.get("단계") or {}).get(rd.get("단계") or "완성") or {"steps": 28, "cfg": 5.0}
+    pos0, neg = rt_prompts(rd, R)
+    print("  2.1 내리기:", "됨" if comfy.free() else "실패(그대로 진행)", flush=True)
+    try: lora = rt_loras(rd, R)
+    except Exception as e: print("  학습 파일 준비 실패", str(e)[:300], flush=True); return 0
+    s = float(rd.get("세기", 0.45)); t0 = time.time(); n = 0
+    for j, rec in todo:
+        dst = j["dst"]; keep = os.path.join(os.path.dirname(dst), "덧칠전"); os.makedirs(keep, exist_ok=True)
+        src = os.path.join(keep, os.path.basename(dst))
+        if not os.path.exists(src): shutil.copyfile(dst, src)
+        t = time.time()
+        try:
+            wf, pos = wf_retouch(comfy.to_input(src), pos0 + rt_extra(rd, src), neg, lora, s, rd.get("씨앗") or RT_SEED, S, R, rd.get("선잡기"))
+            res = comfy.run(wf, timeout=1800)
+            imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
+            if not imgs: print("  덧칠 결과 없음", j["이름"], flush=True); continue
+            shutil.copyfile(comfy.out_path(imgs[0]), dst); n += 1
+            rec.update({"덧칠": s, "덧칠지시어": pos, "덧칠선잡기": rd.get("선잡기"), "덧칠전": src})
+            with open(dst[:-4] + ".json", "w", encoding="utf-8") as f: json.dump(rec, f, ensure_ascii=False, indent=1)
+            print(f"  덧칠 {j['이름']} {time.time() - t:.0f}초", flush=True)
+        except Exception as e:
+            print("  덧칠 실패", j["이름"], str(e)[:500], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True)
+            _ep_revive()
+    comfy.free()
+    print(f"  ── 덧칠 끝 {n}장, {time.time() - t0:.0f}초", flush=True)
+    return n
+
 def main_episode(rn):
     """한 화의 그림 주문을 통째로: ① 기준 없는 인물의 기준 후보 ② 본 그림 ③ 눈 감음·입 벌림 변형. 결과는 결과\\<회차>_평가용\\."""
     path = os.path.join(ART, "주문", rn + ".json")
@@ -617,6 +659,8 @@ def main_episode(rn):
     for gid in plan["건너뜀"]: print(f"  {gid}: 기준 없음 — 건너뜀", flush=True)
     t1 = time.time(); n = _ep_batch(plan["후보"] + plan["본"], fast, "본 그림")
     print(f"  ── 본 그림 끝 {n}장, {time.time() - t1:.0f}초", flush=True)
+    if order.get("덧칠"): _ep_retouch(plan["본"], order["덧칠"])
+    if order.get("변형끔"): print(f"  ── 변형 끔 / 전체 {time.time() - t0:.0f}초", flush=True); return
     t2 = time.time(); n2 = _ep_batch(ep_variants(plan["본"]), fast, "변형 그림")
     print(f"  ── 변형 그림 끝 {n2}장, {time.time() - t2:.0f}초 / 전체 {time.time() - t0:.0f}초", flush=True)
 
