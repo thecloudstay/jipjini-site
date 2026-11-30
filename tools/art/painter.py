@@ -302,7 +302,11 @@ def paint(round_name, stage="초안", only=None):
             try:
                 import doll3d
                 d = o["인형"]; ddir = os.path.join(ART, "인형", round_name); os.makedirs(ddir, exist_ok=True)
-                if d.get("동작묶음"):   # 공개 3D 동작(검격·마법·활 등, 블렌더로 뽑은 JSON)
+                if d.get("연구자료"):   # 반다이남코 동작 자료(CC BY-NC 4.0) — 연구용 회차(이름에 「연구용」)에서만 허용, 상업 결과물에 섞지 않음
+                    if "연구용" not in round_name: raise RuntimeError("연구용 자료는 회차 이름에 「연구용」이 있어야 씀(상업 결과물 분리)")
+                    pre = doll3d.from_bvh(os.path.join(ART, "연구용_반다이남코", d["연구자료"] + ".bvh"), int(d.get("칸", 60)),
+                                          float(d.get("각도", 0)), os.path.join(ddir, o["id"]))
+                elif d.get("동작묶음"):   # 공개 3D 동작(검격·마법·활 등, 블렌더로 뽑은 JSON)
                     pre = doll3d.from_json(os.path.join(ART, "동작자료", "칸", d["동작묶음"] + ".json"), int(d.get("칸", 6)),
                                            float(d.get("각도", 0)), os.path.join(ddir, o["id"]))
                 else:

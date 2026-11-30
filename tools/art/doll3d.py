@@ -116,11 +116,18 @@ def render(k, fwd, up, yaw_deg, out_prefix):
     P.draw(kk, out_prefix + ".png")   # 뼈대는 앞이름.png, 깊이는 앞이름_깊이.png — painter 가 자세·마네킹 깊이로 그대로 읽음
     return out_prefix
 
+ALIAS = {"Neck": "Neck1", "UpperArm_R": "RightArm", "LowerArm_R": "RightForeArm", "Hand_R": "RightHand", "UpperArm_L": "LeftArm",
+         "LowerArm_L": "LeftForeArm", "Hand_L": "LeftHand", "UpperLeg_R": "RightUpLeg", "LowerLeg_R": "RightLeg", "Foot_R": "RightFoot",
+         "UpperLeg_L": "LeftUpLeg", "LowerLeg_L": "LeftLeg", "Foot_L": "LeftFoot"}   # 반다이남코 연구용 자료 뼈 이름 → 카네기멜런대 이름
+
 def from_bvh(bvh, frame, yaw, out_prefix):
     import mocap45 as M
     joints, order, data = M.parse(bvh)
     fi = min(len(data) - 1, max(0, int(frame)))
-    k, fwd, up = skeleton(M.world(joints, order, data[fi]))
+    pw = M.world(joints, order, data[fi])
+    for a, b in ALIAS.items():
+        if a in pw and b not in pw: pw[b] = pw[a]
+    k, fwd, up = skeleton(pw)
     return render(k, fwd, up, yaw, out_prefix)
 
 def from_json(path, frame, yaw, out_prefix):
