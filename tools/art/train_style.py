@@ -102,13 +102,13 @@ def _main():
     env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
     if uid: env["CUDA_VISIBLE_DEVICES"] = uid
     print("학습 카드:", nm, uid, flush=True)
-    name = "우리그림체_판" + time.strftime("%Y%m%d")
+    name = os.environ.get("JJ_NAME") or ("우리그림체_판" + time.strftime("%Y%m%d"))   # 인물 전용 학습은 char_lora.py 가 이름·자료를 넘김
     out = os.path.join(ART, "학습"); os.makedirs(out, exist_ok=True)
     # 카드가 둘이라 가속 도구(accelerate launch)가 설정 파일의 「여러 카드 분산」을 따라가 윈도에서 멈춤(use_libuv 오류).
     # 명령 줄로 한 장을 줘도 설정 파일이 이겨서, 가속 도구를 거치지 않고 학습 파일을 바로 실행한다(카드 하나면 이것으로 충분).
     env["USE_LIBUV"] = "0"
     cmd = [ENV, os.path.join(ART, "jj_train.py"),   # 학습 도구를 감싼 실행 파일(글 이해 부분을 미리 계산 뒤 메모리에서 내림)
-           "--pretrained_model_name_or_path", CK, "--train_data_dir", os.path.join(ART, "학습자료"),
+           "--pretrained_model_name_or_path", CK, "--train_data_dir", os.environ.get("JJ_DATA") or os.path.join(ART, "학습자료"),
            "--output_dir", out, "--output_name", name,
            "--resolution", "896,896", "--enable_bucket", "--min_bucket_reso", "512", "--max_bucket_reso", "1152",
            "--caption_extension", ".txt",

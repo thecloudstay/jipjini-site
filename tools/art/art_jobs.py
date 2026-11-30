@@ -9,7 +9,8 @@ r"""미술팀 작업 요청 처리 — 10분마다 도는 대기 처리(plan_que
   {"작업": "묶음", "인물": "sae"}           → library.py 만들기
   {"작업": "묶음다시", "인물": "sae", "칸": [3, 7]}
   {"작업": "학습자료"}                      → make_dataset.py
-  {"작업": "학습"}                          → train_style.bat
+  {"작업": "학습"}                          → train_style.py
+  {"작업": "인물학습", "인물": "sae"}       → char_lora.py (인물 전용 학습 파일)
 처리한 요청은 요청\끝\ 으로 옮기고, 기록은 D:\art_train\요청\기록\<이름>.txt. 한 번에 하나만 돈다(앞 작업이 살아 있으면 기다림).
 """
 import glob, json, os, re, shutil, subprocess, time
@@ -43,6 +44,8 @@ def _cmd(j):
     if w == "묶음" and pid: return py("library.py", "만들기", pid)
     if w == "묶음다시" and pid: return py("library.py", "다시", pid, *[str(int(k)) for k in j.get("칸", [])])
     if w == "학습자료": return py("make_dataset.py")
+    if w == "인물학습" and pid: return py("char_lora.py", pid)   
+    if w == "자세모음": return py("pose_import.py", str(int(j.get("장수", 300))))   # 2026-11-30: 공개 자세 그림 모음 → 4.5등신 뼈대   # 2026-11-30: 인물 전용 학습 파일(그리기→고르기→학습)
     if w == "학습": return [EPY, "-u", os.path.join(ART, "train_style.py")]   # 2026-11-30: 배치 파일을 거치면 Ctrl+C 에 「일괄 작업을 끝내시겠습니까」로 끊겨 바로 실행
     return None
 
