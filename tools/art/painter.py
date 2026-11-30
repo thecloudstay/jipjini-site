@@ -229,6 +229,12 @@ def workflow(o, stage, R, lora):
                     "bbox_crop_factor": 3.0, "drop_size": 10, "wildcard": "", "cycle": 1}}
         wf["7"]["inputs"]["images"] = ["42", 0]
     # 2026-11-30: 참고 어댑터 고칠 때 이 자세 제어 묶음을 실수로 지워 판15부터 뼈대가 안 걸렸음 — 되살림
+    if o.get("_인형색") and os.path.exists(o["_인형색"]):
+        wf["17"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(o["_인형색"])}}
+        wf["18"] = {"class_type": "ImageScale", "inputs": {"image": ["17", 0], "upscale_method": "lanczos", "width": S["w"], "height": S["h"], "crop": "center"}}
+        wf["19"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["18", 0], "vae": ["1", 2]}}
+        wf["5"]["inputs"]["latent_image"] = ["19", 0]
+        wf["5"]["inputs"]["denoise"] = float(o.get("인형세기", 0.68))   # 클수록 그림체가 세지고 인형 모양은 덜 남음
     pose = o.get("자세")
     if pose and pose != "없음":   # 자세 뼈대 그림(자세선)이 있으면 자세 제어
         p = pose if os.path.isabs(pose) else os.path.join(ART, pose)
@@ -292,6 +298,14 @@ def paint(round_name, stage="초안", only=None):
     for o in orders:
         dst = os.path.join(out, o["id"] + ".png")
         if os.path.exists(dst): continue
+        if o.get("인형"):   # 2026-11-30 히나히마 방식: 3D 인형(4.5등신·동작 기록)으로 몸을 정하고 그 위에 우리 레트로 2D 그림체를 입힘
+            try:
+                import doll3d
+                d = o["인형"]; ddir = os.path.join(ART, "인형", round_name); os.makedirs(ddir, exist_ok=True)
+                pre = doll3d.from_bvh(os.path.join(ART, "자세", "동작_원본", d.get("동작기록", "13_01") + ".bvh"), int(d.get("칸", 30)),
+                                      float(d.get("각도", 0)), os.path.join(ddir, o["id"]))
+                o = dict(o, 자세=pre + ".png", 제어종류="openpose", _인형색=pre + "_색.png")
+            except Exception as e: print("  3D 인형 실패", o["id"], str(e)[:200])
         o = auto_pose(o)
         v = o.get("학습파일")
         fk = [it if isinstance(it, str) else it[0] for it in v] if isinstance(v, list) else []

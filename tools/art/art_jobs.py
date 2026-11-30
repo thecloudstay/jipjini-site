@@ -46,6 +46,7 @@ def _cmd(j):
     if w == "학습자료": return py("make_dataset.py")
     if w == "인물학습" and pid: return py("char_lora.py", pid)   
     if w == "큐원": return py("qwen_edit.py", rn if rn != "고정시험" else "판17_큐원")   # 2026-11-30: 큐원 그림 2.1 평가(설치 포함)
+    if w == "동작도구설치": return py("art_setup.py", "동작도구")   # 2026-11-30: 블렌더·완 2.2 애니메이트·애니독 코드
     if w == "자세모음": return py("pose_import.py", str(int(j.get("장수", 300))))   # 2026-11-30: 공개 자세 그림 모음 → 4.5등신 뼈대   # 2026-11-30: 인물 전용 학습 파일(그리기→고르기→학습)
     if w == "학습": return [EPY, "-u", os.path.join(ART, "train_style.py")]   # 2026-11-30: 배치 파일을 거치면 Ctrl+C 에 「일괄 작업을 끝내시겠습니까」로 끊겨 바로 실행
     return None

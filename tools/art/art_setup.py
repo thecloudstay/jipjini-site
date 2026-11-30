@@ -161,11 +161,59 @@ def step_qwen21():
     open(QWDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
     return True
 
+MVDONE = os.path.join(ART, "설치_끝_동작도구.txt")
+
+def step_motion():
+    """2026-11-30 대표 「완 2.2 애니메이트·애니독·블렌더 적용」.
+    ① 블렌더 4.2 장기지원판(GPL, 도구) — 3D 인형·집지니 실내 입체 배경용, D:\art_train\blender
+    ② 완 2.2 애니메이트(아파치 2.0) — 기준 그림 한 장 + 동작 영상 → 움직이는 영상. fp8 약 17GB + 글 이해·그림 읽기·영상 압축·4걸음 가속 파일
+       + 노드 꾸러미 ComfyUI-KJNodes(GPL-3.0)
+    ③ 애니독(코드 아파치 2.0) — 바탕 영상 모델(SVD)이 허깅페이스 동의 후 받기라 자동으로 못 받음 → 대표 동의 뒤 진행(여기서는 코드만 받아 둠)"""
+    ok = True
+    bz = os.path.join(ART, "blender.zip"); bd = os.path.join(ART, "blender")
+    if not os.path.exists(os.path.join(bd, "blender.exe")):
+        try:
+            log("  블렌더 받는 중"); fetch("https://download.blender.org/release/Blender4.2/blender-4.2.0-windows-x64.zip", bz)
+            with zipfile.ZipFile(bz) as zf: zf.extractall(ART)
+            inner = os.path.join(ART, "blender-4.2.0-windows-x64")
+            if os.path.exists(bd): shutil.rmtree(bd)
+            os.rename(inner, bd); os.remove(bz)
+        except Exception as e: ok = False; log("  블렌더 실패", str(e)[:200])
+    M = os.path.join(APP, "ComfyUI", "models")
+    for sub, url, fn in (
+        ("diffusion_models", "https://huggingface.co/Kijai/WanVideo_comfy_fp8_scaled/resolve/main/Wan22Animate/Wan2_2-Animate-14B_fp8_scaled_e4m3fn_KJ_v2.safetensors", "Wan2_2-Animate-14B_fp8_scaled_e4m3fn_KJ_v2.safetensors"),
+        ("text_encoders", "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors", "umt5_xxl_fp8_e4m3fn_scaled.safetensors"),
+        ("clip_vision", "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/clip_vision/clip_vision_h.safetensors", "clip_vision_h.safetensors"),
+        ("vae", "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors", "wan_2.1_vae.safetensors"),
+        ("loras", "https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/Lightx2v/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors", "lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors")):
+        try: os.makedirs(os.path.join(M, sub), exist_ok=True); log("  받는 중", fn); fetch(url, os.path.join(M, sub, fn))
+        except Exception as e: ok = False; log("  실패", fn, str(e)[:200])
+    d = os.path.join(NODES, "ComfyUI-KJNodes")
+    if not os.path.exists(os.path.join(d, "__init__.py")):
+        try:
+            z = os.path.join(NODES, "kjnodes_dl.zip"); fetch("https://github.com/kijai/ComfyUI-KJNodes/archive/refs/heads/main.zip", z)
+            with zipfile.ZipFile(z) as zf: zf.extractall(NODES)
+            os.rename(os.path.join(NODES, "ComfyUI-KJNodes-main"), d); os.remove(z)
+            ok = run([EPY, "-s", "-m", "pip", "install", "-q", "-r", os.path.join(d, "requirements.txt")]) and ok
+        except Exception as e: ok = False; log("  KJNodes 실패", str(e)[:200])
+    ad = os.path.join(ART, "AniDoc")
+    if not os.path.exists(ad):
+        try:
+            z = os.path.join(ART, "anidoc.zip"); fetch("https://github.com/yihao-meng/AniDoc/archive/refs/heads/main.zip", z)
+            with zipfile.ZipFile(z) as zf: zf.extractall(ART)
+            os.rename(os.path.join(ART, "AniDoc-main"), ad); os.remove(z)
+        except Exception as e: log("  애니독 코드 받기 실패", str(e)[:200])
+    if ok: open(MVDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
+    return ok
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
             "t,r=tagger.tags(f[0]);print('등급',r,'꼬리표',', '.join(list(t)[:12]))") % os.path.dirname(os.path.abspath(__file__))
     return run([EPY, "-c", code])
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "동작도구":
+    os.makedirs(ART, exist_ok=True); print("결과", step_motion()); sys.exit(0)
 
 if __name__ == "__main__":
     os.makedirs(ART, exist_ok=True)
