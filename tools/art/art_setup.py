@@ -246,6 +246,57 @@ def step_research():
         except Exception as e: log("  연구용 받기 실패", name, str(e)[:150])
     return True
 
+OMOMO_URL = "https://huggingface.co/datasets/YaojieShen/hhtools_omomo/resolve/main/OMOMO_hhtools_all_clips.tar.gz"
+def _safe_load(path):
+    """받은 자료 파일(pkl)은 열 때 프로그램을 실행시킬 수 있는 형식이라, 숫자 배열·기본 자료형만 허용해서 연다.
+    그 밖의 것이 들어 있으면 열지 않고 이름만 알려 준다(안전 장치를 끄지 않음)."""
+    import pickle
+    ok = {("numpy.core.multiarray", "_reconstruct"), ("numpy._core.multiarray", "_reconstruct"), ("numpy", "ndarray"), ("numpy", "dtype"),
+          ("numpy.core.multiarray", "scalar"), ("numpy._core.multiarray", "scalar"), ("collections", "OrderedDict"),
+          ("numpy.core.numeric", "_frombuffer"), ("numpy._core.numeric", "_frombuffer")}
+    class U(pickle.Unpickler):
+        def find_class(self, m, n):
+            if (m, n) in ok: return super().find_class(m, n)
+            raise pickle.UnpicklingError(f"허용 안 된 형식 {m}.{n}")
+    with open(path, "rb") as f: return U(f).load()
+
+def _shape(v, depth=0):
+    import numpy as np
+    if isinstance(v, np.ndarray): return f"배열{v.shape} {v.dtype}"
+    if isinstance(v, dict) and depth < 3: return "{" + ", ".join(f"{k}: {_shape(x, depth + 1)}" for k, x in list(v.items())[:40]) + "}"
+    if isinstance(v, (list, tuple)): return f"목록[{len(v)}]" + (" " + _shape(v[0], depth + 1) if v else "")
+    return type(v).__name__ + (f"={v!r}"[:60] if isinstance(v, (str, int, float)) else "")
+
+def step_omomo(per_obj=6):
+    """오모모(사람이 상자·여행가방·청소기·대걸레·의자·탁자를 다루는 동작 기록, CC BY-NC 4.0 = 비상업) → 연구용 폴더.
+    묶음에서 물건 종류마다 몇 개씩만 풀고, 자료 구조를 보고서로 남긴다(그걸 보고 관절 변환기를 짬)."""
+    import tarfile
+    d = os.path.join(ART, "연구용_오모모"); os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, "이용허가_읽어보기.txt"), "w", encoding="utf-8").write(
+        "오모모(OMOMO) 사람-물건 동작 자료 — 받은 곳: huggingface.co/datasets/YaojieShen/hhtools_omomo\n"
+        "허가: CC BY-NC 4.0 (출처 표시, 비상업). 연구·시험 회차(이름에 「연구용」)에서만 쓰고, 상업 결과물에는 쓰지 않는다.\n")
+    tgz = os.path.join(d, "clips.tar.gz")
+    if not os.path.exists(tgz): fetch(OMOMO_URL, tgz)
+    seen, out = {}, []
+    with tarfile.open(tgz, "r:gz") as t:
+        for m in t:
+            if not m.isfile() or not m.name.endswith(".pkl"): continue
+            seq = os.path.basename(os.path.dirname(m.name)); parts = seq.split("_")
+            obj = parts[1] if len(parts) > 1 else "기타"
+            if seen.get(obj, 0) >= per_obj: continue
+            seen[obj] = seen.get(obj, 0) + 1
+            dst = os.path.join(d, "기록", os.path.basename(seq) + ".pkl"); os.makedirs(os.path.dirname(dst), exist_ok=True)   # 이름만 써서 폴더 밖으로 못 나가게
+            with t.extractfile(m) as src, open(dst, "wb") as o: shutil.copyfileobj(src, o)
+            out.append(dst)
+            if len(seen) >= 9 and all(v >= per_obj for v in seen.values()): break
+    rep = [f"푼 기록 {len(out)}개 · 물건별 {seen}"]
+    for f in out[:12]:
+        try: rep.append(os.path.basename(f) + "\n  " + _shape(_safe_load(f)))
+        except Exception as e: rep.append(os.path.basename(f) + "\n  열지 않음: " + str(e)[:200])
+    open(os.path.join(d, "구조보고.txt"), "w", encoding="utf-8").write("\n".join(rep))
+    log("  오모모 받음", len(out), seen)
+    return True
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
@@ -254,6 +305,9 @@ def selftest():
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "연구자료":
     os.makedirs(ART, exist_ok=True); print("결과", step_research()); sys.exit(0)
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "연구동작":
+    os.makedirs(ART, exist_ok=True); print("결과", step_omomo()); sys.exit(0)
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "동작도구":
     os.makedirs(ART, exist_ok=True); print("결과", step_motion()); sys.exit(0)
