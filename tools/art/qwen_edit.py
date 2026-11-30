@@ -463,4 +463,6 @@ def main(rn="판17_큐원"):
 
 if __name__ == "__main__":
     _rn = sys.argv[1] if len(sys.argv) > 1 else "판17_큐원"
+    if _rn.startswith("검수_"):   # 감시를 다시 띄우지 않고도 검수를 돌리려고 같은 작업 이름을 빌림. 「검수_<결과 폴더>」 또는 「검수_<결과 폴더>@<모델>」
+        import inspector; _f, _, _m = _rn[3:].partition("@"); inspector.main(_f, _m or inspector.MODEL); sys.exit(0)
     main_speed21(_rn) if "속도" in _rn else main_batch21(_rn) if "몰아" in _rn else main_batch(_rn) if "2511몰" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
