@@ -228,6 +228,31 @@ def workflow(o, stage, R, lora):
                     "max_size": 1024, "feather": 5, "noise_mask": True, "force_inpaint": True, "bbox_threshold": 0.5, "bbox_dilation": 10,
                     "bbox_crop_factor": 3.0, "drop_size": 10, "wildcard": "", "cycle": 1}}
         wf["7"]["inputs"]["images"] = ["42", 0]
+    # 2026-11-30: 참고 어댑터 고칠 때 이 자세 제어 묶음을 실수로 지워 판15부터 뼈대가 안 걸렸음 — 되살림
+    pose = o.get("자세")
+    if pose and pose != "없음":   # 자세 뼈대 그림(자세선)이 있으면 자세 제어
+        p = pose if os.path.isabs(pose) else os.path.join(ART, pose)
+        if os.path.exists(p) and os.path.exists(os.path.join(comfy.COMFY, "models", "controlnet", comfy.UNION)):
+            wf["10"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(p)}}
+            wf["11"] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": comfy.UNION}}
+            cn = ["11", 0]
+            if comfy.has_node("SetUnionControlNetType"):
+                wf["12"] = {"class_type": "SetUnionControlNetType", "inputs": {"control_net": ["11", 0], "type": o.get("제어종류", "openpose")}}
+                cn = ["12", 0]
+            wf["13"] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": ["2", 0], "negative": ["3", 0], "control_net": cn,
+                        "image": ["10", 0], "strength": float(R.get("자세세기", 0.6)), "start_percent": 0.0, "end_percent": float(R.get("자세끝", 0.8)),
+                        "vae": ["1", 2]}}
+            wf["5"]["inputs"]["positive"] = ["13", 0]; wf["5"]["inputs"]["negative"] = ["13", 1]
+            dp = p[:-4] + "_깊이.png"   # 4.5등신 마네킹 깊이 — 머리 크기·몸 두께까지 붙잡음(2026-11-30 「등신 배율이 무너진다」)
+            if os.path.exists(dp) and o.get("마네킹", True):
+                wf["14"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(dp)}}
+                dcn = ["11", 0]
+                if comfy.has_node("SetUnionControlNetType"):
+                    wf["15"] = {"class_type": "SetUnionControlNetType", "inputs": {"control_net": ["11", 0], "type": "depth"}}; dcn = ["15", 0]
+                wf["16"] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": ["13", 0], "negative": ["13", 1], "control_net": dcn,
+                            "image": ["14", 0], "strength": float(R.get("마네킹세기", 0.45)), "start_percent": 0.0,
+                            "end_percent": float(R.get("마네킹끝", 0.6)), "vae": ["1", 2]}}
+                wf["5"]["inputs"]["positive"] = ["16", 0]; wf["5"]["inputs"]["negative"] = ["16", 1]
     # 그림 참고 어댑터(여러 장 겹치기) — 2026-11-30 대표 「옷·주먹·신발까지 그림마다 달라짐, 외형 유지력」(판14)
     refs = o.get("참고들")
     if refs is None and o.get("참고그림"):

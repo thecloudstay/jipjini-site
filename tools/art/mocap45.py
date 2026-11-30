@@ -105,7 +105,7 @@ def run(bvh_dir, out):
                 up = np.array([0.0, 1.0, 0.0]); fwd = np.cross(lr, up)
                 cr, cf = (-lr, -fwd) if vn == "정면" else (fwd, lr)
                 k = to2d(pw, cr, up, cf)
-                P.draw(P.fit(k), os.path.join(d, f"{j + 1:02d}.png"))
+                P.draw_both(P.fit(k), os.path.join(d, f"{j + 1:02d}.png"))
         print("만듦", name, len(data), "칸 중", nfr)
 
 if __name__ == "__main__":

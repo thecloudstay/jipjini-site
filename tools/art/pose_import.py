@@ -96,11 +96,12 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     files = download(n); log("받음", len(files)); ok = 0; thumbs = []
     for f in files:
+        if f.endswith("_깊이.png"): continue
         try:
             sk = skeleton_image(f)
             o = retarget(joints(sk)) if sk else None
             if not o: continue
-            ok += 1; dst = os.path.join(OUT, f"{ok:03d}.png"); P.draw(P.fit(o), dst)
+            ok += 1; dst = os.path.join(OUT, f"{ok:03d}.png"); P.draw_both(P.fit(o), dst)
             thumbs.append(Image.open(dst).resize((104, 152)))
         except Exception as e: log("변환 실패", os.path.basename(f), str(e)[:100])
     cols = 20; sheet = Image.new("RGB", (104 * cols, 152 * ((len(thumbs) + cols - 1) // cols or 1)))

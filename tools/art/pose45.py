@@ -67,6 +67,31 @@ def draw(k, path):
         if i in k: x, y = k[i]; d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=COLORS[i])
     im.save(path)
 
+def mannequin(k, path):
+    """4.5등신 마네킹 깊이 그림 — 뼈대(관절 자리)만으로는 머리 크기·몸 두께를 그림 모델이 정해 등신이 무너짐.
+    머리(뼈대 마디 길이로 잰 4.5등신 머리 크기)·몸통·팔다리 두께를 덩어리로 그려 깊이 제어로 함께 건다(2026-11-30 대표 「등신 배율이 무너진다, 고정」)."""
+    im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
+    g = lambda i: k.get(i)
+    def limb(a, b, w, c=170):
+        if g(a) and g(b): d.line([g(a), g(b)], fill=(c, c, c), width=w); r = w // 2; [d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=(c, c, c)) for p in (g(a), g(b))]
+    if all(g(i) for i in (2, 5, 8, 11)):
+        d.polygon([g(2), g(5), g(11), g(8)], fill=(185, 185, 185))
+    if g(1) and g(8) and g(11):   # 옆모습에서도 몸통이 보이게 목→엉덩이 가운데 굵은 덩어리
+        hm = ((g(8)[0] + g(11)[0]) / 2, (g(8)[1] + g(11)[1]) / 2); d.line([g(1), hm], fill=(185, 185, 185), width=105)
+        d.ellipse([hm[0] - 52, hm[1] - 52, hm[0] + 52, hm[1] + 52], fill=(185, 185, 185))
+    limb(1, 2, 60, 185); limb(1, 5, 60, 185)
+    for a, b, w in ((2, 3, 44), (3, 4, 38), (5, 6, 44), (6, 7, 38), (8, 9, 66), (9, 10, 52), (11, 12, 66), (12, 13, 52)): limb(a, b, w)
+    for wr in (4, 7):
+        if g(wr): x, y = g(wr); d.ellipse([x - 24, y - 24, x + 24, y + 24], fill=(170, 170, 170))
+    nose = g(0) or (g(1) and (g(1)[0], g(1)[1] - NECK_NOSE))
+    if nose:   # 머리: 서기_45 에서 잰 4.5등신 머리 높이 216 → 반지름 세로 108·가로 95, 중심은 코보다 조금 위
+        x, y = nose; d.ellipse([x - 95, y - 10 - 108, x + 95, y - 10 + 108], fill=(215, 215, 215))
+        if g(1): limb(1, 0, 46, 195)
+    im.save(path)
+
+def draw_both(k, path):
+    draw(k, path); mannequin(k, path[:-4] + "_깊이.png")
+
 POSES = {
     # 서기_45 와 같은 마디로 자세만 바꿈
     "앉기_45": front(P(416, 485), 780, ((10, -5), (-10, 5)), (((8, 75), 0), ((-8, 75), 0))),
@@ -86,4 +111,4 @@ POSES = {
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, k in POSES.items():
-        draw(fit(k), os.path.join(OUT, name + ".png")); print("만듦", name)
+        draw_both(fit(k), os.path.join(OUT, name + ".png")); print("만듦", name)
