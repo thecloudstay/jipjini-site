@@ -70,7 +70,7 @@
   "oversized turtleneck"
  ],
  "표정": {
-  "기본": "closed mouth, straight eyebrows, looking at viewer",
+  "기본": "closed mouth, straight eyebrows, looking at viewer, determined",
   "웃음": "smile, open mouth, looking at viewer",
   "크게 웃음": "laughing, ^_^, closed eyes, wide open mouth, head tilted back",
   "놀람": "surprised, wide-eyed, raised eyebrows, :o",
@@ -91,7 +91,8 @@
  },
  "판": 9,
  "_판9_까닭": "2026-11-30 대표 지적(판12): 얼굴 규격·눈썹 모양·눈 색·몸매가 그림마다 바뀜 → 눈 색·굵은 검은 눈썹을 인물 지시어에 고정, 몸매 금지어, 대표 채택 그림을 얼굴 참고·색 견본으로 / 판13: 뼈대 없이 그려 어른 7~8등신·실사풍으로 자람 → 모든 자세에 4.5등신 뼈대, adult woman→young woman, petite / 판14: 옷·신발·주먹이 그림마다 달라짐 → 옷·신발·손을 구체 낱말로 고정, 대표가 고른 판14 윙크를 기준 그림으로 얼굴 0.5 + 전신 0.35 겹쳐 참고 / 판14 2차: 바람에 바지 장식이 생김·홍조·앉기에서 머리 모양 바뀜 → 장식·다른 머리 모양 금지어 / 판15: 클로드가 덧붙인 옷 낱말(cuffed→손목·발목 쇠고리, fluffy→흰 털 실내화, oversized turtleneck→큰 목)로 무너짐 → 대표가 고른 판14 윙크 때 지시어로 되돌리고 그 부작용은 금지어로만 막음 / 09:49 대표 결정: 판9c-sae(학습 파일 없이 바탕 모델·서기 뼈대)를 새댁 기준점으로 — 지시어를 판9c 때로 되돌리고 기준 그림·색 견본을 판9c 로",
- "참고들": [
+ "참고들": [],
+ "참고들_보관": [
   {
    "그림": "규격서/인물/sae_기준.png",
    "방식": "얼굴",
@@ -103,5 +104,20 @@
    "세기": 0.35,
    "끝": 0.6
   }
- ]
+ ],
+ "빼는말_그림": [
+  "glasses",
+  "hood",
+  "hoodie",
+  "long hair",
+  "twintails",
+  "ponytail",
+  "hairband",
+  "hair ribbon",
+  "tall",
+  "skirt",
+  "school uniform",
+  "antenna hair"
+ ],
+ "_판11_까닭": "판20 원인 가르기 결과: 판9c 방식으로 되돌림(참고 어댑터 끔, 그림 그릴 때 빼는 말은 판9c 때 12개만, 기본 표정에 determined 되살림). 긴 금지 꼬리표는 학습 자료 고를 때만 씀."
 }

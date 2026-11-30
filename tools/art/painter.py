@@ -87,7 +87,7 @@ def prompt_of(o, R):
     parts.append(R.get("공통_뒤", ""))   # 판 8: 그림 모델 권장 순서(인물 → 그림체 → 품질 꼬리표 맨 뒤)
     neg = [R.get("빼는말", "")]
     for pid in o.get("인물") or []:
-        neg += person(pid).get("금지꼬리표", [])
+        P = person(pid); neg += P["빼는말_그림"] if "빼는말_그림" in P else P.get("금지꼬리표", [])   # 판11: 긴 금지 목록이 눈썹·머리색을 바꿔, 그릴 때는 짧은 목록만
     # 원인 가르기용: 주문서가 지시어·빼는 말을 통째로 정하면 그대로 씀(옛 판을 글자 그대로 되살려 한 가지씩만 바꿔 보기)
     return (o.get("지시어_통째") or ", ".join(x.strip(" ,") for x in parts if x),
             o.get("빼는말_통째") or ", ".join(x.strip(" ,") for x in neg if x))
@@ -263,7 +263,7 @@ def workflow(o, stage, R, lora):
                         "vae": ["1", 2]}}
             wf["5"]["inputs"]["positive"] = ["13", 0]; wf["5"]["inputs"]["negative"] = ["13", 1]
             dp = p[:-4] + "_깊이.png"   # 4.5등신 마네킹 깊이 — 머리 크기·몸 두께까지 붙잡음(2026-11-30 「등신 배율이 무너진다」)
-            if os.path.exists(dp) and o.get("마네킹", True):
+            if os.path.exists(dp) and o.get("마네킹", R.get("마네킹_기본", False)):
                 wf["14"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(dp)}}
                 dcn = ["11", 0]
                 if comfy.has_node("SetUnionControlNetType"):
