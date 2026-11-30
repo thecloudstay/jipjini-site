@@ -346,8 +346,13 @@ def main_batch21(rn):
         if os.path.exists(os.path.join(_cond_dir(), j["key"] + ".pt")) and os.path.exists(os.path.join(_cond_dir(), j["key"] + ".lat.pt")): j["읽기초"] = 0.0; continue
         t = time.time()
         try: comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], j["key"]), timeout=3600); n_read += 1
-        except Exception as e: print("  읽기 실패", j["이름"], str(e)[:500], flush=True); j["실패"] = True; continue
+        except Exception as e:
+            print("  읽기 실패", j["이름"], str(e)[:500], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True); j["실패"] = True
+            if not comfy.wait_alive(120):   # 굳었으면 껐다 켜고 다음으로
+                import painter; painter.restart_comfy(); time.sleep(5); comfy.start()
+            continue
         j["읽기초"] = round(time.time() - t, 1); print(f"  읽기 {j['이름']} {j['읽기초']:.0f}초", flush=True)
+    comfy.free()   # 글 읽는 모델을 내리고 본체 자리를 비움
     t1 = time.time(); print(f"  ── 읽기 끝: 새로 읽은 것 {n_read}개, {t1 - t0:.0f}초", flush=True); n = 0
     for j in jobs:
         if os.path.exists(j["dst"]) or j.get("실패"): continue
@@ -360,7 +365,10 @@ def main_batch21(rn):
             json.dump(dict(j["기록"], 지시어=j["prompt"], 본체=DIFF, 글읽는모델=TE, 걸음=25, 읽기초=j.get("읽기초"), 그리기초=round(time.time() - t, 1), 방식="몰아서"),
                       open(j["dst"][:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
             print(f"  그리기 {j['이름']} {time.time() - t:.0f}초", flush=True)
-        except Exception as e: print("  그리기 실패", j["이름"], str(e)[:500], flush=True)
+        except Exception as e:
+            print("  그리기 실패", j["이름"], str(e)[:500], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True)
+            if not comfy.wait_alive(120):
+                import painter; painter.restart_comfy(); time.sleep(5); comfy.start()
     print(f"  ── 그리기 끝: {n}장, {time.time() - t1:.0f}초 / 전체 {time.time() - t0:.0f}초", flush=True)
 
 

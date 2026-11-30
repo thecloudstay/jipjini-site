@@ -59,13 +59,41 @@ def fill(wf):
             elif "default" in opt: n["inputs"][k] = opt["default"]
     return wf
 
+def wait_alive(wait=300):
+    """그림 프로그램이 대답할 때까지 기다린다(모델을 올리느라 잠깐 굳는 일이 있음). 끝내 대답이 없으면 False."""
+    t = time.time()
+    while time.time() - t < wait:
+        if alive(): return True
+        time.sleep(5)
+    return False
+
+def free():
+    """올라가 있는 모델을 내려 메모리를 비운다(읽기 묶음과 그리기 묶음 사이)."""
+    try: _req("/free", {"unload_models": True, "free_memory": True}, timeout=60); return True
+    except Exception: return False
+
+def log_tail(n=25):
+    """그림 프로그램 기록의 끝 n줄(오류 원인을 작업 기록에 같이 남기려고)."""
+    try:
+        with open(os.path.join(APP, "자동실행_기록.txt"), "rb") as f:
+            f.seek(0, 2); f.seek(max(0, f.tell() - 6000)); return "\n".join(f.read().decode("utf-8", "replace").splitlines()[-n:])
+    except Exception as e: return "기록을 읽지 못함: " + str(e)[:100]
+
 def run(wf, timeout=1800):
-    """작업도를 넣고 끝날 때까지 기다린 뒤, 출력 노드별 결과 목록을 돌려준다."""
-    pid = _req("/prompt", {"prompt": fill(wf), "client_id": uuid.uuid4().hex}).get("prompt_id")
+    """작업도를 넣고 끝날 때까지 기다린 뒤, 출력 노드별 결과 목록을 돌려준다.
+    2026-11-30: 무거운 모델을 올리는 동안 프로그램이 30초 넘게 대답을 못 해 「timed out」으로 실패한 일이 있어, 기다리는 중의 대답 없음은 실패로 치지 않는다."""
+    body = {"prompt": fill(wf), "client_id": uuid.uuid4().hex}
+    pid = None
+    for _ in range(3):
+        try: pid = _req("/prompt", body, timeout=120).get("prompt_id"); break
+        except Exception as e:
+            if "HTTP Error 4" in str(e): raise
+            if not wait_alive(300): raise RuntimeError("그림 프로그램이 대답하지 않음")
     if not pid: raise RuntimeError("작업을 넣지 못함")
     t = time.time()
     while time.time() - t < timeout:
-        h = _req("/history/" + pid).get(pid)
+        try: h = _req("/history/" + pid, timeout=60).get(pid)
+        except Exception: time.sleep(5); continue
         if h and (h.get("status") or {}).get("completed", True) and h.get("outputs") is not None:
             st = (h.get("status") or {}).get("status_str")
             if st == "error": raise RuntimeError("작업 오류: " + json.dumps(h.get("status"), ensure_ascii=False)[:400])
