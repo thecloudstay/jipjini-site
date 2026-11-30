@@ -132,6 +132,31 @@ def step_impact():
     open(FDDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
     return True
 
+QWDONE = os.path.join(ART, "설치_끝_큐원21.txt")
+
+def step_qwen21():
+    """2026-11-30 대표 「그냥 적용해 2.1」 — 큐원 그림 2.1(연구·평가 허가) + 애니 일관성 학습 파일(아파치 2.0).
+    ① 그림 프로그램을 최신으로(2.1 전용 노드가 새 판에만 있음) ② 모델 받기(int8, 약 16GB) ③ 일관성 학습 파일 이름 바꾸기(디퓨저 → 그림 프로그램 형식)."""
+    M = os.path.join(APP, "ComfyUI", "models")
+    up = os.path.join(APP, "update", "update.py")
+    if os.path.exists(up):
+        log("  그림 프로그램 최신으로 올리는 중")
+        run([EPY, "-s", up, os.path.join(APP, "ComfyUI") + os.sep], cwd=os.path.join(APP, "update"), timeout=1800)
+        run([EPY, "-s", "-m", "pip", "install", "-q", "-r", os.path.join(APP, "ComfyUI", "requirements.txt")], timeout=1800)
+    H = "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/"
+    for sub, fn in (("diffusion_models", "qwen_image_2.1_int8_convrot.safetensors"), ("text_encoders", "qwen3vl_8b_int8_convrot.safetensors"),
+                    ("vae", "qwen_image_2.1_vae_bf16.safetensors")):
+        os.makedirs(os.path.join(M, sub), exist_ok=True); log("  받는 중", fn); fetch(H + sub + "/" + fn, os.path.join(M, sub, fn))
+    raw = os.path.join(M, "loras", "Qwen2.1_Anime_consistency.safetensors"); dst = os.path.join(M, "loras", "qwen21_anime_consistency_comfy.safetensors")
+    fetch("https://huggingface.co/WarmBloodAban/Qwen-Image-2.1-LoRAs/resolve/main/Qwen2.1_Anime_consistency.safetensors", raw)
+    if not os.path.exists(dst):   # transformer_blocks.N.….lora_A.default.weight → diffusion_model.transformer_blocks.N.….lora_A.weight
+        code = ("import sys;from safetensors.torch import load_file,save_file;d=load_file(sys.argv[1]);o={}\n"
+                "for k,v in d.items():\n k2=k.replace('.default.','.')\n k2=k2 if k2.startswith('diffusion_model.') else 'diffusion_model.'+k2.replace('transformer.','',1) if k2.startswith('transformer.') else 'diffusion_model.'+k2\n o[k2]=v\n"
+                "save_file(o,sys.argv[2]);print(len(o))")
+        run([EPY, "-c", code, raw, dst])
+    open(QWDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
+    return True
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
