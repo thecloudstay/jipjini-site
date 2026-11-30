@@ -1,10 +1,10 @@
 {
  "판": 10,
  "공통": "solo, full body, standing, front view, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
- "빼는말": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow",
+ "빼는말": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, heavy shadows, dark shading, dramatic shadow, high contrast, oversaturated",
  "그림자": {
   "없음": "no shading, cel flat color",
-  "한단계": "cel shading, anime coloring"
+  "한단계": "cel shading, minimal shading, light shadows, anime coloring"
  },
  "단계": {
   "초안": {
@@ -48,5 +48,6 @@
   ]
  ],
  "_판10_까닭": "2026-11-30 대표 채택(판11 비교): 사람 그림은 우리 2바퀴 판 0.5 + 공개 셀 채색 0.6, 사물·동물·배경은 셀 채색 0.85",
- "_판10_고침": "자세세기 0.6→0.8: 표정·효과를 바꿀 때 골격이 흔들리던 것을 자세 뼈대로 더 붙잡음"
+ "_판10_고침": "자세세기 0.6→0.8: 표정·효과를 바꿀 때 골격이 흔들리던 것을 자세 뼈대로 더 붙잡음",
+ "_판10_고침2": "대표 지적(판14): 그림자 유무·진하기가 그림마다 다름 → 그림자는 한 단계로 조금만, 진한 그림자·과채도 금지"
 }

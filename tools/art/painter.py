@@ -22,6 +22,9 @@ def rules(): return load(os.path.join(ART, "규격서", "지시어.json"), {})
 
 def person(pid): return load(os.path.join(ART, "규격서", "인물", pid + ".json"), {}) or {}
 
+ACTION_FACE = (("running", "determined, open mouth, panting, sweat"), ("kick", "determined, shouting, v-shaped eyebrows"),
+               ("punch", "determined, shouting, v-shaped eyebrows"), ("jump", "excited, open mouth, smile"),
+               ("sweep", "focused, closed mouth"), ("wind", "squinting, hand on own hair"), ("teacup", "relaxed, gentle smile"))
 AUTO_POSE = (("teacup", "자세/차마시기_45.png"), ("sitting", "자세/앉기_45.png"), ("running", "자세/달리기_45.png"),
              ("from side", "자세/옆걷기_45.png"), ("walking", "자세/옆걷기_45.png"), ("waving", "자세/손흔들기_45.png"))
 
@@ -46,6 +49,10 @@ def prompt_of(o, R):
         for fld, dic in (("표정", "표정"), ("자세", "자세"), ("몸짓", "자세")):
             v = o.get(fld)
             if fld == "표정" and o.get("_표정학습"): continue   # 2026-11-30: 기본 표정의 「입 다문」이 말하는 입 학습 파일을 이겨 입이 안 바뀌던 원인
+            if fld == "표정" and v in (None, "기본"):   # 2026-11-30 대표 「달리는데 얼굴이 평화로움 — 움직임에 따른 감정」
+                t = (o.get("지시어_추가") or "").lower()
+                act = next((f for k, f in ACTION_FACE if k in t), None)
+                if act: parts.append(act); continue
             if v and isinstance(p.get(dic), dict) and v in p[dic]: parts.append(p[dic][v])
     for k in o.get("_표정학습") or []:   # 표정·입 학습 파일마다 맞는 꼬리표를 함께(학습 파일만으로는 약함)
         if FACE_TAGS.get(k): parts.append(FACE_TAGS[k])

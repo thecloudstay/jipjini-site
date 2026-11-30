@@ -48,7 +48,18 @@
   "skirt",
   "v-neck",
   "orange hair",
-  "black hair"
+  "black hair",
+  "belt",
+  "pouch",
+  "keychain",
+  "bag",
+  "pants ornament",
+  "ribbon",
+  "patterned pants",
+  "hair ornament",
+  "different hairstyle",
+  "long bob",
+  "wavy hair"
  ],
  "표정": {
   "기본": "closed mouth, looking at viewer, arms at sides, relaxed hands",
@@ -71,7 +82,7 @@
   "몸짓": "pointing forward, arm outstretched, leaning forward"
  },
  "판": 9,
- "_판9_까닭": "2026-11-30 대표 지적(판12): 얼굴 규격·눈썹 모양·눈 색·몸매가 그림마다 바뀜 → 눈 색·굵은 검은 눈썹을 인물 지시어에 고정, 몸매 금지어, 대표 채택 그림을 얼굴 참고·색 견본으로 / 판13: 뼈대 없이 그려 어른 7~8등신·실사풍으로 자람 → 모든 자세에 4.5등신 뼈대, adult woman→young woman, petite / 판14: 옷·신발·주먹이 그림마다 달라짐 → 옷·신발·손을 구체 낱말로 고정, 대표가 고른 판14 윙크를 기준 그림으로 얼굴 0.5 + 전신 0.35 겹쳐 참고",
+ "_판9_까닭": "2026-11-30 대표 지적(판12): 얼굴 규격·눈썹 모양·눈 색·몸매가 그림마다 바뀜 → 눈 색·굵은 검은 눈썹을 인물 지시어에 고정, 몸매 금지어, 대표 채택 그림을 얼굴 참고·색 견본으로 / 판13: 뼈대 없이 그려 어른 7~8등신·실사풍으로 자람 → 모든 자세에 4.5등신 뼈대, adult woman→young woman, petite / 판14: 옷·신발·주먹이 그림마다 달라짐 → 옷·신발·손을 구체 낱말로 고정, 대표가 고른 판14 윙크를 기준 그림으로 얼굴 0.5 + 전신 0.35 겹쳐 참고 / 판14 2차: 바람에 바지 장식이 생김·홍조·앉기에서 머리 모양 바뀜 → 장식·다른 머리 모양 금지어",
  "참고들": [
   {
    "그림": "규격서/인물/sae_기준.png",
