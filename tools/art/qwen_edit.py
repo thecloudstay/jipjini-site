@@ -481,6 +481,10 @@ EP_KEEP = (" Keep the character from <image1> exactly the same: same face, same 
            "same body proportions, and the same art style, line weight and coloring as <image1>. Plain white background.")
 EP_POSE = ", matching the stick-figure pose in <image2>. Do not draw the stick figure."
 EP_CAND = "Draw a completely different character in exactly the same art style, line weight and coloring as <image1>. Do not draw the girl from <image1>. "
+EP_CAND2 = ("Redesign the girl in <image1> into a different person, but keep the drawing itself the same. Keep exactly the same art style as <image1>: "
+            "the same thick black outlines, the same very large glossy eyes drawn the same way with big highlights, the same simple nose and mouth, "
+            "the same flat cel coloring with the same saturation. Keep the same big head size and the same short body proportions as <image1>. "
+            "Change only who it is: ")   # 원인: 「전혀 다른 인물을 그려라」는 그림체까지 새로 그림 → 「같은 그림을 고쳐 다른 사람으로」
 EP_RATIO = (" Very important: use exactly the same head-to-body ratio as the girl in <image1> — a stylized character about 4.5 heads tall, "
             "with a large head that is nearly one quarter of the total height, a short torso and short legs. "
             "Do not draw realistic tall adult proportions; an adult is shown by face, hair and clothes, not by a taller body.")   # 원인: 「30대 남자」 같은 말이 등신을 6~7로 끌어올림
@@ -510,7 +514,9 @@ def ep_cand_prompt(g):
     ratio = "" if g.get("인물") in EP_THING else EP_RATIO
     if ratio: ratio += (" Follow the stick figure in <image2> exactly for the body: the head is as large as the stick figure's head circle and "
                         "the shoulders, hips, knees and feet sit at the same heights as in <image2>. Do not draw the stick figure.")   # 글만으로는 6등신으로 끌려감 → 4.5등신 뼈대를 같이 줌
-    return EP_CAND + _ep_fix(g.get("기준지시문") or g.get("지시문")) + ratio + f" Full body, {pose}, plain white background."   # 기준지시문: 표정 없는 생김새 묘사(기준 그림은 무표정이 좋음)
+    say = _ep_fix(g.get("기준지시문") or g.get("지시문"))
+    if ratio: say = say.replace(", soft pastel colors", "").replace("Draw a ", "a ", 1)
+    return (EP_CAND2 if ratio else EP_CAND) + say + ratio + f" Full body, {pose}, plain white background."   # 기준지시문: 표정 없는 생김새 묘사(기준 그림은 무표정이 좋음)
 
 def ep_plan(order, rn, art=ART, exists=os.path.exists):
     """주문 → (기준 후보 일감, 본 그림 일감, 변형 일감 만들 정보, 건너뛴 것, 기준 없는 인물). 파일은 만들지 않는다."""
@@ -526,7 +532,7 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
     for w in missing:
         p = ep_cand_prompt(first[w])
         for i in range(1, int(order.get("장수") or 3) + 1):
-            nm = f"{w}_{'등신' if w in redo else ''}후보{i}"; stand = _ep_pose("서기", art); stand = stand if (w not in EP_THING and exists(stand)) else None   # 다시 뽑는 인물은 이름을 달리해 옛 후보를 덮지 않고, 「이미 있음」으로 건너뛰지도 않게
+            nm = f"{w}_{'변신' if w in redo else ''}후보{i}"; stand = _ep_pose("서기", art); stand = stand if (w not in EP_THING and exists(stand)) else None   # 다시 뽑는 인물은 이름을 달리해 옛 후보를 덮지 않고, 「이미 있음」으로 건너뛰지도 않게
             cjobs.append({"이름": nm, "dst": os.path.join(cand, nm + ".png"), "ref": sae, "pose": stand, "prompt": p,
                           "seed": EP_SEED + i, "기록": {"인물": w, "종류": "기준후보", "원래항목": first[w].get("id")}})
     mjobs, skipped = [], []
