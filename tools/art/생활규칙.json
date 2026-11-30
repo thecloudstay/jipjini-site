@@ -1,0 +1,18 @@
+{
+ "설명": "장소·상황에 따라 저절로 지켜야 하는 생활 규칙(한국 생활 관습 기준). 그림 지시문에 자동으로 붙이고, 검수 항목으로도 쓴다. 2026-11-30 대표 「집 안에서는 신발 벗고 집 밖에서는 신어야지」.",
+ "장소": {
+  "집안": {"낱말": ["거실", "방", "소파", "식탁", "주방", "창가", "침실", "living room", "sofa", "bedroom", "kitchen", "window"],
+           "신발": "indoors at home: nobody wears outdoor shoes; feet are in socks or soft indoor slippers only",
+           "검수": ["집 안인데 운동화·구두를 신고 있지 않은가"]},
+  "현관": {"낱말": ["현관", "entrance hall", "front door"],
+           "신발": "at the home entrance: people standing inside the home are in socks or indoor slippers, outdoor shoes are lined up on the entrance floor by the door",
+           "검수": ["집 안쪽에 선 사람이 신발을 신고 있지 않은가", "벗어 둔 신발이 현관 바닥에 있는가"]},
+  "집밖": {"낱말": ["아파트 외관", "골목", "거리", "복도", "building exterior", "street", "alley", "apartment building"],
+           "신발": "outdoors: everyone wears outdoor shoes such as sneakers, never indoor slippers or bare feet",
+           "검수": ["밖인데 실내 슬리퍼·맨발이 아닌가"]},
+  "가게·사무실": {"낱말": ["부동산", "사무실", "가게", "카페", "은행", "office", "shop", "cafe", "bank"],
+           "신발": "inside an office or shop: everyone wears outdoor shoes such as sneakers, never indoor home slippers",
+           "검수": ["사무실·가게인데 집 슬리퍼를 신고 있지 않은가"]}
+ },
+ "인물신발": {"sae": {"밖": "white sneakers", "안": "pink soft indoor slippers"}, "sin": {"밖": "white sneakers", "안": "grey socks, no shoes"}, "엄마": {"밖": "beige flat shoes", "안": "white socks, no shoes"}}
+}
