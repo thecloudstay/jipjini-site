@@ -22,9 +22,15 @@ def rules(): return load(os.path.join(ART, "규격서", "지시어.json"), {})
 
 def person(pid): return load(os.path.join(ART, "규격서", "인물", pid + ".json"), {}) or {}
 
+EMO_BODY = {"자세/화남_45.png": "clenched hands, leaning forward, stomping", "자세/놀람_45.png": "hands up, leaning back, step back",
+            "자세/당황_45.png": "hands on own cheeks, knees together, shy", "자세/기쁨_45.png": "v, hand on hip, contrapposto",
+            "자세/슬픔_45.png": "hands on own face, slouching, head down", "자세/졸림_45.png": "stretching, arm up, yawning"}
 ACTION_FACE = (("running", "determined, open mouth, panting, sweat"), ("kick", "determined, shouting, v-shaped eyebrows"),
                ("punch", "determined, shouting, v-shaped eyebrows"), ("jump", "excited, open mouth, smile"),
                ("sweep", "focused, closed mouth"), ("wind", "squinting, hand on own hair"), ("teacup", "relaxed, gentle smile"))
+EMO_POSE = ((("화남", "격노", "angry"), "자세/화남_45.png"), (("놀람", "충격", "놀란눈", "surprised"), "자세/놀람_45.png"),
+            (("당황", "홍조", "embarrassed", "blush"), "자세/당황_45.png"), (("웃음", "뿌듯", "윙크", "의기양양", "smile", "one eye closed"), "자세/기쁨_45.png"),
+            (("울상", "걱정눈", "crying", "sad"), "자세/슬픔_45.png"), (("졸림", "졸린눈", "sleepy"), "자세/졸림_45.png"))
 AUTO_POSE = (("teacup", "자세/차마시기_45.png"), ("sitting", "자세/앉기_45.png"), ("running", "자세/달리기_45.png"),
              ("from side", "자세/옆걷기_45.png"), ("walking", "자세/옆걷기_45.png"), ("waving", "자세/손흔들기_45.png"))
 
@@ -34,7 +40,10 @@ def auto_pose(o):
     if not o.get("인물") or o.get("자세") == "없음": return o
     if o.get("자세") and os.path.exists(os.path.join(ART, o["자세"])): return o
     t = (o.get("지시어_추가") or "").lower()
-    pick = next((f for k, f in AUTO_POSE if k in t), "자세/서기_45.png")
+    pick = next((f for k, f in AUTO_POSE if k in t), None)
+    if not pick:   # 동작이 없으면 감정에 맞는 연기 자세(얼굴만 화나고 몸은 차렷이던 부조화 고침)
+        ex = o.get("표정") or ""; fk = " ".join(o.get("_표정학습") or [])
+        pick = next((f for keys, f in EMO_POSE if any(k in ex or k in fk or k in t for k in keys)), "자세/서기_45.png")
     if os.path.exists(os.path.join(ART, pick)): o = dict(o, 자세=pick, 제어종류="openpose")
     return o
 
@@ -49,6 +58,8 @@ def prompt_of(o, R):
         for fld, dic in (("표정", "표정"), ("자세", "자세"), ("몸짓", "자세")):
             v = o.get(fld)
             if fld == "표정" and o.get("_표정학습"): continue   # 2026-11-30: 기본 표정의 「입 다문」이 말하는 입 학습 파일을 이겨 입이 안 바뀌던 원인
+            if fld == "표정" and o.get("자세") in EMO_BODY and isinstance(p.get(dic), dict) and v in p[dic]:
+                parts.append(", ".join(x for x in p[dic][v].split(", ") if x not in ("arms at sides", "relaxed hands"))); continue
             if fld == "표정" and v in (None, "기본"):   # 2026-11-30 대표 「달리는데 얼굴이 평화로움 — 움직임에 따른 감정」
                 t = (o.get("지시어_추가") or "").lower()
                 act = next((f for k, f in ACTION_FACE if k in t), None)
@@ -56,6 +67,7 @@ def prompt_of(o, R):
             if v and isinstance(p.get(dic), dict) and v in p[dic]: parts.append(p[dic][v])
     for k in o.get("_표정학습") or []:   # 표정·입 학습 파일마다 맞는 꼬리표를 함께(학습 파일만으로는 약함)
         if FACE_TAGS.get(k): parts.append(FACE_TAGS[k])
+    if o.get("자세") in EMO_BODY: parts.append(EMO_BODY[o["자세"]])
     for k in ("표정_꼬리표", "몸짓_꼬리표", "구도_꼬리표", "배경_꼬리표", "지시어_추가"):
         if o.get(k): parts.append(o[k])
     parts.append((R.get("그림자") or {}).get(o.get("그림자") or R.get("그림자_기본") or "없음", ""))   # 판 9: 기본값은 규격서(그림자_기본)

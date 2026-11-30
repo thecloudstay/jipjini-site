@@ -36,7 +36,8 @@ def draw(pid, n=40):
         pose = POSES[i % len(POSES)]; ex = exps[i % len(exps)]
         view = VIEWS[(i // len(POSES)) % len(VIEWS)] if "from side" not in POSE_TXT[pose] else ""
         orders.append({"종류": "학습자료", "단계": "완성", "씨앗": 30001 + i, "배경": "흰 바탕", "id": f"{pid}-{i:02d}",
-                       "인물": [pid], "장면": f"{pid} 학습자료 {i}", "구도": "전신", "자세": pose, "제어종류": "openpose",
+                       "인물": [pid], "장면": f"{pid} 학습자료 {i}", "구도": "전신", "제어종류": "openpose",
+                       **({} if pose.endswith("서기_45.png") else {"자세": pose}),   # 서기 자리는 감정에 맞는 연기 자세를 painter 가 고름
                        "표정": ex, "지시어_추가": ", ".join(x for x in (POSE_TXT[pose], view) if x)})
     rn = "인물학습_" + pid
     json.dump(orders, open(os.path.join(ART, "주문", rn + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
