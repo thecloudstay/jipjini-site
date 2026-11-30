@@ -538,7 +538,7 @@ def step_qwen21_fast():
     try:
         tree = _j.loads(urllib.request.urlopen(urllib.request.Request("https://huggingface.co/api/models/Comfy-Org/Qwen-Image-2.1/tree/main/text_encoders", headers={"User-Agent": "jj-art/1.0"}), timeout=60).read())
         names = [os.path.basename(x["path"]) for x in tree if x.get("type") == "file"]; log("  글 읽는 모델 후보", names)
-        pick = next((n for n in names if "w4a8" in n.lower()), None)
+        pick = next((n for n in names if n.lower().startswith("qwen3vl") and "w4a8" in n.lower()), None)   # 「pe_」로 시작하는 것은 지시문 다듬는 모델이라 글 읽는 모델이 아님
         if pick:
             fetch("https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/" + pick, os.path.join(M, "text_encoders", pick))
             if os.path.exists(os.path.join(M, "text_encoders", pick)): out["가벼운읽기"] = pick
