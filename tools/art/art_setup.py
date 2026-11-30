@@ -32,6 +32,12 @@ def fetch(url, dst):
     if os.path.exists(dst): return True
     part = dst + ".part"; have = os.path.getsize(part) if os.path.exists(part) else 0
     req = urllib.request.Request(url, headers={"User-Agent": "jipjini-art-setup/1.0", **({"Range": f"bytes={have}-"} if have else {})})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        # 2026-11-30: 큐원 2511 을 받다 C 디스크가 0바이트가 됨 → 받기 전에 남은 크기와 디스크 여유를 견줘, 모자라면 받지 않는다
+        need = int(r.headers.get("Content-Length") or 0)
+        room = shutil.disk_usage(os.path.dirname(os.path.realpath(dst)) or ".").free
+        if need and room < need + 5 * 1024 ** 3:
+            raise RuntimeError(f"디스크 여유 부족: 받을 크기 {need / 1e9:.1f}GB, 여유 {room / 1e9:.1f}GB — {os.path.basename(dst)}")
     with urllib.request.urlopen(req, timeout=120) as r, open(part, "ab" if have and r.status == 206 else "wb") as o:
         while True:
             b = r.read(1 << 20)
