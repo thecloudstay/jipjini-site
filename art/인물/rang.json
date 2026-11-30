@@ -5,17 +5,18 @@
  "그림id": "sin",
  "그림고정": "the man always wears his round thin-rimmed glasses exactly like in the reference image, clearly visible in every picture, never square or rectangular glasses, never without glasses",
  "등신": 4.8,
- "지시어": "1boy, adult man, black hair, short hair, swept-up hair, (rectangular glasses:1.2), black-framed eyewear, (navy blue hoodie:1.2), grey sweatpants, black slippers, hands in pockets",
+ "지시어": "1boy, adult man, black hair, short hair, swept-up hair, (round glasses:1.2), thin-rimmed eyewear, (navy blue hoodie:1.2), grey sweatpants, black slippers, hands in pockets",
  "필수꼬리표": [
   "1boy",
   "short hair",
   "swept-up hair",
-  "rectangular glasses",
+  "round glasses",
   "hoodie",
   "slender"
  ],
  "금지꼬리표": [
-  "round glasses",
+  "rectangular glasses",
+  "square glasses",
   "messy bangs",
   "bangs",
   "scar on forehead",
