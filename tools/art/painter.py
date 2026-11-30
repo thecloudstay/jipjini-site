@@ -157,6 +157,19 @@ def workflow(o, stage, R, lora):
         m, c = [k, 0], [k, 1]
     if lora:
         wf["2"]["inputs"]["clip"] = c; wf["3"]["inputs"]["clip"] = c; wf["5"]["inputs"]["model"] = m
+    ref = o.get("참고그림")   # 2026-11-30: 그림 참고 어댑터 — 설정표 그림을 주면 같은 인물로 그림
+    if ref and comfy.has_node("IPAdapterAdvanced"):
+        rp = ref if os.path.isabs(ref) else os.path.join(ART, ref)
+        if os.path.exists(rp):
+            face = o.get("참고방식") == "얼굴"
+            wf["30"] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(rp)}}
+            wf["31"] = {"class_type": "IPAdapterModelLoader", "inputs": {"ipadapter_file":
+                        "ip-adapter-plus-face_sdxl_vit-h.safetensors" if face else "ip-adapter-plus_sdxl_vit-h.safetensors"}}
+            wf["32"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"}}
+            wf["33"] = {"class_type": "IPAdapterAdvanced", "inputs": {"model": m, "ipadapter": ["31", 0], "image": ["30", 0],
+                        "clip_vision": ["32", 0], "weight": float(o.get("참고세기", 0.6)), "weight_type": "linear",
+                        "combine_embeds": "concat", "start_at": 0.0, "end_at": float(o.get("참고끝", 0.8)), "embeds_scaling": "V only"}}
+            wf["5"]["inputs"]["model"] = ["33", 0]
     pose = o.get("자세")
     if pose and pose != "없음":   # 자세 뼈대 그림(자세선)이 있으면 자세 제어
         p = pose if os.path.isabs(pose) else os.path.join(ART, pose)
@@ -178,6 +191,8 @@ def paint(round_name, stage="초안", only=None):
     if isinstance(orders, dict): orders = orders.get("주문", [])
     if only: orders = [o for o in orders if o["id"] in only]
     if not orders: print("주문이 없습니다:", round_name); return 0
+    import threading
+    ipt = threading.Thread(target=_ip_setup, daemon=True); ipt.start()   # 2026-11-30 대표 「지금깔아」
     if not comfy.start(): return 0
     R = rules(); lora = lora_name()
     out = os.path.join(ART, "결과", round_name, stage); os.makedirs(out, exist_ok=True)
@@ -201,6 +216,8 @@ def paint(round_name, stage="초안", only=None):
         done += 1
         print(f"  {done}. {o['id']} ({stage}) {time.time() - t:.0f}초")
     fetch_all()   # 2026-11-30: 그린 뒤 빠진 공개 학습 파일을 마저 받아 둔다(다음 회차에 바로 쓰게)
+    ipt.join()
+    if _IP["새로"]: restart_comfy(); print("  그림 프로그램을 껐음 — 다음 그리기 때 참고 어댑터를 읽어 켜짐", flush=True)
     return done
 
 def fetch_all():
@@ -211,6 +228,24 @@ def fetch_all():
         try: _fetch_open(k, d); ok += 1
         except Exception as e: bad += 1; print("  받기 실패", k, str(e)[:150], flush=True)
     print(f"공개 학습 파일: 있음 {ok} · 실패 {bad}")
+
+_IP = {"새로": False}
+def _ip_setup():
+    """그림 참고 어댑터가 아직 없으면 깐다(그리는 동안 뒤에서 받음)."""
+    try:
+        import art_setup
+        if os.path.exists(art_setup.IPDONE): return
+        print("  그림 참고 어댑터 받는 중(그리는 동안 뒤에서)", flush=True)
+        art_setup.step_ipadapter(); _IP["새로"] = True
+        print("  그림 참고 어댑터 받기 끝", flush=True)
+    except Exception as e: print("  참고 어댑터 설치 실패", str(e)[:200], flush=True)
+
+def restart_comfy():
+    """새 확장을 읽히려면 그림 프로그램을 껐다 켜야 한다. 다음 그리기 때 저절로 켜진다."""
+    if os.name != "nt": return
+    import subprocess
+    ps = "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | ?{ $_.CommandLine -like '*ComfyUI\\main.py*' } | %{ Stop-Process -Id $_.ProcessId -Force }"
+    subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, timeout=60, creationflags=0x08000000)
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "받기": fetch_all(); sys.exit(0)

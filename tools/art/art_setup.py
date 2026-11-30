@@ -87,6 +87,28 @@ def step_train():
     for p in ("학습", os.path.join("학습자료", "10_jjstyle"), "logs"): os.makedirs(os.path.join(ART, p), exist_ok=True)
     return ok
 
+IPDONE = os.path.join(ART, "설치_끝_참고어댑터.txt")
+
+def step_ipadapter():
+    """2026-11-30 대표 「지금깔아」: 같은 인물을 컷마다 똑같이 — 그림 참고 어댑터.
+    확장 ComfyUI_IPAdapter_plus(cubiq, GPL-3.0, 우리 컴퓨터에서 도구로만 씀) + 모델 h94/IP-Adapter(아파치 2.0)."""
+    d = os.path.join(NODES, "ComfyUI_IPAdapter_plus")
+    if not os.path.exists(os.path.join(d, "__init__.py")):
+        z = os.path.join(NODES, "ipadapter_dl.zip")
+        fetch("https://github.com/cubiq/ComfyUI_IPAdapter_plus/archive/refs/heads/main.zip", z)
+        with zipfile.ZipFile(z) as zf: zf.extractall(NODES)
+        if os.path.exists(d): shutil.rmtree(d)
+        os.rename(os.path.join(NODES, "ComfyUI_IPAdapter_plus-main"), d); os.remove(z)
+        log("  참고 어댑터 확장 설치")
+    M = os.path.join(APP, "ComfyUI", "models")
+    os.makedirs(os.path.join(M, "clip_vision"), exist_ok=True); os.makedirs(os.path.join(M, "ipadapter"), exist_ok=True)
+    H = "https://huggingface.co/h94/IP-Adapter/resolve/main/"
+    fetch(H + "models/image_encoder/model.safetensors", os.path.join(M, "clip_vision", "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"))
+    for fn in ("ip-adapter-plus_sdxl_vit-h.safetensors", "ip-adapter-plus-face_sdxl_vit-h.safetensors"):
+        fetch(H + "sdxl_models/" + fn, os.path.join(M, "ipadapter", fn))
+    open(IPDONE, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M"))
+    return True
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
@@ -95,6 +117,9 @@ def selftest():
 
 if __name__ == "__main__":
     os.makedirs(ART, exist_ok=True)
+    if not os.path.exists(IPDONE):   # 앞 설치가 끝났어도 새로 더한 참고 어댑터는 따로 깐다
+        try: step_ipadapter()
+        except Exception as e: log("  실패: 참고 어댑터", type(e).__name__, str(e)[:300])
     if os.path.exists(DONE): sys.exit(0)
     if os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 3 * 3600: sys.exit(0)
     if not os.path.exists(EPY): log("그림생성 프로그램이 없어 설치를 미룸"); sys.exit(0)
