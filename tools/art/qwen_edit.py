@@ -471,6 +471,153 @@ def main_batch21(rn):
     print(f"  ── 그리기 끝: {n}장, {time.time() - t1:.0f}초 / 전체 {time.time() - t0:.0f}초", flush=True)
 
 
+# ── 한 화 통째로 그리기(2026-11-30) ─ 주문 D:\art_train\주문\<회차>.json 의 「그림」 목록 → 평가용 폴더 ─────────────
+EP_LIC = "Qwen Research License — 평가용"
+EP_SEED = 20003
+EP_SHOT = {"전신": " Full body shot, the whole figure from head to feet visible.",
+           "상반신": " Upper body shot from the waist up, centered.",
+           "얼굴": " Close-up of the face and shoulders, centered."}
+EP_KEEP = (" Keep the character from <image1> exactly the same: same face, same hairstyle and hair color, same clothes and colors, "
+           "same body proportions, and the same art style, line weight and coloring as <image1>. Plain white background.")
+EP_POSE = ", matching the stick-figure pose in <image2>. Do not draw the stick figure."
+EP_CAND = "Draw a completely different character in exactly the same art style, line weight and coloring as <image1>. Do not draw the girl from <image1>. "
+EP_BLINK = ("Keep everything in <image1> exactly the same: same pose, same clothes, same framing, same art style. "
+            "Only close the eyes, drawn as simple curved closed-eye lines. Plain white background.")
+EP_OPEN = ("Keep everything in <image1> exactly the same: same pose, same clothes, same framing, same art style. "
+           "Only change the mouth: open the mouth as if speaking in the middle of a word. Plain white background.")
+EP_NOPERSON = ("소품", "배경")
+EP_THING = ("통장",)   # 사람이 아닌 인물(기준 후보 지시문을 「가운데·정면」으로)
+
+def _ep_ref(who, art=ART): return os.path.join(art, "규격서", "인물", f"{who}_기준.png")
+def _ep_pose(name, art=ART): return os.path.join(art, "자세", f"{name}_45.png") if name else None
+def _ep_fix(s): return (s or "").strip().replace("the reference image", "<image1>").replace("The reference image", "<image1>")
+
+def ep_prompt(g, has_pose):
+    """본 그림 한 장의 지시문(그림 프로그램 없이 조립만)."""
+    who = g.get("인물"); say = _ep_fix(g.get("지시문"))
+    if who in EP_NOPERSON:
+        tail = " Plain white background, the object centered." if who == "소품" else " Fill the whole frame, no people."
+        return "Do not draw any person. In exactly the same art style, line weight and coloring as <image1>: " + say + tail
+    if has_pose: say = say.rstrip().rstrip(".") + EP_POSE
+    return say + EP_SHOT.get(g.get("구도") or "", "") + EP_KEEP
+
+def ep_cand_prompt(g):
+    """기준 없는 인물의 기준 후보 지시문(1번 = 새댁 기준, 그림체 참고)."""
+    pose = "centered, facing the viewer" if g.get("인물") in EP_THING else "standing straight, facing the viewer, neutral relaxed pose"
+    return EP_CAND + _ep_fix(g.get("기준지시문") or g.get("지시문")) + f" Full body, {pose}, plain white background."   # 기준지시문: 표정 없는 생김새 묘사(기준 그림은 무표정이 좋음)
+
+def ep_plan(order, rn, art=ART, exists=os.path.exists):
+    """주문 → (기준 후보 일감, 본 그림 일감, 변형 일감 만들 정보, 건너뛴 것, 기준 없는 인물). 파일은 만들지 않는다."""
+    root = os.path.join(art, "결과", rn + "_평가용"); out = os.path.join(root, "완성"); cand = os.path.join(root, "기준후보")
+    items = order.get("그림") or []; sae = _ep_ref("sae", art)
+    first = {}
+    for g in items:
+        w = g.get("인물")
+        if w and w not in EP_NOPERSON and w not in first: first[w] = g
+    missing = [w for w in first if not exists(_ep_ref(w, art))]
+    cjobs = []
+    for w in missing:
+        p = ep_cand_prompt(first[w])
+        for i in range(1, int(order.get("장수") or 3) + 1):
+            cjobs.append({"이름": f"{w}_후보{i}", "dst": os.path.join(cand, f"{w}_후보{i}.png"), "ref": sae, "pose": None, "prompt": p,
+                          "seed": EP_SEED + i, "기록": {"인물": w, "종류": "기준후보", "원래항목": first[w].get("id")}})
+    mjobs, skipped = [], []
+    for g in items:
+        w = g.get("인물"); gid = g.get("id")
+        if not gid: continue
+        if w in EP_NOPERSON: ref, pose = sae, None
+        else:
+            if w in missing: skipped.append(gid); continue
+            ref = _ep_ref(w, art); pp = _ep_pose(g.get("자세"), art); pose = pp if (pp and exists(pp)) else None
+        mjobs.append({"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": ref, "pose": pose, "prompt": ep_prompt(g, bool(pose)),
+                      "seed": EP_SEED, "인물항목": w not in EP_NOPERSON, "입벌림": bool(g.get("입벌림변형")), "기록": {"인물": w, "뼈대": pose}})
+    return {"out": out, "cand": cand, "후보": cjobs, "본": mjobs, "건너뜀": skipped, "기준없음": missing}
+
+def ep_variants(mjobs, exists=os.path.exists):
+    """본 그림이 그려진 뒤의 변형 일감(눈 감음 전부, 입 벌림은 표시된 것만). 1번 그림 = 본 그림, 뼈대 없음."""
+    jobs = []
+    for j in mjobs:
+        if not j["인물항목"] or not exists(j["dst"]): continue
+        base = j["dst"][:-4]; w = j["기록"]["인물"]
+        jobs.append({"이름": j["이름"] + "_blink", "dst": base + "_blink.png", "ref": j["dst"], "pose": None, "prompt": EP_BLINK, "seed": EP_SEED, "기록": {"인물": w, "뼈대": None, "원본": j["이름"]}})
+        if j["입벌림"]:
+            jobs.append({"이름": j["이름"] + "_open", "dst": base + "_open.png", "ref": j["dst"], "pose": None, "prompt": EP_OPEN, "seed": EP_SEED, "기록": {"인물": w, "뼈대": None, "원본": j["이름"]}})
+    return jobs
+
+def _ep_revive():
+    if not comfy.wait_alive(120):   # 굳었으면 껐다 켜고 다음으로
+        import painter; painter.restart_comfy(); time.sleep(5); comfy.start()
+
+def _ep_batch(jobs, fast, label):
+    """읽기 전부 → comfy.free() → 그리기 전부. 이미 있는 결과는 건너뛰고, 같은 지시문·같은 그림은 읽은 결과를 재사용."""
+    t0 = time.time(); n_read = 0
+    for j in jobs:
+        j["key"] = _key(j["prompt"], j["ref"], j.get("pose"), TE, "21")
+        if os.path.exists(j["dst"]): continue
+        if os.path.exists(os.path.join(_cond_dir(), j["key"] + ".pt")) and os.path.exists(os.path.join(_cond_dir(), j["key"] + ".lat.pt")): j["읽기초"] = 0.0; continue
+        t = time.time()
+        try: comfy.run(wf_read21(j["ref"], j.get("pose"), j["prompt"], j["key"]), timeout=3600); n_read += 1
+        except Exception as e:
+            print("  읽기 실패", j["이름"], str(e)[:500], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True); j["실패"] = True
+            _ep_revive(); continue
+        j["읽기초"] = round(time.time() - t, 1); print(f"  읽기 {j['이름']} {j['읽기초']:.0f}초", flush=True)
+    comfy.free()
+    t1 = time.time(); print(f"  ── {label} 읽기 끝: 새로 읽은 것 {n_read}개, {t1 - t0:.0f}초", flush=True); n = 0
+    for j in jobs:
+        if os.path.exists(j["dst"]) or j.get("실패"): continue
+        t = time.time()
+        try:
+            res = comfy.run(wf_draw21(j["key"], j["seed"], fast=fast), timeout=3600)
+            imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
+            if not imgs: print("  결과 없음", j["이름"], flush=True); continue
+            os.makedirs(os.path.dirname(j["dst"]), exist_ok=True); shutil.move(comfy.out_path(imgs[0]), j["dst"]); n += 1
+            rec = dict(j.get("기록") or {}, 허가=EP_LIC, 지시문=j["prompt"], 기준=j["ref"], 씨앗=j["seed"], 걸음=4 if fast else 25,
+                       읽기초=j.get("읽기초"), 그리기초=round(time.time() - t, 1))
+            with open(j["dst"][:-4] + ".json", "w", encoding="utf-8") as f: json.dump(rec, f, ensure_ascii=False, indent=1)
+            print(f"  그리기 {j['이름']} {time.time() - t:.0f}초", flush=True)
+        except Exception as e:
+            print("  그리기 실패", j["이름"], str(e)[:500], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True)
+            _ep_revive()
+    print(f"  ── {label} 끝 {n}장, {time.time() - t1:.0f}초 / 묶음 전체 {time.time() - t0:.0f}초", flush=True)
+    return n
+
+def main_episode(rn):
+    """한 화의 그림 주문을 통째로: ① 기준 없는 인물의 기준 후보 ② 본 그림 ③ 눈 감음·입 벌림 변형. 결과는 결과\\<회차>_평가용\\."""
+    path = os.path.join(ART, "주문", rn + ".json")
+    if not os.path.exists(path): print("  주문 파일 없음:", path, flush=True); return
+    with open(path, encoding="utf-8") as f: order = json.load(f)
+    t0 = time.time()
+    plan = ep_plan(order, rn)
+    if not os.path.exists(_ep_ref("sae")): print("  새댁 기준 그림 없음 — 멈춤:", _ep_ref("sae"), flush=True); return
+    os.makedirs(plan["out"], exist_ok=True); os.makedirs(plan["cand"], exist_ok=True)
+    only = bool(order.get("기준만"))
+    if only and not plan["후보"]: print("  기준이 이미 다 있음 — 할 일 없음", flush=True); return
+    import art_setup
+    ex = art_setup.step_qwen21_fast(); fast = ex.get("4걸음")
+    print(f"  4걸음 학습 파일: {fast or '없음(25걸음)'}", flush=True)
+    _put_node()
+    if not comfy.start(): return
+    for w in plan["기준없음"]: print(f"  {w}: 기준 없음 — 후보 {int(order.get('장수') or 3)}장 → {plan['cand']}", flush=True)
+    if only:
+        _ep_batch(plan["후보"], fast, "기준 후보"); print(f"  ── 기준만 끝 {time.time() - t0:.0f}초 (골라서 규격서\\인물\\<인물>_기준.png 로 넣을 것)", flush=True); return
+    for gid in plan["건너뜀"]: print(f"  {gid}: 기준 없음 — 건너뜀", flush=True)
+    t1 = time.time(); n = _ep_batch(plan["후보"] + plan["본"], fast, "본 그림")
+    print(f"  ── 본 그림 끝 {n}장, {time.time() - t1:.0f}초", flush=True)
+    t2 = time.time(); n2 = _ep_batch(ep_variants(plan["본"]), fast, "변형 그림")
+    print(f"  ── 변형 그림 끝 {n2}장, {time.time() - t2:.0f}초 / 전체 {time.time() - t0:.0f}초", flush=True)
+
+def check_episode(order_path, rn="점검"):
+    """그림 프로그램 없이 지시문 조립만 점검(새댁 기준·뼈대는 있다고, 다른 인물 기준은 없다고 가정 → 후보와 본 그림 둘 다 보임)."""
+    with open(order_path, encoding="utf-8") as f: order = json.load(f)
+    ex = lambda p: p.endswith("sae_기준.png") or p.endswith("_45.png")
+    p = ep_plan(order, rn, exists=ex)
+    for j in p["후보"]:
+        if j["이름"].endswith("_후보1"): print(f"[후보] {j['기록']['인물']} | {j['prompt']}")
+    p2 = ep_plan(order, rn, exists=lambda q: True)   # 모든 기준이 있다고 치고 본 그림 전부
+    for j in p2["본"]: print(f"[본] {j['이름']} | 뼈대={os.path.basename(j['pose']) if j['pose'] else '-'} | {j['prompt']}")
+    for j in ep_variants(p2["본"], exists=lambda q: True): print(f"[변형] {j['이름']}")
+    print("건너뜀(기준 없을 때):", p["건너뜀"])
+
 def main(rn="판17_큐원"):
     import art_setup
     if not os.path.exists(art_setup.QWDONE):
@@ -501,4 +648,4 @@ if __name__ == "__main__":
     _rn = sys.argv[1] if len(sys.argv) > 1 else "판17_큐원"
     if _rn.startswith("검수_"):   # 감시를 다시 띄우지 않고도 검수를 돌리려고 같은 작업 이름을 빌림. 「검수_<결과 폴더>」 또는 「검수_<결과 폴더>@<모델>」
         import inspector; _f, _, _m = _rn[3:].partition("@"); inspector.main(_f, _m or inspector.MODEL); sys.exit(0)
-    main_steps21(_rn) if "걸음비교" in _rn else main_speed21(_rn) if "속도" in _rn else main_batch21(_rn) if "몰아" in _rn else main_batch(_rn) if "2511몰" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
+    main_episode(_rn) if "화그림" in _rn else main_steps21(_rn) if "걸음비교" in _rn else main_speed21(_rn) if "속도" in _rn else main_batch21(_rn) if "몰아" in _rn else main_batch(_rn) if "2511몰" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
