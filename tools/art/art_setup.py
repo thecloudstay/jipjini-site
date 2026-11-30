@@ -328,6 +328,61 @@ def step_100style():
     log("  100스타일 받음", len(got))
     return True
 
+BONES = "https://huggingface.co/datasets/bones-studio/seed/resolve/main/"
+def _hf_open(url):
+    """대표가 직접 저장한 열쇠 파일로 허가 받은 자료를 연다. 열쇠는 기록·화면에 남기지 않는다."""
+    key = open(os.path.join(ART, "허깅페이스_열쇠.txt"), encoding="utf-8").read().strip()
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "Bearer " + key, "User-Agent": "jj-art/1.0"}), timeout=120)
+
+def step_bones(packages=("Interactions", "Everyday"), limit=12000):
+    """본즈 시드(동작 기록 14만 개 중 물건 다루기·일상 묶음) → D:\\art_train\\동작_본즈시드.
+    허가: 연 매출 100만 달러 미만 기업은 연구·개발·상업화 가능, 출처 표시 필수, 원자료 재배포 금지(허가문 요약을 폴더에 적어 둠).
+    통짜 묶음(tar)을 내려받으며 흘려 읽어, 고른 동작만 디스크에 남긴다."""
+    import csv, io, tarfile
+    d = os.path.join(ART, "동작_본즈시드"); os.makedirs(os.path.join(d, "bvh"), exist_ok=True)
+    open(os.path.join(d, "이용허가_읽어보기.txt"), "w", encoding="utf-8").write(
+        "BONES-SEED (Bones Studio) — huggingface.co/datasets/bones-studio/seed, 대표 계정으로 허가 동의(2026-11-30)\n"
+        "· 연 매출 100만 달러 미만 기업: 내부 연구·개발·상업화 가능. 넘으면 30일 안에 알리고 유료 허가로 바꿔야 함.\n"
+        "· 만든 결과물(그린 그림·만화영화)은 우리 것. 원자료(동작 기록 파일)는 남에게 주거나 공개 저장소에 올리면 안 됨.\n"
+        "· 출처 표시 필수: 소개·만든 이 쪽에 「Motion Data by Bones Studio」와 bones.studio 연결.\n"
+        "· 이 자료를 대신할 동작 자료·동작 생성 모델을 만드는 데 쓰면 안 됨.\n")
+    meta = os.path.join(d, "metadata.csv")
+    if not os.path.exists(meta):
+        for name in ("metadata/seed_metadata_v003.csv", "metadata/seed_metadata_v002.csv"):
+            try:
+                with _hf_open(BONES + name) as r, open(meta + ".part", "wb") as o: shutil.copyfileobj(r, o)
+                os.replace(meta + ".part", meta); break
+            except Exception as e: log("  본즈 목록 받기 실패", name, str(e)[:120])
+    want, count, rows = {}, {}, 0
+    with open(meta, encoding="utf-8", errors="ignore", newline="") as f:
+        for r in csv.DictReader(f):
+            rows += 1; pk = r.get("package", ""); count[pk] = count.get(pk, 0) + 1
+            if pk in packages and str(r.get("is_mirror", "")).lower() not in ("true", "1") and len(want) < limit:
+                b = os.path.basename(r.get("move_soma_uniform_path") or (r.get("filename", "") + ".bvh"))
+                want[b] = (pk, r.get("category", ""), (r.get("content_short_description") or r.get("content_natural_desc_1") or "")[:200])
+    with open(os.path.join(d, "고른동작_목록.tsv"), "w", encoding="utf-8") as o:
+        for b, (pk, cat, desc) in want.items(): o.write(f"{b}\t{pk}\t{cat}\t{desc}\n")
+    open(os.path.join(d, "구조보고.txt"), "w", encoding="utf-8").write(f"목록 {rows}줄 · 묶음별 {count}\n고른 동작 {len(want)}개\n")
+    log("  본즈 목록", rows, "고름", len(want))
+    have = set(os.listdir(os.path.join(d, "bvh"))); got = 0; names = []
+    if len(have) < len(want) * 0.95:
+        with _hf_open(BONES + "soma_uniform.tar.gz") as r, tarfile.open(fileobj=r, mode="r|gz") as t:
+            for m in t:
+                b = os.path.basename(m.name)
+                if not m.isfile() or b not in want or b in have: continue
+                with t.extractfile(m) as src, open(os.path.join(d, "bvh", b), "wb") as o: shutil.copyfileobj(src, o)   # 이름만 써서 폴더 밖으로 못 나가게
+                got += 1
+                if got % 500 == 0: log("  본즈 받는 중", got)
+    fs = sorted(os.listdir(os.path.join(d, "bvh")))
+    if fs:
+        for ln in open(os.path.join(d, "bvh", fs[0]), encoding="utf-8", errors="ignore"):
+            t = ln.split()
+            if t and t[0] in ("ROOT", "JOINT"): names.append(t[1])
+            if t and t[0] == "MOTION": break
+    open(os.path.join(d, "구조보고.txt"), "a", encoding="utf-8").write(f"받은 동작 {len(fs)}개\n뼈 이름 {names}\n")
+    log("  본즈 시드 받음", len(fs))
+    return True
+
 def selftest():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys,glob;sys.path.insert(0,r'%s');import tagger;f=(glob.glob(r'D:\\art_train\\data\\commons\\*.jpg'))[:1];"
@@ -336,6 +391,9 @@ def selftest():
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "연구자료":
     os.makedirs(ART, exist_ok=True); print("결과", step_research()); sys.exit(0)
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "본즈시드":
+    os.makedirs(ART, exist_ok=True); print("결과", step_bones()); sys.exit(0)
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "스타일걷기":
     os.makedirs(ART, exist_ok=True); print("결과", step_100style()); sys.exit(0)
