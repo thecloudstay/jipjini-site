@@ -332,6 +332,288 @@ def doll_layers(scene, cam, prop_names=(), prop_col=None):
     front = sil & ~vis_p
     return rgba, (vis_p | vis_q), sil, front, out
 
+# ───────────────────────── 거리 꾸밈(2026-12-01 기술 감독, 대원경 0300 판정) ─────────────────────────
+# 원인(0300 대원경 배경판): ① 뒤쪽 건물(먼건물·먼동·채움 동)이 창 하나 없는 상자라 깊이·윤곽·색 밑그림 모두 회색 민무늬 판 → 그림 모델도 회색 민무늬로 그림
+#   (camera_presets 표 「채움 동은 상자뿐 — 창 줄·지붕 모양은 배경판 그림이 정함」을 그림 모델이 못 채움)
+#   ② 길(바닥 면 0번)이 지평선까지 한 장, 색 밑그림도 회청색(120,128,140) 한 장 → 짙은 남색 한 장
+# → 건물 상자 옆면에 층수만큼 창·발코니 줄을, 길에 차선·횡단보도·맨홀(주차장이면 주차 칸 선)을 3D 자리(광선이 맞은 점의 상자 안 좌표·땅 좌표)로 절차 생성해
+#   배경깊이(창은 들어가고 발코니는 나옴)·배경윤곽(창틀·차선 선)·배경색(유리·발코니·차선 색)에 같이 넣는다. 주차된 차·화단은 상자로 더함(배경만, 인물·시선 앞은 비움).
+# 배치 파일 가구 항목 「외벽」: false 면 그 상자는 꾸미지 않음, 사전이면 층높이·칸폭 등 덮어씀. 장 「거리꾸밈」: false 면 이 절 전체를 끔.
+FACADE_KINDS = ("먼건물", "먼동", "채움거리", "채움단지", "뒷건물", "주변건물")
+FACADE = {"아파트": {"층높이": 2.8, "칸폭": 3.0, "창폭": 1.9, "창아래": 1.05, "창위": 2.35, "발코니": 1.0, "발코니나옴": 1.1, "세대벽": 2, "창들어감": 0.25},
+          "상가": {"층높이": 3.4, "칸폭": 3.2, "창폭": 1.5, "창아래": 1.0, "창위": 2.3, "발코니": 0.0, "발코니나옴": 0.0, "세대벽": 0, "창들어감": 0.2, "가게": True}}
+FACADE_PAL = {"아파트": [(228, 216, 196), (234, 222, 202), (218, 206, 188), (238, 228, 212), (226, 210, 190)],
+              "상가": [(222, 208, 186), (184, 132, 108), (228, 216, 194), (204, 192, 176), (196, 150, 120)]}
+GLASS, FRAME, SHOPGLASS = (120, 142, 162), (238, 238, 232), (156, 180, 194)
+ROAD = {"아스팔트": (140, 142, 146), "흰선": (236, 236, 230), "노란선": (228, 192, 84), "맨홀": (98, 100, 104), "건너편인도": (196, 192, 184)}
+CAR_WORDS = ("자동차", "승용차", "트럭", "택시", "버스", "주차된차")
+CAR_COLS = [(232, 232, 228), (186, 188, 192), (72, 86, 112), (212, 198, 172), (150, 60, 56)]
+L_WALL, L_CAP, L_PARA, L_WIN, L_FRAME, L_SHOP, L_SEP = 0, 1, 2, 3, 4, 5, 6
+M_NONE, M_WHITE, M_YELLOW, M_HOLE, M_FAR = 0, 1, 2, 3, 4
+
+def _hash(*a):
+    import hashlib
+    return int(hashlib.md5(":".join(str(x) for x in a).encode("utf-8")).hexdigest()[:8], 16) / 0xFFFFFFFF
+
+def facade_spec(fu):
+    """가구 항목 → 외벽 꾸밈 값(아파트·상가) 또는 None."""
+    if fu.get("외벽") is False or fu.get("소품") or fu.get("_자동"): return None
+    k = str(fu.get("종류") or ""); sz = (list(fu.get("크기", [1, 1, 1])) + [1])[:3]
+    if not (isinstance(fu.get("외벽"), dict) or k in FACADE_KINDS): return None
+    if sz[2] < 3.0: return None
+    kind = "아파트" if ("단지" in k or "동" in k or sz[2] >= 10.5) else "상가"
+    sp = dict(FACADE[kind], 종류=kind)
+    if isinstance(fu.get("외벽"), dict): sp.update(fu["외벽"])
+    return sp
+
+def _box_frame(fu):
+    sx, sy, sz = (list(fu.get("크기", [1, 0.6, 0.75])) + [0.75])[:3]; z0 = float(fu.get("바닥", 0.0))
+    a = math.radians(float(fu.get("방향", 0))); ex = np.array([math.cos(a), -math.sin(a), 0]); ey = np.array([math.sin(a), math.cos(a), 0])
+    return np.array([fu["자리"][0], fu["자리"][1], z0 + sz / 2]), ex, ey, np.array([0.0, 0.0, 1.0]), (sx, sy, sz)
+
+def facade_labels(cam, ID, Z, furn):
+    """건물 옆면 화소마다 꾸밈 칸(벽·지붕턱·발코니·창·창틀·가게 유리·세대벽) → (칸 그림, 깊이 차(미터, +면 멀어짐), 색 그림(없으면 0), 칸 높이 화소)."""
+    H, W = ID.shape; lab = np.full((H, W), -1, np.int16); dz = np.zeros((H, W), np.float32)
+    col = np.zeros((H, W, 3), np.float32); has = np.zeros((H, W), bool); pxf = np.zeros((H, W), np.float32)
+    dirs = S._rays(cam); C = cam.C
+    for fi, fu in enumerate(furn):
+        sp = facade_spec(fu)
+        if not sp: continue
+        ctr, ex, ey, ez, (sx, sy, sz) = _box_frame(fu)
+        pal = FACADE_PAL[sp["종류"]]; neutral = (max(fu.get("색") or (0, 0, 0)) - min(fu.get("색") or (0, 0, 0))) < 14 or fu.get("_채움")
+        base = np.array(pal[int(_hash(fu["자리"][0], fu["자리"][1], sz) * len(pal)) % len(pal)] if neutral else (fu.get("색") or pal[0]), np.float32)
+        fh, bw = float(sp["층높이"]), float(sp["칸폭"]); nfl = int((sz - 0.35) // fh)
+        for face, nrm_, width in ((0, ex, sy), (1, ey, sx)):
+            m = ID == 100 + fi * 3 + face
+            if not m.any(): continue
+            ys, xs = np.nonzero(m); d = dirs[ys, xs]; t = Z[ys, xs]
+            ok = np.isfinite(t)
+            ys, xs, d, t = ys[ok], xs[ok], d[ok], t[ok]
+            P = C[None, :] + d * t[:, None]; q = P - ctr[None, :]
+            u = (q @ (ey if face == 0 else ex)) + width / 2; h = (q @ ez) + sz / 2
+            nb = int(width // bw); margin = (width - nb * bw) / 2; uu = u - margin
+            fl = np.floor(h / fh).astype(int); hf = h - fl * fh; b = np.floor(uu / bw).astype(int); ub = uu - b * bw
+            inb = (uu >= 0) & (uu < nb * bw) & (fl < nfl) & (h > 0.25)
+            L = np.full(len(ys), L_WALL, np.int16); D = np.zeros(len(ys), np.float32)
+            cosv = np.maximum(np.abs(d @ nrm_) / np.linalg.norm(d, axis=1), 0.2)
+            if sp.get("발코니"):
+                para = inb & (hf < float(sp["발코니"])) & (fl >= 0)
+                if sp.get("세대벽"): sep = inb & ((b + 1) % int(sp["세대벽"]) == 0) & (ub > bw - 0.3); L[sep & para] = L_SEP; para &= ~sep
+                L[para] = L_PARA; D[para] = -float(sp["발코니나옴"]) / cosv[para]
+            win = inb & (hf >= float(sp["창아래"])) & (hf <= float(sp["창위"])) & (np.abs(ub - bw / 2) <= float(sp["창폭"]) / 2)
+            if sp.get("가게"): win &= fl >= 1
+            L[win] = L_WIN; D[win] = float(sp["창들어감"]) / cosv[win]
+            mull = win & (np.abs(ub - bw / 2) <= 0.05); L[mull] = L_FRAME
+            if sp.get("가게"):
+                shop = inb & (fl == 0) & (hf >= 0.25) & (hf <= 2.6) & (ub >= 0.3) & (ub <= bw - 0.3)
+                L[shop] = L_SHOP; D[shop] = 0.15 / cosv[shop]
+            cap = h > sz - 0.35; L[cap] = L_CAP
+            D = np.clip(D, -0.15 * t, 0.15 * t)
+            lab[ys, xs] = L; dz[ys, xs] = D; pxf[ys, xs] = fh * cam.fp / np.maximum(t, 1e-3)
+            sh = 0.86 if face == 0 else 0.74
+            cc = np.repeat(base[None, :], len(ys), 0)
+            cc[L == L_PARA] = np.minimum(255, base * 1.06 + 6); cc[L == L_SEP] = base * 0.92; cc[L == L_CAP] = base * 0.9
+            cc[L == L_WIN] = GLASS; cc[L == L_FRAME] = FRAME; cc[L == L_SHOP] = SHOPGLASS
+            col[ys, xs] = cc * sh; has[ys, xs] = True
+    return lab, dz, col, has, pxf
+
+def road_plan(scene):
+    """바깥 장 땅 꾸밈 계획: 인도(바닥면 보도·인도)에서 건물 반대쪽으로 차로 7m(가운데 노란 겹선·가장자리 흰 선·횡단보도·맨홀), 주차턱이 있으면 주차 칸.
+    축이 기운 인도(방향 0·90·180·270 밖)는 건너뜀 → 계획 사전 또는 None."""
+    furn = scene.get("가구") or []
+    walks = [fu for fu in furn if fu.get("바닥면") and any(k in str(fu.get("종류") or "") for k in ("인도", "보도"))]
+    stops = [fu for fu in furn if str(fu.get("종류") or "") == "주차턱"]
+    blds = [fu for fu in furn if "건물" in str(fu.get("종류") or "") or (str(fu.get("종류") or "") in ("건물", "계단실") ) or ((list(fu.get("크기", [0, 0, 0])) + [0])[2] >= 3.0 and not fu.get("_채움") and "전봇대" not in str(fu.get("종류")) and "가로" not in str(fu.get("종류")))]
+    if not walks and not stops: return None
+    plan = {"주차": [], "길": None}
+    bc = np.mean([fu["자리"][:2] for fu in blds], 0) if blds else None
+    if walks:
+        w = max(walks, key=lambda fu: fu["크기"][0] * fu["크기"][1])
+        if int(round(float(w.get("방향", 0)))) % 90 == 0:
+            ax = 0 if (w["크기"][0] >= w["크기"][1]) != (int(round(float(w.get("방향", 0)))) % 180 == 90) else 1
+            half = (w["크기"][1] if ax == 0 else w["크기"][0]) / 2; cpos = w["자리"][1 - ax]
+            side = -1.0 if (bc is None or bc[1 - ax] >= cpos) else 1.0   # 건물 반대쪽
+            curb = cpos + side * half
+            if not stops: plan["길"] = {"축": ax, "연석": curb, "쪽": side, "폭": 7.0, "인도": w}
+    for st in stops:
+        ax = 0 if st["크기"][0] >= st["크기"][1] else 1
+        side = -1.0 if (bc is None or bc[1 - ax] >= st["자리"][1 - ax]) else 1.0
+        plan["주차"].append({"자리": list(st["자리"][:2]), "축": ax, "쪽": side, "폭": 2.5, "길이": 5.0})
+    return plan if (plan["길"] or plan["주차"]) else None
+
+def _persons_xy(scene):
+    out = []
+    for p in scene.get("인물") or []:
+        J = getattr(p, "J", None) or {}
+        if "hipm" in J: out.append(np.asarray(J["hipm"], float)[:2])
+        elif J: out.append(np.mean([np.asarray(v, float)[:2] for v in J.values()], 0))
+        elif isinstance(p, dict) and p.get("자리"): out.append(np.asarray(p["자리"][:2], float))
+    return out
+
+def _blocks_view(xy, r, cam, persons):
+    """상자 가운데 xy(반지름 r)가 카메라→인물 시선 띠(2.2m) 안이고 인물보다 가까우면 참."""
+    C = np.asarray(cam.C[:2], float)
+    for p in persons:
+        v = p - C; L2 = float(v @ v)
+        if L2 < 1e-6: continue
+        t = float(np.clip((np.asarray(xy) - C) @ v / L2, 0, 1))
+        if t < 0.98 and float(np.linalg.norm(np.asarray(xy) - (C + t * v))) < 1.6 + r: return True
+    return False
+
+def _road_span(plan, room):
+    """차로를 따라 꾸밀 범위(인도 길이 안, 없으면 배치 구역)."""
+    g = plan["길"]; ax = g["축"]; w = g.get("인도")
+    if w:
+        c, L_ = float(w["자리"][ax]), float(w["크기"][0] if ax == 0 else w["크기"][1])
+        return c - L_ / 2 + 1.5, c + L_ / 2 - 1.5
+    lim = room["가로"] if ax == 0 else room["세로"]; return 1.5, lim - 1.5
+
+def _cross_at(plan, scene, room):
+    """횡단보도 자리(차로 축 좌표). 인물이 차로 위에 서 있으면 그 자리(길에 선 까닭이 보이게 — 0300 대원경: 두 사람이 연석에서 2.6m 차로 위),
+    아니면 인물에서 4m 넘게 떨어진 곳."""
+    g = plan["길"]; ax = g["축"]; persons = _persons_xy(scene)
+    on = [p for p in persons if 0 <= (p[1 - ax] - g["연석"]) * g["쪽"] <= g["폭"]]
+    if on: return float(np.mean([p[ax] for p in on]))
+    lo, hi = _road_span(plan, room)
+    cands = [x for x in np.arange(lo, hi + 1e-6, 0.5) if all(abs(x - p[ax]) >= 4.0 for p in persons)]
+    if not cands: return None
+    return float(cands[int(_hash("횡단", lo, hi) * len(cands)) % len(cands)])
+
+def _in_view(cam, xyz):
+    try:
+        u, v, z = cam.proj(np.asarray(xyz, float))
+        return bool(np.isfinite(u) and 0 <= u < S.W and 0 <= v < S.H)
+    except Exception: return False
+
+def street_props(scene, cam, shot):
+    """주차된 차(차로 연석 쪽·주차 칸)와 화단(인도 건물 쪽) 상자 — 배경만. 인물 3.5m 안·카메라→인물 시선 앞은 비움. 배치에 차가 있으면 차는 안 넣음."""
+    room = scene.get("방") or {}
+    if not room.get("야외"): return []
+    plan = road_plan(scene)
+    if not plan: return []
+    furn = scene.get("가구") or []; persons = _persons_xy(scene); out = []
+    has_car = any(any(w in str(fu.get("종류") or "") for w in CAR_WORDS) for fu in furn)
+    far = lambda xy, d: all(float(np.linalg.norm(np.asarray(xy) - p)) >= d for p in persons)
+    def car(xy, ax, key):
+        c = CAR_COLS[int(_hash("차색", key) * len(CAR_COLS)) % len(CAR_COLS)]; dirg = 0 if ax == 0 else 90
+        L_, Wd = 4.3, 1.75
+        body = {"종류": "주차된차", "자리": [round(float(xy[0]), 2), round(float(xy[1]), 2)], "크기": [L_, Wd, 0.78], "바닥": 0.22, "방향": dirg, "색": list(c), "_자동": True}
+        off = np.array([0.25, 0.0]) if ax == 0 else np.array([0.0, 0.25])
+        cab = {"종류": "주차된차", "자리": [round(float(xy[0] - off[0]), 2), round(float(xy[1] - off[1]), 2)], "크기": [2.3, 1.52, 0.62], "바닥": 1.0, "방향": dirg,
+               "색": [int(c[0] * 0.55 + 60), int(c[1] * 0.55 + 70), int(c[2] * 0.55 + 85)], "_자동": True}
+        tyre = []
+        for sx_ in (-1, 1):
+            for sy_ in (-1, 1):
+                d_ = np.array([sx_ * 1.35, sy_ * 0.7]) if ax == 0 else np.array([sy_ * 0.7, sx_ * 1.35])
+                tyre.append({"종류": "주차된차", "자리": [round(float(xy[0] + d_[0]), 2), round(float(xy[1] + d_[1]), 2)], "크기": [0.62, 0.3, 0.42] if ax == 0 else [0.3, 0.62, 0.42], "색": [52, 52, 56], "_자동": True})
+        return [body, cab] + tyre
+    if plan.get("길"):
+        g = plan["길"]; ax = g["축"]; lo, hi = _road_span(plan, room); cross = _cross_at(plan, scene, room)
+        xyz = lambda v, off, z: (v, off, z) if ax == 0 else (off, v, z)
+        if not has_car:
+            lane = g["연석"] + g["쪽"] * 1.25; n = 0
+            for x in sorted(np.arange(lo + 1.0, hi - 1.0 + 1e-6, 0.5), key=lambda v: (not _in_view(cam, xyz(v, lane, 0.8)), _hash("차자리", v))):
+                xy = (x, lane) if ax == 0 else (lane, x)
+                if n >= 2 or not far(xy, 3.5) or (cross is not None and abs(x - cross) < 4.5) or _blocks_view(xy, 2.2, cam, persons): continue
+                if any(abs(x - (o["자리"][ax])) < 5.5 for o in out if o.get("_차몸")): continue
+                cs = car(xy, ax, f"{x:.1f}"); cs[0]["_차몸"] = True; out += cs; n += 1
+        w = g["인도"]; wz = float(w.get("바닥", 0.0)) + float((list(w.get("크기")) + [0.15])[2])
+        back = g["연석"] - g["쪽"] * ((w["크기"][1] if ax == 0 else w["크기"][0]) - 0.45)
+        doors = [fu["자리"][ax] for fu in furn if "문" in str(fu.get("종류") or "")]
+        has_bed = any("화단" in str(fu.get("종류") or "") for fu in furn); n = 0
+        for x in sorted(np.arange(lo, hi + 1e-6, 0.5), key=lambda v: (not _in_view(cam, xyz(v, back, 0.5)), _hash("화단자리", v))):
+            xy = (x, back) if ax == 0 else (back, x)
+            if has_bed or n >= 3 or not far(xy, 1.8) or any(abs(x - d) < 1.4 for d in doors) or _blocks_view(xy, 0.9, cam, persons): continue
+            if any(abs(x - o["자리"][ax]) < 3.0 for o in out if o.get("_화단")): continue
+            box = {"종류": "화단(자동)", "자리": [round(float(xy[0]), 2), round(float(xy[1]), 2)], "크기": [1.6, 0.55, 0.42] if ax == 0 else [0.55, 1.6, 0.42], "바닥": wz, "색": [150, 118, 88], "_자동": True, "_화단": True}
+            leaf = dict(box, 종류="화단(자동)", 크기=[1.45, 0.45, 0.38] if ax == 0 else [0.45, 1.45, 0.38], 바닥=wz + 0.42, 색=[112, 152, 96]); leaf.pop("_화단", None)
+            out += [box, leaf]; n += 1
+    if plan.get("주차") and not has_car:
+        for i, st in enumerate(plan["주차"]):
+            ax = st["축"]; xy = np.array(st["자리"], float); xy[1 - ax] += st["쪽"] * 2.6
+            if _hash("주차칸", i, st["자리"][0]) < 0.35 or not far(xy, 3.4) or _blocks_view(xy, 2.2, cam, persons): continue
+            out += car(tuple(xy), 1 - ax, f"칸{i}")
+    for o in out: o.pop("_차몸", None); o.pop("_화단", None)
+    return out
+
+def road_labels(scene, cam, ID, Z):
+    """바깥 땅(0번 면) 화소마다 표시(흰 선·노란 선·맨홀·건너편 인도) → (표시 그림, 1m 화소)."""
+    H, W = ID.shape; lab = np.zeros((H, W), np.int8); pm = np.zeros((H, W), np.float32)
+    room = scene.get("방") or {}
+    if not room.get("야외"): return lab, pm
+    plan = road_plan(scene)
+    if not plan: return lab, pm
+    m = (ID == 0) & np.isfinite(Z)
+    ys, xs = np.nonzero(m)
+    if not len(ys): return lab, pm
+    d = S._rays(cam)[ys, xs]; t = Z[ys, xs]; P = cam.C[None, :] + d * t[:, None]
+    L = np.zeros(len(ys), np.int8); pm[ys, xs] = cam.fp / np.maximum(t, 1e-3)
+    g = plan.get("길")
+    if g:
+        ax = g["축"]; a = P[:, ax]; o = (P[:, 1 - ax] - g["연석"]) * g["쪽"]   # o: 연석에서 차로 쪽으로 미터
+        road = (o >= 0) & (o <= g["폭"])
+        L[road & (np.abs(o - 0.25) <= 0.07)] = M_WHITE; L[road & (np.abs(o - (g["폭"] - 0.25)) <= 0.07)] = M_WHITE
+        c = g["폭"] / 2; L[road & ((np.abs(o - (c - 0.11)) <= 0.07) | (np.abs(o - (c + 0.11)) <= 0.07))] = M_YELLOW
+        cross = _cross_at(plan, scene, room)
+        if cross is not None:
+            zb = road & (np.abs(a - cross) <= 2.0); stripe = (np.floor((o - 0.45) / 0.45).astype(int) % 2 == 0) & (o >= 0.45) & (o <= g["폭"] - 0.45)
+            L[zb] = 0; L[zb & stripe] = M_WHITE
+        for i in range(3):
+            lo, hi = _road_span(plan, room); mx = lo + _hash("맨홀", i) * max(1.0, hi - lo); mo = 1.6 + _hash("맨홀o", i) * (g["폭"] - 3.2)
+            if cross is not None and abs(mx - cross) < 3.0: continue
+            r = np.hypot(a - mx, o - mo); L[road & (r <= 0.36)] = M_HOLE
+        L[(o > g["폭"]) & (o <= g["폭"] + 3.0)] = M_FAR
+        L[(o > g["폭"]) & (np.abs(o - g["폭"]) <= 0.1)] = M_WHITE   # 건너편 연석
+    for st in plan.get("주차") or []:
+        ax = st["축"]; a = P[:, ax] - st["자리"][ax]; o = (P[:, 1 - ax] - st["자리"][1 - ax]) * st["쪽"]
+        inb = (o >= -0.3) & (o <= st["길이"])
+        L[inb & ((np.abs(a - st["폭"] / 2) <= 0.06) | (np.abs(a + st["폭"] / 2) <= 0.06))] = M_WHITE
+    lab[ys, xs] = L
+    return lab, pm
+
+def street_detail(scene, cam, ID, Z, furn, outdoor):
+    """거리 꾸밈 한 벌 → {"Z": 고친 깊이, "선": 더할 윤곽(bool), "칠": (색, 마스크) 목록, "기록": 사전} 또는 None."""
+    if not outdoor: return None
+    H, W = ID.shape
+    lab, dz, col, has, pxf = facade_labels(cam, ID, Z, furn)
+    rl, pm = road_labels(scene, cam, ID, Z)
+    Z2 = np.where(np.isfinite(Z), Z + dz, Z)
+    det_px = has & (pxf >= 9)                                  # 층 높이가 9화소 넘는 곳만 창 줄(더 멀면 뭉개져 무늬가 됨 — 색만 바탕색으로)
+    lab_e = np.where(det_px, lab, -1).astype(np.int32)
+    e = np.zeros((H, W), bool)
+    e[:, 1:] |= (lab_e[:, 1:] != lab_e[:, :-1]) & (lab_e[:, 1:] >= 0) & (lab_e[:, :-1] >= 0)
+    e[1:, :] |= (lab_e[1:, :] != lab_e[:-1, :]) & (lab_e[1:, :] >= 0) & (lab_e[:-1, :] >= 0)
+    road_px = pm >= 10                                         # 1m 가 10화소 넘는 땅만 차선 선
+    rle = np.where(road_px & (rl != M_FAR), rl, 0).astype(np.int32)
+    e[:, 1:] |= (rle[:, 1:] != rle[:, :-1]) & road_px[:, 1:]; e[1:, :] |= (rle[1:, :] != rle[:-1, :]) & road_px[1:, :]
+    paint = []
+    far_fac = has & ~det_px
+    col_f = col.copy()
+    if far_fac.any():   # 먼 건물: 창 줄 대신 바탕색만(회색 민무늬 대신 따뜻한 외벽 색)
+        lab_far = np.where(far_fac, lab, -1)
+        win_far = (lab_far == L_WIN) | (lab_far == L_FRAME) | (lab_far == L_SHOP)
+        col_f[win_far] = col_f[win_far] * 0.55 + np.array(GLASS, np.float32) * 0.45 * (1.0 if True else 0)
+    paint.append((col_f, has))
+    rc = np.zeros((H, W, 3), np.float32); rm = (ID == 0)
+    rc[rm] = ROAD["아스팔트"]
+    for code, key in ((M_WHITE, "흰선"), (M_YELLOW, "노란선"), (M_HOLE, "맨홀"), (M_FAR, "건너편인도")):
+        mm = rl == code
+        if code in (M_WHITE, M_YELLOW): mm &= pm >= 4   # 너무 먼 선은 안 칠함(가는 선이 깜빡이는 점이 됨)
+        rc[mm] = ROAD[key]
+    plan = road_plan(scene)
+    if plan and plan.get("길"): paint.append((rc, rm))
+    elif plan:
+        rc2 = np.zeros((H, W, 3), np.float32); mm = (rl == M_WHITE) & (pm >= 4); rc2[mm] = ROAD["흰선"]; paint.append((rc2, mm))
+    rec = {"꾸민건물": int(sum(1 for fu in furn if facade_spec(fu))), "창줄면적": round(float(det_px.mean()), 4), "땅표시면적": round(float((rl > 0).mean()), 4),
+           "길": bool(plan and plan.get("길")), "주차칸": len((plan or {}).get("주차") or [])}
+    return {"Z": Z2, "선": e, "칠": paint, "기록": rec}
+
+def apply_paint(img, paint):
+    out = img.astype(np.float32).copy()
+    for c, m in paint: out[m] = c[m]
+    return np.clip(out + 0.5, 0, 255).astype(np.uint8)
+
+
 def run_one(shot, out_dir, outdoor=None, prop_names=()):
     prev = (S.W, S.H); S.set_screen(S.screen_of(shot))
     try:
@@ -342,12 +624,23 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
         held, rest = list(pn), []
         if shot.get("놓인소품배경", True): scene, held, rest = mark_resting(scene, pn)
         chairs = auto_chairs(scene, pn)
-        scene_bg = dict(scene, 가구=list(scene.get("가구") or []) + chairs)   # 배경만: 앉은 인물 밑 의자 포함
+        deco = shot.get("거리꾸밈", True) and od   # 2026-12-01: 바깥 장 거리 꾸밈(주차된 차·화단 상자, 건물 창 줄, 차선)
+        street = street_props(scene, cam, shot) if deco else []
+        scene_bg = dict(scene, 가구=list(scene.get("가구") or []) + chairs + street)   # 배경만: 앉은 인물 밑 의자·거리 소품 포함
         dep, edge, _ID, _Z = bg_render_z(scene_bg, cam, od, pn)
+        det = street_detail(scene_bg, cam, _ID, _Z, list(_LAST_FURN), od) if deco else None
+        if det is not None:
+            valid = (_ID >= 0) & np.isfinite(det["Z"])
+            inv = np.where(valid, 1.0 / np.maximum(np.where(valid, det["Z"], 1.0), S.NEAR), 0.0)
+            dep = _depth(valid, inv, OUT_GAMMA if od else 1.0)
+            ee = det["선"].copy(); ee[:, 1:] |= det["선"][:, :-1]
+            edge = np.maximum(edge, np.where(ee, 255, 0).astype(np.uint8))
         pcol = HELD_COL if (scene.get("인물") and shot.get("든소품회색", True)) else PROP_COL
         rgba, vis, sil, front, full = doll_layers(scene, cam, pn, pcol)
         sid = str(shot.get("id") or "장"); pre = os.path.join(out_dir, sid)
-        Image.fromarray(color_plate(_ID, list(_LAST_FURN), shot.get("재질"), od)).save(pre + "_배경색.png")
+        cpl = color_plate(_ID, list(_LAST_FURN), shot.get("재질"), od)
+        if det is not None: cpl = apply_paint(cpl, det["칠"])
+        Image.fromarray(cpl).save(pre + "_배경색.png")
         Image.fromarray(np.stack([dep] * 3, -1)).save(pre + "_배경깊이.png")
         Image.fromarray(edge).save(pre + "_배경윤곽.png")
         Image.fromarray(rgba, "RGBA").save(pre + "_인형층.png")
@@ -366,7 +659,9 @@ def run_one(shot, out_dir, outdoor=None, prop_names=()):
                 "야외": od, "소품색": ("회색" if pcol == HELD_COL else "노랑"), "소품": sorted(set(x for x in held if x)), "배경에둔소품": sorted(set(x for x in rest if x)), "깊이곡선": ("1/거리 제곱근(먼 건물 층 벌림)" if od else "1/거리"),
                 "바닥경계y": epts, "바닥면적": round(float(fm.mean()), 4), "발닿는점": feet_rec, "발검사": {"통과": not feet_fail, "걸림": feet_fail},
                 "재질": shot.get("재질"), "인물방향": facing_record(scene, cam, sc_bg["가구"]),
-                "앉은자리": seat_points(scene, cam, chairs), "자동의자": [{k: v for k, v in c.items()} for c in chairs]}
+                "앉은자리": seat_points(scene, cam, chairs), "자동의자": [{k: v for k, v in c.items()} for c in chairs],
+                "거리꾸밈": (dict(det["기록"], 거리소품=sorted(set(o["종류"] for o in street)), 차=sum(1 for o in street if o["종류"] == "주차된차" and o["크기"][2] > 0.7))
+                             if det is not None else None)}
         with open(pre + "_배경카메라.json", "w", encoding="utf-8") as f: json.dump(camj, f, ensure_ascii=False, indent=1)
         same = os.path.exists(pre + "_배치.png") and np.array_equal(np.asarray(Image.open(pre + "_배치.png").convert("RGB")), full)
         chk = dict(res.get("검사") or {"통과": True, "걸림": []})
@@ -492,6 +787,28 @@ def self_test(out_dir=None):
     must(all(cj["인물방향"][k]["몸방향"] and cj["인물방향"][k]["시선대상"] for k in ("sin", "sae")), f"안: 인물별 몸방향·시선 대상 글 기록 {cj['인물방향']}")
     cb = json.load(open(os.path.join(out_dir, "밖_배경카메라.json"), encoding="utf-8"))
     must(all("뒤" in cb["인물방향"][k]["몸방향"] for k in ("sae", "sin")), "밖: 뒷모습 장은 몸방향 「뒤」")
+    # 거리 꾸밈(2026-12-01 0300 대원경 판정: 뒤 건물 회색 민무늬 상자·길 한 장)
+    st = {"id": "거리", "화면": F, "방": {"가로": 12.0, "세로": 14.0, "높이": 8.0, "야외": True},
+          "가구": [{"종류": "부동산건물", "자리": [4.0, 13.0], "크기": [6.0, 1.6, 6.0], "색": [226, 214, 190]}, {"종류": "부동산문", "자리": [2.4, 12.17], "크기": [0.9, 0.04, 2.1]},
+                   {"종류": "인도", "자리": [6.0, 10.4], "크기": [40.0, 3.6, 0.15], "색": [206, 200, 190], "바닥면": True},
+                   {"종류": "먼건물", "자리": [4.0, 22.0], "크기": [24.0, 8.0, 14.0], "색": [212, 212, 216]}],
+          "인물": [{"누구": "sae", "자리": [5.0, 6.0], "몸방향": 0, "자세": "서기"}, {"누구": "sin", "자리": [6.0, 6.0], "몸방향": 0, "자세": "서기"}],
+          "카메라": {"크기": "원경", "각도": "눈높이", "보는대상": ["sae", "sin"], "방위": 180}}
+    p2 = os.path.join(out_dir, "거리.json"); json.dump([st], open(p2, "w", encoding="utf-8"), ensure_ascii=False)
+    run(p2, out_dir)
+    cs = json.load(open(os.path.join(out_dir, "거리_배경카메라.json"), encoding="utf-8"))["거리꾸밈"]
+    must(cs and cs["꾸민건물"] == 1 and cs["창줄면적"] > 0.02 and cs["길"] and cs["땅표시면적"] > 0.005, f"거리: 먼 건물 창 줄·차로 표시가 들어감 {cs}")
+    S.set_screen(F); sc, cam, *_ = S.build(st)
+    props = street_props(sc, cam, st); persons = _persons_xy(sc)
+    cars = [o for o in props if o["종류"] == "주차된차" and o["크기"][2] > 0.7]
+    must(cars and all(min(float(np.linalg.norm(np.asarray(o["자리"]) - p_)) for p_ in persons) >= 3.5 for o in cars) and not any(_blocks_view(o["자리"], 2.2, cam, persons) for o in cars),
+         f"거리: 주차된 차는 인물 3.5m 밖·시선 앞 아님 {[o['자리'] for o in cars]}")
+    must(abs(_cross_at(road_plan(sc), sc, sc["방"]) - 5.5) < 0.01, "거리: 차로 위에 선 두 사람 자리에 횡단보도")
+    cpx = np.asarray(Image.open(os.path.join(out_dir, "거리_배경색.png")).convert("RGB")).astype(int)
+    must((np.abs(cpx - np.array(GLASS) * 0.74).sum(-1) < 12).mean() + (np.abs(cpx - np.array(GLASS) * 0.86).sum(-1) < 12).mean() > 0.003, "거리: 색 밑그림에 유리 색 창")
+    S.set_screen(S.DEFAULT_SCREEN)
+    st2 = dict(st, 거리꾸밈=False, id="거리끔"); p3 = os.path.join(out_dir, "거리끔.json"); json.dump([st2], open(p3, "w", encoding="utf-8"), ensure_ascii=False); run(p3, out_dir)
+    must(json.load(open(os.path.join(out_dir, "거리끔_배경카메라.json"), encoding="utf-8"))["거리꾸밈"] is None, "거리꾸밈 false 면 끔")
     print("자체 검사", "통과" if ok else "실패", flush=True)
     return ok
 

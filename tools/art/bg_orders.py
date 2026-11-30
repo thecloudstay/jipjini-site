@@ -283,10 +283,16 @@ PLACE_COLORS = {
     "식탁": "Colors of this kitchen: faded cream wallpaper with a pale green floral pattern, a white refrigerator, cherry-brown wooden cabinets and counter fronts, "
             "a light beige counter top, a light brown wooden dining table under a pale cream vinyl tablecloth, a yellowish-brown vinyl floor; no purple, no magenta, no saturated blue furniture.",
     "부동산앞": "Colors of this street: a cream plastered shop front with a teal-green blank signboard, red-brown brick buildings beside it, gray utility poles, "
-              "a light gray square paving-block sidewalk, blue-gray asphalt road, a green roadside tree; no neon, no purple.",
+              "a light gray square paving-block sidewalk, a medium gray asphalt road with white edge lines, a yellow center line and a white zebra crosswalk, "
+              "parked cars at the curb, cream and pale apricot buildings with rows of windows behind, a green roadside tree; no neon, no purple, no dark navy road.",
     "아파트앞": "Colors of this place: cream and pale apricot concrete walls with brown stains, gray steel railings, brown wooden doors, a light gray sidewalk, medium gray asphalt, "
-              "small green shrubs; no neon, no saturated teal."}
-COLOR_INIT = 0.8   # 색 밑그림 잡음 제거 세기(1 = 밑그림 무시). 낮을수록 색 배치를 더 붙잡고 붓 맛은 줄어듦
+              "small green shrubs, parked cars on white parking lines, neighboring apartment blocks with rows of windows and balconies; no neon, no saturated teal."}
+# 2026-12-01 0300 대원경 「낮인데 푸르고 어둡다」: 시간대 색 기울임은 낮에 없음(TIME_GRADE 「낮」 = None, 그대로가 맞음)을 확인 — 원인은 색 밑그림(회청색 길 한 장·회색 건물)과
+# 문장 「blue-gray asphalt」. 길·건물 색은 scene3d_bg 거리 꾸밈이 고치고, 바깥 낮 컷에는 햇빛 문장을 더한다.
+DAY_SAY = {"낮": "Bright neutral midday sunlight, sunlit warm facades, light gray road, no blue color cast, not dark.",
+           "오후": "Warm afternoon sunlight on the facades, light gray road, no blue color cast, not dark."}
+COLOR_INIT = 0.9   # 색 밑그림 잡음 제거 세기(1 = 밑그림 무시). 낮을수록 색 배치를 더 붙잡고 붓 맛은 줄어듦
+# 2026-12-01 0330 판정: 0.9 판이 서랍 선 등 세부가 가장 좋고(0.8 본 판보다 질감·선이 살아 있음), 0.45 는 민무늬 → 기본 0.9(밑그림 힘 절반).
 # 2026-12-01 0330: 0230 식탁 판 「색 밑그림 켬 = 색 안정·민무늬 / 끔 = 꽃무늬·질감 살아 있음」. 주문의 「세기」는 잡음 제거 값이라 낮추면 3D 민무늬 색판을 더 붙잡는다
 # (0.45 로 낮추면 더 민무늬). 밑그림 힘을 절반으로 = 잡음 제거 0.9(밑그림이 남기는 몫 0.2 → 0.1). 비교판 「-색밑그림중간」이 이 값.
 COLOR_INIT_MID = 0.9
@@ -366,7 +372,9 @@ def _rel(*p): return "/".join(x.strip("/") for x in p if x)
 # 주문 「안팎」으로 신발 문장을 덮어쓴다(qwen_edit.ep_life_place 가 「생활장소」보다 먼저 읽음). 표가 없으면 건너뜀.
 OUTFIT_TABLE = os.path.join(HERE, "..", "..", "art", "의상", "장면별의상표_s01L.json")
 def outfit_sides(path=OUTFIT_TABLE):
-    """장면별 의상표 → {컷: 안팎}. 「해당 없음」 장면은 뺌."""
+    """장면별 의상표 → {컷: 안팎}. 「해당 없음」 장면은 뺌.
+    2026-12-01 고침: 13장면처럼 한 칸에 컷별로 다른 값(「k13a 바깥 풍경, k13c·k13e 실내」)이면 쉼표로 나눠 그 컷이 적힌 조각의 값만 씀
+    (옛 판은 글 전체를 세 컷에 같이 넣어 qwen_edit 가 「k13a …」로 시작하는 글을 못 읽고 건너뜀)."""
     try:
         with open(path, encoding="utf-8") as f: T = json.load(f)
     except Exception: return {}
@@ -374,12 +382,17 @@ def outfit_sides(path=OUTFIT_TABLE):
     for sc in T.get("장면") or []:
         v = str(sc.get("안팎") or "")
         if not v or v.startswith("해당"): continue
-        for k in sc.get("컷") or []: out[k] = v
+        segs = [x.strip() for x in re.split(r"[,，;]", v) if x.strip()]
+        for k in sc.get("컷") or []:
+            hit = [sg for sg in segs if re.search(r"(?<![0-9a-z])" + re.escape(k) + r"(?![0-9a-z])", sg)]
+            vv = re.sub(r"^\s*(k\d+[a-z]*\s*[·・/]?\s*)+", "", hit[0]).strip() if hit else v
+            if vv and not vv.startswith("해당"): out[k] = vv
     return out
 
-def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=40001, mode="흰바탕", mats=None, sides=None):
+def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=40001, mode="흰바탕", mats=None, sides=None, geo="입체/s01L"):
     """→ (배경판 주문, 화그림 주문, 공유표). place_dir: {컷: 장소 폴더 이름}(대표 컴퓨터 입체\\s01L\\<폴더>\\).
-    mats: {장소: 재질}(배치 파일 「공통.재질」) — 판 주문 「재질」로 넣음(3D 배경카메라.json 에 재질이 없을 때 painter 가 씀)."""
+    mats: {장소: 재질}(배치 파일 「공통.재질」) — 판 주문 「재질」로 넣음(3D 배경카메라.json 에 재질이 없을 때 painter 가 씀).
+    geo: 대표 컴퓨터 입체 폴더(art_train 기준) — 본편 「입체/s01L」, 시점판 「입체/s01L_시점」."""
     plate_rn = plate_rn or rn + "_배경판"
     tmap = times_from_bg(bg_order)
     items = [g for g in hwa.get("그림") or [] if g.get("입체") and not g.get("카드")]
@@ -390,7 +403,7 @@ def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=
     plates, figs, scenery, miss = [], [], [], []
     for g in groups:
         k = g["판"]; pl, tm = keyf(k); src = (tmap.get(k) or (None, None, {}))[2] or {}
-        base = f"입체/s01L/{pl}/{k}"
+        base = f"{geo}/{pl}/{k}"
         o = {kk: v for kk, v in src.items() if kk not in ("id", "컷", "깊이", "윤곽", "밑그림", "후보수", "기준판")}
         o.update({"종류": "배경", "단계": o.get("단계", "완성"), "id": f"s01L-배경-{pl}-{tm}-{k}", "인물": [], "크기": [W0, H0],
                   "컷": list(g["컷"]), "깊이": {"그림": base + "_배경깊이.png", "세기": 0.7, "끝": 0.75},
@@ -407,6 +420,8 @@ def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=
         if pc and pc not in (o.get("지시어_추가") or ""): o["지시어_추가"] = ((o.get("지시어_추가") or "").rstrip() + " " + pc).strip()
         if "소품" in cm or cm.get("야외") is not None:   # 새 3D 출력(배경색 그림 있음)
             o["색밑그림"] = {"그림": base + "_배경색.png", "세기": COLOR_INIT}
+        ds = DAY_SAY.get(TIME_ALIAS.get(tm, tm)) if cm.get("야외") else None
+        if ds and ds not in (o.get("지시어_추가") or ""): o["지시어_추가"] = ((o.get("지시어_추가") or "").rstrip() + " " + ds).strip()
         cs = cam_say(cm.get("숙임각"))
         if cs and o.get("지시어_추가"): o["지시어_추가"] = re.sub(r"\beye level\b", cs, o["지시어_추가"]) if re.search(r"\beye level\b", o["지시어_추가"]) else o["지시어_추가"].rstrip() + f" Camera: {cs}."
         fs = PLACE_FURN.get(pl)
@@ -420,11 +435,11 @@ def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=
         if k not in use: miss.append(k); continue
         grp = by_cut[k]; pk = grp["판"]; ppl, ptm = keyf(pk)
         plate = f"결과/{plate_rn}/완성/s01L-배경-{ppl}-{ptm}-{pk}.png"
-        base = f"입체/s01L/{pl}/{k}"
+        base = f"{geo}/{pl}/{k}"
         props = bool(((tmap.get(k) or (None, None, {}))[2] or {}).get("배경에서_뺀_상자"))   # 이 장소 판에서 뺀 소품 상자가 있으면 소품 컷
         if g.get("인물") in PERSONLESS and not g.get("함께") and not props:
             sc = {"id": k, "배경판": plate, "배경카메라": base + "_배경카메라.json"}
-            if pk != k: sc["배경판공유"] = {"원판카메라": f"입체/s01L/{place_dir.get(pk)}/{pk}_배경카메라.json", "덮음": grp["덮음"].get(k)}
+            if pk != k: sc["배경판공유"] = {"원판카메라": f"{geo}/{place_dir.get(pk)}/{pk}_배경카메라.json", "덮음": grp["덮음"].get(k)}
             scenery.append(sc); continue
         it = {kk: g[kk] for kk in ("id", "인물", "함께", "지시문", "구도", "입벌림변형", "비고", "장면", "입체", "소품상자") if kk in g}
         if it.get("지시문"): it["지시문"] = GLASSES_OLD.sub("round glasses", it["지시문"])   # 2026-11-30 23:23 대표 정정: 새신랑 안경은 둥근 테(옛 화그림의 사각 뿔테 문장을 주문에 남기지 않음)
@@ -435,14 +450,14 @@ def build(hwa, bg_order, cams, place_dir, rn="s01L본편", plate_rn=None, seed0=
             if hp: it["소품상자"] = hp; it["소품상자색"] = "gray" if cm.get("소품색") == "회색" else "yellow"
             else: it.pop("소품상자", None)
         if cm.get("야외"): it["생활장소"] = "집밖"   # 2026-12-01 k04a 바깥 실내화: 흰 바탕 단계가 장소 낱말을 지워도 신발 규칙이 바깥을 알게
-        sd = (outfit_sides() if sides is None else sides).get(k)
+        _sd = outfit_sides() if sides is None else sides; sd = _sd.get(k) or _sd.get(re.sub(r"_시점.*$", "", k))   # 시점판(k03a_시점)도 원래 컷의 안팎
         if sd: it["안팎"] = sd
         it.update({"씨앗": int(g.get("씨앗") or seed0), "배경판": plate, "배경판방식": mode, "배치캔버스": True,
                    "인형층": base + "_인형층.png", "인형마스크": base + "_인형마스크.png", "인형전체마스크": base + "_인형전체마스크.png",
                    "앞가림": base + "_앞가림.png", "바닥마스크": base + "_바닥마스크.png", "배경카메라": base + "_배경카메라.json",
                    "배치검수": base + "_검수.json"})
         if pk != k:
-            it["배경판공유"] = {"원판카메라": f"입체/s01L/{place_dir.get(pk)}/{pk}_배경카메라.json", "덮음": grp["덮음"].get(k), "자리차m": grp["자리차"].get(k)}
+            it["배경판공유"] = {"원판카메라": f"{geo}/{place_dir.get(pk)}/{pk}_배경카메라.json", "덮음": grp["덮음"].get(k), "자리차m": grp["자리차"].get(k)}
         figs.append(it)
     plate_order = {"회차": plate_rn, "설명": "배경판(컷마다, 공유 묶음은 한 장). 재질 문장·벽바닥 경계는 painter 가 배경카메라.json 을 읽어 붙임.", "주문": plates}
     fig_order = {"화": rn, "화면": [W0, H0], "기준만": False, "기준다시": [], "변형끔": True, "따름재시도": 1, "읽기크기": 0, "인물축소": 512, "걸음": 4, "장수": 2,
@@ -569,6 +584,12 @@ def self_test():
     _p4, fo4, _t4 = build(hwa2, bgo2, cams2, {"a": "식탁", "o": "아파트앞"}, rn="시험4", sides={"a": "실내", "o": "현관(신발 신은 채)"})
     F4 = {x["id"]: x for x in fo4["그림"]}
     must(F4["a"].get("안팎") == "실내" and F4["o"].get("안팎", "").startswith("현관"), f"의상표 안팎을 주문에(인물 설정은 그대로) {F4['a'].get('안팎')} / {F4['o'].get('안팎')}")
+    import tempfile as _tf
+    tp = os.path.join(_tf.mkdtemp(), "표.json")
+    json.dump({"장면": [{"컷": ["k13a", "k13c", "k13e"], "안팎": "k13a 바깥 풍경, k13c·k13e 실내"}, {"컷": ["k02c"], "안팎": "해당 없음"}, {"컷": ["k05a"], "안팎": "현관(신발 신은 채)"}]},
+              open(tp, "w", encoding="utf-8"), ensure_ascii=False)
+    os_ = outfit_sides(tp)
+    must(os_ == {"k13a": "바깥 풍경", "k13c": "실내", "k13e": "실내", "k05a": "현관(신발 신은 채)"}, f"의상표 한 칸에 컷별 값이 섞이면 컷마다 나눔 {os_}")
     sd0 = outfit_sides(); must(sd0.get("k04a") == "바깥" and sd0.get("k05c", "").startswith("현관") and sd0.get("k12e") == "실내" or not os.path.exists(OUTFIT_TABLE), f"장면별 의상표 읽기 k04a·k05c·k12e {[sd0.get(k) for k in ('k04a', 'k05c', 'k12e')]}")
     cams3 = dict(cams2, a=dict(cams2["a"], 소품색="회색")); _p3, fo3, _t3 = build(hwa2, bgo2, cams3, {"a": "식탁", "o": "아파트앞"}, rn="시험3")
     must({x["id"]: x for x in fo3["그림"]}["a"]["소품상자색"] == "gray" and "black smartphone" in {x["id"]: x for x in fo3["그림"]}["a"]["소품상자"], "사람이 든 소품: 회색 상자 + 색은 글로")

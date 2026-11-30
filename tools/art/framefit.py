@@ -44,6 +44,8 @@ LIMITS = {
     "윗팔각": 40.0,             # ④ 어깨→팔꿈치 방향 차(도)
     "아래팔각": 55.0,           # ④ 팔꿈치→손목 방향 차(도)
     "팔듦": 0.25,               # ④ 손목이 어깨보다 머리 크기 × 이 값 넘게 위면 「든 팔」
+    "손자리": 0.6,              # ④ (2026-12-01 0330) 목 기준 손목 자리 차가 머리 크기 × 이 값 이하면 「손이 같은 자리」 — 마디 각도 차는 경고만
+    "원근짧음": 0.45,           # ④ 마디의 화면 길이가 머리 크기 × 이 값 밑이면 카메라 쪽으로 뻗어 짧아진 마디 — 각도를 견주지 않음
     "앉음_허벅지": 0.5,         # ⑤ 허벅지(골반→무릎)의 세로 성분 ÷ 길이 가 이 값 밑이면 앉음
     "인형색%": 1.0,             # ⑦ 인형 색 그대로인 평평한 덩어리가 화면의 이 % 넘으면 어긋남
 }
@@ -470,35 +472,69 @@ def arms(P, size):
     return out
 
 
-def _arm_cmp(A, B, Dp, W, H):
-    """인형 팔 A[0]·A[1] 과 그림 팔 B[0]·B[1] 을 차례대로 견줌 → (어긋남 글 목록, 견준 수)."""
+def _seg_len(P, a, b): return math.hypot(P[b][0] - P[a][0], P[b][1] - P[a][1]) if (a in P and b in P) else 0.0
+
+
+def _arm_cmp(A, B, Dp, W, H, P=None, size_d=None, size_p=None):
+    """인형 팔 A[0]·A[1] 과 그림 팔 B[0]·B[1] 을 차례대로 견줌 → (어긋남 목록, 견준 수). 어긋남 항목 = (팔 번호, 갈래, 글) — 갈래 「각」(마디 각도) · 「듦」(든/내린 뒤바뀜).
+    (2026-12-01 0330) 마디의 화면 길이가 머리 크기 × 원근짧음 밑이면(카메라 쪽으로 뻗어 짧아진 팔) 그 마디 각도는 견주지 않는다 — 짧은 마디의 각도는 관절 점이 몇 픽셀만 흔들려도 수십 도 바뀜."""
     msgs, judged = [], 0
-    for side, x, y in (("화면왼쪽팔", A[0], B[0]), ("화면오른쪽팔", A[1], B[1])):
-        s, e, w = x["점"]
-        for part, ends, lim in (("윗팔", (s, e), LIMITS["윗팔각"]), ("아래팔", (e, w), LIMITS["아래팔각"])):
+    for ai, (side, x, y) in enumerate((("화면왼쪽팔", A[0], B[0]), ("화면오른쪽팔", A[1], B[1]))):
+        s, e, w = x["점"]; s2, e2, w2 = y["점"]
+        for part, ends, ends2, lim in (("윗팔", (s, e), (s2, e2), LIMITS["윗팔각"]), ("아래팔", (e, w), (e2, w2), LIMITS["아래팔각"])):
             if x[part] is None or y[part] is None or not all(_inside(Dp[k], W, H) for k in ends): continue
+            if size_d and size_p and P is not None:
+                if _seg_len(Dp, *ends) < LIMITS["원근짧음"] * size_d or _seg_len(P, *ends2) < LIMITS["원근짧음"] * size_p: continue
             judged += 1; dd = _adiff(x[part], y[part])
-            if dd > lim: msgs.append(f"{side} {part} {dd:.0f}도")
+            if dd > lim: msgs.append((ai, "각", f"{side} {part} {dd:.0f}도"))
         if x["듦"] is not None and y["듦"] is not None and _inside(Dp[w], W, H):
             judged += 1
-            if x["듦"] != y["듦"]: msgs.append(f"{side} {'든' if x['듦'] else '내린'} 팔이 {'든' if y['듦'] else '내린'} 팔로")
+            if x["듦"] != y["듦"]: msgs.append((ai, "듦", f"{side} {'든' if x['듦'] else '내린'} 팔이 {'든' if y['듦'] else '내린'} 팔로"))
     return msgs, judged
 
 
+def _hand_near(Dp, P, w_doll, size_d, size_p, W, H):
+    """인형 손목 w_doll 자리(목 기준, 머리 크기 단위)에 그림 손목(어느 쪽 팔이든) 하나가 있나 → (거리 또는 None). 손이 무엇을 하는지는 손 자리가 정한다."""
+    if not (size_d and size_p) or w_doll not in Dp or not _inside(Dp[w_doll], W, H): return None
+    od = Dp.get(1); op = P.get(1)
+    if od is None or op is None: return None
+    vd = ((Dp[w_doll][0] - od[0]) / size_d, (Dp[w_doll][1] - od[1]) / size_d)
+    best = None
+    for k in (4, 7):
+        if k not in P: continue
+        vp = ((P[k][0] - op[0]) / size_p, (P[k][1] - op[1]) / size_p)
+        dd = math.hypot(vd[0] - vp[0], vd[1] - vp[1]); best = dd if best is None else min(best, dd)
+    return best
+
+
 def arm_check(Dp, P, size_d, size_p, W, H):
-    """팔 견주기 → (어긋남 글 목록, 견준 수, 좌우 바꿔 짝지었나) 또는 None(어깨를 못 찾음).
+    """팔 견주기 → (어긋남 글 목록, 견준 수, 좌우 바꿔 짝지었나, 경고 글 목록) 또는 None(어깨를 못 찾음).
     2026-12-01 0230 k12e 원인: 3/4 돌아선 인형은 먼 쪽 어깨(화면 왼쪽)의 팔이 몸 앞을 가로질러 휴대폰을 내밀고, 큐원은 가까운 쪽 팔로 내밀어 그림 —
     동작은 같은데 「화면 왼쪽 어깨 팔」끼리 견줘 윗팔 77~80도로 3번 모두 어긋남. 몸이 돌아서 어깨 폭이 머리의 0.8 배 밑이면(정면·뒤가 뚜렷하지 않으면)
-    좌우를 바꿔 짝지은 쪽도 보고 덜 어긋난 쪽을 씀. 정면이 뚜렷한 몸은 그대로(팔을 바꿔 든 것은 어긋남)."""
+    좌우를 바꿔 짝지은 쪽도 보고 덜 어긋난 쪽을 씀. 정면이 뚜렷한 몸은 그대로(팔을 바꿔 든 것은 어긋남).
+    2026-12-01 0330 원인(바꿔 짝지어도 「화면왼쪽팔 윗팔 61~66도」로 두 장 모두 다시 그림, 눈으로는 휴대폰 든 팔이 맞음):
+      인형 팔은 몸 앞을 가로질러 카메라 쪽으로 뻗고(윗팔이 원근으로 짧고 팔꿈치가 몸통에 겹침), 그림의 팔꿈치는 소매 속이라 자세 인식이 아래로 찍음 —
+      손목 자리(휴대폰)는 인형과 머리 크기 0.3 배 안으로 같은데 윗팔 각도 하나가 한도 40도를 넘은 것. 마디 각도는 「같은 동작」을 가르는 데 약한 근거다.
+      → ① 원근으로 짧아진 마디는 각도를 견주지 않음 ② 손목이 인형 손목 자리(목 기준, 머리 크기 0.6배 안)에 있으면 그 팔의 각도 차는 경고만
+         ③ 그 밖에도 한 팔의 한 마디 각도만 어긋나면 경고만(든 팔/내린 팔이 뒤바뀐 것·두 마디 이상은 그대로 어긋남)."""
     A, B = arms(Dp, size_d), arms(P, size_p)
     if not (A and B): return None
-    msgs, judged = _arm_cmp(A, B, Dp, W, H)
+    msgs, judged = _arm_cmp(A, B, Dp, W, H, P, size_d, size_p)
     _, sd = body_dir(Dp, size_d); _, sp = body_dir(P, size_p)
     turned = any(v is not None and abs(v) < LIMITS["어깨폭_뚜렷"] for v in (sd, sp))
+    sw = False
     if msgs and turned:
-        m2, j2 = _arm_cmp(A, B[::-1], Dp, W, H)
-        if j2 and len(m2) < len(msgs): return m2, j2, True
-    return msgs, judged, False
+        m2, j2 = _arm_cmp(A, B[::-1], Dp, W, H, P, size_d, size_p)
+        if j2 and len(m2) < len(msgs): msgs, judged, sw = m2, j2, True
+    hard, warn = [], []
+    for ai, kind, txt in msgs:
+        if kind == "각":
+            hn = _hand_near(Dp, P, A[ai]["점"][2], size_d, size_p, W, H)
+            if hn is not None and hn <= LIMITS["손자리"]: warn.append(f"{txt}(손목은 인형 손 자리 {hn:.2f}머리 안 — 같은 동작)"); continue
+        hard.append((ai, kind, txt))
+    if len(hard) == 1 and hard[0][1] == "각":
+        warn.append(hard[0][2] + "(한 팔 한 마디만 — 경고)"); hard = []
+    return [t for _a, _k, t in hard], judged, sw, warn
 
 
 def sit_of(P):
@@ -541,7 +577,7 @@ def doll_blobs(arr, layout_arr, colors):
 def conform(dolls, drawn, W, H, arr=None, layout_arr=None, refs=None, fitrec=None):
     """인형(dolls_of 결과)과 그린 사람(find_people 결과, 같은 좌표계)을 견줌. 칸(영상 프레임)마다 불러 쓸 수 있게 파일을 다루지 않는다."""
     m = match(dolls, drawn, W, H, arr, refs)
-    res = {"짝": {k: int(v) for k, v in m.items()}, "인물": {}, "어긋남": [], "판단못함": []}
+    res = {"짝": {k: int(v) for k, v in m.items()}, "인물": {}, "어긋남": [], "판단못함": [], "경고": []}
     bad = lambda item, who, why: res["어긋남"].append(f"{who}:{item}({why})")
     unk = lambda item, who: res["판단못함"].append(f"{who}:{item}")
     n_joint, n_found = 0, 0
@@ -583,12 +619,13 @@ def conform(dolls, drawn, W, H, arr=None, layout_arr=None, refs=None, fitrec=Non
         ac = arm_check(Dp, P, size_d, size_p, W, H)
         if ac is None: r["팔"] = "판단 못 함"; unk("팔", pid)
         else:
-            msgs, judged, sw = ac
+            msgs, judged, sw, aw = ac
             if sw: r["팔짝"] = "좌우 바꿔 짝지음(돌아선 몸 — 어느 손으로 하든 같은 동작)"
             if not judged: r["팔"] = "판단 못 함"; unk("팔", pid)
             else:
-                r["팔"] = "따름" if not msgs else "어긋남 " + ", ".join(msgs)
+                r["팔"] = ("따름" if not msgs else "어긋남 " + ", ".join(msgs)) + (f" · 경고 {', '.join(aw)}" if aw else "")
                 if msgs: bad("팔", pid, ", ".join(msgs))
+                for t in aw: res["경고"].append(f"{pid}:팔({t})")
         # ⑤ 앉음/섬
         dvis = all(_inside(Dp[k], W, H) for k in (8, 9) if k in Dp) and 9 in Dp
         sp, sv = sit_of(P)
@@ -786,6 +823,17 @@ def self_test(chk_path=None):
     ac = arm_check(Dt, Pt, 100.0, 100.0, W, H); must(ac and not ac[0] and ac[2], f"돌아선 몸(어깨 폭 0.7): 팔 좌우를 바꿔 짝지으면 따름 {ac}")
     Df = {**Dt, 2: (220, 310), 5: (380, 310)}; Pf = {**Pt, 2: (220, 310), 5: (380, 310)}
     af = arm_check(Df, Pf, 100.0, 100.0, W, H); must(af and af[0] and not af[2], f"정면이 뚜렷한 몸(어깨 폭 1.6): 팔을 바꿔 든 것은 그대로 어긋남 {af}")
+    # 2026-12-01 0330 k12e 재현: 몸 앞을 가로질러 휴대폰을 내민 팔 — 그림의 팔꿈치가 소매 속이라 아래로 찍혀 윗팔 각도만 62도 차, 손목(휴대폰) 자리는 같음
+    Dk = {1: (323.9, 303.2), 2: (236.9, 334.8), 3: (365.8, 337.6), 4: (493.7, 324.2), 5: (400.6, 321.7), 6: (378.1, 419.1), 7: (410.4, 520.1)}
+    Pk = dict(Dk); Pk[3] = (236.9 + 129 * math.cos(math.radians(63)), 334.8 + 129 * math.sin(math.radians(63))); Pk[4] = (480.0, 335.0)
+    ak = arm_check(Dk, Pk, 206.0, 206.0, 1152, 864)
+    must(ak and not ak[0] and ak[3] and "손목은 인형 손 자리" in ak[3][0], f"0330 k12e: 윗팔 각도만 다르고 손목 자리가 같으면 통과 + 경고 {ak}")
+    Ph = dict(Dk); Ph[3] = (240.0, 440.0); Ph[4] = (245.0, 540.0)   # 휴대폰 든 팔을 내려 버린 그림 — 손목이 멂, 두 마디가 어긋남
+    ah = arm_check(Dk, Ph, 206.0, 206.0, 1152, 864)
+    must(ah and ah[0], f"0330 k12e: 내밀어야 할 팔을 내려뜨리면 그대로 어긋남 {ah}")
+    Ps = dict(Dk); Ps[3] = (300.0, 335.0)   # 윗팔이 원근으로 짧게 보이는 그림(화면 길이 0.31 머리) — 각도는 견주지 않음
+    as_ = arm_check(Dk, Ps, 206.0, 206.0, 1152, 864)
+    must(as_ and not as_[0], f"원근으로 짧아진 마디는 각도를 견주지 않음 {as_}")
     # 가림 그림
     cf = {"짝": {"sae": 0}, "사람점": [{"점": {"0": [300, 400], "1": [300, 520], "2": [220, 540], "5": [380, 540], "14": [280, 380], "15": [320, 380]}}]}
     p = keep_mask(cf, ["sae"], W, H, "/tmp/_가림시험.png"); a = np.asarray(Image.open(p))

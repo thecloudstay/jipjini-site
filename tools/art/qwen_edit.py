@@ -1082,6 +1082,75 @@ def _alpha_of(im, white_only=False):
                    .filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1)))   # 한 픽셀 줄여 흰 테두리 안 남게
     return m.astype(np.float32) / 255.0, "흰색기준"
 
+FRINGE_DEPTH = 0.012   # 흰 테 깎기: 사람 덩어리 바깥에서 안쪽으로 흰 화소를 따라 들어가는 최대 깊이(화면 가로 대비, 1152 에서 약 14픽셀)
+FRINGE_WHITE = (228, 16)   # 흰 화소: 가장 어두운 채널 ≥ 228 이고 채널 차 ≤ 16(크림 스웨터 235·225·205 는 채널 차 30 이라 안 깎임)
+FRINGE_KEEP_FEET = 0.06    # 덩어리 아래 이 비율은 깎지 않음(흰 운동화 — 외곽선이 끊겨도 신발을 지킴)
+
+def _white_fringe(a, im):
+    """(2026-12-01 0330 합성 1: 휴대폰 가장자리에 흰 조각이 남음) 오려 낸 사람 가장자리의 흰 테를 깎는다 → (새 투명도, 새 그림, 깎은 화소 수).
+    원인: 인물 분리 모델의 마스크가 휴대폰 모서리 옆 흰 바탕 몇 십 픽셀을 사람으로 잡았고(가는 틈·뾰족한 모서리), 반투명 가장자리 화소의 색에는
+    흰 바탕이 섞여 있다(배경판 위에 얹으면 밝은 테). ① 덩어리 바깥(투명)에서 시작해 「흰 화소」만 따라 안쪽으로 FRINGE_DEPTH 까지 들어가며 투명으로
+    — 외곽선(어두운 선)에서 멈추므로 선 안쪽의 흰 옷·흰 신발은 안 깎임, 덩어리 아래 6%(신발)는 건너뜀 ② 반투명 가장자리는 흰 바탕을 빼 원래 색으로 되돌림
+    (색 = (보이는 색 − (1 − 투명도) × 흰색) ÷ 투명도)."""
+    import numpy as np
+    from PIL import Image
+    rgb = np.asarray(im.convert("RGB")).astype(np.float32); H, W = a.shape
+    m = a > 0.5
+    if not m.any(): return a, im, 0
+    white = (rgb.min(-1) >= FRINGE_WHITE[0]) & ((rgb.max(-1) - rgb.min(-1)) <= FRINGE_WHITE[1])
+    guard = np.zeros((H, W), bool)
+    lab, n = _label(m)
+    if n:
+        ys, xs = np.nonzero(lab)
+        lv = lab[ys, xs]; top = np.full(n + 1, H); bot = np.full(n + 1, -1)
+        np.minimum.at(top, lv, ys); np.maximum.at(bot, lv, ys)
+        cut = bot - FRINGE_KEEP_FEET * (bot - top + 1)
+        guard[ys, xs] = ys >= cut[lv]
+    reach = ~m
+    peel = np.zeros((H, W), bool)
+    for _ in range(max(12, int(round(FRINGE_DEPTH * W)))):
+        g = reach.copy(); g[1:] |= reach[:-1]; g[:-1] |= reach[1:]; g[:, 1:] |= reach[:, :-1]; g[:, :-1] |= reach[:, 1:]
+        new = g & m & white & ~guard & ~peel
+        if not new.any(): break
+        peel |= new; reach |= new
+    a2 = np.where(peel, 0.0, a).astype(np.float32)
+    soft = (a2 > 0.12) & (a2 < 0.985)
+    if soft.any():
+        al = a2[soft][:, None]
+        rgb[soft] = np.clip((rgb[soft] - (1 - al) * 255.0) / al, 0, 255)
+    return a2, Image.fromarray((rgb + 0.5).astype(np.uint8)), int(peel.sum())
+
+SKEL_LIMBS = ((1, 2), (2, 3), (3, 4), (1, 5), (5, 6), (6, 7), (1, 8), (8, 9), (9, 10), (1, 11), (11, 12), (12, 13), (1, 0), (0, 14), (0, 15), (14, 16), (15, 17))
+
+def _skel_split(c, people, k):
+    """(2026-12-01 0330) 붙은 두 사람 덩어리를 자세 인식 뼈대에 가까운 쪽으로 나눔 → 마스크 k 개 또는 None.
+    옛 길(가운데 기둥 세로줄에서 자름)은 내민 팔·휴대폰처럼 가장 가는 곳을 잘라 휴대폰 끝이 다른 사람 층으로 넘어가 따로 옮겨졌음."""
+    import numpy as np
+    H, W = c.shape
+    sk = []
+    for pp in people or []:
+        P = {int(kk): v for kk, v in (pp.get("점") or {}).items()}
+        segs = [(P[i], P[j]) for i, j in SKEL_LIMBS if i in P and j in P]
+        if len(segs) < 3: continue
+        inside = sum(1 for v in P.values() if 0 <= int(v[1]) < H and 0 <= int(v[0]) < W and c[int(v[1]), int(v[0])])
+        if inside >= 3: sk.append(segs)
+    if len(sk) < k: return None
+    sk = sorted(sk, key=lambda sg: -len(sg))[:k]
+    ys, xs = np.nonzero(c); X, Y = xs.astype(np.float32), ys.astype(np.float32)
+    D = np.full((len(sk), len(xs)), np.inf, np.float32)
+    for pi, segs in enumerate(sk):
+        for a_, b_ in segs:
+            ax, ay, bx, by = float(a_[0]), float(a_[1]), float(b_[0]), float(b_[1]); dx, dy = bx - ax, by - ay; L2 = dx * dx + dy * dy
+            t = np.clip(((X - ax) * dx + (Y - ay) * dy) / L2, 0, 1) if L2 > 1e-6 else np.zeros_like(X)
+            D[pi] = np.minimum(D[pi], (X - ax - t * dx) ** 2 + (Y - ay - t * dy) ** 2)
+    own = D.argmin(0)
+    out = []
+    for pi in range(len(sk)):
+        m = np.zeros(c.shape, bool); m[ys[own == pi], xs[own == pi]] = True
+        if m.sum() < 0.05 * c.sum(): return None
+        out.append(m)
+    return out
+
 # ── 「다」 확정판(2026-11-30 대표 「벽과 바닥을 구분한 뒤, 인물은 바닥에 서 있어야 함」) ──────────────────────────
 # 인물마다: 오린 인물의 발바닥(가장 아래 불투명 줄)을 3D 가 준 발 닿는 점에 맞추고, 키는 인형 전체 마스크 높이에 맞춤.
 # 3D 출력(scene3d_bg.py, 3D 감독): <컷>_바닥마스크.png(흰 = 바닥) · <컷>_배경카메라.json 「발닿는점」{인물: {오른발·왼발: {점, 판정}} 또는 {가운데}}·「바닥경계y」·「재질」.
@@ -1356,7 +1425,7 @@ def _fill_feet(c):
         out[by0:y1 + 1] = fb
     return out
 
-def ep_people_parts(a, persons, W, H, bottom_ok=False):
+def ep_people_parts(a, persons, W, H, bottom_ok=False, people=None):
     """(2026-12-01 0110 k04a 원인 확정: 큐원이 인형(화면 20%)을 따르지 않고 사람을 70% 크기로 온전히 그렸는데, 인형 둘레로 오려 허리 아래·등만 남김)
     흰 바탕 그림에서 실제로 그려진 사람을 사람별로 가른다: 흰색이 아닌 덩어리 중 사람다운 큰 것(화면 세 변 이상에 닿지 않고 화면 60% 미만)을
     인물 수만큼 고르고, 붙어 있으면 가운데 기둥(가장 덜 칠해진 세로줄)에서 나눈 뒤, 좌우 순서로 인형과 짝짓는다. → [(인형, 마스크)] 또는 None.
@@ -1379,8 +1448,13 @@ def ep_people_parts(a, persons, W, H, bottom_ok=False):
     comps = [c for _, c in sorted(strict, key=lambda t: -t[0])[:len(persons)]]
     if len(comps) < len(persons) and loose: comps += [c for _, c in sorted(loose, key=lambda t: -t[0])[:1]]
     if not comps: return None
-    while len(comps) < len(persons):   # 두 사람이 붙어 한 덩어리 → 가장 넓은 덩어리를 가운데 기둥에서 나눔
+    while len(comps) < len(persons):   # 두 사람이 붙어 한 덩어리 → 가장 넓은 덩어리를 뼈대 가까운 쪽으로(뼈대가 없으면 가운데 기둥에서) 나눔
         wi = max(range(len(comps)), key=lambda i: np.ptp(np.nonzero(comps[i].any(0))[0]))
+        if callable(people):   # 붙은 덩어리가 있을 때만 자세 인식을 돌림(발 단계 — 머리 단계는 이미 찾은 사람을 받음)
+            try: people = people()
+            except Exception as e: print("  뼈대 나눔용 자세 인식 실패", str(e)[:150], flush=True); people = None
+        sp = _skel_split(comps[wi], people, min(2, len(persons) - len(comps) + 1)) if people else None
+        if sp: comps.pop(wi); comps += sp; continue
         c = comps.pop(wi); xs = np.nonzero(c.any(0))[0]; x0, x1 = int(xs.min()), int(xs.max())
         lo, hi = x0 + int(0.25 * (x1 - x0)), x0 + int(0.75 * (x1 - x0))
         if hi <= lo: comps.append(c); break
@@ -1414,6 +1488,7 @@ def _drawn_head(m, people, W, H, hw_doll):
     best = None
     try:
         import framefit
+        if callable(people): people = people()
         mg = _grow(m, max(4, int(0.01 * W)))
         for pp in people or []:
             h = framefit.head_of(pp)
@@ -1497,7 +1572,16 @@ def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE, pe
     if src == dst: im.save(pre)
     P = np.asarray(Image.open(plate).convert("RGB").resize((W, H), Image.LANCZOS)).astype(np.float32)
     a, how = _alpha_of(im, white_only=bool(bp.get("소품만")))
+    peeled = 0
+    if bp.get("흰테깎기", True):   # 2026-12-01 0330: 사람 가장자리 흰 테·흰 조각 깎기(합성 1 휴대폰 옆 흰 조각)
+        a, im, peeled = _white_fringe(a, im)
     keep = ep_keep_region(bp, W, H)
+    if people is None and os.path.exists(pre):
+        import functools
+        @functools.lru_cache(None)
+        def people():   # 붙은 두 사람을 나눌 때·머리를 못 받았을 때만 부름(한 번만 돌림)
+            import framefit
+            return framefit.find_people(pre)[0]
     cut_px = 0.0
     chk = _load_json(chk_path) if chk_path else None
     cam = _load_json(bp.get("배경카메라")) if bp.get("배경카메라") else None
@@ -1517,12 +1601,12 @@ def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE, pe
     parts = None
     feet_all = bool(persons) and all((cont.get(p["id"]) or {}).get("화면안") and (cont.get(p["id"]) or {}).get("점") for p in persons)
     if persons and cam is not None and not bp.get("소품만") and feet_all:
-        parts = ep_people_parts(a, persons, W, H)
+        parts = ep_people_parts(a, persons, W, H, people=people)
     elif persons and chk and not bp.get("소품만") and not feet_all and not bp.get("옛오리기"):
         # 2026-12-01 0330 정식 길(머리 단계): 발이 화면 밖인 컷(허리·가슴 컷). 원인(0230 k12e): 큐원이 두 사람을 인형보다 70~100픽셀 왼쪽 위에 그렸고,
         # 옛 길은 그대로 두고 인형 둘레(+60픽셀) 밖을 버려 신랑·새댁 등이 세로로 잘림 + 흰 바탕 검사 「배경 그려짐 8~11%」 + 따름 「머리자리 11~15%」로 3번 모두 다시 그림.
         # → 사람별 덩어리를 통째로 오려 그린 머리를 인형 머리 자리·크기에 맞춰 옮긴다(아래·옆 끝에 걸친 사람은 끝에서 떨어지지 않게).
-        parts = ep_people_parts(a, persons, W, H, bottom_ok=True)
+        parts = ep_people_parts(a, persons, W, H, bottom_ok=True, people=people)
         if parts: parts = [(p, m, "머리") for p, m in parts]
     if parts and len(parts[0]) == 2: parts = [(p, m, "발") for p, m in parts]
     if parts:
@@ -1646,7 +1730,7 @@ def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE, pe
     except Exception as e: warn.append("인물자리 저장 실패 " + str(e)[:80])
     rec = {"오리기": how, "인물면적": round(float((A > 0.5).mean()), 3), "그림자": int(sum(1 for r in rec_p.values() if r.get("그림자"))),
            "그림자면적": round(float(shadow.mean()), 4), "인물": rec_p, "경고": warn, "배경판": plate, "바닥마스크": bool(floor is not None), "배경카메라": bool(cam is not None),
-           "남길영역": keep is not None, "버린면적": round(cut_px, 4), "인물색보정": tg}
+           "남길영역": keep is not None, "버린면적": round(cut_px, 4), "인물색보정": tg, "흰테깎음px": peeled}
     _ep_mark(dst, "흰바탕합성", rec)
     return rec
 
@@ -1947,7 +2031,9 @@ def _ep_follow(mjobs, fast, order):
             print("  따름 검사 실패", j["이름"], str(e)[:300], flush=True); j["_tries"].append((0, k, {"판정": "판단 못 함", "까닭": "검사 오류 " + str(e)[:200]})); return False
         fr = cf.get("화면맞춤") or {}
         why = f" · 까닭 {cf.get('까닭')}" if cf.get("판정") == "판단 못 함" else ""
-        print(f"  따름 {j['이름']} 시도{k}: {cf.get('판정')} · 화면 {fr.get('상태')} 확대 {fr.get('확대')} · 어긋남 {cf.get('어긋남') or '-'}{why}", flush=True)
+        # 2026-12-01 0330: 경고(한 팔 한 마디 각도·손목은 같은 자리)는 다시 그리지 않고 기록만 — 「다시」는 어긋남만 정함
+        print(f"  따름 {j['이름']} 시도{k}: {cf.get('판정')} · 화면 {fr.get('상태')} 확대 {fr.get('확대')} · 어긋남 {cf.get('어긋남') or '-'}{why}"
+              + (f" · 경고(다시 안 그림) {cf['경고']}" if cf.get("경고") else ""), flush=True)
         bad = list((au or {}).get("걸림") or [])
         if bad: cf = dict(cf, 다시=True, 흰바탕걸림=bad)
         j["_tries"].append((len(cf.get("어긋남") or []) + 2 * len(bad), k, cf))
@@ -2668,6 +2754,26 @@ def self_test_da():
     sd = os.path.join(d, "완성"); os.makedirs(sd, exist_ok=True)
     must(ep_scenery({"풍경": [{"id": "k02a", "배경판": os.path.join(d, "판.png")}, {"id": "k02b", "배경판": "/없음.png"}]}, sd) == 1
          and os.path.exists(os.path.join(sd, "k02a.png")), "풍경 컷: 배경판이 곧 열쇠 그림, 판이 없으면 건너뜀")
+    # 2026-12-01 0330 합성 1 재현: 휴대폰 모서리 옆 흰 바탕 조각을 인물 분리가 사람으로 잡음 + 반투명 가장자리에 흰 바탕이 섞임
+    fw = np.full((120, 120, 3), 255, np.uint8); fa = np.zeros((120, 120), np.float32)
+    fw[20:100, 30:60] = (30, 30, 40); fa[20:100, 30:60] = 1.0                    # 휴대폰(검정)
+    fa[30:50, 60:72] = 1.0                                                        # 흰 조각(마스크만 사람, 색은 흰 바탕)
+    fw[70:90, 40:50] = (250, 250, 250)                                            # 휴대폰 안쪽 흰 화면 반사(검정 테 안) — 지켜야 함
+    fw[20:100, 29] = (128, 128, 133); fa[20:100, 29] = 0.5                        # 반투명 가장자리(검정 50% + 흰 50%)
+    a2, im2, npx = _white_fringe(fa, Image.fromarray(fw))
+    r2 = np.asarray(im2).astype(int)
+    must(npx >= 200 and a2[40, 66] == 0 and a2[80, 45] == 1.0 and abs(r2[50, 29] - np.array([1, 1, 11])).max() <= 4,
+         f"흰 테 깎기: 바깥에 이어진 흰 조각 {npx}px 를 투명으로, 검정 테 안 흰 화면은 지킴, 반투명 가장자리 색은 흰 바탕을 뺀 원래 색({r2[50, 29].tolist()})")
+    fs = np.zeros((120, 160), np.float32); fs[30:110, 20:150] = 1.0; fsh = np.full((120, 160, 3), 255, np.uint8); fsh[30:110, 20:150] = (60, 60, 60)
+    fsh[100:110, 30:60] = (252, 252, 252)                                         # 아래 끝 흰 운동화(외곽선 끊김)
+    a3, _i3, _n3 = _white_fringe(fs, Image.fromarray(fsh))
+    must(a3[105, 40] == 1.0, "흰 테 깎기: 덩어리 아래 6%(흰 운동화)는 깎지 않음")
+    # 2026-12-01 0330: 붙은 두 사람(내민 팔 끝 휴대폰이 옆 사람에 닿음)을 뼈대 가까운 쪽으로 나눔 — 휴대폰이 내민 사람 쪽에 남음
+    cm = np.zeros((200, 300), bool); cm[40:200, 40:110] = True; cm[80:95, 110:200] = True; cm[70:110, 200:215] = True; cm[40:200, 215:280] = True
+    pp = [{"점": {1: (75, 60), 2: (55, 70), 5: (95, 70), 6: (150, 88), 7: (205, 88), 8: (60, 150), 11: (90, 150), 0: (75, 45)}},
+          {"점": {1: (247, 60), 2: (225, 70), 5: (270, 70), 8: (235, 150), 11: (260, 150), 0: (247, 45), 3: (222, 120)}}]
+    sp = _skel_split(cm, pp, 2)
+    must(sp is not None and sp[0][90, 205] and sp[0][88, 160] and sp[1][150, 250], "뼈대 나눔: 휴대폰(팔 끝)은 내민 사람 덩어리에(가운데 기둥 자르기면 휴대폰이 잘림)")
     return ok
 
 if __name__ == "__main__":
