@@ -21,7 +21,14 @@ for jf in sorted(glob.glob('tools/mk/video/tools/tts/jobs/*.json')):
         req = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/interactions', data=json.dumps(body).encode(),
                                      headers={'Content-Type': 'application/json', 'x-goog-api-key': GKEY})
         try:
-            r = json.load(urllib.request.urlopen(req, timeout=180))
+            # 분당 10회 한도: 호출 사이 6.5초 쉬고, 429 는 응답의 대기 초만큼 기다렸다 최대 3번 다시 한다
+            import time, re as _re
+            for _try in range(4):
+                try: r = json.load(urllib.request.urlopen(req, timeout=180)); break
+                except urllib.error.HTTPError as e:
+                    if e.code != 429 or _try == 3: raise
+                    m = _re.search(r'retry in ([\d.]+)s', e.read().decode('utf-8', 'replace')); time.sleep((float(m.group(1)) if m else 30) + 1)
+            time.sleep(6.5)
             aud = [c['data'] for st in r.get('steps', []) if st.get('type') == 'model_output' for c in st.get('content', []) if c.get('type') == 'audio']
             open(f'{OUT}/{name}.wav', 'wb').write(base64.b64decode(aud[-1])); print('만듦', name)
             if os.path.exists(f'{OUT}/{name}.txt'): os.remove(f'{OUT}/{name}.txt')

@@ -1,0 +1,8 @@
+{
+ "out": "s01L_49_b",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 기운 없음. 기운 없이 조심스럽게. 빠르게, 쉬지 않고 이어서.",
+ "text": "엄마, 일단 생각해 볼게요."
+}
