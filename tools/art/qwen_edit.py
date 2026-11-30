@@ -308,7 +308,7 @@ def wf_read21(ref, pose, prompt, key, res=1024, te=None):
     wf["22"] = {"class_type": "JJSaveLatent", "inputs": {"latent": ["6", 2], "name": key}}
     return wf
 
-def wf_draw21(key, seed, lora=1.0, steps=25, fast=None, shift=None):
+def wf_draw21(key, seed, lora=1.0, steps=25, fast=None, shift=None, fast_w=1.0, fast_steps=4):
     """fast: 4걸음 학습 파일 이름(있으면 걸음 4, 안내 세기 1). shift: 숫자를 주면 잡음 일정표를 그 값으로(1.0 = 곧은 일정 1.0·0.75·0.5·0.25)."""
     wf = {"1": {"class_type": "UNETLoader", "inputs": {"unet_name": DIFF, "weight_dtype": "default"}},
           "3": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
@@ -318,14 +318,50 @@ def wf_draw21(key, seed, lora=1.0, steps=25, fast=None, shift=None):
     if lora and os.path.exists(os.path.join(comfy.COMFY, "models", "loras", LORA)):
         wf["10"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": model, "lora_name": LORA, "strength_model": lora}}; model = ["10", 0]
     if fast:
-        wf["11"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": model, "lora_name": fast, "strength_model": 1.0}}; model = ["11", 0]
+        wf["11"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": model, "lora_name": fast, "strength_model": fast_w}}; model = ["11", 0]
     if shift is not None and comfy.has_node("ModelSamplingAuraFlow"):
         wf["12"] = {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": model, "shift": shift}}; model = ["12", 0]
     wf["7"] = {"class_type": "KSampler", "inputs": {"model": model, "positive": ["21", 0], "negative": ["21", 0], "latent_image": ["23", 0],
-               "seed": seed, "steps": 4 if fast else steps, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}}
+               "seed": seed, "steps": fast_steps if fast else steps, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}}
     wf["8"] = {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["3", 0]}}
     wf["9"] = {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": "jj/qwen21"}}
     return wf
+
+def main_steps21(rn):
+    """판31: 걸음 수 비교(2026-11-30 대표 「6걸음 8걸음 12걸음 등 조절 가능하냐」). 화남·놀람 두 장을 같은 읽은 결과로,
+    4걸음 학습 파일 온전히(4·6·8) / 절반 세기(8·12) / 없이(12·16) 로 그려 시간과 화질을 본다. 25걸음은 판30 것을 쓴다."""
+    import art_setup
+    ex = art_setup.step_qwen21_fast(); fast = ex.get("4걸음")
+    _put_node()
+    if not comfy.start(): return
+    ref = os.path.join(ART, "규격서", "인물", "sae_기준.png")
+    out = os.path.join(ART, "결과", rn + "_평가용", "완성"); os.makedirs(out, exist_ok=True)
+    var = [("없이-12걸음", {"steps": 12}), ("없이-16걸음", {"steps": 16})]
+    if fast:
+        var += [(f"온전히-{n}걸음", {"fast": fast, "fast_steps": n}) for n in (4, 6, 8)]
+        var += [(f"절반-{n}걸음", {"fast": fast, "fast_w": 0.5, "fast_steps": n}) for n in (8, 12)]
+    t0 = time.time()
+    for name, pose, what in TESTS:
+        if name not in ("화남", "놀람"): continue
+        pp = os.path.join(ART, pose); has = os.path.exists(pp)
+        prompt = f"{what}, matching the stick-figure pose in <image2>. Do not draw the stick figure. {KEEP21}" if has else f"{what}. {KEEP21}"
+        key = _key(prompt, ref, pp if has else None, TE, "21")
+        if not (os.path.exists(os.path.join(_cond_dir(), key + ".pt")) and os.path.exists(os.path.join(_cond_dir(), key + ".lat.pt"))):
+            comfy.run(wf_read21(ref, pp if has else None, prompt, key), timeout=3600); comfy.free()
+        for tag, opt in var:
+            dst = os.path.join(out, f"{rn}-새댁-{name}-{tag}.png")
+            if os.path.exists(dst): continue
+            t = time.time()
+            try:
+                res = comfy.run(wf_draw21(key, 20003, **opt), timeout=3600)
+                imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
+                if not imgs: print("  결과 없음", name, tag); continue
+                shutil.move(comfy.out_path(imgs[0]), dst)
+                json.dump({"허가": "Qwen Research License — 평가용", "방식": tag, "그리기초": round(time.time() - t, 1)}, open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+                print(f"  그리기 {name} [{tag}] {time.time() - t:.0f}초", flush=True)
+            except Exception as e:
+                print("  그리기 실패", name, tag, str(e)[:400], flush=True); print("  [그림 프로그램 기록 끝]\n" + comfy.log_tail(), flush=True)
+    print(f"  ── 끝 {time.time() - t0:.0f}초", flush=True)
 
 def main_speed21(rn):
     """판30: 속도 손잡이 비교(메모리 40GB 뒤). 같은 지시문 8개로 ① 25걸음(읽은 결과 재사용 — 메모리 추가 전 123초/70초와 비교) ② 4걸음 학습 파일
@@ -465,4 +501,4 @@ if __name__ == "__main__":
     _rn = sys.argv[1] if len(sys.argv) > 1 else "판17_큐원"
     if _rn.startswith("검수_"):   # 감시를 다시 띄우지 않고도 검수를 돌리려고 같은 작업 이름을 빌림. 「검수_<결과 폴더>」 또는 「검수_<결과 폴더>@<모델>」
         import inspector; _f, _, _m = _rn[3:].partition("@"); inspector.main(_f, _m or inspector.MODEL); sys.exit(0)
-    main_speed21(_rn) if "속도" in _rn else main_batch21(_rn) if "몰아" in _rn else main_batch(_rn) if "2511몰" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
+    main_steps21(_rn) if "걸음비교" in _rn else main_speed21(_rn) if "속도" in _rn else main_batch21(_rn) if "몰아" in _rn else main_batch(_rn) if "2511몰" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
