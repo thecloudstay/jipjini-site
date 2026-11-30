@@ -22,6 +22,11 @@ def rules(): return load(os.path.join(ART, "규격서", "지시어.json"), {})
 
 def person(pid): return load(os.path.join(ART, "규격서", "인물", pid + ".json"), {}) or {}
 
+# 상황에 따른 몸 반응(2026-11-30 대표 「상황별 조건에 따른 신체 움직임 변화」) — 지시어에 상황 낱말이 있으면 몸 꼬리표를 더함
+SITU_BODY = (("rain", "hunched shoulders, holding umbrella, wet hair"), ("cold", "arms crossed, shivering, hunched shoulders, visible breath"),
+             ("hot", "fanning self, sweat, tired"), ("carrying", "carrying box, leaning back, bent knees"), ("tired", "slouching, drooping shoulders, half-closed eyes"),
+             ("hurry", "leaning forward, motion lines, looking at watch"), ("wind", "hand on own hair, leaning into wind"),
+             ("heavy", "struggling, bent knees, clenched teeth"), ("phone", "holding phone, looking at phone"), ("scared", "hands up, cowering, trembling"))
 EMO_BODY = {"자세/화남_45.png": "clenched hands, leaning forward, stomping", "자세/놀람_45.png": "hands up, leaning back, step back",
             "자세/당황_45.png": "hands on own cheeks, knees together, shy", "자세/기쁨_45.png": "v, hand on hip, contrapposto",
             "자세/슬픔_45.png": "hands on own face, slouching, head down", "자세/졸림_45.png": "stretching, arm up, yawning"}
@@ -68,6 +73,8 @@ def prompt_of(o, R):
     for k in o.get("_표정학습") or []:   # 표정·입 학습 파일마다 맞는 꼬리표를 함께(학습 파일만으로는 약함)
         if FACE_TAGS.get(k): parts.append(FACE_TAGS[k])
     if o.get("자세") in EMO_BODY: parts.append(EMO_BODY[o["자세"]])
+    _t = (o.get("지시어_추가") or "").lower()
+    parts += [b for k, b in SITU_BODY if k in _t]
     for k in ("표정_꼬리표", "몸짓_꼬리표", "구도_꼬리표", "배경_꼬리표", "지시어_추가"):
         if o.get(k): parts.append(o[k])
     parts.append((R.get("그림자") or {}).get(o.get("그림자") or R.get("그림자_기본") or "없음", ""))   # 판 9: 기본값은 규격서(그림자_기본)
