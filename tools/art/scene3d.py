@@ -833,6 +833,27 @@ def plan_view(scene, cam, size=300):
     d.ellipse([c[0] - 5, c[1] - 5, c[0] + 5, c[1] + 5], fill=(200, 60, 60))
     return im
 
+def screen_joints(cam, persons_all):
+    """(덧붙임 2026-11-30, 따름 검사용) 인물별 화면 관절 좌표 — 오픈포즈 18점 번호(skeleton_img 와 같은 점·같은 보임 규칙).
+    기존 출력·계산은 그대로 두고 검수 JSON 에 「관절」 칸만 더한다. 화면 밖 점도 좌표는 적는다(안/밖은 받는 쪽이 판단)."""
+    out = {}
+    for pr in persons_all:
+        J = pr.J; s = pr.s
+        pts3 = {1: J["neck"], 2: J["rsho"], 3: J["relb"], 4: J["rwri"], 5: J["lsho"], 6: J["lelb"], 7: J["lwri"], 8: J["rhip"], 9: J["rkne"],
+                10: J["rank"], 11: J["lhip"], 12: J["lkne"], 13: J["lank"], 0: pr.hc + pr.hf * 92 * s}
+        toC = nrm(cam.C - pr.hc)
+        if pr.hf @ toC > -0.2:
+            pts3[14] = pr.hc + (pr.hf * 88 - pr.hl * 38 + pr.hu * 22) * s; pts3[15] = pr.hc + (pr.hf * 88 + pr.hl * 38 + pr.hu * 22) * s
+        else: del pts3[0]
+        if -pr.hl @ toC > -0.3: pts3[16] = pr.hc + (-pr.hl * 98 + pr.hu * 8) * s
+        if pr.hl @ toC > -0.3: pts3[17] = pr.hc + (pr.hl * 98 + pr.hu * 8) * s
+        k = {}
+        for i, p in pts3.items():
+            u, v, z = cam.proj(p)
+            if np.isfinite(u) and np.isfinite(v): k[str(i)] = [round(float(u), 1), round(float(v), 1)]
+        out[pr.id] = {"점": k, "앉음": bool(pr.sitting), "색": [int(c) for c in pr.color]}
+    return out
+
 def run_shot(shot, out_dir):
     scene, cam, size, angle, main, tpersons, note, warn = build(shot)
     col, dep, vis, head_vis, ID = render(scene, cam, scene["인물"])
@@ -844,6 +865,8 @@ def run_shot(shot, out_dir):
     res = measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head_vis)
     res["파일"] = {"배치": pre + "_배치.png", "깊이": pre + "_깊이.png", "뼈대": pre + "_뼈대.png"}
     if shot.get("설명"): res["설명"] = shot["설명"]
+    try: res["관절"] = screen_joints(cam, scene["인물"])   # 덧붙임(따름 검사용)
+    except Exception as e: res["관절오류"] = str(e)[:200]
     with open(pre + "_검수.json", "w", encoding="utf-8") as f: json.dump(res, f, ensure_ascii=False, indent=1)
     return res, plan_view(scene, cam)
 

@@ -1,0 +1,633 @@
+# -*- coding: utf-8 -*-
+r"""화면 맞춤(자르기)·따름 검사 — 배치캔버스로 그린 2D 그림을 입체 배치(scene3d 의 <id>_검수.json)와 견준다. ★ 평가용 공정
+
+2026-11-30. 원인: 큐원 2.1 이 배치 그림의 구도·각도는 따르지만 화면을 더 넓게 잡는다(배치는 얼굴 근접인데 결과는 허리까지).
+대표 「빨간 인형·파란 인형의 움직임과 2D 의 움직임이 따르지 않는 걸 잡는 게 중요」 → 같은 사람 찾기로 ① 자르기 ② 따름 검사를 한다.
+
+사람 찾기(새 꾸러미 설치 없음)
+  1순위 DWPose — 그림 프로그램에 이미 깔린 자세 인식(comfyui_controlnet_aux 의 DWPreprocessor, sorter.py 가 쓰는 것).
+         이용 허가: DWPose 아파치 2.0, comfyui_controlnet_aux 아파치 2.0 → 상업 사용 가능.
+  2순위 만화 얼굴 틀(lbpcascade_animeface.xml, MIT, 오픈씨브이 안의 틀 찾기) — 파일이 D:\art_train\도구\ 에 있을 때만, 머리 하나만 찾음.
+         믿음이 낮아 크기가 엉뚱하면 「못 찾음」으로 둔다. 따름 검사에는 쓰지 않는다(관절이 없음).
+
+자르기: 배치의 「주인공 머리」(화면 안에 머리가 있는 인물 중 머리가 가장 큰 사람)의 자리·크기에 결과 머리를 맞춰 잘라 832×1248 로 되키움.
+  확대 1.08배 이하 → 자르지 않음(맞음) · 1.8배 초과 → 자르지 않고 「다시 그리기 대상」 · 결과 머리가 0.8배보다 크면(더 가까움) → 「다시 그리기 대상」
+  원본은 <id>_원본.png 로 남기고 다시 돌 때는 원본에서 자른다(두 번 자르지 않음).
+
+따름 검사(conform): 인물마다 7개 항목을 「따름 / 어긋남 / 판단 못 함」으로. 한도는 LIMITS. 하나라도 어긋나면 「씨앗 바꿔 다시 그리기」 대상.
+  핵심 함수 conform(dolls, drawn, W, H, ...) 은 파일이 아니라 「인물별 관절 점 사전」을 받으므로
+  영상 단계(인형을 움직인 칸별 뼈대 ↔ 완 2.2 영상 칸별 자세)도 칸마다 같은 함수를 부르면 된다(칸별 확장은 아직 안 만듦).
+
+  python framefit.py 자르기 <그림.png> <검수.json> <출력 폴더> [--점 자세.json] [--얼굴틀 틀.xml]
+  python framefit.py 따름 <그림.png> <검수.json> [--점 자세.json] [--배치 배치.png]
+  python framefit.py 자체검사
+"""
+import glob, hashlib, itertools, json, math, os, shutil, sys, time
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+ART = r"D:\art_train"
+CASCADE = os.path.join(ART, "도구", "lbpcascade_animeface.xml")
+ZOOM_MAX, ZOOM_MIN, ZOOM_OK = 1.8, 0.8, 1.08
+
+# 따름 검사 한도(항목별). 「경계」는 따름으로 친다.
+LIMITS = {
+    "머리자리%": 8.0,          # ① 머리 가운데 어긋남 ÷ 화면 높이 × 100 이 이 값 이하면 따름
+    "머리크기": (0.75, 1.33),  # ② 그린 머리 크기 ÷ 인형 머리 지름
+    "어깨폭_정면": 0.5,         # ③ (왼어깨 x − 오른어깨 x) ÷ 머리 크기: +0.5 넘으면 정면, −0.5 밑이면 뒤, 사이는 옆
+    "어깨폭_뚜렷": 0.8,         #    정면·뒤가 뚜렷(이 값 넘음)하고 상대가 뚜렷한 옆(0.3 밑)일 때만 이웃 칸 차이를 어긋남으로
+    "눈폭_정면": 0.25,          # ③ 두 눈 사이 ÷ 머리 크기: 넘으면 얼굴 정면, 밑이면 옆(코가 어느 쪽인지로 왼/오른)
+    "윗팔각": 40.0,             # ④ 어깨→팔꿈치 방향 차(도)
+    "아래팔각": 55.0,           # ④ 팔꿈치→손목 방향 차(도)
+    "팔듦": 0.25,               # ④ 손목이 어깨보다 머리 크기 × 이 값 넘게 위면 「든 팔」
+    "앉음_허벅지": 0.5,         # ⑤ 허벅지(골반→무릎)의 세로 성분 ÷ 길이 가 이 값 밑이면 앉음
+    "인형색%": 1.0,             # ⑦ 인형 색 그대로인 평평한 덩어리가 화면의 이 % 넘으면 어긋남
+}
+ITEMS = ("머리자리", "머리크기", "몸방향", "머리방향", "팔", "앉음", "발", "인물수")
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+# ───────────────────────── 사람 찾기 ─────────────────────────
+def parse_kps(js, W, H):
+    """오픈포즈 형식(SavePoseKpsAsJsonFile) → [{"점": {번호: (x, y, c)}, "얼굴": [(x, y, c) 또는 None]*68}] (그림 픽셀 좌표)."""
+    d = js[0] if isinstance(js, list) else js
+    cw, ch = float(d.get("canvas_width") or W), float(d.get("canvas_height") or H)
+    out = []
+    for p in d.get("people") or []:
+        b = np.array(p.get("pose_keypoints_2d") or [], float).reshape(-1, 3)
+        f = np.array(p.get("face_keypoints_2d") or [], float).reshape(-1, 3)
+        allxy = np.concatenate([b[:, :2], f[:, :2]]) if len(f) else b[:, :2]
+        norm = allxy.size and float(np.max(allxy)) <= 1.0001
+        sx, sy = (W, H) if norm else (W / cw, H / ch)
+        pts = {i: (x * sx, y * sy, c) for i, (x, y, c) in enumerate(b[:18]) if c > 0 and (x > 0 or y > 0)}
+        face = [(x * sx, y * sy, c) if (c > 0 and (x > 0 or y > 0)) else None for x, y, c in f[:68]] if len(f) >= 68 else None
+        if pts or face: out.append({"점": pts, "얼굴": face})
+    return out
+
+
+def _pose_wf(name, prefix):   # sorter._pose_wf 와 같은 노드(손은 끔)
+    return {"1": {"class_type": "LoadImage", "inputs": {"image": name}},
+            "2": {"class_type": "DWPreprocessor", "inputs": {"image": ["1", 0], "detect_hand": "disable", "detect_body": "enable",
+                  "detect_face": "enable", "resolution": 1024}},
+            "3": {"class_type": "SavePoseKpsAsJsonFile", "inputs": {"pose_kps": ["2", 1], "filename_prefix": prefix}}}
+
+
+def detect_dwpose(img, save=None):
+    """그림 프로그램의 DWPose 로 사람 찾기. 그림 프로그램이 꺼져 있거나 노드가 없으면 (None, 까닭)."""
+    try:
+        import comfy
+    except Exception as e: return None, f"그림 프로그램 모듈 없음 {e}"
+    if not comfy.alive(): return None, "그림 프로그램 꺼짐"
+    if not (comfy.has_node("DWPreprocessor") and comfy.has_node("SavePoseKpsAsJsonFile")): return None, "자세 인식 노드 없음"
+    pref = "jjfit/" + hashlib.md5((os.path.abspath(img) + str(os.path.getmtime(img))).encode()).hexdigest()[:12]
+    try: comfy.run(_pose_wf(comfy.to_input(img), pref), timeout=600)
+    except Exception as e: return None, f"자세 인식 실패 {str(e)[:200]}"
+    js = sorted(glob.glob(os.path.join(comfy.COMFY, "output", pref + "*.json")))
+    if not js: return None, "자세 결과 파일 없음"
+    data = json.load(open(js[-1], encoding="utf-8"))
+    if save:
+        try: shutil.copyfile(js[-1], save)
+        except Exception: pass
+    for p in js:
+        try: os.remove(p)
+        except Exception: pass
+    W, H = Image.open(img).size
+    return parse_kps(data, W, H), "DWPose"
+
+
+def detect_cascade(img, xml=None):
+    """2순위: 만화 얼굴 틀. 머리만(관절 없음). [{"머리": {...}}]"""
+    xml = xml or CASCADE
+    if not os.path.exists(xml): return None, "얼굴 틀 파일 없음"
+    try: import cv2
+    except Exception: return None, "오픈씨브이 없음"
+    g = cv2.equalizeHist(cv2.cvtColor(np.asarray(Image.open(img).convert("RGB"))[:, :, ::-1].copy(), cv2.COLOR_BGR2GRAY))
+    boxes = cv2.CascadeClassifier(xml).detectMultiScale(g, scaleFactor=1.05, minNeighbors=4, minSize=(48, 48))
+    out = []
+    for x, y, w, h in boxes:   # 틀은 앞머리~턱 아래·양 볼 바깥까지 넉넉히 잡음 → 머리(정수리~턱) 크기 ≈ 0.97w, 가운데 ≈ 틀 위에서 0.3h(c01b 로 한 번 맞춤)
+        out.append({"점": {}, "얼굴": None, "머리": {"x": x + w / 2, "y": y + 0.3 * h, "크기": 0.97 * w, "근거": "얼굴틀(거침)"}})
+    return out, "얼굴틀"
+
+
+def _v(p): return np.array(p[:2], float)
+
+
+def head_of(person):
+    """그린 사람의 머리 가운데·크기(정수리~턱). 만화 4.5등신 기준 상수 — 대표 컴퓨터 첫 시험으로 다시 맞출 것.
+    얼굴 점(턱 8번 + 눈 36~47번)이 있으면 그것, 없으면 몸 점(눈·코·목·귀)."""
+    if person.get("머리"): return person["머리"]
+    F, P = person.get("얼굴"), person.get("점") or {}
+    if F:
+        eyes = [F[i] for i in range(36, 48) if F[i]]
+        if F[8] and len(eyes) >= 4:
+            e = np.mean([_v(p) for p in eyes], 0); c = _v(F[8]); d = np.linalg.norm(e - c)
+            jaw = [F[i] for i in range(17) if F[i]]
+            jw = (max(p[0] for p in jaw) - min(p[0] for p in jaw)) if len(jaw) >= 6 else 0.0
+            size = max(3.0 * d, 1.5 * jw)                 # 만화 얼굴: 눈~턱이 머리 높이의 1/3, 볼 너비가 2/3
+            if size > 4:
+                u = (e - c) / max(d, 1e-6); m = c + u * size / 2
+                return {"x": float(m[0]), "y": float(m[1]), "크기": float(size), "근거": "얼굴 점"}
+    eye = [_v(P[i]) for i in (14, 15) if i in P]
+    e = np.mean(eye, 0) if eye else (_v(P[0]) if 0 in P else None)
+    if e is None or 1 not in P: return None
+    n = _v(P[1]); d = np.linalg.norm(e - n)
+    ew = np.linalg.norm(_v(P[16]) - _v(P[17])) if (16 in P and 17 in P) else 0.0
+    size = max(2.1 * d, 1.25 * ew)                        # 목(어깨 가운데)~눈 ≈ 머리 높이의 0.48
+    if size <= 4: return None
+    u = (e - n) / max(d, 1e-6); m = e + u * 0.16 * size
+    return {"x": float(m[0]), "y": float(m[1]), "크기": float(size), "근거": "몸 점(거침)"}
+
+
+def find_people(img, kps=None, xml=None, save=None):
+    """(사람 목록, 근거). kps: 이미 있는 오픈포즈 JSON 경로(시험·재사용)."""
+    W, H = Image.open(img).size
+    if kps and os.path.exists(kps): return parse_kps(json.load(open(kps, encoding="utf-8")), W, H), "자세 파일"
+    ppl, why = detect_dwpose(img, save)
+    if ppl is not None: return ppl, why
+    p2, why2 = detect_cascade(img, xml)
+    if p2 is not None: return p2, why2
+    return [], f"{why} / {why2}"
+
+
+# ───────────────────────── 배치(인형) 쪽 ─────────────────────────
+def load_check(path):
+    with open(path, encoding="utf-8") as f: return json.load(f)
+
+
+def _inside(p, W, H, m=0.0): return p is not None and -m * W <= p[0] <= W * (1 + m) and -m * H <= p[1] <= H * (1 + m)
+
+
+def doll_heads(chk, W=832, H=1248):
+    """{인물: {"x","y","크기"}} 머리 가운데가 화면 안인 인형만."""
+    out = {}
+    for pid, q in (chk.get("인물") or {}).items():
+        c, r = q.get("머리가운데"), q.get("머리폭비율")
+        if c and r and _inside(c, W, H): out[pid] = {"x": float(c[0]), "y": float(c[1]), "크기": float(r) * W}
+    return out
+
+
+def dolls_of(chk, W=832, H=1248):
+    """인형 목록 {인물: {"점": {번호: (x, y)}, "머리": …, "앉음", "발보임", "점유", "색"}} — 화면에 보이는 인형만."""
+    heads = doll_heads(chk, W, H); J = chk.get("관절") or {}; out = {}
+    for pid, q in (chk.get("인물") or {}).items():
+        j = J.get(pid) or {}
+        pts = {int(k): (float(v[0]), float(v[1])) for k, v in (j.get("점") or {}).items()}
+        inn = {k: v for k, v in pts.items() if _inside(v, W, H)}
+        vis = (q.get("화면점유") or 0) > 0.01 or pid in heads or len(inn) >= 3
+        if not vis: continue
+        feet = [pts[k] for k in (10, 13) if k in pts]
+        fv = any(_inside(p, W, H) for p in feet) if feet else bool(q.get("발화면안"))
+        out[pid] = {"점": pts, "머리": heads.get(pid), "앉음": j.get("앉음"), "발보임": fv, "점유": q.get("화면점유") or 0,
+                    "색": tuple(j.get("색") or ()), "머리가운데": q.get("머리가운데"), "머리폭": (q.get("머리폭비율") or 0) * W}
+    return out
+
+
+def main_target(chk, W=832, H=1248):
+    h = doll_heads(chk, W, H)
+    if not h: return None, None
+    pid = max(h, key=lambda k: h[k]["크기"]); return pid, h[pid]
+
+
+# ───────────────────────── 짝짓기(좌우 자리 + 옷 색) ─────────────────────────
+def ref_torso_color(path):
+    """인물 기준 그림(흰 바탕 전신)의 몸통 띠 가운데 색."""
+    try:
+        a = np.asarray(Image.open(path).convert("RGB")).astype(float)
+        m = (a < 235).any(-1); ys, xs = np.nonzero(m)
+        if len(ys) < 100: return None
+        y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max(); h, w = y1 - y0, x1 - x0
+        band = a[int(y0 + 0.32 * h):int(y0 + 0.52 * h), int(x0 + 0.3 * w):int(x0 + 0.7 * w)].reshape(-1, 3)
+        band = band[(band < 235).any(-1)]
+        return tuple(np.median(band, 0)) if len(band) > 50 else None
+    except Exception: return None
+
+
+def drawn_torso_color(arr, person):
+    P = person.get("점") or {}
+    pts = [_v(P[i]) for i in (1, 2, 5, 8, 11) if i in P]
+    if len(pts) < 3: return None
+    c = np.mean(pts, 0); H, W = arr.shape[:2]
+    x, y = int(c[0]), int(c[1]); r = 12
+    if not (r <= x < W - r and r <= y < H - r): return None
+    return tuple(np.median(arr[y - r:y + r, x - r:x + r].reshape(-1, 3).astype(float), 0))
+
+
+def _anchor_doll(d):
+    if d.get("머리"): return np.array([d["머리"]["x"], d["머리"]["y"]])
+    for k in (1, 0, 2, 5):
+        if k in d["점"]: return np.array(d["점"][k])
+    return None
+
+
+def _anchor_drawn(p):
+    h = head_of(p)
+    if h: return np.array([h["x"], h["y"]])
+    P = p.get("점") or {}
+    for k in (1, 0, 2, 5):
+        if k in P: return _v(P[k])
+    return None
+
+
+def match(dolls, drawn, W, H, arr=None, refs=None):
+    """{인형 id: 그린 사람 번호}. 비용 = 가로 차/W + 0.5 × 세로 차/H (+ 옷 색 차). 사람 수가 달라도 적은 쪽 기준 전부 맞춰 봄."""
+    ids = [k for k in dolls if _anchor_doll(dolls[k]) is not None]
+    idx = [i for i, p in enumerate(drawn) if _anchor_drawn(p) is not None]
+    if not ids or not idx: return {}
+    col = {}
+    if arr is not None and refs:
+        for k in ids:
+            rc = ref_torso_color(refs[k]) if refs.get(k) else None
+            if rc is not None: col[k] = np.array(rc)
+
+    def cost(k, i):
+        a, b = _anchor_doll(dolls[k]), _anchor_drawn(drawn[i])
+        c = abs(a[0] - b[0]) / W + 0.5 * abs(a[1] - b[1]) / H
+        if k in col:
+            dc = drawn_torso_color(arr, drawn[i])
+            if dc is not None: c += 0.6 * float(np.linalg.norm(col[k] - np.array(dc))) / 441.0
+        return c
+    best, bc = {}, 1e9
+    n = min(len(ids), len(idx))
+    for ks in itertools.permutations(ids, n):
+        for js in itertools.permutations(idx, n):
+            c = sum(cost(k, i) for k, i in zip(ks, js))
+            if c < bc: bc, best = c, dict(zip(ks, js))
+        if len(ids) > 4: break   # 사람 많을 때 폭발 방지
+    return best
+
+
+# ───────────────────────── 자르기 ─────────────────────────
+def plan_crop(target, head, W, H, trusted=True):
+    """target: 배치 머리 {x,y,크기}, head: 그린 머리. → {"상태", "확대", "자름": [x0,y0,x1,y1] 또는 None, "남은어긋남px"}"""
+    s = target["크기"] / max(head["크기"], 1e-6)
+    r = {"확대": round(s, 3), "자름": None}
+    if not trusted and not (0.6 <= s <= 2.5): r["상태"] = "못 찾음(믿기 어려운 크기)"; return r
+    if s > ZOOM_MAX: r["상태"] = "다시 그리기 대상(확대 %.2f배 > %.1f)" % (s, ZOOM_MAX); return r
+    if s < ZOOM_MIN: r["상태"] = "다시 그리기 대상(결과가 더 가까움 %.2f배)" % s; return r
+    if s <= ZOOM_OK: r["상태"] = "맞음(자르지 않음)"; return r
+    cw, ch = W / s, H / s
+    x0, y0 = head["x"] - target["x"] / s, head["y"] - target["y"] / s
+    cx0, cy0 = min(max(x0, 0.0), W - cw), min(max(y0, 0.0), H - ch)
+    r.update({"상태": "자름", "자름": [round(cx0, 1), round(cy0, 1), round(cx0 + cw, 1), round(cy0 + ch, 1)],
+              "남은어긋남px": [round((cx0 - x0) * s, 1), round((cy0 - y0) * s, 1)]})
+    return r
+
+
+def transform_people(ppl, box, W, H):
+    """자른 뒤 좌표로 사람 점을 옮김(다시 찾지 않음)."""
+    if not box: return ppl
+    x0, y0, x1, y1 = box; sx, sy = W / (x1 - x0), H / (y1 - y0)
+    f = lambda p: None if p is None else ((p[0] - x0) * sx, (p[1] - y0) * sy) + tuple(p[2:])
+    out = []
+    for p in ppl:
+        q = {"점": {k: f(v) for k, v in (p.get("점") or {}).items()}, "얼굴": [f(v) for v in p["얼굴"]] if p.get("얼굴") else None}
+        if p.get("머리"):
+            h = p["머리"]; q["머리"] = dict(h, x=(h["x"] - x0) * sx, y=(h["y"] - y0) * sy, 크기=h["크기"] * sx)
+        out.append(q)
+    return out
+
+
+def fit(dst, chk_path, kps=None, xml=None, refs=None):
+    """그린 그림 dst 를 배치 머리에 맞춰 자름. 원본은 <id>_원본.png. → 기록 사전(사람 점은 자른 뒤 좌표로 「사람」에)."""
+    orig = dst[:-4] + "_원본.png"
+    src = orig if os.path.exists(orig) else dst
+    chk = load_check(chk_path); im = Image.open(src).convert("RGB"); W, H = im.size
+    rec = {"검수": chk_path, "원본": orig, "확대": None, "자름": None}
+    pid, target = main_target(chk, W, H)
+    ppl, why = find_people(src, kps, xml, save=dst[:-4] + "_자세.json")
+    rec["찾기"] = why; rec["찾은사람"] = len(ppl)
+    if target is None: rec["상태"] = "못 찾음(배치에 화면 안 머리 없음)"; rec["사람"] = ppl; return rec
+    dolls = dolls_of(chk, W, H)
+    m = match({pid: dolls[pid]} if pid in dolls else {}, ppl, W, H, np.asarray(im), refs) if ppl else {}
+    head = head_of(ppl[m[pid]]) if pid in m else None
+    if head is None and ppl:   # 짝이 안 되면 머리가 가장 큰 사람
+        hs = [h for h in (head_of(p) for p in ppl) if h]
+        head = max(hs, key=lambda h: h["크기"]) if hs else None
+    rec.update({"주인공": pid, "배치머리": {k: round(v, 1) for k, v in target.items()}})
+    if head is None: rec["상태"] = "못 찾음"; rec["사람"] = ppl; return rec
+    rec["그린머리"] = {k: (round(v, 1) if isinstance(v, float) else v) for k, v in head.items()}
+    plan = plan_crop(target, head, W, H, trusted=not head["근거"].startswith("얼굴틀"))
+    rec.update(plan); rec["다시"] = plan["상태"].startswith("다시")
+    if plan["자름"]:
+        if src == dst: shutil.copyfile(dst, orig)
+        x0, y0, x1, y1 = plan["자름"]
+        im.resize((W, H), Image.LANCZOS, box=(x0, y0, x1, y1)).save(dst)
+        rec["사람"] = transform_people(ppl, plan["자름"], W, H)
+    else:
+        if src == orig: shutil.copyfile(orig, dst)   # 이전에 잘랐던 것을 되돌림
+        rec["사람"] = ppl
+    return rec
+
+
+# ───────────────────────── 따름 검사 ─────────────────────────
+def _ang(a, b): return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+def _adiff(a, b): d = abs(a - b) % 360; return min(d, 360 - d)
+
+
+def body_dir(P, size):
+    """몸 방향 칸(정면/뒤/왼쪽/오른쪽 = 화면 기준 향하는 쪽)과 어깨 폭 값."""
+    if not (2 in P and 5 in P) or not size: return None, None
+    span = (P[5][0] - P[2][0]) / size
+    if span > LIMITS["어깨폭_정면"]: return "정면", span
+    if span < -LIMITS["어깨폭_정면"]: return "뒤", span
+    ref = P.get(0) or P.get(14) or P.get(15)
+    if ref is not None and 1 in P: return ("오른쪽" if ref[0] > P[1][0] else "왼쪽"), span
+    if (16 in P) != (17 in P): return ("오른쪽" if 16 in P else "왼쪽"), span   # 오른귀만 보이면 화면 오른쪽을 향함
+    return None, span
+
+
+def head_dir(P, size):
+    eyes = [P[i] for i in (14, 15) if i in P]
+    if not eyes and 0 not in P: return ("뒤" if (16 in P or 17 in P or 1 in P) else None), None
+    if len(eyes) == 2 and size:
+        w = abs(eyes[1][0] - eyes[0][0]) / size
+        if w > LIMITS["눈폭_정면"]: return "정면", w
+    mid = np.mean([_v(e) for e in eyes], 0)[0] if eyes else None
+    ears = [P[i][0] for i in (16, 17) if i in P]
+    base = np.mean(ears) if ears else (P[1][0] if 1 in P else None)
+    tip = P[0][0] if 0 in P else mid
+    if tip is None or base is None: return None, None
+    return ("오른쪽" if tip > base else "왼쪽"), None
+
+
+OPP = {("정면", "뒤"), ("뒤", "정면"), ("왼쪽", "오른쪽"), ("오른쪽", "왼쪽")}
+
+
+def arms(P, size):
+    """화면 왼쪽 어깨 팔·오른쪽 어깨 팔 → [(윗팔각, 아래팔각, 듦, 점들)] (라벨 좌우가 뒤바뀌는 인식 실수를 피하려고 화면 자리로 나눔)."""
+    if not (2 in P and 5 in P): return None
+    sides = sorted([(2, 3, 4), (5, 6, 7)], key=lambda t: P[t[0]][0])
+    out = []
+    for s, e, w in sides:
+        up = _ang(P[s], P[e]) if e in P else None
+        lo = _ang(P[e], P[w]) if (e in P and w in P) else None
+        raised = (P[w][1] < P[s][1] - LIMITS["팔듦"] * size) if (w in P and size) else None
+        out.append({"윗팔": up, "아래팔": lo, "듦": raised, "점": (s, e, w)})
+    return out
+
+
+def sit_of(P):
+    th = []
+    for h, k in ((8, 9), (11, 12)):
+        if h in P and k in P:
+            v = _v(P[k]) - _v(P[h]); L = np.linalg.norm(v)
+            if L > 1: th.append((v[1] / L, L))
+    if not th: return None, None
+    r = float(np.mean([t[0] for t in th]))
+    return r < LIMITS["앉음_허벅지"], round(r, 2)
+
+
+def doll_blobs(arr, layout_arr, colors):
+    """그린 그림에 인형 색 그대로인 평평한 덩어리가 몇 % 남았나. 인형 색 = 배치 그림에서 인형 색과 색상이 같은 칸의 실제 색들(명암 포함)."""
+    if arr is None or not colors: return None
+    import colorsys
+    pal = []
+    if layout_arr is not None:
+        L = layout_arr.reshape(-1, 3).astype(int); q = (L // 4) * 4
+        hsv = np.array([colorsys.rgb_to_hsv(*(c / 255.0)) for c in np.unique(q, axis=0)])
+        uq = np.unique(q, axis=0)
+        for col in colors:
+            hh = colorsys.rgb_to_hsv(*(np.array(col) / 255.0))[0]
+            dh = np.minimum(abs(hsv[:, 0] - hh), 1 - abs(hsv[:, 0] - hh))
+            sel = uq[(dh < 0.03) & (hsv[:, 1] > 0.3)]
+            if len(sel):
+                cnt = [(int(((q == c).all(1)).sum()), tuple(c)) for c in sel]
+                pal += [c for n, c in sorted(cnt, reverse=True)[:8] if n > 200]
+    pal = pal or [tuple(c) for c in colors]
+    a = arr.astype(int); m = np.zeros(a.shape[:2], bool)
+    for c in pal: m |= (np.abs(a - np.array(c)).sum(-1) <= 18)
+    g = Image.fromarray(arr).convert("L")
+    mu = np.asarray(g.filter(ImageFilter.BoxBlur(3)), float)
+    mu2 = np.asarray(Image.fromarray((np.asarray(g, float) ** 2 / 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(3)), float) * 255
+    flat = (mu2 - mu ** 2) < 9 * 255 / 255 * 9   # 7×7 안 밝기 표준편차 약 3 아래
+    return round(100.0 * float((m & flat).mean()), 2)
+
+
+def conform(dolls, drawn, W, H, arr=None, layout_arr=None, refs=None, fitrec=None):
+    """인형(dolls_of 결과)과 그린 사람(find_people 결과, 같은 좌표계)을 견줌. 칸(영상 프레임)마다 불러 쓸 수 있게 파일을 다루지 않는다."""
+    m = match(dolls, drawn, W, H, arr, refs)
+    res = {"짝": {k: int(v) for k, v in m.items()}, "인물": {}, "어긋남": [], "판단못함": []}
+    bad = lambda item, who, why: res["어긋남"].append(f"{who}:{item}({why})")
+    unk = lambda item, who: res["판단못함"].append(f"{who}:{item}")
+    n_joint, n_found = 0, 0
+    for pid, d in dolls.items():
+        r = {}; res["인물"][pid] = r
+        if pid not in m:
+            for it in ITEMS[:-1]: r[it] = "판단 못 함(사람 인식 안 됨)"
+            unk("사람", pid); continue
+        p = drawn[m[pid]]; P = {k: v for k, v in (p.get("점") or {}).items()}
+        Dp = {k: v for k, v in d["점"].items()}
+        inn = [k for k, v in Dp.items() if _inside(v, W, H) and k <= 13]
+        n_joint += len(inn); n_found += sum(1 for k in inn if k in P)
+        hd, hp = d.get("머리"), head_of(p)
+        size_d = d.get("머리폭") or (hd or {}).get("크기"); size_p = (hp or {}).get("크기")
+        # ① 머리 자리
+        if hd and hp:
+            off = 100.0 * math.hypot(hd["x"] - hp["x"], hd["y"] - hp["y"]) / H
+            r["머리자리"] = ("따름" if off <= LIMITS["머리자리%"] else "어긋남") + f" {off:.1f}%"
+            if off > LIMITS["머리자리%"]: bad("머리자리", pid, f"{off:.1f}%")
+        else: r["머리자리"] = "판단 못 함"; unk("머리자리", pid)
+        # ② 머리 크기
+        if hd and hp:
+            q = hp["크기"] / hd["크기"]; lo, hi = LIMITS["머리크기"]
+            r["머리크기"] = ("따름" if lo <= q <= hi else "어긋남") + f" {q:.2f}"
+            if not lo <= q <= hi: bad("머리크기", pid, f"{q:.2f}")
+        else: r["머리크기"] = "판단 못 함"; unk("머리크기", pid)
+        # ③ 몸·머리 방향
+        for it, fn in (("몸방향", body_dir), ("머리방향", head_dir)):
+            a, av = fn(Dp, size_d); b, bv = fn(P, size_p)
+            if a is None or b is None: r[it] = f"판단 못 함({a}/{b})"; unk(it, pid); continue
+            ok = a == b
+            if not ok and (a, b) not in OPP and it == "몸방향" and av is not None and bv is not None:   # 정면↔옆 같은 이웃 칸: 둘 다 뚜렷할 때만 어긋남
+                fr, sd = (av, bv) if a in ("정면", "뒤") else (bv, av)
+                ok = not (abs(fr) > LIMITS["어깨폭_뚜렷"] and abs(sd) < 0.3)
+            elif not ok and (a, b) not in OPP: ok = True   # 머리 방향 이웃 칸은 경계로 봄
+            r[it] = ("따름" if ok else "어긋남") + f" 인형 {a} / 그림 {b}"
+            if not ok: bad(it, pid, f"{a}→{b}")
+        # ④ 팔
+        A, B = arms(Dp, size_d), arms(P, size_p)
+        if A and B:
+            msgs, judged = [], 0
+            for side, x, y in (("화면왼쪽팔", A[0], B[0]), ("화면오른쪽팔", A[1], B[1])):
+                s, e, w = x["점"]
+                for part, ends, lim in (("윗팔", (s, e), LIMITS["윗팔각"]), ("아래팔", (e, w), LIMITS["아래팔각"])):
+                    if x[part] is None or y[part] is None or not all(_inside(Dp[k], W, H) for k in ends): continue
+                    judged += 1; dd = _adiff(x[part], y[part])
+                    if dd > lim: msgs.append(f"{side} {part} {dd:.0f}도")
+                if x["듦"] is not None and y["듦"] is not None and _inside(Dp[w], W, H):
+                    judged += 1
+                    if x["듦"] != y["듦"]: msgs.append(f"{side} {'든' if x['듦'] else '내린'} 팔이 {'든' if y['듦'] else '내린'} 팔로")
+            if not judged: r["팔"] = "판단 못 함"; unk("팔", pid)
+            else:
+                r["팔"] = "따름" if not msgs else "어긋남 " + ", ".join(msgs)
+                if msgs: bad("팔", pid, ", ".join(msgs))
+        else: r["팔"] = "판단 못 함"; unk("팔", pid)
+        # ⑤ 앉음/섬
+        dvis = all(_inside(Dp[k], W, H) for k in (8, 9) if k in Dp) and 9 in Dp
+        sp, sv = sit_of(P)
+        if d.get("앉음") is None or sp is None or not dvis: r["앉음"] = "판단 못 함"; unk("앉음", pid)
+        else:
+            ok = bool(d["앉음"]) == bool(sp)
+            r["앉음"] = ("따름" if ok else "어긋남") + f" 인형 {'앉음' if d['앉음'] else '섬'} / 그림 {'앉음' if sp else '섬'}({sv})"
+            if not ok: bad("앉음", pid, "앉음/섬")
+        # ⑥ 발이 화면에 있나
+        pf = any(k in P and _inside(P[k], W, H) and P[k][1] < H * 0.985 for k in (10, 13))
+        ok = bool(d["발보임"]) == pf
+        r["발"] = ("따름" if ok else "어긋남") + f" 인형 {'보임' if d['발보임'] else '안 보임'} / 그림 {'보임' if pf else '안 보임'}"
+        if not ok: bad("발", pid, f"{'보임' if d['발보임'] else '안 보임'}→{'보임' if pf else '안 보임'}")
+    # ⑦ 인물 수·인형 색 덩어리
+    real = [i for i, p in enumerate(drawn) if len(p.get("점") or {}) >= 4 and ((p.get("점") or {}).keys() & {0, 1, 14, 15})]
+    extra = [i for i in real if i not in m.values()]
+    blob = doll_blobs(arr, layout_arr, [d["색"] for d in dolls.values() if d.get("색")])
+    msg = [f"배치에 없는 사람 {len(extra)}명"] if extra else []
+    if blob is not None and blob > LIMITS["인형색%"]: msg.append(f"인형 색 덩어리 {blob}%")
+    res["인물수"] = ("어긋남 " + ", ".join(msg)) if msg else f"따름(인형 {len(dolls)} · 그림 {len(real)} · 인형색 {blob}%)"
+    for s in msg: bad("인물수", "전체", s)
+    if fitrec and str(fitrec.get("상태", "")).startswith("다시"): bad("화면크기", "전체", fitrec["상태"])
+    res["관절인식률"] = round(n_found / n_joint, 3) if n_joint else None
+    res["짝인식률"] = round(len(m) / len(dolls), 3) if dolls else None
+    judged = sum(1 for r in res["인물"].values() for v in r.values() if not str(v).startswith("판단"))
+    res["판정"] = "어긋남" if res["어긋남"] else ("따름" if judged else "판단 못 함")
+    res["다시"] = bool(res["어긋남"])
+    return res
+
+
+def check(dst, chk_path, layout=None, kps=None, xml=None, refs=None, crop=True):
+    """그린 직후 한 장: 자르기 → 따름 검사. 기록을 <id>.json 의 「화면맞춤」「따름」에 더하고 돌려줌."""
+    W, H = Image.open(dst).size
+    fr = fit(dst, chk_path, kps, xml, refs) if crop else None
+    chk = load_check(chk_path)
+    if fr is not None: ppl = fr.pop("사람", [])
+    else: ppl, _ = find_people(dst, kps, xml, save=dst[:-4] + "_자세.json")
+    arr = np.asarray(Image.open(dst).convert("RGB"))
+    lay = layout or (chk.get("파일") or {}).get("배치")
+    la = np.asarray(Image.open(lay).convert("RGB")) if (lay and os.path.exists(lay)) else None
+    has_j = bool(chk.get("관절"))
+    if any(p.get("점") for p in ppl):
+        cf = conform(dolls_of(chk, W, H), ppl, W, H, arr, la, refs, fr)
+        if not has_j: cf["주의"] = "검수 JSON 에 관절 칸 없음(옛 scene3d) — 팔·방향·앉음은 판단 못 함"
+    else:
+        cf = {"판정": "판단 못 함", "다시": bool(fr and fr.get("다시")), "까닭": "관절을 못 찾음(" + (fr or {}).get("찾기", "") + ")",
+              "어긋남": (["전체:화면크기(" + fr["상태"] + ")"] if fr and fr.get("다시") else [])}
+    cf["사람점"] = [{"점": {str(k): [round(v[0], 1), round(v[1], 1)] for k, v in (p.get("점") or {}).items()}} for p in ppl]
+    rec = {}
+    try: rec = json.load(open(dst[:-4] + ".json", encoding="utf-8"))
+    except Exception: pass
+    if fr is not None: rec["화면맞춤"] = fr
+    rec["따름"] = dict(cf)   # 「사람점」「짝」은 덧칠 가림(keep_mask)에 씀
+    with open(dst[:-4] + ".json", "w", encoding="utf-8") as f: json.dump(rec, f, ensure_ascii=False, indent=1)
+    cf["화면맞춤"] = fr
+    return cf
+
+
+def keep_mask(cf, who, W, H, out_png, grow=0.9):
+    """덧칠에서 빼야 할 인물(예: 새댁) 자리 가림 그림(흰색 = 원본 유지). 따름 검사가 짝지은 그 사람의 관절 점 둘레 + 머리 원을 넉넉히.
+    짝·점이 없으면 None(→ 덧칠하지 않음)."""
+    pts_all = cf.get("사람점") or []; m = cf.get("짝") or {}
+    im = Image.new("L", (W, H), 0); d = ImageDraw.Draw(im); n = 0
+    for w in who:
+        if w not in m or m[w] >= len(pts_all): return None
+        P = {int(k): v for k, v in pts_all[m[w]]["점"].items()}
+        if len(P) < 4: return None
+        h = head_of({"점": {k: (v[0], v[1], 1.0) for k, v in P.items()}})
+        size = h["크기"] if h else 0.18 * H
+        r = grow * size
+        xy = np.array(list(P.values()))
+        x0, y0 = xy.min(0) - r; x1, y1 = xy.max(0) + r
+        d.rounded_rectangle([x0, y0, x1, y1], radius=int(r), fill=255)
+        if h: d.ellipse([h["x"] - 0.85 * size, h["y"] - 0.85 * size, h["x"] + 0.85 * size, h["y"] + 0.85 * size], fill=255)
+        n += 1
+    if not n: return None
+    im = im.filter(ImageFilter.GaussianBlur(12)); im.save(out_png)
+    return out_png
+
+
+# ───────────────────────── 자체 검사 ─────────────────────────
+def _fake_drawn(doll, W, H, jitter=0.0, seed=0):
+    rng = np.random.default_rng(seed)
+    P = {k: (v[0] + rng.normal(0, jitter), v[1] + rng.normal(0, jitter), 1.0) for k, v in doll["점"].items() if _inside(v, W, H)}
+    return {"점": P, "얼굴": None}
+
+
+def self_test(chk_path=None):
+    ok = True
+    def must(c, msg):
+        nonlocal ok
+        print(("  통과 " if c else "  실패 ") + msg)
+        ok = ok and c
+    W, H = 832, 1248
+    # 자르기 계산
+    t = {"x": 349.6, "y": 524.3, "크기": 516.0}
+    r = plan_crop(t, {"x": 262.0, "y": 396.0, "크기": 363.0}, W, H); must(r["상태"] == "자름" and 1.4 < r["확대"] < 1.45, f"자르기 1.42배 {r}")
+    x0, y0, x1, y1 = r["자름"]; s = W / (x1 - x0)
+    must(abs((262 - x0) * s - 349.6) < 2 and abs((396 - y0) * s - 524.3) < 2, "자른 뒤 머리 자리가 배치와 같음")
+    must(plan_crop(t, {"x": 400, "y": 300, "크기": 250}, W, H)["상태"].startswith("다시"), "2배 넘으면 다시 그리기")
+    must(plan_crop(t, {"x": 350, "y": 520, "크기": 500}, W, H)["상태"].startswith("맞음"), "크기 같으면 자르지 않음")
+    must(plan_crop(t, {"x": 350, "y": 520, "크기": 50}, W, H, trusted=False)["상태"].startswith("못 찾음"), "얼굴 틀 엉뚱한 크기는 못 찾음")
+    # 오픈포즈 읽기(정규화·픽셀 둘 다)
+    js = {"canvas_width": 416, "canvas_height": 624, "people": [{"pose_keypoints_2d": [100, 100, 1] + [0, 0, 0] * 17}]}
+    must(abs(parse_kps(js, W, H)[0]["점"][0][0] - 200) < 1e-6, "자세 파일 좌표 되키움")
+    js2 = {"people": [{"pose_keypoints_2d": [0.5, 0.5, 1] + [0, 0, 0] * 17}]}
+    must(abs(parse_kps(js2, W, H)[0]["점"][0][1] - 624) < 1e-6, "정규화 좌표")
+    # 따름 검사: 관절 있는 검수 JSON 으로
+    if chk_path and os.path.exists(chk_path):
+        chk = load_check(chk_path); dolls = dolls_of(chk, W, H)
+        dolls = {k: d for k, d in dolls.items() if sum(_inside(v, W, H) for v in d["점"].values()) >= 4}   # 시험용: 화면에 몸이 보이는 인형만
+        if chk.get("관절") and dolls:
+            same = [_fake_drawn(d, W, H, 3.0, i) for i, d in enumerate(dolls.values())]
+            for p, d in zip(same, dolls.values()):   # 얼굴 점이 없으니 머리는 인형 값 그대로 줌
+                if d["머리"]: p["머리"] = dict(d["머리"], 근거="시험")
+            c = conform(dolls, same, W, H); must(c["판정"] == "따름", f"인형 그대로면 따름 {c['어긋남']} 인식률 {c['관절인식률']}")
+            bent = json.loads(json.dumps([{"점": {k: list(v) for k, v in p["점"].items()}, "머리": p.get("머리")} for p in same]))
+            for p in bent:
+                P = {int(k): tuple(v) for k, v in p["점"].items()}
+                if 2 in P and 3 in P:   # 오른팔을 반대로(든 팔이면 내리고, 내린 팔이면 머리 위로)
+                    up = P[3][1] < P[2][1]; dy = 1 if up else -1
+                    P[3] = (P[2][0] + 30, P[2][1] + dy * 200, 1.0); P[4] = (P[2][0] + 40, P[2][1] + dy * 380, 1.0)
+                p["점"] = P
+            c2 = conform(dolls, bent, W, H)
+            if any(all(k in d["점"] and _inside(d["점"][k], W, H) for k in (2, 3)) for d in dolls.values()):
+                must(c2["판정"] == "어긋남" and any("팔" in x for x in c2["어긋남"]), f"팔 바꾸면 어긋남 {c2['어긋남'][:2]}")
+            else: print("  (팔이 화면 밖인 장 — 팔 시험 건너뜀)", c2["인물"])
+            extra = same + [{"점": {0: (2000, 300, 1), 1: (2000, 400, 1), 2: (1950, 410, 1), 5: (2050, 410, 1), 14: (1990, 290, 1)}, "얼굴": None}]   # 짝짓기에서 늘 꼴찌가 되게 멀리
+            c3 = conform(dolls, extra, W, H); must(any("배치에 없는 사람" in x for x in c3["어긋남"]), "사람이 하나 더 생기면 어긋남")
+            feet = json.loads(json.dumps([{"점": {k: list(v) for k, v in p["점"].items()}, "머리": p.get("머리")} for p in same]))
+            for p, d in zip(feet, dolls.values()):
+                P = {int(k): tuple(v) for k, v in p["점"].items()}
+                if not d["발보임"]: P[10] = (300, 1180, 1.0)
+                p["점"] = P
+            c4 = conform(dolls, feet, W, H)
+            must(any("발" in x for x in c4["어긋남"]) or all(d["발보임"] for d in dolls.values()), "배치엔 발이 없는데 그림에 발이 나오면 어긋남")
+        else: print("  (관절 칸 없는 검수 JSON — 따름 검사 시험 건너뜀)")
+    # 가림 그림
+    cf = {"짝": {"sae": 0}, "사람점": [{"점": {"0": [300, 400], "1": [300, 520], "2": [220, 540], "5": [380, 540], "14": [280, 380], "15": [320, 380]}}]}
+    p = keep_mask(cf, ["sae"], W, H, "/tmp/_가림시험.png"); a = np.asarray(Image.open(p))
+    must(a[450, 300] > 200 and a[100, 800] < 10, "가림 그림: 새댁 자리는 흰색, 먼 곳은 검정")
+    must(keep_mask(cf, ["sin"], W, H, "/tmp/_x.png") is None, "짝 없는 인물은 가림 못 만듦 → None")
+    print("자체 검사", "통과" if ok else "실패")
+    return ok
+
+
+def _arg(name, default=None):
+    a = sys.argv
+    return a[a.index(name) + 1] if name in a and a.index(name) + 1 < len(a) else default
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "자체검사"
+    if cmd == "자체검사": sys.exit(0 if self_test(_arg("--검수")) else 1)
+    if cmd == "자르기":
+        img, chk, out = sys.argv[2], sys.argv[3], sys.argv[4]
+        os.makedirs(out, exist_ok=True); dst = os.path.join(out, os.path.basename(img))
+        if not os.path.exists(dst[:-4] + "_원본.png"): shutil.copyfile(img, dst)
+        r = fit(dst, chk, _arg("--점"), _arg("--얼굴틀")); r.pop("사람", None)
+        with open(dst[:-4] + "_자르기.json", "w", encoding="utf-8") as f: json.dump(r, f, ensure_ascii=False, indent=1)
+        print(json.dumps(r, ensure_ascii=False, indent=1))
+    elif cmd == "따름":
+        r = check(sys.argv[2], sys.argv[3], _arg("--배치"), _arg("--점"), crop=False); r.pop("사람점", None)
+        print(json.dumps(r, ensure_ascii=False, indent=1))
