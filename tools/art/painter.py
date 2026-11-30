@@ -330,22 +330,32 @@ def paint(round_name, stage="초안", only=None):
             if o["_얼굴학습"]: use = [x for x in use if x[0] not in fn]
         except Exception as e: print("  학습 파일 준비 실패", o["id"], str(e)[:200]); continue
         wf, pos, neg = workflow(o, stage, R, use)
-        t = time.time()
-        try:
-            res = comfy.run(wf)
-        except Exception as e:
-            print("  그리기 실패", o["id"], str(e)[:200]); continue
-        imgs = [x for n in res.values() for x in (n.get("images") or [])]
-        if not imgs: print("  결과 없음", o["id"]); continue
-        shutil.move(comfy.out_path(imgs[0]), dst)
-        for pid in (o.get("인물") or [])[:1]:   # 2026-11-30 대표 「그림마다 색 톤이 조금씩 다르다」
-            sw = os.path.join(ART, "규격서", "인물", pid + "_색견본.png")
-            if os.path.exists(sw) and o.get("색맞춤", True):
-                try: color_match(dst, sw)
-                except Exception as e: print("  색 맞추기 실패", str(e)[:120])
+        t = time.time(); ratio = None; tries = 0; cm = None
+        while True:
+            try:
+                res = comfy.run(wf)
+            except Exception as e:
+                print("  그리기 실패", o["id"], str(e)[:200]); imgs = None; break
+            imgs = [x for n in res.values() for x in (n.get("images") or [])]
+            if not imgs: print("  결과 없음", o["id"]); break
+            shutil.move(comfy.out_path(imgs[0]), dst)
+            for pid in (o.get("인물") or [])[:1]:   # 2026-11-30 대표 「그림마다 색 톤이 조금씩 다르다」
+                sw = os.path.join(ART, "규격서", "인물", pid + "_색견본.png")
+                if os.path.exists(sw) and o.get("색맞춤", True):
+                    try: color_match(dst, sw); cm = True
+                    except Exception as e: cm = False; print("  색 맞추기 실패", str(e)[:120])
+            # 2026-11-30 대표 「등신 배율이 무너진다」: 뼈대는 모두 같은 4.5등신 크기라 얼굴 높이(그림 높이 대비)가 기준 그림과 같아야 함.
+            # 벗어나면(±15%) 씨앗을 바꿔 최대 2번 다시 그림. 재는 도구가 없으면 기록만 남기고 넘어감.
+            ratio = head_check(o, dst)
+            if ratio is None or abs(ratio - 1) <= 0.15 or tries >= 2: break
+            tries += 1; print(f"  얼굴 크기 기준 대비 {ratio:.2f}배 — 다시 그림 {tries}", flush=True)
+            for k in ("5", "42"):
+                if k in wf and "seed" in wf[k]["inputs"]: wf[k]["inputs"]["seed"] += 1000 * tries
+        if not imgs: continue
         json.dump({"주문": o, "단계": stage, "지시어": pos, "빼는말": neg, "학습파일": use, "걸린초": round(time.time() - t, 1),
                    "얼굴고침": "42" in wf, "참고": [wf[k]["inputs"]["weight"] for k in wf if wf[k]["class_type"] == "IPAdapterAdvanced"],
-                   "자세뼈대": (o.get("자세") if "13" in wf else None)},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
+                   "자세뼈대": (o.get("자세") if "13" in wf else None), "마네킹": "16" in wf,
+                   "색맞춤": cm, "얼굴크기_기준대비": (round(ratio, 3) if ratio else None), "다시그림": tries},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
         print(f"  {done}. {o['id']} ({stage}) {time.time() - t:.0f}초")
@@ -370,6 +380,31 @@ def _rgb(lab):
     c = np.where(c > 0.0031308, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - 0.055, 12.92 * c)
     return np.clip(c * 255, 0, 255)
 
+_HC = {}
+def _face_h(path):
+    """애니 얼굴 찾기(공개 lbpcascade_animeface, MIT)로 가장 큰 얼굴의 높이 ÷ 그림 높이."""
+    import cv2
+    if "c" not in _HC:
+        x = os.path.join(ART, "학습", "lbpcascade_animeface.xml")
+        if not os.path.exists(x):
+            import urllib.request; os.makedirs(os.path.dirname(x), exist_ok=True)
+            urllib.request.urlretrieve("https://raw.githubusercontent.com/nagadomi/lbpcascade_animeface/master/lbpcascade_animeface.xml", x)
+        _HC["c"] = cv2.CascadeClassifier(x)
+    g = cv2.equalizeHist(cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2GRAY))
+    f = [h for (_, y, _, h) in _HC["c"].detectMultiScale(g, 1.05, 2, minSize=(24, 24)) if y < g.shape[0] * 0.5]   # 머리는 그림 위쪽 절반
+    return max(f) / g.shape[0] if f else None   # 판16 시험: 기준 1.02, 기쁨 1.20(머리 커짐)·슬픔 1.17 을 잡아냄
+
+def head_check(o, path):
+    """기준 그림 대비 얼굴 크기 배율(1이 같음). 인물 그림이 아니거나 잴 수 없으면 None."""
+    if not o.get("인물") or o.get("등신검사") is False: return None
+    ref = os.path.join(ART, "규격서", "인물", o["인물"][0] + "_기준.png")
+    try:
+        if ref not in _HC: _HC[ref] = _face_h(ref) if os.path.exists(ref) else None
+        r, me = _HC[ref], _face_h(path)
+        return me / r if (r and me) else None
+    except Exception as e:
+        print("  얼굴 크기 재기 실패", str(e)[:120]); return None
+
 def color_match(path, swatch, amount=0.7):
     """그림 전체 색 톤을 색 견본에 맞춘다(색 옮기기 업계 기본 방식: 명도·색 좌표의 평균·퍼짐을 견본에 맞춤).
     덩어리마다 옮기는 방식은 얼굴이 노랗게 되는 등 엉뚱한 짝을 맺어 버렸다(2026-11-30 시험). 선·흰 바탕은 빼고 잰다."""
@@ -380,7 +415,12 @@ def color_match(path, swatch, amount=0.7):
     keep = lambda a: (a.mean(1) > 60) & (a.min(1) < 235)
     R = _lab(ref[keep(ref)][::3]); flat = im.reshape(-1, 3); m = keep(flat)
     S = _lab(flat[m]); mu_s, sd_s = S.mean(0), S.std(0) + 1e-6; mu_r, sd_r = R.mean(0), R.std(0) + 1e-6
-    T = (S - mu_s) * (sd_r / sd_s) + mu_r
+    # 2026-11-30 판16: 색 좌표(a·b)의 평균까지 옮기면 그림 구성에 따라 색이 번짐(스웨터가 많은 장은 견본 쪽 초록으로 끌려 민트가 됨).
+    # 그래서 색상(빛깔)은 그대로 두고 밝기 평균·퍼짐과 진하기(채도) 크기만 견본에 맞춘다.
+    T = S.copy()
+    T[:, 0] = (S[:, 0] - mu_s[0]) * (sd_r[0] / sd_s[0]) + mu_r[0]
+    cs = np.hypot(S[:, 1], S[:, 2]).mean() + 1e-6; cr = np.hypot(R[:, 1], R[:, 2]).mean()
+    T[:, 1:] = S[:, 1:] * np.clip(cr / cs, 0.7, 1.3)
     flat[m] = _rgb(S + amount * (T - S))
     Image.fromarray(flat.reshape(im.shape).astype("uint8")).save(path)
 
