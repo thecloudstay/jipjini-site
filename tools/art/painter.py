@@ -272,7 +272,9 @@ def paint(round_name, stage="초안", only=None):
             if os.path.exists(sw) and o.get("색맞춤", True):
                 try: color_match(dst, sw)
                 except Exception as e: print("  색 맞추기 실패", str(e)[:120])
-        json.dump({"주문": o, "단계": stage, "지시어": pos, "빼는말": neg, "학습파일": use, "걸린초": round(time.time() - t, 1)},
+        json.dump({"주문": o, "단계": stage, "지시어": pos, "빼는말": neg, "학습파일": use, "걸린초": round(time.time() - t, 1),
+                   "얼굴고침": "42" in wf, "참고": [wf[k]["inputs"]["weight"] for k in wf if wf[k]["class_type"] == "IPAdapterAdvanced"],
+                   "자세뼈대": (o.get("자세") if "13" in wf else None)},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
         print(f"  {done}. {o['id']} ({stage}) {time.time() - t:.0f}초")
