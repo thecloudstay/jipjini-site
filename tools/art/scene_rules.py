@@ -10,9 +10,19 @@ def place_of(text, place=None):
     for k in ("현관", "가게·사무실", "집밖", "집안"):   # 겹치면 이 차례로(사무실에도 창문이 있고, 현관에도 「밖」이 나온다)
         if any(w.lower() in t for w in R["장소"][k]["낱말"]): return k
     return None
+TIGHT = ("close-up", "close up", "close shot", "chest-up", "chest up", "bust shot", "waist up", "waist-up", "upper body", "from the chest", "from the waist",
+         "over-the-shoulder", "over the shoulder", "face", "insert shot", "근접", "가슴", "허리", "얼굴", "어깨너머")
+WIDE = ("full body", "full-body", "head to feet", "wide shot", "long shot", "feet", "foot", "shoes", "전신", "멀리", "발")
+def tight(text):
+    """발이 화면에 안 나오는 크기인가(가까운 화면). 발·전신 낱말이 있으면 아니다."""
+    t = (text or "").lower()
+    return any(w in t for w in TIGHT) and not any(w in t for w in WIDE)
+CROP = (" Framing rule: keep this exact shot size; crop the picture tightly as described, the legs and feet are outside the frame and must not be shown; "
+        "do not pull the camera back to a full body view.")
 def rule(text, who=(), place=None):
     p = place_of(text, place)
-    if not p: return "", None, []
+    if not p: return (CROP if tight(text) else ""), None, []
+    if tight(text): return CROP, p, []   # 발이 안 나오는 화면에 신발 글을 붙이면 신발을 보여 주려고 전신으로 물러난다(2026-11-30 원인)
     v = R["장소"][p]; side = "밖" if p in OUT else "안"
     per = [f"the {'woman' if w == 'sae' else 'man' if w == 'sin' else 'older woman'} wears {R['인물신발'][w][side]}" for w in who if w in R["인물신발"]]
     say = " Footwear rule (this overrides the footwear in the reference images): " + v["신발"] + ("; " + "; ".join(per) if per else "") + "."
@@ -28,4 +38,6 @@ if __name__ == "__main__":
     c = rule("Background: a small real estate office with a desk", ["sae", "sin"]); assert c[1] == "가게·사무실"
     d = rule("Background: an apartment entrance hall with an open front door", ["엄마", "sae"]); assert d[1] == "현관"
     assert rule("plain white background", ["sae"])[1] is None
+    e = rule("Chest-up close shot. Background: a small real estate office with a desk", ["sae", "sin"]); assert "sneakers" not in e[0] and "must not be shown" in e[0]
+    f = rule("Full body shot. Background: an evening apartment living room with a sofa", ["sae"]); assert "slippers" in f[0]
     print("자체 검사 통과: 장소", len(R["장소"]), "곳")
