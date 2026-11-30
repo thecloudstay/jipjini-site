@@ -947,7 +947,8 @@ def measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head
         tgt = cam.L; u, v, z = cam.proj(tgt); wd = 2 * z * math.tan(math.radians(cam.hfov()) / 2)
         res["끼워넣기"] = {"대상화면": [round(u, 1), round(v, 1)], "화면실제폭m": round(wd, 3)}
         if not (0.25 * W <= u <= 0.75 * W and 0.25 * H <= v <= 0.75 * H): fails.append("끼워 넣기: 대상이 가운데에 없음")
-        if wd > 0.6: fails.append(f"끼워 넣기: 화면 폭 {wd:.2f}m(0.6 이하)")
+        if wd > 0.6 and not shot["카메라"].get("풍경"):   # 풍경 컷(건물 전체·거리)은 「풍경」: true 로 넓은 폭을 허용
+            fails.append(f"끼워 넣기: 화면 폭 {wd:.2f}m(0.6 이하)")
     if W > H and isinstance(main, Person) and len(tpersons) >= 2 and angle not in ("어깨 너머", "바로 위"):
         # 가로 화면 기준: 여럿을 나란히 잡는 장은 물러나지 않고(세로 화면처럼 크기가 무너지지 않고) 모두 가로 8~92% 안에
         for p in tpersons:
@@ -956,9 +957,15 @@ def measure(shot, scene, cam, size, angle, main, tpersons, note, warn, vis, head
         if any("물러남" in n for n in note): fails.append("가로 화면: 두 사람을 넣으려고 물러남(크기 기준이 무너짐 — 자리 간격을 좁힐 것)")
     res.update(shorts_safe(cam, main, tpersons, P_))
     res["검사"] = {"통과": not fails, "걸림": fails}
-    if len(persons) >= 2:   # 180도 규칙 확인용: 첫 두 인물을 잇는 축의 어느 쪽에 카메라가 있나(묶음에서 비교)
-        a_, b_ = persons[0], persons[1]; ln = b_.pos - a_.pos; v = cam.C - (a_.pos + b_.pos) / 2
-        res["축"] = {"쌍": [a_.id, b_.id], "쪽": int(np.sign(ln[0] * v[1] - ln[1] * v[0]))}
+    real = [p for p in persons if p.spec.get("종류") != "상자"]   # 통장 같은 상자 인형은 축 기준에서 뺀다
+    tr = [p for p in tpersons if p.spec.get("종류") != "상자"]
+    if len(tr) >= 2: pair = tr[:2]
+    elif len(tr) == 1 and len(real) >= 2: pair = [tr[0], [p for p in real if p is not tr[0]][0]]
+    else: pair = None   # 물건·상자 인형만 잡는 끼워 넣기/가슴은 축 검사에서 제외(어느 쪽에서 봐도 사람 좌우가 안 뒤집힘)
+    if pair:   # 180도 규칙 확인용: 장면 주인공 두 사람을 잇는 축의 어느 쪽에 카메라가 있나(묶음에서 비교)
+        a_, b_ = pair; ln = b_.pos - a_.pos; v = cam.C - (a_.pos + b_.pos) / 2
+        res["축"] = {"쌍": [a_.id, b_.id], "쪽": int(np.sign(ln[0] * v[1] - ln[1] * v[0])),
+                     "자리": [[round(float(x), 2) for x in a_.pos[:2]], [round(float(x), 2) for x in b_.pos[:2]]]}   # 자리가 다르면 다른 장면(축이 새로 생김)
     return res
 
 def shorts_safe(cam, main, tpersons, P_):
@@ -1113,8 +1120,10 @@ def run_batch(list_path, out_dir):
                     import traceback; log("  실패", s.get("id"), repr(e)); log(traceback.format_exc())
             sides = {}
             for r in results:   # 같은 두 인물의 장들끼리 카메라가 축을 넘나들면 경고(180도 규칙)
-                if r.get("축"): sides.setdefault(tuple(sorted(r["축"]["쌍"])), []).append(r)
-            for k, rs in sides.items():
+                if r.get("축"):   # 같은 두 사람이 같은 자리에 선 장끼리만 비교(자리가 바뀐 장면은 새 축)
+                    ps = {i: tuple(p) for i, p in zip(r["축"]["쌍"], r["축"]["자리"])}
+                    sides.setdefault((tuple(sorted(r["축"]["쌍"])), tuple(ps[i] for i in sorted(ps))), []).append(r)
+            for (k, _pp), rs in sides.items():
                 sg = [r["축"]["쪽"] * (1 if r["축"]["쌍"][0] == k[0] else -1) for r in rs]
                 if len(set(x for x in sg if x)) > 1:
                     maj = max(set(sg), key=sg.count)
