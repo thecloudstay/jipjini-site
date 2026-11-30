@@ -77,6 +77,12 @@ def prompt_of(o, R):
     parts += [b for k, b in SITU_BODY if k in _t]
     for k in ("표정_꼬리표", "몸짓_꼬리표", "구도_꼬리표", "배경_꼬리표", "지시어_추가"):
         if o.get(k): parts.append(o[k])
+    try:   # 일상·소품 동작 뼈대를 쓰면 손에 든 물건 꼬리표를 함께(뼈대만으로는 물건이 안 그려짐)
+        import mocap45
+        src = str(o.get("자세") or "") + json.dumps(o.get("인형") or "", ensure_ascii=False)
+        for name, tag in mocap45.PROPS.items():
+            if name in src and o.get("소품말", True): parts.append(tag); break
+    except Exception: pass
     parts.append((R.get("그림자") or {}).get(o.get("그림자") or R.get("그림자_기본") or "없음", ""))   # 판 9: 기본값은 규격서(그림자_기본)
     parts.append(R.get("공통_뒤", ""))   # 판 8: 그림 모델 권장 순서(인물 → 그림체 → 품질 꼬리표 맨 뒤)
     neg = [R.get("빼는말", "")]

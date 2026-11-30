@@ -21,7 +21,26 @@ MOTIONS = {   # 이름: (파일, 칸 수, 쓸 구간 비율)
     "앞으로뛰기": ("13_11", 8, (0.0, 1.0)), "발차기": ("10_01", 8, (0.0, 1.0)), "주먹지르기": ("02_05", 8, (0.0, 1.0)),
     "손흔들기": ("13_26", 8, (0.0, 0.5)), "앉았다일어나기": ("13_01", 8, (0.0, 1.0)), "비질": ("13_23", 8, (0.1, 0.6)),
     "창문닦기": ("13_20", 8, (0.1, 0.6)),
+    # 2026-11-30 대표 「소품을 들고 있는 것, 물건을 고르는 것, 일상」 — 같은 자료의 일상·소품 동작(79번 연기자 등)
+    "물건고르기": ("79_16", 8, (0.05, 0.95)), "무거운상자옮기기": ("79_25", 8, (0.05, 0.95)), "전화받기": ("79_36", 8, (0.05, 0.95)),
+    "전화걸기": ("79_37", 8, (0.05, 0.95)), "커피마시기": ("79_41", 8, (0.05, 0.95)), "물마시기": ("79_38", 8, (0.05, 0.95)),
+    "밥먹기": ("79_12", 8, (0.05, 0.95)), "액자걸기": ("79_20", 8, (0.05, 0.95)), "페인트칠": ("79_43", 8, (0.05, 0.95)),
+    "빗자루질": ("79_55", 8, (0.05, 0.95)), "칠판쓰기": ("79_31", 8, (0.05, 0.95)), "겉옷입기": ("79_23", 8, (0.05, 0.95)),
+    "빵썰기": ("79_09", 8, (0.05, 0.95)), "반죽젓기": ("79_13", 8, (0.05, 0.95)), "화분심기": ("79_27", 8, (0.05, 0.95)),
+    "악수": ("79_06", 8, (0.05, 0.95)), "허리숙여줍기": ("26_09", 8, (0.05, 0.95)), "허리숙여들기": ("26_10", 8, (0.05, 0.95)),
+    "까치발로손뻗기": ("13_10", 8, (0.05, 0.95)), "사다리오르기": ("13_33", 8, (0.05, 0.95)), "대걸레질": ("14_13", 8, (0.05, 0.95)),
+    "병따서마시기": ("13_08", 8, (0.05, 0.95)),
 }
+# 동작마다 손에 든 물건 꼬리표(뼈대만으로는 물건이 안 그려짐) — 그림 주문의 자세가 이 동작이면 지시어에 더함
+PROPS = {"물건고르기": "holding product, looking at object in hand, shopping", "무거운상자옮기기": "carrying cardboard box, holding box, heavy",
+         "전화받기": "holding phone, phone to ear, talking on phone", "전화걸기": "holding smartphone, looking at phone",
+         "커피마시기": "holding mug, drinking coffee", "물마시기": "holding glass, drinking water", "밥먹기": "eating, holding spoon, bowl",
+         "액자걸기": "holding picture frame, hanging picture on wall, arms up", "페인트칠": "holding paint roller, painting wall",
+         "빗자루질": "holding broom, sweeping", "칠판쓰기": "writing on board, holding marker", "겉옷입기": "putting on jacket",
+         "빵썰기": "holding knife, slicing bread, cutting board", "반죽젓기": "holding bowl, whisk, mixing", "화분심기": "holding potted plant, gardening, crouching",
+         "악수": "handshake, reaching out hand", "허리숙여줍기": "bending over, picking up object from floor", "허리숙여들기": "bending over, lifting box",
+         "까치발로손뻗기": "tiptoes, reaching up, arm up", "사다리오르기": "climbing ladder", "대걸레질": "holding mop, mopping floor",
+         "병따서마시기": "holding bottle, drinking", "비질": "holding broom, sweeping", "창문닦기": "holding cloth, wiping window"}
 
 def parse(path):
     lines = open(path, encoding="utf-8", errors="ignore").read().split("\n")
