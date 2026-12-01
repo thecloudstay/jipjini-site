@@ -403,15 +403,16 @@ def _box_faces(c, ex, ey, ez, hs):
 
 def clear_dolls():
     for o in [o for o in bpy.data.objects if o.get("배우")]:
-        me = o.data; bpy.data.objects.remove(o, do_unlink=True)
-        if me is not None and me.users == 0: bpy.data.meshes.remove(me)
+        d = o.data; kind = o.type; bpy.data.objects.remove(o, do_unlink=True)
+        if d is not None and d.users == 0: (bpy.data.meshes if kind == "MESH" else bpy.data.armatures).remove(d)
 
 
-def build_dolls(spec, dmat):
+def build_dolls(spec, dmat, skip=()):
     """spec = {"사람":[{"번호":0,"모양":[[종류(0구·1캡슐),ax,ay,az,bx,by,bz,r,부위번호]...],"상자":[[중심3,ex3,ey3,ez3,반치수3,...]...]}]}"""
     import numpy as np
     n = 0
     for pr in spec.get("사람") or []:
+        if int(pr["번호"]) in skip: continue
         Vs, Fs, Cs = [], [], []; off = 0; pi = int(pr["번호"])
         def put(V, F, part_per_face):
             nonlocal off
@@ -444,15 +445,28 @@ def build_dolls(spec, dmat):
 
 DOLLS = {}      # 각도 id → 배우 모양
 DOLL_PID = {}   # 부위 이름 → 번호(배우_모양.json 의 「부위번호」 표에서 채움)
+RIGS = {}       # 각도 id → 뼈대 인형 계획(배우_뼈대.json, 2026-12-01 3D 감독) — 있으면 덩어리 인형 대신 뼈대 인형을 세움
+RIG_ENV = {"맵핑": None, "bvh폴더": None, "mats": None}
 
 
 def doll_passes(spec, out, cid, dmat):
-    """A: 세트(검정)와 함께 · B: 인형만. 하늘·바탕 검정. 돌려주는 값 = 걸린 초."""
+    """A: 세트(검정)와 함께 · B: 인형만 · (뼈대 인형이면) C: 뼈 색 모음. 하늘·바탕 검정. 돌려주는 값 = (걸린 초, 사람 수, 뼈대 잰 값 또는 None)."""
     import time
     t0 = time.time(); sc = bpy.context.scene
     bg = sc.world.node_tree.nodes.get("Background"); st = bg.inputs["Strength"].default_value; bg.inputs["Strength"].default_value = 0.0
-    n = build_dolls(spec, dmat)
+    n = 0; rigged = []; meas = None; rig = RIGS.get(cid)
     try:
+        if rig:
+            try:
+                import set_rig as RG
+                if RIG_ENV["mats"] is None: RIG_ENV["mats"] = RG.make_mats()
+                rigged = RG.build_people(dict(rig, _맵핑=RIG_ENV["맵핑"]), RIG_ENV["mats"], RIG_ENV["bvh폴더"]); n += len(rigged)
+                meas = {"사람": [m for _, _, m in rigged], "경고": rig.get("경고") or []}
+            except Exception as e:
+                import traceback; traceback.print_exc(); log("뼈대 인형 실패 → 덩어리 인형으로", str(e)[:160]); clear_dolls(); rigged = []; n = 0
+                meas = {"뼈대실패": str(e)[:300]}
+        skip = {int(m["번호"]) for _, _, m in rigged} if rigged else set()
+        if spec: n += build_dolls(spec, dmat, skip)
         if n:
             blk = bpy.data.materials.get("검정") or bpy.data.materials.new("검정")
             blk.use_nodes = True; nt = blk.node_tree; nt.nodes.clear()
@@ -462,10 +476,13 @@ def doll_passes(spec, out, cid, dmat):
             hid = [(o, o.hide_render) for o in bpy.data.objects if not o.get("배우")]
             for o, _ in hid: o.hide_render = True
             render(os.path.join(out, f"{cid}_배우B.png"))
+            if rigged:   # 뼈 색 모음: 같은 인형만, 재질을 뼈 번호 색으로
+                import set_rig as RG
+                RG.set_bone_pass(rigged, True, RIG_ENV["mats"]); render(os.path.join(out, f"{cid}_배우뼈.png")); RG.set_bone_pass(rigged, False, RIG_ENV["mats"])
             for o, h in hid: o.hide_render = h
     finally:
         clear_dolls(); bg.inputs["Strength"].default_value = st
-    return round(time.time() - t0, 2), n
+    return round(time.time() - t0, 2), n, meas
 
 
 def file_hash(path):
@@ -493,6 +510,13 @@ def main():
         try:
             js = json.load(open(sp, encoding="utf-8")); DOLL_PID.update(js.get("부위번호") or {}); DOLLS.update(js.get("각도") or {}); dmat = doll_mat(); log("배우 모양", len(DOLLS), "각도")
         except Exception as e: log("배우 모양 못 읽음", e)
+    RIGS.clear(); rp = os.path.join(out, "배우_뼈대.json")
+    if os.path.exists(rp):
+        try:
+            rj = json.load(open(rp, encoding="utf-8")); RIGS.update(rj.get("각도") or {}); RIG_ENV["맵핑"] = rj["맵핑"]; RIG_ENV["bvh폴더"] = rj.get("bvh폴더"); DOLL_PID.update(rj.get("부위번호") or {})
+            if dmat is None: dmat = doll_mat()
+            log("뼈대 인형", len(RIGS), "각도")
+        except Exception as e: log("뼈대 계획 못 읽음(덩어리 인형으로)", e); RIGS.clear()
     dm, im = depth_mat(), id_mat(); vl = bpy.context.view_layer; vl.material_override = None
     rec, checks = [], {}
     for c in J["카메라"]:
@@ -512,9 +536,12 @@ def main():
         checks[cid] = ck; log("점검", cid, ck)
         if ck["식별_색과_같음"] or uniq < 30 or jag > 0.25:
             log("실패: 식별·깊이 패스가 안 먹었다 →", cid); json.dump({"점검": checks}, open(os.path.join(out, "블렌더_기록.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1); return 3
-        if DOLLS.get(cid):   # 배우 부위 패스(실패해도 배경은 살림 — set_build 가 scene3d 로 대신 계산)
+        if DOLLS.get(cid) or RIGS.get(cid):   # 배우 부위 패스(실패해도 배경은 살림 — set_build 가 scene3d 로 대신 계산)
             try:
-                sec, nd = doll_passes(DOLLS[cid], out, cid, dmat); ck["배우패스초"] = sec; ck["배우수"] = nd; log("배우 패스", cid, sec, "초", nd, "명")
+                sec, nd, meas = doll_passes(DOLLS.get(cid), out, cid, dmat); ck["배우패스초"] = sec; ck["배우수"] = nd; log("배우 패스", cid, sec, "초", nd, "명")
+                if meas is not None:
+                    json.dump(meas, open(os.path.join(out, f"{cid}_배우뼈대.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+                    ck["뼈대"] = [{k: m[k] for k in ("누구", "뼈수", "뼈위치오차_m", "발바닥오차_m", "등신_실측")} for m in meas.get("사람", [])] or meas.get("뼈대실패")
             except Exception as e:
                 import traceback; traceback.print_exc(); ck["배우패스"] = "실패: " + str(e)[:120]; clear_dolls()
         json.dump(table, open(os.path.join(out, f"{cid}_식별표.json"), "w", encoding="utf-8"), ensure_ascii=False)

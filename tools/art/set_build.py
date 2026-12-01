@@ -8,6 +8,7 @@ r"""세트 방식 — 장소마다 3D 세트를 한 번 짓고, 카메라를 어
   python set_build.py 명세 [--화 s01L]                              → art/세트/<화>_<장소>.json (장소 전부)
   python set_build.py 촬영 <세트.json> <촬영.json> [--각도 대원경,전경,…] [--배우 컷id] [--시간 밤]
   python set_build.py 찍기 <세트.json> <촬영.json> <출력> [--엔진 자동|블렌더|scene3d] [--자산대장 <json>]
+                                       [--뼈대인형 [맵핑표.json] [--배치 <배치_동작 json>] [--자세모음 <json>]]   ← 덩어리 인형 대신 뼈대 인형(set_rig.py)
                                                                     → <출력>\<id>_색·깊이·윤곽·식별·셀.png + 모음.png + 찍기_기록.json
   python set_build.py 칠주문 <촬영.json> <찍은 폴더(그림 프로그램 기준 경로)> <회차> <출력.json> [--세기 0.35,0.5]
   python set_build.py 점검                                           → 블렌더·자산(CC0 가구) 있는지
@@ -440,6 +441,27 @@ def scene3d_list(S, J, actors=True):
     return shots
 
 
+def rig_from_env():
+    v = os.environ.get("JJ_RIG")
+    if not v or v in ("0", "끔"): return None
+    return {"맵핑표": None if v == "1" else v, "배치": os.environ.get("JJ_RIG_ACT") or None, "자세모음": os.environ.get("JJ_RIG_POSES") or None}
+
+
+def rig_plan(S, J, rig):
+    """배우 자리 → 배우_뼈대.json 내용. 사람 목록은 scene3d_list 와 같은 규칙(덩어리 인형과 번호가 같음), 「배치」가 있으면 그 컷의 인물·자세(동작 기록 칸)를 씀."""
+    sys.path.insert(0, HERE); import set_rig_core as RC
+    mp, src = RC.load_map(rig.get("맵핑표"))
+    act = _load(rig["배치"]) if rig.get("배치") else None
+    pp = _load(rig["자세모음"]) if rig.get("자세모음") else None
+    bd = os.environ.get("JJ_BVH_DIR") or os.path.join(ART, "자세", "동작_원본")
+    pack = RC.rig_pack(scene3d_list(S, J), mp, act, rig.get("배치"), pp, bd); pack["맵핑표"] = src; pack["bvh폴더"] = bd
+    for who, sp in (rig.get("자세덮기") or {}).items():   # 시험용: {"sae": {"동작":"앉았다일어나기","칸":60}} 처럼 사람 하나의 자세만 바꿈
+        for ang in pack["각도"].values():
+            for p in ang["사람"]:
+                if p.get("누구") == who and p.get("뼈대"): p["자세"] = RC._resolve_pose(sp, mp, bd, ang["경고"], who)
+    return pack
+
+
 def shoot_scene3d(S, J, out_dir):
     import contextlib, io, shutil
     sys.path.insert(0, HERE); import scene3d_bg as B
@@ -697,16 +719,22 @@ def contact(J, out_dir, name="모음.png", key="_셀.png"):
     p = os.path.join(out_dir, name); sheet.save(p); return p
 
 
-def shoot(set_path, job_path, out_dir, engine="자동", ledger=None):
+def shoot(set_path, job_path, out_dir, engine="자동", ledger=None, rig=None):
+    """rig(2026-12-01 3D 감독): None 이면 환경 JJ_RIG(1 또는 맵핑표 경로)를 봄. 켜면 덩어리 인형 대신 뼈대 인형(set_rig.py)을 블렌더가 세움.
+    사전 {"맵핑표": 경로|None, "배치": 배치_동작 json 경로|None, "자세모음": 경로|None}."""
     S = _load(set_path); J = _load(job_path); os.makedirs(out_dir, exist_ok=True)
     used = None; t0 = time.time()
     for f in os.listdir(out_dir):   # 지난번 배우 패스 그림이 남아 이번 것으로 잘못 읽히지 않게
-        if f.endswith(("_배우A.png", "_배우B.png")) or f == "배우_모양.json":
+        if f.endswith(("_배우A.png", "_배우B.png", "_배우뼈.png", "_배우뼈대.json")) or f in ("배우_모양.json", "배우_뼈대.json"):
             try: os.remove(os.path.join(out_dir, f))
             except OSError: pass
     if engine in ("자동", "블렌더") and blender_exe():
         try: _dump(os.path.join(out_dir, "배우_모양.json"), doll_pack(S, J))
         except Exception as e: print("배우 모양 못 만듦(부위 지도는 scene3d 로):", e)
+        rig = rig if rig is not None else rig_from_env()
+        if rig:
+            try: _dump(os.path.join(out_dir, "배우_뼈대.json"), rig_plan(S, J, rig))
+            except Exception as e: print("뼈대 계획 못 만듦(덩어리 인형으로):", e)
         used = shoot_blender(set_path, job_path, out_dir, ledger)
     if used is None and engine == "scene3d": used = shoot_scene3d(S, J, out_dir)   # 대표 지시(2026-12-01): 모든 작업은 블렌더. 자동은 블렌더만 — 파이썬 엔진은 명시할 때만
     rec = {"엔진": used or "없음", "블렌더": blender_exe() or "설치 필요(D:\\art_train\\blender\\blender.exe 없음)", "초": round(time.time() - t0, 1)}
@@ -812,7 +840,11 @@ def main(a):
         if _arg(a, "--표시"): J["배우표시"] = _arg(a, "--표시").split(",")
         _dump(a[2], J); print("씀", a[2]); return 0
     if cmd == "찍기":
-        r = shoot(a[1], a[2], a[3], _arg(a, "--엔진", "자동"), _arg(a, "--자산대장")); print(json.dumps(r, ensure_ascii=False)); return 0 if r["엔진"] != "없음" else 1
+        rig = None
+        if "--뼈대인형" in a:   # 뼈대 인형(set_rig.py): 「--뼈대인형 [맵핑표.json]」 「--배치 배치_동작\\s01L_식탁.json」 「--자세모음 자세.json」
+            nx = a[a.index("--뼈대인형") + 1] if a.index("--뼈대인형") + 1 < len(a) else ""
+            rig = {"맵핑표": nx if nx and not nx.startswith("--") else None, "배치": _arg(a, "--배치"), "자세모음": _arg(a, "--자세모음")}
+        r = shoot(a[1], a[2], a[3], _arg(a, "--엔진", "자동"), _arg(a, "--자산대장"), rig); print(json.dumps(r, ensure_ascii=False)); return 0 if r["엔진"] != "없음" else 1
     if cmd == "칠주문":
         st = tuple(float(x) for x in (_arg(a, "--세기") or "0.35,0.5").split(","))
         J = _load(a[1]); S = _load(_arg(a, "--세트")) if _arg(a, "--세트") else None
