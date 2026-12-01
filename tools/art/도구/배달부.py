@@ -18,7 +18,7 @@ REPO = "thecloudstay/jipjini-site"; 가지 = "main"
 # (저장소 폴더, 이 컴퓨터 폴더, 종류) — 종류 「코드」는 이미 이 컴퓨터에 있는 파일만 갱신, 「자료」는 새 파일도 받는다.
 길 = [("tools/art", r"D:\croll\코드", "코드"), ("art/세트", ART + r"\세트", "자료"), ("art/주문", ART + r"\주문", "자료")]
 덤 = {"tools/art/도구/gwanje.py": ART + r"\gwanje.py", "tools/art/도구/gwanje.bat": ART + r"\gwanje.bat"}   # 시작 때 쓰는 사본
-관리도구 = {"관제창.py", "관제창시작.bat", "gwanje.py", "gwanje.bat", "자원순찰.py", "배달부.py", "배포대조.py"}   # 세트일괄 중에도 바꿔도 되는 것
+관리도구 = {"관제창.py", "관제창시작.bat", "gwanje.py", "gwanje.bat", "자원순찰.py", "배달부.py", "배포대조.py", "곁줄.py"}   # 세트일괄 중에도 바꿔도 되는 것
 NOWIN = 0x08000000
 GH = shutil.which("gh") or r"C:\Program Files\GitHub CLI\gh.exe"
 
@@ -125,7 +125,7 @@ def 돌리기(점검만=False):
         지금 = 파일지문(경로)
         if 지금 == sha:
             기준[경로] = sha; continue
-        if 지금 is None and 종 == "코드" and 경로 not in 허용: continue   # 처음 보는 코드 파일은 가져오지 않음(저장소 전체를 퍼 나르지 않게)
+        if 지금 is None and 종 == "코드" and 경로 not in 허용 and os.path.basename(경로) not in 관리도구: continue   # 처음 보는 코드 파일은 가져오지 않음(저장소 전체를 퍼 나르지 않게)
         다름 += 1
         # 자료(주문서·세트 명세)는 이 컴퓨터에서 먼저 고쳐 쓰는 일이 많다: 마지막으로 저장소와 같았던 뒤로 이 컴퓨터 쪽이 바뀌었으면 덮어쓰지 않고 「충돌」로 올린다.
         if 종 == "자료" and 지금 is not None and 기준.get(경로) != 지금:

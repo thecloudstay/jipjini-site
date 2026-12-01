@@ -132,6 +132,10 @@ if __name__ == "__main__":
             for _ in range(9):   # 5분 표본 사이에도 30초마다 줄을 본다 — 줄이 비면 상비 일감을 바로 올림(그래픽 카드가 몇 분씩 노는 틈 제거)
                 time.sleep(30)
                 try:
+                    sd = os.path.join(hd, "곁줄.py")   # 블렌더 계산이 도는 동안 노는 3060 에 상비 그리기를 곁들임
+                    if os.path.exists(sd): _run([sys.executable, sd], 40)
+                except Exception: pass
+                try:
                     q = os.path.join(ART, "요청")
                     if os.path.exists(feed) and not os.path.exists(os.path.join(q, "진행중.json")) and not [f for f in os.listdir(q) if f.endswith(".json") and f != "감시중.json"]:
                         _run([sys.executable, feed], 60)
