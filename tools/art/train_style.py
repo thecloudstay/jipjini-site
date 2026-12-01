@@ -159,6 +159,11 @@ def _main():
         # 2026-11-30 소품 이어 학습: 기존 학습 파일 값을 불러와 이어서(최적화 상태는 없이 값만). 크기는 파일에서 읽음
         cmd += ["--network_weights", os.environ["JJ_WEIGHTS"], "--dim_from_weights"]
         print("이어 학습:", os.environ["JJ_WEIGHTS"], flush=True)
+    if os.environ.get("JJ_SAVE_STEPS"):
+        # 2026-12-01 낮은 순위 후보 작업(char_night.py): 학습 상태(옵티마이저 포함)를 N걸음마다 저장해 그리기에 자리를 내주고 저장 지점부터 이어 돈다
+        cmd += ["--save_every_n_steps", os.environ["JJ_SAVE_STEPS"], "--save_state"]
+    if os.environ.get("JJ_RESUME") and os.path.isdir(os.environ["JJ_RESUME"]):
+        cmd += ["--resume", os.environ["JJ_RESUME"]]; print("저장 지점에서 이어 학습:", os.environ["JJ_RESUME"], flush=True)
     snapshot("학습 직전")
     log = os.path.join(out, name + "_기록.txt")
     print("학습 시작:", time.strftime("%H:%M:%S"), "· 기록:", log, flush=True)

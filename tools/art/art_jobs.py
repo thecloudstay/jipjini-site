@@ -11,6 +11,8 @@ r"""미술팀 작업 요청 처리 — 10분마다 도는 대기 처리(plan_que
   {"작업": "학습자료"}                      → make_dataset.py
   {"작업": "학습"}                          → train_style.py
   {"작업": "인물학습", "인물": "sae"}       → char_lora.py (인물 전용 학습 파일)
+  {"작업": "인물학습밤", "인물": "sae"}     → char_night.py (가장 낮은 순위: 그리기 등 다른 요청이 없고 줄이 3분 비었을 때만 돎, 그리기가 오면 저장 지점에서 물러남)
+  {"작업": "인물비교밤", "인물": "sae"}     → char_night.py 비교 (학습 전후·세기 0.6/0.7/0.8 점검표, 같은 낮은 순위)
   {"작업": "영상모델받기"}                  → art_setup.py 영상모델
   {"작업": "영상", "회차": "<이름>"}         → wan_flf.py <이름> (첫 그림 + 끝 그림 → 사이를 채운 영상)
 처리한 요청은 요청\끝\ 으로 옮기고, 기록은 D:\art_train\요청\기록\<이름>.txt. 한 번에 하나만 돈다(앞 작업이 살아 있으면 기다림).
@@ -98,6 +100,8 @@ def _cmd(j):
     if w == "묶음다시" and pid: return py("library.py", "다시", pid, *[str(int(k)) for k in j.get("칸", [])])
     if w == "학습자료": return py("make_dataset.py")
     if w == "인물학습" and pid: return py("char_lora.py", pid)   
+    if w == "인물학습밤" and pid: return py("char_night.py", "학습", pid)   # 2026-12-01: 가장 낮은 순위 후보 작업(LOW_TASKS)
+    if w == "인물비교밤" and pid: return py("char_night.py", "비교", pid)
     if w == "큐원": return py("qwen_edit.py", rn if rn != "고정시험" else "판17_큐원")   # 2026-11-30: 큐원 그림 2.1 평가(설치 포함)
     if w == "연구자료받기": return py("art_setup.py", "연구자료")   # 2026-11-30: 허가 미확인 모델 연구용으로만
     if w == "눈모델조사": return py("art_setup.py", "눈모델조사")   # 2026-11-30: 그림 읽는 공개 모델(자동 검수 담당 후보) 사전 조사
@@ -116,6 +120,66 @@ def _cmd(j):
     return None
 
 WATCH = os.path.join(REQ, "감시중.json")
+
+# 2026-12-01 학습 감독: 「그리기 대기열이 빈 시간에 같이 돌리는 후보 작업」. 낮은 순위 작업은 (1) 다른 요청이 하나도 없고 (2) 앞 작업이 끝난 지 IDLE_WAIT 초가 지난 뒤에만 시작하고,
+# (3) 도는 중에 다른 요청이 들어오면 멈춤 표시를 남겨 저장 지점에서 물러나게 한다(물러나면서 같은 요청을 다시 넣음). 12GB 카드 한 장이라 그리기와 학습은 절대 같이 돌지 않는다(줄은 한 번에 하나).
+LOW_TASKS = ("인물학습밤", "인물비교밤")
+IDLE_WAIT = 180
+PAUSE_FLAG = os.path.join(ART, "학습", "멈춤요청.txt")
+PAUSE_KILL = 600     # 멈춤 표시 뒤 이 초가 지나도 안 물러나면 작업반이 직접 끝냄(마지막 저장부터 이어 돌 수 있음)
+
+def _is_low(j): return (j or {}).get("작업") in LOW_TASKS
+
+def _others_waiting():
+    """낮은 순위가 아닌 요청이 줄에 있나(그림 프로그램 기다리는 다시 세운 요청도 포함)."""
+    for p in glob.glob(os.path.join(REQ, "*.json")):
+        if os.path.basename(p) in ("진행중.json", "감시중.json"): continue
+        try: j = json.load(open(p, encoding="utf-8"))
+        except Exception: j = {}
+        if not _is_low(j): return True
+    return False
+
+def _idle_since():
+    """마지막으로 작업이 끝난 뒤 지난 초(기록이 없으면 아주 큰 값)."""
+    try: return time.time() - os.path.getmtime(os.path.join(REQ, "기록", "끝난작업.jsonl"))
+    except Exception: return 1e9
+
+def _real_game():
+    """진짜 게임 중인가(학습 자신이 켜는 「on 학습」 표시는 게임이 아님). 「게임중에도_그림.txt」가 있으면 기존 규칙대로 게임을 보지 않음."""
+    if os.path.exists(os.path.join(ART, "게임중에도_그림.txt")): return False
+    try:
+        fp = os.path.join(os.path.dirname(CODE), "game_on.txt")
+        t = open(fp, encoding="utf-8", errors="ignore").read().strip()
+        if t.startswith("on") and not t.startswith("on 학습") and time.time() - os.path.getmtime(fp) < 6 * 3600: return True
+    except Exception: pass
+    out = _tasklist()
+    return any(('"' + g + '"') in out for g in ("league of legends.exe", "leagueclient.exe", "leagueclientux.exe"))
+
+def _low_guard():
+    """낮은 순위 작업이 도는 중: 다른 요청이 오거나 게임이 시작되면 멈춤 표시를 남기고, 안 물러나면 끝냄. 아니면 표시를 지움. 게임 검사보다 먼저 불림(학습이 「게임 모드」를 켜므로)."""
+    try:
+        r = json.load(open(RUNNING, encoding="utf-8"))
+    except Exception:
+        return None
+    if not _is_low(r.get("요청")) or not _alive(r.get("pid", 0)):
+        try: os.remove(PAUSE_FLAG)
+        except Exception: pass
+        return None
+    why = "다른 요청이 들어옴" if _others_waiting() else ("게임 중" if _real_game() else "")
+    if not why:
+        try: os.remove(PAUSE_FLAG)
+        except Exception: pass
+        return None
+    if not os.path.exists(PAUSE_FLAG):
+        os.makedirs(os.path.dirname(PAUSE_FLAG), exist_ok=True)
+        open(PAUSE_FLAG, "w", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M:%S ") + why)
+        _wlog(f"낮은 순위 작업({r.get('이름')}) 멈춤 표시 — {why}")
+    elif time.time() - os.path.getmtime(PAUSE_FLAG) > PAUSE_KILL:
+        subprocess.run(["taskkill", "/PID", str(int(r["pid"])), "/T", "/F"], capture_output=True, timeout=30, creationflags=0x08000000)
+        _wlog(f"낮은 순위 작업({r.get('이름')}) 멈춤 표시 {PAUSE_KILL}초 넘게 안 물러나 끝냄")
+        try: os.remove(PAUSE_FLAG)
+        except Exception: pass
+    return "낮은 순위 작업에 멈춤 요청"
 
 def _hung(r, stale=600):
     """2026-11-30: 학습이 오류(Traceback)로 끝났는데 자식 프로세스가 매달려 대기열 전체가 멈춘 일이 있었음.
@@ -209,6 +273,8 @@ def run(spawn=True):
     if spawn:
         try: _ensure_watch()
         except Exception: pass
+    try: _low_guard()   # 2026-12-01: 낮은 순위 작업 멈춤 표시(게임 검사보다 먼저 — 학습이 「게임 모드」를 켜 두므로)
+    except Exception as e: _wlog(f"낮은 순위 지킴이 오류 {type(e).__name__}: {str(e)[:100]}")
     try:
         import sys; sys.path.insert(0, CODE); import game_check
         # 2026-11-30: 게임을 끈 지 오래인데도 대표가 자리에 앉자마자 줄이 멈춤. 게임 감지가 뒤에서 늘 도는 라이엇 실행기(riotclientservices)까지
@@ -268,11 +334,13 @@ def _run_locked():
         try: first = bool(json.load(open(p, encoding="utf-8")).get("먼저"))
         except Exception: first = False
         return (0 if first else 1, os.path.getmtime(p))
+    waiting = _others_waiting()
     for p in sorted(glob.glob(os.path.join(REQ, "*.json")), key=_order):
         if os.path.basename(p) in ("진행중.json", "감시중.json"): continue   # 2026-11-30: 감시 표시 파일을 요청으로 읽어 「끝」으로 옮기는 바람에 감시가 매번 꺼졌음
         name = os.path.basename(p)[:-5]
         try: j = json.load(open(p, encoding="utf-8"))
         except Exception: j = {}
+        if _is_low(j) and (waiting or _idle_since() < IDLE_WAIT): continue   # 2026-12-01: 낮은 순위는 줄이 비고 3분 지난 뒤에만
         if not _ready(j): continue   # 다시 세운 요청: 그림 프로그램이 뜰 때까지(최대 10분) 기다림
         cmd = _cmd(j)
         shutil.move(p, os.path.join(REQ, "끝", os.path.basename(p)))
@@ -354,6 +422,20 @@ def self_test():
         must('subprocess.run(["tasklist"' not in src, "감시 고리 안 tasklist 는 모두 한도 있는 _tasklist 로")
         must(src.index("게임중에도_그림.txt") < src.index("_tasklist()"), "「게임중에도_그림」 표시가 있으면 tasklist 를 부르기 전에 넘어감")
         must("_guard" in inspect.getsource(watch) and LOOP_MAX <= 120, "감시 한 바퀴 지킴이(2분)")
+        # 낮은 순위 작업(2026-12-01)
+        os.makedirs(os.path.join(d, "기록"), exist_ok=True)
+        jp = lambda n, j: json.dump(j, open(os.path.join(d, n + ".json"), "w", encoding="utf-8"), ensure_ascii=False)
+        for f_ in glob.glob(os.path.join(d, "*.json")): os.remove(f_)   # 앞 시험이 남긴 요청 파일 치움
+        jp("a_밤", {"작업": "인물학습밤", "인물": "sae"})
+        must(not _others_waiting(), "낮은 순위만 있으면 기다리는 다른 요청 없음")
+        jp("b_그림", {"작업": "그리기", "회차": "고정시험"})
+        must(_others_waiting() and _is_low({"작업": "인물비교밤"}) and not _is_low({"작업": "그리기"}), "그리기 요청이 있으면 다른 요청이 기다리는 것")
+        open(os.path.join(d, "기록", "끝난작업.jsonl"), "w").write("x\n")
+        must(_idle_since() < IDLE_WAIT, "방금 끝났으면 줄이 비었다고 보지 않음(3분)")
+        must(_cmd({"작업": "인물학습밤", "인물": "sae"})[-3:] == ["char_night.py", "학습", "sae"] or _cmd({"작업": "인물학습밤", "인물": "sae"})[-2:] == ["학습", "sae"], "인물학습밤은 허용 목록에 있음")
+        must(_cmd({"작업": "인물학습밤", "인물": "../x"}) is None, "인물 이름 검사(경로 글자 거부)")
+        src_ = inspect.getsource(run)
+        must(src_.index("_low_guard()") < src_.index("game_check"), "멈춤 요청은 게임 검사보다 먼저 봄(학습 중에도 그리기 요청을 놓치지 않음)")
     finally: REQ, RUNNING, WATCH, WLOG = old
     print("자체 검사", "통과" if ok else "실패")
     return ok
