@@ -19,6 +19,7 @@ REPO = "thecloudstay/jipjini-site"; 가지 = "main"
 길 = [("tools/art", r"D:\croll\코드", "코드"), ("art/세트", ART + r"\세트", "자료"), ("art/주문", ART + r"\주문", "자료")]
 덤 = {"tools/art/도구/gwanje.py": ART + r"\gwanje.py", "tools/art/도구/gwanje.bat": ART + r"\gwanje.bat"}   # 시작 때 쓰는 사본
 관리도구 = {"관제창.py", "관제창시작.bat", "gwanje.py", "gwanje.bat", "자원순찰.py", "배달부.py", "배포대조.py", "곁줄.py"}   # 세트일괄 중에도 바꿔도 되는 것
+감시코드 = ("lanes.py", "art_jobs.py")   # 요청 처리기 본체: lanes.py 를 먼저 놓고, 도는 일이 없거나 상비 일감만 돌 때만 바꿈(바꾸면 감시가 스스로 물러났다 새로 섬)
 NOWIN = 0x08000000
 GH = shutil.which("gh") or r"C:\Program Files\GitHub CLI\gh.exe"
 
@@ -82,6 +83,14 @@ def 세트일괄중():
     except OSError: return False
 
 
+def 처리기한가():
+    """요청 처리기 본체를 바꿔도 되는 때: 도는 일이 없거나, 도는 일이 상비 일감(낮은 순위)뿐일 때."""
+    try:
+        r = json.load(open(os.path.join(REQ, "진행중.json"), encoding="utf-8"))
+        return str(r.get("이름", "")).startswith("상비_")
+    except Exception: return True
+
+
 def 가져오기(sha):
     b = base64.b64decode(gh([f"repos/{REPO}/git/blobs/{sha}", "--jq", ".content"]).replace("\\n", "").strip())
     if 지문(b) != sha: raise RuntimeError("받은 파일 지문 불일치")
@@ -121,15 +130,17 @@ def 돌리기(점검만=False):
     잠금 = 세트일괄중()
     백업칸 = os.path.join(REC, "배포백업", time.strftime("%Y%m%d_%H%M%S"))
     배달, 보류, 실패, 충돌, 다름 = [], [], [], [], 0
-    for 경로, (sha, rp, 종) in sorted(목록.items()):
+    for 경로, (sha, rp, 종) in sorted(목록.items(), key=lambda kv: (0 if os.path.basename(kv[0]) == "lanes.py" else 1, kv[0])):
         지금 = 파일지문(경로)
         if 지금 == sha:
             기준[경로] = sha; continue
-        if 지금 is None and 종 == "코드" and 경로 not in 허용 and os.path.basename(경로) not in 관리도구: continue   # 처음 보는 코드 파일은 가져오지 않음(저장소 전체를 퍼 나르지 않게)
+        if 지금 is None and 종 == "코드" and 경로 not in 허용 and os.path.basename(경로) not in 관리도구 and os.path.basename(경로) not in 감시코드: continue   # 처음 보는 코드 파일은 가져오지 않음(저장소 전체를 퍼 나르지 않게)
         다름 += 1
         # 자료(주문서·세트 명세)는 이 컴퓨터에서 먼저 고쳐 쓰는 일이 많다: 마지막으로 저장소와 같았던 뒤로 이 컴퓨터 쪽이 바뀌었으면 덮어쓰지 않고 「충돌」로 올린다.
         if 종 == "자료" and 지금 is not None and 기준.get(경로) != 지금:
             충돌.append(경로); continue
+        if os.path.basename(경로) in 감시코드 and not 처리기한가():
+            보류.append(경로); continue
         if 잠금 and os.path.basename(경로) not in 관리도구:
             보류.append(경로); continue
         if 점검만: 배달.append(경로); continue
