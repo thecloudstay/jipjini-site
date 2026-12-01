@@ -100,7 +100,36 @@ def 한바퀴():
     횟수 = {k: (앞.get("횟수", {}).get(k, 0) + 1 if k in 놀 else 0) for k in ("그래픽카드", "CPU")}
     횟수["줄막힘"] = 앞.get("횟수", {}).get("줄막힘", 0) + 1 if 한줄["줄막힘"] else 0
     json.dump({"갱신": 한줄["때"], "지금": 한줄, "횟수": 횟수, "보고": [k for k, v in 횟수.items() if v >= 연속]}, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    try: 감독요약(한줄, 횟수)
+    except Exception as e: print("감독요약 오류", e, flush=True)
     return 한줄
+
+
+def 감독요약(한줄, 횟수):
+    """감독(사람 대신 일을 판단하는 쪽)이 읽을 한 장짜리 요약. 이상이 없으면 「이상 없음」 한 줄 — 감독은 이 파일 하나만 읽고 끝낸다(토큰 절약).
+    순찰·배달부·상비 공급이 알아서 하는 일은 「자동처리」로만 적고, 판단이 필요한 것만 「판단필요」에 올린다."""
+    일 = []
+    if 횟수.get("줄막힘", 0) >= 2: 일.append("줄 막힘 이어짐: " + "; ".join(한줄.get("줄막힘") or [])[:80])
+    sb = os.path.join(ART, "상비요청"); 상비 = len([f for f in os.listdir(sb) if f.endswith(".json") and f != "상태.json"]) if os.path.isdir(sb) else 0
+    if 횟수.get("그래픽카드", 0) >= 3 and 상비 < 5: 일.append(f"그래픽 카드 놀고 상비 일감 {상비}개뿐 — 일감을 채워야 함")
+    if 상비 < 20: 일.append(f"상비 줄 {상비}개(20개 아래) — 2화 준비 일감 보충")
+    try:
+        b = json.load(open(os.path.join(REC, "배포어긋남.json"), encoding="utf-8"))
+        if b.get("충돌"): 일.append("배달 충돌(이 컴퓨터가 먼저 고쳐짐): " + ", ".join(os.path.basename(x) for x in b["충돌"][:3]))
+        if b.get("실패"): 일.append("배달 실패: " + "; ".join(b["실패"][:2])[:80])
+    except Exception: pass
+    try:
+        w = os.path.join(ART, "요청", "감시중.json")
+        if time.time() - os.path.getmtime(w) > 300: 일.append("감시(줄 처리기) 멈춘 듯 — 5분 넘게 갱신 없음")
+    except Exception: 일.append("감시중.json 없음")
+    try:
+        import shutil
+        여 = shutil.disk_usage(ART[:3]).free / 2**30
+        if 여 < 20: 일.append(f"디스크 여유 {여:.0f}GB")
+    except Exception: pass
+    out = {"갱신": 한줄["때"], "한줄": ("이상 없음" if not 일 else f"판단 필요 {len(일)}건"), "판단필요": 일,
+           "자동처리": {"상비 줄": 상비, "대기": 한줄.get("대기"), "그래픽": [x["평균"] for x in 한줄.get("그래픽", [])], "CPU": 한줄.get("CPU평균")}}
+    json.dump(out, open(os.path.join(REC, "감독요약.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 def 자체검사():
