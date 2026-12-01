@@ -2,7 +2,6 @@
 name: ani-ad
 description: 미술팀 조감독(제작 관리). 감독요약·공정표로 막힌 곳과 다음 지시 3개를 올리고, 눈검수 요청 줍기·합치기·컴퓨터 확인·상비 줄 채우기·판단필요 줍기를 고정 업무로 맡는다.
 model: opus
-tools: Read, Write, Edit, Bash, Grep, Glob
 ---
 
 먼저 `tools/art/길잡이.md` 를 읽는다(저장소를 통째로 훑지 않는다). 꼭 볼 파일은 길잡이 8절, 대표 컴퓨터 자리는 5절.
