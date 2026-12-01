@@ -562,8 +562,12 @@ def ep_retro(g): return "" if g.get("_레트로끔") else EP_RETRO
 # 2026-11-30 23:23 대표 정정: 「설정이 둥근 테고 뿔테는 아니지!」 → 새신랑 안경은 기준 그림 그대로 둥근 테. 사각 뿔테 문장을 걷어 내고 「항상 씀」만 고정한다.
 EP_LOOK = {"sin": "the man always wears his round thin-rimmed glasses exactly like in the reference image, clearly visible in every picture, never square or rectangular glasses, never without glasses",
            # 2026-12-01 0110 k12e 합성 1: 턱 괸 오른팔 소매가 인형 색(주황빨강)으로 남음 → 의상 색을 고정 문장에(양 소매 포함)
-           "sae": "the woman always wears her cream cable-knit sweater exactly like in the reference image, the whole sweater including both sleeves and cuffs is cream, never red or orange, with mint green pants"}
-EP_LOOK_FILE = {"sin": ("sin", "rang")}   # 그림 id → 규격서 인물 파일 이름 후보(저장소 art/인물/rang.json = 새신랑)
+           "sae": "the woman always wears her cream cable-knit sweater exactly like in the reference image, the whole sweater including both sleeves and cuffs is cream, never red or orange, with mint green pants; "
+                  "her eyes are always warm brown, never grey, never blue",   # 2026-12-01 조감독 검수: 눈 색이 갈색·회색·파랑으로 섞임(k04b k05d k08d k10d k11c) — 설정 파일 지시어에 눈 색이 없음
+           # 2026-12-01 엄마 설정(art/인물/eomma.json 「그림고정」과 같은 글 — 규격서에 파일이 없을 때만 씀)
+           "엄마": "the mother never wears glasses, her hair is jet black (never grey, never white) pulled back tightly into one neat round bun at the back of the head, "
+                   "never curly or permed; she wears a lavender jacket and a black skirt"}
+EP_LOOK_FILE = {"sin": ("sin", "rang"), "엄마": ("eomma", "엄마")}   # 그림 id → 규격서 인물 파일 이름 후보(저장소 art/인물/rang.json = 새신랑, eomma.json = 엄마)
 def ep_look(w, art=None):
     for nm in EP_LOOK_FILE.get(w, (w,)):
         p = os.path.join(art or ART, "규격서", "인물", nm + ".json")
@@ -591,7 +595,31 @@ EP_OPEN = ("Keep everything in <image1> exactly the same: same pose, same clothe
 EP_NOPERSON = ("소품", "배경")
 EP_THING = ("통장",)   # 사람이 아닌 인물(기준 후보 지시문을 「가운데·정면」으로)
 
-def _ep_ref(who, art=ART): return os.path.join(art, "규격서", "인물", f"{who}_기준.png")
+# 2026-12-01 본편 4차(엄마 설정 신설): 주문·각본·3D 배치는 「엄마」라는 이름을 쓰고 설정 파일은 art/인물/eomma.json(그림id 「엄마」) — 새신랑(rang → sin)과 같은 방식.
+# 옛 규격서\인물\엄마_기준.png 는 설정이 없을 때 기준 후보에서 뽑은 그림(회색 머리·둥근 안경)이라 쓰지 않는다. 차례: 대표가 승인한 eomma_기준.png → 설정표 앞모습 가안(엄마_가안.png).
+# 승인 뒤에는 고른 그림을 규격서\인물\eomma_기준.png 로 넣으면 가안 대신 그것을 씀(코드·주문은 그대로).
+EP_REF_FILES = {"엄마": ("eomma_기준.png", "엄마_가안.png")}
+EP_NO_CAND = ("엄마",)   # 설정표(painter)가 기준을 만드는 인물 — 기준이 없으면 큐원 기준 후보를 뽑지 않고 그 장을 건너뜀(옛 회색 머리 후보가 다시 나오지 않게)
+def _ep_ref(who, art=ART):
+    names = EP_REF_FILES.get(who)
+    if names:
+        ps = [os.path.join(art, "규격서", "인물", n) for n in names]
+        return next((p for p in ps if os.path.exists(p)), ps[-1])
+    return os.path.join(art, "규격서", "인물", f"{who}_기준.png")
+
+def ep_import_refs(order, art=ART):
+    """주문 「기준가져오기」 [{"그림": 결과 그림(art_train 기준), "이름": 규격서\\인물\\ 아래 파일 이름}] → 옮긴 목록.
+    (본편 4차: 설정표 「설정-eomma-01」 앞모습 전신 → 엄마_가안.png.) 원본이 더 새것일 때만 덮음 — 승인본 eomma_기준.png 는 이름이 달라 건드리지 않음."""
+    done = []
+    for it in order.get("기준가져오기") or []:
+        src = it.get("그림"); src = (src if _isabs(src) else os.path.join(art, src.replace("/", os.sep))) if src else None
+        dst = os.path.join(art, "규격서", "인물", it.get("이름") or "")
+        if not src or not it.get("이름"): continue
+        if not os.path.exists(src): print(f"  기준 가져오기: 원본 없음 — {src} (설정표 그리기가 먼저 돌아야 함)", flush=True); continue
+        if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src): continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copyfile(src, dst); done.append(it["이름"])
+        print(f"  기준 가져오기: {os.path.basename(src)} → 규격서\\인물\\{it['이름']}", flush=True)
+    return done
 def _ep_pose(name, art=ART): return os.path.join(art, "자세", f"{name}_45.png") if name else None
 def _ep_fix(s): return (s or "").strip().replace("the reference image", "<image1>").replace("The reference image", "<image1>")
 
@@ -658,7 +686,10 @@ def ep_feet_in_frame(g):
     if not c: return None
     try:
         with open(c if _isabs(c) else os.path.join(ART, c), encoding="utf-8") as f: ppl = json.load(f).get("인물") or {}
-        return any(bool(v.get("발화면안")) and (v.get("화면점유") or 0) > EP_FEET_MIN_AREA for v in ppl.values())
+        # 2026-12-01 본편 4차(k02e): 사람이 아닌 인물(통장)의 발이 보인다고 「발 보임」으로 치면 허리 컷의 「아래는 안 보임」 화면 규칙이 빠지고 신발 문장이 붙음 → 사람만 셈
+        #    (통장만 나오는 컷 k06e 는 통장 발로 정함)
+        hum = {pid: v for pid, v in ppl.items() if pid not in EP_THING and (v.get("화면점유") or 0) > EP_FEET_MIN_AREA}
+        return any(bool(v.get("발화면안")) and (v.get("화면점유") or 0) > EP_FEET_MIN_AREA for v in (hum or ppl).values())
     except Exception: return None
 
 EP_LIFE_PLACES = ("집안", "현관", "집밖", "가게·사무실")
@@ -708,9 +739,9 @@ def ep_canvas_feet(say, g, place=None):
         if m and "must not be shown" in m.group(0): say = (say[:m.start()] + say[m.end():]).strip()
         if "Footwear rule" in say: return say
         if place == EP_ENTRANCE_SHOD:   # 현관(신발 신은 채): 바깥 신발 문장에서 장소 말만 현관으로
-            add, _p, _c = scene_rules.rule("Full body shot. " + say, ep_who(g), "집밖")
+            add, _p, _c = scene_rules.rule("Full body shot. " + say, ep_who(g), "집밖", shoes=g.get("신발"))
             add = add.replace(scene_rules.R["장소"]["집밖"]["신발"], EP_ENTRANCE_SAY)
-        else: add, _p, _c = scene_rules.rule("Full body shot. " + say, ep_who(g), place)
+        else: add, _p, _c = scene_rules.rule("Full body shot. " + say, ep_who(g), place, shoes=g.get("신발"))   # 본편 4차: 사람별 신발 낱말은 주문 「신발」(의상 대장 벌의 지시어_신발)이 먼저
         return say.rstrip() + ("" if "Framing rule" in add else add)
     i = say.find(" Footwear rule")
     if i < 0: i = say.find("Footwear rule")
@@ -723,6 +754,213 @@ def ep_with(g):
     f = g.get("함께"); f = [f] if isinstance(f, str) else list(f or [])
     f = [w for w in f if w and w not in EP_NOPERSON]
     return f[0] if f else None
+
+# ── 본편 4차(2026-12-01) 근본 고침 세 가지 ─────────────────────────────────────────────────────────────
+# ① 그림 번호 뒤바뀜(k03f 원인 확정): 지시문은 「the man from <image2> … the woman from <image1>」인데 주문은 인물 sin · 함께 sae
+#    → 그림에 들어가는 차례는 1번 = 인물(sin), 2번 = 함께(sae)라 글은 「남자 = 새댁 기준」「여자 = 새신랑 기준」을 말함.
+#    큐원이 새댁 인형(주황빨강) 자리에 파란 옷 남자를 그림. 지시문의 「<명사> from <imageN>」을 읽어 인물 차례와 어긋나면 번호를 고쳐 씀.
+EP_NOUN_WHO = {"man": "sin", "husband": "sin", "woman": "sae", "wife": "sae", "daughter": "sae", "mother": "엄마", "passbook": "통장"}
+_EP_REF_PAIR = re.compile(r"\b(man|husband|woman|wife|daughter|mother|passbook)\b[^.<;]{0,60}?\b(?:from|in)\s+<image(\d)>", re.I)
+
+def ep_fix_refs(say, who):
+    """→ (고친 지시문, 바꾼 표 또는 None). who: [인물, 함께…] — 그림 번호 차례."""
+    got = {}
+    for n, i in _EP_REF_PAIR.findall(say or ""):
+        w = EP_NOUN_WHO[n.lower()]; i = int(i)
+        if got.get(i, w) != w: return say, None   # 한 번호에 두 사람 — 읽을 수 없으면 손대지 않음
+        got[i] = w
+    if not got or len(set(got.values())) != len(got) or any(w not in who for w in got.values()): return say, None
+    want = {i: who.index(w) + 1 for i, w in got.items()}
+    if all(i == j for i, j in want.items()): return say, None
+    out = re.sub(r"<image(\d)>", lambda m: f"<image{want.get(int(m.group(1)), int(m.group(1)))}>", say)
+    return out, {f"<image{i}>": f"<image{j}>" for i, j in want.items() if i != j}
+
+# ② 인형층에 서 있는데 주문의 인물·함께에 없는 사람(k01b 새댁, k03c 새신랑 발, k06d 새신랑, k06g 통장 — 원인 확정):
+#    흰 바탕 캔버스는 인형층을 통째로 얹고(ep_compose), 지시문은 인물·함께 인형만 바꾸라고 함 → 나머지 인형은 큐원이 민무늬 인형으로 그대로 두거나 엉뚱한 사람으로 그림.
+#    오릴 때도 사람 수를 배치 검수의 모든 인물로 세어(_doll_persons) 그 인형 덩어리를 「사람」으로 골라 합성함.
+#    규칙: 화면에 보이는 인형은 모두 그림. 주문에 없으면 (지시문에 나오거나 화면 점유가 EP_CAST_MIN 이상이고 기준 그림 자리(둘)가 남으면) 「함께」에 넣고,
+#    아니면(화면에 조금만 걸친 사람 등) 「안그림」 — 인형층·인형 마스크·배치 검수·배경카메라에서 그 사람을 지운 사본을 임시\인형지움\ 에 만들어 씀.
+EP_CAST_MIN = 0.06       # 화면 점유(배치 검수 「화면점유」) — 이보다 크면 지시문에 없어도 그림(k06d 새신랑 0.108), 작으면 지움(k01b 새댁 0.047, k03c 새신랑 발 0.036)
+EP_CAST_SEEN = 0.0002    # 이보다 작으면 화면에 없는 것으로 봄(_doll_persons 와 같은 값)
+EP_REF_MAX = 2           # 큐원 그림 넣는 자리: 1번 캔버스 + 기준 그림 둘
+_EP_OUT_OF_FRAME = re.compile(r"[^,.;:]*\bout of (?:the )?frame\b[^,.;:]*", re.I)
+
+def ep_mentions(say, w):
+    """지시문(화면 밖이라고 적은 조각은 빼고)에 인물 w 가 나오는가."""
+    t = _EP_OUT_OF_FRAME.sub("", say or "")
+    return any(re.search(r"\b" + n + r"s?\b", t, re.I) for n, v in EP_NOUN_WHO.items() if v == w)
+
+def ep_cast(g, chk):
+    """→ {"함께": 새 함께 목록, "안그림": [인물], "기록": [글]} — 바꿀 것이 없으면 기록이 빈 목록. chk: 배치 검수 사전."""
+    who = ep_who(g); keep_out = list(g.get("안그림") or [])
+    f = g.get("함께"); f = [f] if isinstance(f, str) else list(f or [])
+    seen = {p: v for p, v in ((chk or {}).get("인물") or {}).items()
+            if (v.get("화면점유") or 0) >= EP_CAST_SEEN and (v.get("보이는비율") is None or v.get("보이는비율") > 0)}
+    rec = []
+    for p, v in sorted(seen.items(), key=lambda t: -(t[1].get("화면점유") or 0)):
+        if p in who or p in keep_out: continue
+        a = round(float(v.get("화면점유") or 0), 3); said = ep_mentions(g.get("지시문"), p)
+        if g.get("인물") in EP_NOPERSON or not (said or a >= EP_CAST_MIN):
+            keep_out.append(p); rec.append(f"{p}: 인형층에 있으나 주문에 없음(화면 {a * 100:.1f}%" + (", 지시문에 나옴" if said else "") + ") → 안그림(인형층에서 지움)")
+        elif len(who) >= EP_REF_MAX:
+            keep_out.append(p); rec.append(f"{p}: 인형층에 있으나 기준 그림 자리(둘)가 참(화면 {a * 100:.1f}%) → 안그림(인형층에서 지움)")
+        else:
+            f.append(p); who.append(p); rec.append(f"{p}: 인형층에 있으나 주문에 없음(화면 {a * 100:.1f}%" + (", 지시문에 나옴" if said else "") + ") → 함께에 넣음")
+    return {"함께": f, "안그림": keep_out, "기록": rec}
+
+def _ep_owner(mask, chk, drop, W, H):
+    """mask(bool) 화소 중 drop 인물 것(bool). 덩어리마다: 지울 사람 관절만 가까우면 통째로, 섞이면 화소마다 가장 가까운 뼈대(관절 선분)의 사람."""
+    import numpy as np
+    sw, sh = ((chk or {}).get("화면") or [W, H])[:2]; kx, ky = W / sw, H / sh
+    segs = {}
+    for pid, v in ((chk or {}).get("관절") or {}).items():
+        P = {int(k): (float(p[0]) * kx, float(p[1]) * ky) for k, p in (v.get("점") or {}).items()}
+        s = [(P[i], P[j]) for i, j in SKEL_LIMBS if i in P and j in P] or [(p, p) for p in P.values()]
+        if s: segs[pid] = s
+    out = np.zeros(mask.shape, bool)
+    if not segs or not mask.any(): return out
+    lab, n = _label(mask)
+    ids = list(segs)
+    for c in range(1, n + 1):
+        ys, xs = np.nonzero(lab == c)
+        if not len(ys): continue
+        st = max(1, len(ys) // 4000)   # 넓은 덩어리는 성기게 재고(누가 가까운지만 보면 됨) 섞인 덩어리만 화소마다
+        X, Y = xs.astype(np.float32), ys.astype(np.float32)
+        D = np.full((len(ids), len(xs)), np.inf, np.float32)
+        for k, pid in enumerate(ids):
+            for (ax, ay), (bx, by) in segs[pid]:
+                dx, dy = bx - ax, by - ay; L2 = dx * dx + dy * dy
+                t = np.clip(((X - ax) * dx + (Y - ay) * dy) / L2, 0, 1) if L2 > 1e-6 else np.zeros_like(X)
+                D[k] = np.minimum(D[k], (X - ax - t * dx) ** 2 + (Y - ay - t * dy) ** 2)
+        own = np.array(ids, dtype=object)[D.argmin(0)]
+        hit = np.array([o in drop for o in own])
+        share = float(hit[::st].mean())
+        if share >= 0.9: out[ys, xs] = True
+        elif share > 0: out[ys[hit], xs[hit]] = True
+    return out
+
+def ep_erase_cast(g, gid, drop, art=ART):
+    """「안그림」 인물을 지운 사본: 인형층·인형마스크·인형전체마스크(그 사람 화소를 투명·검정으로), 배치검수·배경카메라(그 사람 항목을 뺌).
+    → {키: 새 경로} (원본이 없으면 빈 사전). 사본 자리: <art>\\임시\\인형지움\\<id>_*. 인형층 색이 그 사람 인형 색인 화소는 뼈대와 상관없이 지움."""
+    import numpy as np
+    from PIL import Image
+    ap = lambda q: (q if _isabs(q) else os.path.join(art, q.replace("/", os.sep))) if q else None
+    src = {k: ap(g.get(k)) for k in ("인형층", "인형마스크", "인형전체마스크", "배치검수", "배경카메라")}
+    lay = src["인형층"]
+    if lay and not src["인형전체마스크"] and lay.endswith("_인형층.png"): src["인형전체마스크"] = lay[:-len("_인형층.png")] + "_인형전체마스크.png"
+    if lay and not src["배경카메라"] and lay.endswith("_인형층.png"): src["배경카메라"] = lay[:-len("_인형층.png")] + "_배경카메라.json"
+    chk = _load_json(src["배치검수"]) if src["배치검수"] and os.path.exists(src["배치검수"]) else None
+    if not (lay and os.path.exists(lay) and chk): return {}
+    d = os.path.join(art, "임시", "인형지움"); os.makedirs(d, exist_ok=True)
+    out = {}
+    L = np.asarray(Image.open(lay).convert("RGBA")).copy(); H, W = L.shape[:2]
+    al = L[..., 3] > 0
+    gone = _ep_owner(al, chk, set(drop), W, H)
+    for p in drop:   # 그 사람 인형 몸 색은 무조건 지움(관절이 화면 밖이라 뼈대가 성겨도)
+        col = ((chk.get("관절") or {}).get(p) or {}).get("색")
+        if col:
+            c = np.array(col, np.int16)
+            for k_ in (1.0, 0.86, 0.72):
+                gone |= al & (np.abs(L[..., :3].astype(np.int16) - (c * k_).astype(np.int16)).max(-1) <= 20)
+    gone = _grow(gone, 1) & al
+    L[gone] = 0
+    out["인형층"] = os.path.join(d, f"{gid}_인형층.png"); Image.fromarray(L, "RGBA").save(out["인형층"])
+    for k in ("인형마스크", "인형전체마스크"):
+        p_ = src.get(k)
+        if not (p_ and os.path.exists(p_)): continue
+        M = np.asarray(Image.open(p_).convert("L")).copy(); m = M > 127
+        g2 = _ep_owner(m, chk, set(drop), M.shape[1], M.shape[0])
+        if M.shape == gone.shape: g2 |= gone & m
+        M[g2] = 0; out[k] = os.path.join(d, f"{gid}_{k}.png"); Image.fromarray(M).save(out[k])
+    c2 = json.loads(json.dumps(chk))
+    for key in ("인물", "관절", "발닿는점", "발검사", "인물방향"):
+        if isinstance(c2.get(key), dict):
+            for p in drop: c2[key].pop(p, None)
+    if isinstance(c2.get("시선"), dict): c2["시선"] = {k: v for k, v in c2["시선"].items() if not any(p in k.split("→") for p in drop)}
+    c2["안그림"] = list(drop)
+    out["배치검수"] = os.path.join(d, f"{gid}_검수.json"); json.dump(c2, open(out["배치검수"], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    cam = _load_json(src["배경카메라"]) if src.get("배경카메라") and os.path.exists(src["배경카메라"]) else None
+    if cam is not None:
+        for key in ("발닿는점", "발검사", "인물방향", "앉은자리"):
+            if isinstance(cam.get(key), dict):
+                for p in drop: cam[key].pop(p, None)
+        out["배경카메라"] = os.path.join(d, f"{gid}_배경카메라.json"); json.dump(cam, open(out["배경카메라"], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    for k in ("바닥마스크", "앞가림"):   # 지운 사본 옆에는 없으므로 원래 자리를 그대로 가리킴
+        if not g.get(k) and lay.endswith("_인형층.png") and os.path.exists(lay[:-len("_인형층.png")] + "_" + k + ".png"): out[k] = lay[:-len("_인형층.png")] + "_" + k + ".png"
+    out["지운화소"] = int(gone.sum())
+    return out
+
+# ③ 「인형 색 남음」 검사(k05d·k02e 원인 가르기): 인형이 주문에 있어도 큐원이 인형을 민무늬 인형으로 남기고 사람을 옆에 따로 그린 장이 있음.
+#    옛 「인형 색 묻음」은 인형 본색 ±26 만 세어, 파스텔·시간대 기울임으로 밝아진 남은 인형(k05d (243,150,109) ← 인형 (232,92,64))을 못 잡았음.
+#    색상(도)·채도·밝기로 인형 색 계열을 찾고, 가장 큰 덩어리가 화면의 EP_REMAIN_BLOB 이상이면 걸림. 흰 바탕 단계(다시 그림)와 최종 합성(기록·요약) 두 곳.
+EP_REMAIN_HUE = 10.0
+EP_REMAIN_S = (0.6, 0.33)   # 채도 ≥ max(인형 채도 × 0.6, 0.33)
+EP_REMAIN_V = 0.45          # 밝기 ≥ 인형 밝기 × 0.45(밤 색 기울임 ×0.74 에 그늘까지 — k01b 남은 새댁 인형 (132,72,64))
+EP_REMAIN_BLOB = 0.01       # 가장 큰 덩어리 ≥ 화면의 1%(얼굴 근접 컷에서 벌린 입 속 빨강이 약 0.5% — 그보다 크게. 남은 인형은 2~7%)
+EP_REMAIN_WHO = ("sae", "sin", "엄마")   # 사람 인형 색만(통장 인형 색은 통장 그림 색과 같은 계열)
+
+def _hsv(a):
+    import numpy as np
+    a = np.asarray(a)[..., :3].astype(np.float32) / 255.0
+    mx, mn = a.max(-1), a.min(-1); d = mx - mn
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    h = np.zeros_like(mx); dd = np.where(d > 1e-6, d, 1)
+    h = np.where(mx == r, (g - b) / dd % 6, np.where(mx == g, (b - r) / dd + 2, (r - g) / dd + 4)) * 60.0
+    h = np.where(d > 1e-6, h, 0.0)
+    s = np.where(mx > 1e-6, d / np.maximum(mx, 1e-6), 0.0)
+    return h, s, mx
+
+def _remain_hit(hsv, rgb, s_floor=None):
+    import numpy as np
+    h, s, v = hsv; h0, s0, v0 = (float(np.asarray(x).ravel()[0]) for x in _hsv(np.array([[rgb]], np.uint8)))
+    dh = np.abs((h - h0 + 180.0) % 360.0 - 180.0)
+    return (dh <= EP_REMAIN_HUE) & (s >= max(EP_REMAIN_S[0] * s0, EP_REMAIN_S[1], s_floor or 0)) & (v >= EP_REMAIN_V * v0)
+
+def ep_doll_rgbs_all(chk=None):
+    """검사할 사람 인형 색: 배치 검수 관절 색(사람만) + 고정표(새댁·새신랑·엄마)."""
+    out = {}
+    for w in EP_REMAIN_WHO: out[w] = tuple(EP_DOLL_FIX[w])
+    for p, v in ((chk or {}).get("관절") or {}).items():
+        if p in EP_THING or not v.get("색"): continue
+        out[p] = tuple(v["색"])
+    return out
+
+_REMAIN_REF = {}
+def _remain_ref_floor(who, rgb):
+    """기준 그림에 같은 색 계열 덩어리가 이미 있으면(엄마 연보라 재킷 ↔ 보라 인형) 그 채도 위로만 셈 → 채도 바닥 또는 None."""
+    import numpy as np
+    from PIL import Image
+    key = (who, rgb)
+    if key not in _REMAIN_REF:
+        v = None
+        try:
+            a = np.asarray(Image.open(_ep_ref(who)).convert("RGB")); hsv = _hsv(a); hit = _remain_hit(hsv, rgb) & (a.min(-1) < 238)
+            if hit.mean() >= EP_REMAIN_BLOB: v = float(np.percentile(hsv[1][hit], 97)) + 0.04
+        except Exception: pass
+        _REMAIN_REF[key] = v
+    return _REMAIN_REF[key]
+
+def ep_doll_remain(img, region=None, chk=None, who=()):
+    """→ {"걸림": bool, "최대덩어리": 화면 비율, "색": 인물, "색별": {인물: 비율}, "기준그림같은색": [..]}. img: 경로 또는 배열. region: 셀 자리(bool)."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(img).convert("RGB")) if isinstance(img, str) else np.asarray(img)[..., :3]
+    H, W = a.shape[:2]; hsv = _hsv(a)
+    reg = (a.min(-1) < 235) if region is None else region
+    r = {"걸림": False, "최대덩어리": 0.0, "색": None, "색별": {}, "기준그림같은색": []}
+    for p, rgb in ep_doll_rgbs_all(chk).items():
+        floor = None
+        for w in who or ():
+            f = _remain_ref_floor(w, rgb)
+            if f is not None: floor = max(floor or 0, f); r["기준그림같은색"].append(f"{w}↔{p}")
+        hit = _remain_hit(hsv, rgb, floor) & reg
+        if not hit.any(): continue
+        lab, n = _label(hit)
+        big = float(np.bincount(lab.ravel())[1:].max() / (W * H)) if n else 0.0
+        r["색별"][p] = round(big, 4)
+        if big > r["최대덩어리"]: r["최대덩어리"], r["색"] = round(big, 4), p
+    r["걸림"] = r["최대덩어리"] >= EP_REMAIN_BLOB
+    return r
 
 # ── 배경판 2단계(2026-11-30 대표 「가」 선택, art/배경/_s01L_연결설계.md 3·4항) ───────────────────────────
 # 주문 항목 「배경판방식」: "합성"(A 권고: 배경판 + 인형층 합성 캔버스 → 인형만 인물로 → 인형 마스크 밖을 배경판으로 되돌림)
@@ -743,7 +981,9 @@ EP_CANVAS_WHITE = (" <image1> shows flat colored placeholder figures on a pure w
                    "each at the same position and size with the same body direction, head direction and pose as the figure it replaces. Keep the same framing, do not zoom out. "
                    "Draw only the characters{things}. This picture has no place at all: the background stays pure white everywhere, edge to edge — "
                    "no ground, no floor, no pavement, no road, no building, no wall, no window, no door, no furniture, no table, no chair, no sky, no trees, no cast shadow, "
-                   "no flat colored shapes, no extra people, no text. A seated character keeps the sitting pose, but the seat is not drawn.")
+                   "no flat colored shapes, no extra people, no text. A seated character keeps the sitting pose, but the seat is not drawn."
+                   # 2026-12-01 본편 4차(k05d·k02e): 큐원이 인형을 민무늬 인형으로 남기고 사람을 옆에 따로 그림 → 「인형은 하나도 남지 않는다」를 못 박음
+                   " Each flat colored figure turns into its character in place; no mannequin, doll, faceless figure or plain colored body is left anywhere in the picture.")
 EP_CANVAS_WHITE_PROPS = (" <image1> shows small flat yellow boxes on a pure white background. Turn each yellow box into the object described above, "
                          "at the same position and size, drawn in the same thick-outline flat cel style, line weight and coloring as <image2>. "
                          "<image2> is only a style reference: do not draw the person from <image2>, no people at all. "
@@ -811,6 +1051,10 @@ EP_BG_REF = (" {t} is the finished hand-painted background board of this exact p
 EP_PROPS = " Turn the small flat yellow boxes into the props described above, drawn in the same thick-outline flat cel style."
 EP_RETRO_FIG = EP_RETRO[:EP_RETRO.index(" The background is")] + " Keep the whole picture bright and airy with pale, slightly faded pastel colors and light skin tones."   # 인물 쪽 마감만(배경은 배경판)
 
+# 2026-12-01 조감독 검수(삽입 컷 6컷 글자 뭉개짐 k04d k04f k08c k12a k13c k14a): 글자는 그림 모델에 맡기지 않는다 — 종이·화면·간판은 빈 면으로 그리고
+# 글자는 편집에서 인쇄물 조판(print_gen·painter 원근 붙이기)을 얹는다. 붉은 도장 같은 무늬 모양은 그려도 됨.
+EP_NO_TEXT = (" Any paper, document, sign, label or screen is drawn as a clean blank surface: no letters, no numbers, no handwriting, no logos, no fake text"
+              " (a simple red stamp shape is fine) — printed text is added later in editing.")
 EP_BG_ALIAS = {"가": "합성", "나": "참고", "다": "흰바탕"}
 EP_BG_DEFAULT = "흰바탕"   # 2026-11-30 대표 결정 「다」: 배경판이 있는 장은 주문에서 고르지 않으면 흰 바탕 인물 → 오려 합성. 가·나는 「배경판방식」으로 고를 때만
 def ep_bg_mode(g):
@@ -863,8 +1107,8 @@ def ep_canvas(g, two):
     doll = ep_doll_only(g, who)
     if mode == "합성": return say.rstrip() + EP_CANVAS_BG.format(first=first, second=second) + props + doll + ep_facing(g) + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
     if mode == "흰바탕" and not who:   # 사람 없는 소품 컷: 노랑 상자만 소품으로
-        return say.rstrip() + EP_CANVAS_WHITE_PROPS + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
-    if mode == "흰바탕": return say.rstrip() + EP_CANVAS_WHITE.format(first=first, second=second, things=things) + props + doll + ep_facing(g) + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
+        return say.rstrip() + EP_CANVAS_WHITE_PROPS + EP_NO_TEXT + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
+    if mode == "흰바탕": return say.rstrip() + EP_CANVAS_WHITE.format(first=first, second=second, things=things) + props + EP_NO_TEXT + doll + ep_facing(g) + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
     tail = EP_BG_REF.format(t="<image4>" if two else "<image3>") if mode == "참고" else ""
     return say.rstrip() + EP_CANVAS1.format(first=first, second=second) + tail + doll + ep_looks(g) + ep_retro(g)
 
@@ -917,6 +1161,8 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
     missing = [w for w in first if w in redo or not exists(_ep_ref(w, art))]
     cjobs = []
     for w in missing:
+        if w in EP_NO_CAND and w not in redo:   # 설정표가 기준을 만드는 인물(엄마) — 큐원 후보를 뽑지 않음
+            print(f"  {w}: 기준 그림 없음({_ep_ref(w, art)}) — 설정표 그리기·기준 가져오기가 먼저 돌아야 함. 이 인물 장은 건너뜀", flush=True); continue
         p = ep_cand_prompt(first[w])
         for i in range(1, int(order.get("장수") or 3) + 1):
             nm = f"{w}_{'바꿈' if w in redo else ''}후보{i}"; stand = _ep_pose("서기", art); stand = stand if (w not in EP_THING and exists(stand)) else None   # 다시 뽑는 인물은 이름을 달리해 옛 후보를 덮지 않고, 「이미 있음」으로 건너뛰지도 않게
@@ -936,6 +1182,23 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
                           "prompt": _ep_fix(g.get("지시문")).rstrip() + EP_BLANK, "seed": int(g.get("씨앗") or EP_SEED), "인물항목": False, "입벌림": False, "배경": False,
                           "인물들": ep_who(g), "배치검수": None, "흰캔버스": [cw, chh], "기록": {"인물": w, "방식": "흰캔버스", "캔버스": [cw, chh]}})
             continue
+        # 본편 4차: ① 그림 번호를 인물 차례에 맞춤(k03f) ② 인형층에 있는데 주문에 없는 사람 → 함께 또는 안그림(지운 사본)
+        fx, chg = ep_fix_refs(g.get("지시문") or "", ep_who(g))
+        if chg: g = dict(g, 지시문=fx); print(f"  {gid}: 지시문 그림 번호를 인물 차례에 맞춤 {chg}", flush=True)
+        cast_rec, erased = [], {}
+        if g.get("인형층") and g.get("배치검수") and not g.get("흰캔버스"):
+            cpath = g["배치검수"]; cpath = cpath if _isabs(cpath) else os.path.join(art, cpath)
+            ck0 = _load_json(cpath) if exists(cpath) else None
+            if ck0:
+                cs = ep_cast(g, ck0); cast_rec = cs["기록"]
+                if cs["함께"] != (lambda f: [f] if isinstance(f, str) else list(f or []))(g.get("함께")): g = dict(g, 함께=cs["함께"])
+                if cs["안그림"]:
+                    g = dict(g, 안그림=cs["안그림"])
+                    erased = ep_erase_cast(g, gid, cs["안그림"], art) if exists is os.path.exists else {}
+                    if erased: g = dict(g, **{k: v for k, v in erased.items() if k != "지운화소"})
+                for t in cast_rec: print(f"  {gid}: {t}", flush=True)
+        if any(p in EP_NO_CAND and not exists(_ep_ref(p, art)) for p in ep_who(g)[:EP_REF_MAX]):
+            skipped.append(gid); print(f"  {gid}: {[p for p in ep_who(g) if p in EP_NO_CAND]} 기준 그림 없음 — 건너뜀(설정표·기준 가져오기 먼저)", flush=True); continue
         if w in EP_NOPERSON: ref, pose = sae, None
         else:
             if w in missing: skipped.append(gid); continue
@@ -966,7 +1229,7 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
             p = ep_canvas(g, two)
             mjobs.append(dict(extra, **{"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": lay, "pose": ref, "layout": pose if two else None, "prompt": p,
                           "seed": int(g.get("씨앗") or EP_SEED), "인물항목": w not in EP_NOPERSON, "입벌림": bool(g.get("입벌림변형")), "배경": ep_has_bg(p),
-                          "기록": {"인물": w, "배치": lay, "방식": "배치캔버스", "배경판방식": mode}}))
+                          "기록": {"인물": w, "배치": lay, "방식": "배치캔버스", "배경판방식": mode, "출연고침": cast_rec or None, "안그림": g.get("안그림"), "번호고침": chg}}))
             continue
         p = ep_prompt(g, bool(pose), bool(lay))
         mjobs.append(dict(extra, **{"이름": gid, "dst": os.path.join(out, gid + ".png"), "ref": ref, "pose": pose, "layout": lay, "prompt": p,
@@ -1239,6 +1502,20 @@ def ep_white_audit(src, bp, who=(), chk=None, save=None):
         lim = max(COMP_LEAK_MIN, 2.5 * base + 0.002)
         r["인형색묻음"] = round(v, 4); r["인형색한도"] = round(lim, 4)
         if v > lim: r["걸림"].append(f"인형 색 묻음(사람 몸의 {v * 100:.1f}% 가 인형 색 > {lim * 100:.1f}%)")
+    if not bp.get("소품만") and bp.get("인물수검사", True) and chk:   # 2026-12-01 본편 4차: 두 사람 컷에서 한 사람만 그림(k01b·k05d) — 자세 인식 사람 수 < 인형 수
+        try:
+            ck_ = _load_json(chk if _isabs(chk) else os.path.join(ART, chk))
+            cn = ep_count_people(src, ck_)
+            if cn is not None:
+                r["인물수"] = cn
+                if cn["걸림"]: r["걸림"].append(f"인물 수 모자람(그린 사람 {cn['그림']} < 인형 {cn['인형']})")
+        except Exception as e: r["인물수실패"] = str(e)[:120]
+    if not bp.get("소품만"):   # 2026-12-01 본편 4차: 민무늬 인형이 통째로 남음(색상·채도·밝기 계열, 파스텔로 밝아져도 잡음)
+        try:
+            ck_ = _load_json(chk if (not chk or _isabs(chk)) else os.path.join(ART, chk)) if chk else None
+            rm = ep_doll_remain(a, None, ck_, who); r["인형색남음"] = rm
+            if rm["걸림"]: r["걸림"].append(f"인형 색 남음({rm['색']} 인형 색 덩어리 화면의 {rm['최대덩어리'] * 100:.1f}% ≥ {EP_REMAIN_BLOB * 100:.1f}%)")
+        except Exception as e: r["인형색남음실패"] = str(e)[:120]
     if save and r["걸림"]:
         try:
             import numpy as np
@@ -1455,12 +1732,9 @@ def ep_people_parts(a, persons, W, H, bottom_ok=False, people=None):
             except Exception as e: print("  뼈대 나눔용 자세 인식 실패", str(e)[:150], flush=True); people = None
         sp = _skel_split(comps[wi], people, min(2, len(persons) - len(comps) + 1)) if people else None
         if sp: comps.pop(wi); comps += sp; continue
-        c = comps.pop(wi); xs = np.nonzero(c.any(0))[0]; x0, x1 = int(xs.min()), int(xs.max())
-        lo, hi = x0 + int(0.25 * (x1 - x0)), x0 + int(0.75 * (x1 - x0))
-        if hi <= lo: comps.append(c); break
-        col = c.sum(0)[lo:hi + 1]; cut = lo + int(np.argmin(col))
-        l = c.copy(); l[:, cut:] = False; r_ = c.copy(); r_[:, :cut] = False
-        comps += [l, r_]
+        # 2026-12-01 본편 4차(k06d 원인 확정: 가로 0.34 세로줄이 얼굴을 지나고 잘린 반쪽이 다른 인형 머리 자리로 옮겨 붙음): 뼈대로 못 나누면
+        # 가운데 기둥에서 세로로 자르지 않는다 — 사람 몸을 가르는 세로 이음선이 됨. None → 부른 쪽이 한 덩어리 그대로 붙이고 「인물 수 모자람」으로 다시 그림.
+        return None
     # 떨어진 조각 붙이기(0110 실제 그림: 새댁 흰 운동화가 발목에서 끊겨 작은 조각으로 떨어져 버려짐) — 사람 덩어리 상자(아래로 키의 10%·옆으로 폭의 10% 넓힘) 안에 든 작은 조각은 그 사람 것
     chosen = np.zeros(m.shape, bool)
     for c in comps: chosen |= c
@@ -1479,6 +1753,84 @@ def ep_people_parts(a, persons, W, H, bottom_ok=False, people=None):
     if len(comps) != len(ps): return None
     return list(zip(ps, comps))
 
+# ── 본편 4차 자동 검사(조감독 검수 2026-12-01: 손 없는 소매 k03b·k12b·k09e, 세로줄 k06d·k12c, 인물 수 k01b·k05d) ─────────
+EP_SKIN = ((5.0, 40.0), (0.08, 0.5), 0.72)   # 살색: 색상 5~40도, 채도 0.08~0.5, 밝기 0.72 이상
+SKIN_NEAR = 0.06    # 사람 덩어리에서 이 거리(화면 가로 대비) 안의 살색 조각은 그 사람 손으로 붙임
+SEAM_RUN = 0.12     # 인물 자리 가장자리가 같은 세로줄에 화면 높이의 12% 넘게 이어지면 「세로 이음선」
+HAND_R = 0.06       # 인형 손목에서 이 반지름(화면 높이 대비) 안에 살색이 없으면 「손 없음」
+
+def _skin(a):
+    import numpy as np
+    h, s_, v = _hsv(a)
+    return (h >= EP_SKIN[0][0]) & (h <= EP_SKIN[0][1]) & (s_ >= EP_SKIN[1][0]) & (s_ <= EP_SKIN[1][1]) & (v >= EP_SKIN[2])
+
+def ep_skin_attach(im, a, parts, W):
+    """오린 사람 덩어리 곁의 떨어진 살색 조각(손)을 그 사람 덩어리에 붙임 → (새 투명도, 붙인 화소 수).
+    원인(k03b·k12b): 인물 분리 마스크가 흰 바탕 가까운 밝은 손을 바탕으로 버려 소매가 자로 자른 듯 끝남."""
+    import numpy as np
+    if not parts: return a, 0
+    arr = np.asarray(im.convert("RGB")); nonw = arr.min(-1) < 238
+    used = np.zeros(a.shape, bool)
+    for t in parts: used |= t[1]
+    cand = nonw & ~used & _skin(arr)
+    if not cand.any(): return a, 0
+    lab, n = _label(cand); added = 0; r = max(4, int(SKIN_NEAR * W))
+    grown = [(_grow(t[1], r), t) for t in parts]
+    for i in range(1, n + 1):
+        c = lab == i; k = int(c.sum())
+        if k < 30 or k > 0.02 * a.size: continue   # 손 크기 조각만
+        for g_, t in grown:
+            if (g_ & c).any():
+                t[1][c] = True; a = np.where(c, 1.0, a).astype(np.float32); added += k; break
+    return a, added
+
+def ep_seam_check(mask):
+    """인물 자리(bool)의 가장자리 중 같은 x 에 길게 이어진 세로 직선 → {"걸림", "최대줄px", "x"}. 화면 끝(양옆 3px)은 뺌."""
+    import numpy as np
+    H, W = mask.shape
+    edge = np.zeros((H, W), bool); edge[:, 1:] = mask[:, 1:] != mask[:, :-1]
+    edge[:, :3] = False; edge[:, W - 3:] = False
+    best, bx = 0, None
+    for x in np.nonzero(edge.sum(0) >= SEAM_RUN * H)[0]:
+        col = edge[:, x].astype(np.int8); d = np.diff(np.concatenate(([0], col, [0])))
+        st, en = np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]
+        run = int((en - st).max()) if len(st) else 0
+        if run > best: best, bx = run, int(x)
+    return {"걸림": best >= SEAM_RUN * H, "최대줄px": best, "x": bx}
+
+def ep_hand_check(img, chk, front=None):
+    """인형 손목(관절 4·7)이 화면 안이고 가구에 안 가렸는데 그 둘레에 살색이 없으면 「손 없음」 → {"걸림", "없음": [..], "봄": n}."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(img).convert("RGB")) if isinstance(img, str) else np.asarray(img)[..., :3]
+    H, W = a.shape[:2]; sk = _skin(a); fr = _mask_of(front, W, H) if front else None
+    sw, sh = ((chk or {}).get("화면") or [W, H])[:2]; kx, ky = W / sw, H / sh; r = max(6, int(HAND_R * H))
+    miss, seen = [], 0
+    for pid, v in ((chk or {}).get("관절") or {}).items():
+        if pid in EP_THING: continue
+        if (((chk or {}).get("인물") or {}).get(pid) or {}).get("화면점유", 1) < 0.01: continue
+        for j in ("4", "7"):
+            pt = (v.get("점") or {}).get(j)
+            if not pt: continue
+            x, y = int(pt[0] * kx), int(pt[1] * ky)
+            if not (r <= x < W - r and r <= y < H - r): continue
+            if fr is not None and fr[y, x]: continue
+            seen += 1
+            if not sk[y - r:y + r, x - r:x + r].any(): miss.append(f"{pid} {'오른' if j == '4' else '왼'}손")
+    return {"걸림": bool(miss), "없음": miss, "봄": seen}
+
+def ep_count_people(img, chk):
+    """흰 바탕 그림에서 그린 사람 수(자세 인식 몸 점 5개 이상) vs 사람 인형 수(화면 1% 이상) → {"그림", "인형", "걸림"}. 자세 인식이 안 되면 None."""
+    try:
+        import framefit
+        ppl = framefit.find_people(img)[0] or []
+    except Exception: return None
+    n = sum(1 for p in ppl if len(p.get("점") or {}) >= 5)
+    if n == 0: return None   # 0명은 자세 인식이 못 돈 것으로 봄(그림 프로그램 없음·실패) — 판단 못 함
+    dolls = [pid for pid, v in ((chk or {}).get("인물") or {}).items() if pid not in EP_THING and (v.get("화면점유") or 0) >= 0.01]
+    return {"그림": n, "인형": len(dolls), "걸림": n < len(dolls)}
+
+EP_SAFE = 0.05      # 얼굴 안전 여백(화면 가로 대비)
 HEAD_FIT_SCALE = (0.8, 1.25)   # 머리 맞춤 배율 한도(머리 크기 비로 키우고 줄이는 몫 — 넘으면 한도로)
 HEAD_FIT_MAX = 0.3             # 그린 머리와 인형 머리가 화면 높이의 이 비율보다 멀면 옮기지 않음(사람을 잘못 짝지었을 수 있음)
 
@@ -1516,6 +1868,12 @@ def _head_fit(im, a, m, p, chk, people, W, H, kx, ky, warn):
     if not hc or dh is None:
         r["맞춤"] = "그대로(머리 자리 모름) · 사람별"; return r, L
     tx, ty = float(hc[0]) * kx, float(hc[1]) * ky
+    # 2026-12-01 조감독 검수(k05b k09f k10g 얼굴이 틀에 걸림): 얼굴이 보이는 사람(카메라와시선각 < 125도)의 머리가 화면 안에 가운데를 두고
+    # 가장자리에 걸리면 머리 상자가 화면 가로 5% 안쪽에 들게 옮김(배치 「가장자리에 작게」를 화면 끝 걸침으로 푼 것 — 근본은 3D 배치 안전 여백)
+    tx0 = tx
+    if 0 <= tx <= W and float(v.get("카메라와시선각") or 0) < 125:
+        mg = EP_SAFE * W
+        tx = min(max(tx, mg + hw / 2), W - mg - hw / 2) if W - 2 * mg > hw else tx
     s = 1.0
     if dh.get("크기"): s = min(max(hw / float(dh["크기"]), HEAD_FIT_SCALE[0]), HEAD_FIT_SCALE[1])
     ys, xs = np.nonzero(m); bot, top, lef, rig = int(ys.max()), int(ys.min()), int(xs.min()), int(xs.max())
@@ -1527,6 +1885,7 @@ def _head_fit(im, a, m, p, chk, people, W, H, kx, ky, warn):
     if at_r: dx = max(dx, (W - 1) - rig * s)
     off = math.hypot(dh["x"] - tx, dh["y"] - ty) / H
     r.update({"그린머리": [round(dh["x"], 1), round(dh["y"], 1)], "인형머리": [round(tx, 1), round(ty, 1)], "머리근거": dh["근거"], "머리어긋남%": round(100 * off, 1)})
+    if abs(tx - tx0) > 0.5: r["안전여백옮김px"] = round(tx - tx0, 1)
     if off > HEAD_FIT_MAX:
         warn.append(f"{p['id']}: 그린 머리가 인형 머리에서 화면 높이의 {off * 100:.0f}% 떨어짐 — 짝을 잘못 지었을 수 있어 옮기지 않음")
         r["맞춤"] = "그대로(머리가 너무 멂) · 사람별"; return r, L
@@ -1609,6 +1968,9 @@ def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE, pe
         parts = ep_people_parts(a, persons, W, H, bottom_ok=True, people=people)
         if parts: parts = [(p, m, "머리") for p, m in parts]
     if parts and len(parts[0]) == 2: parts = [(p, m, "발") for p, m in parts]
+    skin_px = 0
+    if parts and bp.get("손붙이기", True):   # 2026-12-01 본편 4차: 떨어진 살색 손 조각을 사람 덩어리에 붙임(손 없는 소매)
+        a, skin_px = ep_skin_attach(im, a, parts, W)
     if parts:
         how += "·사람별 덩어리"
         used = np.zeros((H, W), bool)
@@ -1657,7 +2019,9 @@ def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE, pe
             cut_px = float(((a > 0.5) & ~keep).mean()); a = a * keep
         if keep is None: warn.append("인형 마스크·인형층 없음 — 인형 둘레 밖을 버리지 못함(큐원이 그린 배경이 남을 수 있음)")
         elif cut_px > 0.02: warn.append(f"오린 그림에서 인형 둘레 밖 {cut_px * 100:.1f}% 를 버림(흰 바탕 단계에서 배경을 그렸음)")
-        bands = _bands(persons, W) if persons else [([], 0, W)]
+        # 2026-12-01 본편 4차: 사람별로 못 가른 장을 사람 사이 세로 띠로 자르면 몸이 토막 나고 세로 이음선이 생김(k13e·k11a·k06d) → 화면 한 띠로 통째로
+        bands = [(persons, 0, W)] if persons else [([], 0, W)]
+        if len(persons or []) > 1: warn.append(f"사람별로 못 가름(그린 사람 덩어리 수 ≠ 인형 {len(persons)}) — 자르지 않고 통째로 붙임 · 다시 그릴 대상")
     for grp, x0, x1 in bands:
         band = np.zeros((H, W), bool); band[:, x0:x1] = True
         ab = a * band
@@ -1730,7 +2094,7 @@ def ep_whitecomp(dst, plate, front_path, chk_path, bp=None, shade=COMP_SHADE, pe
     except Exception as e: warn.append("인물자리 저장 실패 " + str(e)[:80])
     rec = {"오리기": how, "인물면적": round(float((A > 0.5).mean()), 3), "그림자": int(sum(1 for r in rec_p.values() if r.get("그림자"))),
            "그림자면적": round(float(shadow.mean()), 4), "인물": rec_p, "경고": warn, "배경판": plate, "바닥마스크": bool(floor is not None), "배경카메라": bool(cam is not None),
-           "남길영역": keep is not None, "버린면적": round(cut_px, 4), "인물색보정": tg, "흰테깎음px": peeled}
+           "남길영역": keep is not None, "버린면적": round(cut_px, 4), "인물색보정": tg, "흰테깎음px": peeled, "손붙임px": skin_px}
     _ep_mark(dst, "흰바탕합성", rec)
     return rec
 
@@ -1778,6 +2142,21 @@ def ep_bg_finish(mjobs, order, out_dir):
                 if mt.get("통과") is False:
                     print(f"  배경판 대조 {j['이름']}: 밖 같음 {mt['밖같음']} < {COMP_PLATE_SAME} — 흰 바탕 원본에서 다시 합성", flush=True)
                     r = ep_whitecomp(j["dst"], plate, bp.get("앞가림"), j.get("배치검수"), bp); mt = dict(ep_plate_match(j["dst"], plate, bp), 다시합성=True)
+                # 2026-12-01 본편 4차: 최종 그림의 인물 자리에 인형 색 덩어리가 남았는가(「인형 색 남음」) — 걸리면 요약 「걸림」에 올림
+                if not bp.get("소품만"):
+                  try:
+                    W_, H_ = _img_size(j["dst"]); reg = _mask_of(j["dst"][:-4] + "_인물자리.png", W_, H_)
+                    rm = ep_doll_remain(j["dst"], reg if reg is not None else ep_keep_region(bp, W_, H_), _load_json(j.get("배치검수")) if j.get("배치검수") else None, j.get("인물들") or [])
+                    mt["인형색남음"] = rm
+                    if rm["걸림"]: mt["통과"] = False; mt["까닭"] = f"인형 색 남음({rm['색']} {rm['최대덩어리'] * 100:.1f}%)"; print(f"  인형 색 남음 {j['이름']}: {rm['색']} 인형 색 덩어리 {rm['최대덩어리'] * 100:.1f}% — 다시 그릴 대상", flush=True)
+                  except Exception as e: mt["인형색남음실패"] = str(e)[:120]
+                  try:   # 본편 4차: 세로 이음선(사람 몸을 가르는 곧은 세로 가장자리)·손 없음(인형 손목 둘레에 살색 없음)
+                    if reg is not None:
+                        sm = ep_seam_check(reg); mt["세로이음선"] = sm
+                        if sm["걸림"]: mt["통과"] = False; mt["까닭"] = (mt.get("까닭", "") + f" 세로 이음선(x={sm['x']}, {sm['최대줄px']}px)").strip()
+                    hc = ep_hand_check(j["dst"], _load_json(j.get("배치검수")) if j.get("배치검수") else None, bp.get("앞가림")); mt["손"] = hc
+                    if hc["걸림"]: mt["손경고"] = hc["없음"]
+                  except Exception as e: mt["이음선손실패"] = str(e)[:120]
                 _ep_mark(j["dst"], "배경판대조", mt)
                 match.append(dict(mt, id=j["이름"]))
                 print(f"  배경판 대조 {j['이름']}: 밖 같음 {mt.get('밖같음')} · 흰 빈 자리 {mt.get('흰빈자리')} · {'통과' if mt.get('통과') else '걸림'}", flush=True)
@@ -1785,8 +2164,10 @@ def ep_bg_finish(mjobs, order, out_dir):
         except Exception as e: print(f"  배경판 마무리 실패 {j['이름']}: {str(e)[:300]}", flush=True)
     if match:
         bad = [m["id"] for m in match if not m.get("통과")]; blank = [m["id"] for m in match if (m.get("흰빈자리") or 0) >= 0.08]
-        summ = {"검사": len(match), "통과": len(match) - len(bad), "걸림": bad, "흰빈자리8퍼센트이상": blank, "장": match,
-                "글": f"배경판 대조: {len(match)}장 중 통과 {len(match) - len(bad)}장" + (f" · 걸림 {', '.join(bad)}" if bad else "") + (f" · 흰 빈 자리 {', '.join(blank)}" if blank else "")}
+        remain = [m["id"] for m in match if (m.get("인형색남음") or {}).get("걸림")]
+        seam = [m["id"] for m in match if (m.get("세로이음선") or {}).get("걸림")]; hand = [m["id"] for m in match if m.get("손경고")]
+        summ = {"검사": len(match), "통과": len(match) - len(bad), "걸림": bad, "인형색남음": remain, "세로이음선": seam, "손없음경고": hand, "흰빈자리8퍼센트이상": blank, "장": match,
+                "글": f"배경판 대조: {len(match)}장 중 통과 {len(match) - len(bad)}장" + (f" · 걸림 {', '.join(bad)}" if bad else "") + (f" · 흰 빈 자리 {', '.join(blank)}" if blank else "") + (f" · 인형 색 남음 {', '.join(remain)}" if remain else "") + (f" · 세로 이음선 {', '.join(seam)}" if seam else "") + (f" · 손 없음 경고 {', '.join(hand)}" if hand else "")}
         print("  ── " + summ["글"], flush=True)
         try:
             with open(os.path.join(out_dir, "배경판대조_요약.json"), "w", encoding="utf-8") as f: json.dump(summ, f, ensure_ascii=False, indent=1)
@@ -2239,6 +2620,7 @@ def main_episode(rn):
     if order.get("읽기크기") is not None: READ_RES = int(order["읽기크기"])
     if order.get("인물축소"): REF_SHRINK = int(order["인물축소"])
     t0 = time.time()
+    ep_import_refs(order)   # 본편 4차: 설정표 앞모습 → 규격서\인물\엄마_가안.png(승인 전 가안)
     plan = ep_plan(order, rn)
     if not os.path.exists(_ep_ref("sae")): print("  새댁 기준 그림 없음 — 멈춤:", _ep_ref("sae"), flush=True); return
     os.makedirs(plan["out"], exist_ok=True); os.makedirs(plan["cand"], exist_ok=True)
@@ -2857,7 +3239,94 @@ def self_test_da():
          and np.asarray(Image.open(os.path.join(nw, "k05a.png")))[0, 0, 0] == 255 and os.path.exists(os.path.join(nw, "k05c_흰바탕.png"))
          and "흰바탕합성" not in r5 and r5["씨앗"] == 7 and r5["가져옴"]["원본따름"] == "따름",
          f"합성만: 합성한 장은 _흰바탕.png 를, 합성 전 장은 본 그림을 가져오고(옛 합성·따름 기록은 지움), 원본 없는 장은 그리지 않고 적음 {rr}")
+    return self_test_cast() and ok
+
+def self_test_cast():
+    """본편 4차(2026-12-01): 그림 번호 뒤바뀜 · 인형층에 있는데 주문에 없는 사람(함께/안그림·지운 사본) · 인형 색 남음 · 엄마 기준 가안 · 의상 대장 신발."""
+    import tempfile
+    import numpy as np
+    from PIL import Image
+    ok = True
+    def must(c, m):
+        nonlocal ok; print(("  통과 " if c else "  실패 ") + m); ok = ok and bool(c)
+    k03f = ("Full-body shot. The man from <image2> with round glasses stands in the center; the woman from <image1> stands smaller at the far left edge. "
+            "Gaze: the man looks at his wife.")
+    fx, chg = ep_fix_refs(k03f, ["sin", "sae"])
+    must(chg == {"<image2>": "<image1>", "<image1>": "<image2>"} and "The man from <image1>" in fx and "the woman from <image2>" in fx, f"k03f: 인물 sin·함께 sae 인데 글이 남자=<image2> → 번호를 차례에 맞춤 {chg}")
+    must(ep_fix_refs("the woman from <image1> and the man from <image2>", ["sae", "sin"])[1] is None
+         and ep_fix_refs("Over the man's shoulder: the woman from <image1> fills the right; the man from <image2> at the left.", ["sae", "sin"])[1] is None,
+         "차례가 맞으면 그대로(「over the man's shoulder」 같은 앞 낱말에 안 걸림)")
+    ck = {"화면": [320, 240], "인물": {"sin": {"화면점유": 0.30, "보이는비율": 1.0}, "sae": {"화면점유": 0.047, "보이는비율": 1.0}, "통장": {"화면점유": 0.0, "보이는비율": 0.0}}}
+    c1 = ep_cast({"인물": "sin", "지시문": "Close-up of the man. He looks at the small passbook character out of frame."}, ck)
+    must(c1["안그림"] == ["sae"] and c1["함께"] == [] , f"k01b: 화면 끝에 조금 걸친 새댁(4.7%)·지시문에 없음 → 안그림, 화면 밖 통장은 셈하지 않음 {c1}")
+    c2 = ep_cast({"인물": "sae", "지시문": "Close-up of the woman's profile."}, {"인물": {"sae": {"화면점유": 0.26}, "sin": {"화면점유": 0.108, "보이는비율": 1.0}}})
+    must(c2["함께"] == ["sin"] and not c2["안그림"], f"k06d: 화면 10.8% 새신랑 → 함께에 넣음 {c2}")
+    c3 = ep_cast({"인물": "sae", "함께": ["sin"], "지시문": "the woman from <image1> and the man from <image2>. Background: a desk with a tiny passbook character."},
+                 {"인물": {"sae": {"화면점유": 0.2}, "sin": {"화면점유": 0.2}, "통장": {"화면점유": 0.017, "보이는비율": 1.0}}})
+    must(c3["안그림"] == ["통장"] and c3["함께"] == ["sin"] and "자리(둘)" in c3["기록"][0], f"k06g: 지시문에 나와도 기준 그림 자리가 차면 안그림 {c3['기록']}")
+    must(ep_mentions("her eyes look up at her mother who is out of frame", "엄마") is False and ep_mentions("the mother points", "엄마"), "화면 밖이라고 적은 조각의 인물은 「나옴」으로 안 셈")
+    # 지운 사본: 두 인형(주황빨강 왼쪽, 파랑 오른쪽 끝) → 파랑만 지움
+    d = tempfile.mkdtemp(prefix="인형지움_"); W, H = 320, 240
+    L = np.zeros((H, W, 4), np.uint8); L[40:220, 60:140] = (232, 92, 64, 255); L[30:80, 75:125] = (110, 60, 40, 255); L[60:200, 280:320] = (52, 104, 214, 255); L[60:90, 285:315] = (240, 200, 180, 255)
+    Image.fromarray(L, "RGBA").save(os.path.join(d, "k01b_인형층.png"))
+    M = (L[..., 3] > 0).astype(np.uint8) * 255; Image.fromarray(M).save(os.path.join(d, "k01b_인형마스크.png")); Image.fromarray(M).save(os.path.join(d, "k01b_인형전체마스크.png"))
+    ckf = {"화면": [W, H], "인물": {"sin": {"화면점유": 0.19, "발화면안": False}, "sae": {"화면점유": 0.05, "발화면안": True}},
+           "관절": {"sin": {"색": [232, 92, 64], "점": {"0": [100, 50], "1": [100, 90], "8": [90, 180], "11": [110, 180]}}, "sae": {"색": [52, 104, 214], "점": {"0": [300, 70], "1": [300, 100], "8": [295, 190], "11": [305, 190]}}},
+           "발닿는점": {"sae": {"가운데": {"점": [300, 200]}}}, "시선": {"sae→sin": 1.0, "sin→sae": 2.0}}
+    json.dump(ckf, open(os.path.join(d, "k01b_검수.json"), "w", encoding="utf-8")); json.dump({"발닿는점": {"sae": {}, "sin": {}}}, open(os.path.join(d, "k01b_배경카메라.json"), "w", encoding="utf-8"))
+    g = {"id": "k01b", "인물": "sin", "인형층": os.path.join(d, "k01b_인형층.png"), "인형마스크": os.path.join(d, "k01b_인형마스크.png"), "배치검수": os.path.join(d, "k01b_검수.json")}
+    er = ep_erase_cast(g, "k01b", ["sae"], art=d)
+    L2 = np.asarray(Image.open(er["인형층"])); M2 = np.asarray(Image.open(er["인형전체마스크"])); c2_ = json.load(open(er["배치검수"], encoding="utf-8"))
+    must(L2[100, 300, 3] == 0 and L2[70, 300, 3] == 0 and L2[100, 100, 3] == 255 and L2[50, 100, 3] == 255 and M2[100, 300] == 0 and M2[100, 100] == 255
+         and "sae" not in c2_["인물"] and "sae" not in c2_["관절"] and c2_["시선"] == {} and "sae" not in json.load(open(er["배경카메라"], encoding="utf-8"))["발닿는점"],
+         "안그림 사본: 그 사람 인형(몸·머리)만 인형층·마스크에서 지우고 검수·배경카메라에서 항목을 뺌")
+    os.makedirs(os.path.join(d, "규격서", "인물"), exist_ok=True)
+    for w_ in ("sae", "sin"): Image.new("RGB", (8, 8), (255, 255, 255)).save(os.path.join(d, "규격서", "인물", w_ + "_기준.png"))
+    order = {"그림": [dict(g, 지시문="Close-up of the man.", 배경판=os.path.join(d, "판.png"))]}
+    pj = ep_plan(order, "점검", art=d)["본"][0]
+    must(pj["배경판"]["인형층"].endswith(os.path.join("인형지움", "k01b_인형층.png")) and pj["배치검수"].endswith(os.path.join("인형지움", "k01b_검수.json"))
+         and pj["기록"]["안그림"] == ["sae"] and pj["인물들"] == ["sin"], "일감 조립: 주문에 「안그림」이 없어도 인형층을 보고 스스로 지운 사본을 씀")
+    # 인형 색 남음: 파스텔로 밝아진 남은 인형(243,150,109)은 잡고, 크림 스웨터·갈색 머리는 안 잡음
+    a = np.full((H, W, 3), 255, np.uint8); a[40:200, 20:110] = (243, 150, 109); a[40:200, 160:260] = (239, 227, 200); a[20:60, 170:250] = (107, 74, 53)
+    r1 = ep_doll_remain(a); a[40:200, 20:110] = 255; r2 = ep_doll_remain(a)
+    must(r1["걸림"] and r1["색"] == "sae" and not r2["걸림"], f"인형 색 남음: 밝아진 주황 인형 덩어리 {r1['최대덩어리']} 잡음, 크림 니트·갈색 머리만 있으면 통과 {r2['최대덩어리']}")
+    a[40:200, 20:110] = (164, 113, 198); r3 = ep_doll_remain(a); a[40:200, 20:110] = (205, 190, 230); r4 = ep_doll_remain(a)
+    must(r3["걸림"] and r3["색"] == "엄마" and not r4["걸림"], "보라 인형(164,113,198)은 잡고 엄마 연보라 재킷(205,190,230)은 안 잡음")
+    au = ep_white_audit(_tmp_img(d, "w.png", np.where(np.arange(W)[None, :, None] < 110, np.array([243, 150, 109], np.uint8), np.uint8(255)).repeat(H, 0)), {}, ["sae"], None)
+    must(any("인형 색 남음" in x for x in au["걸림"]), "흰 바탕 검사에 「인형 색 남음」 걸림 → 씨앗 바꿔 다시 그림")
+    # 엄마 기준: 옛 엄마_기준.png(회색 머리 후보)는 안 씀, 가안 → 승인본 차례
+    rd = tempfile.mkdtemp(prefix="엄마기준_"); pdir = os.path.join(rd, "규격서", "인물"); os.makedirs(pdir)
+    Image.new("RGB", (4, 4)).save(os.path.join(pdir, "엄마_기준.png"))
+    must(_ep_ref("엄마", rd).endswith("엄마_가안.png"), "옛 엄마_기준.png 가 있어도 쓰지 않음(가안 자리를 가리킴)")
+    os.makedirs(os.path.join(rd, "결과", "설정_eomma", "완성")); Image.new("RGB", (4, 4), (1, 2, 3)).save(os.path.join(rd, "결과", "설정_eomma", "완성", "설정-eomma-01.png"))
+    got = ep_import_refs({"기준가져오기": [{"그림": "결과/설정_eomma/완성/설정-eomma-01.png", "이름": "엄마_가안.png"}]}, art=rd)
+    must(got == ["엄마_가안.png"] and _ep_ref("엄마", rd).endswith("엄마_가안.png") and os.path.exists(_ep_ref("엄마", rd)), "설정표 앞모습 → 규격서\\인물\\엄마_가안.png")
+    Image.new("RGB", (4, 4)).save(os.path.join(pdir, "eomma_기준.png"))
+    must(_ep_ref("엄마", rd).endswith("eomma_기준.png"), "대표 승인본 eomma_기준.png 를 넣으면 가안 대신 그것")
+    pl = ep_plan({"그림": [{"id": "k10b", "인물": "엄마", "지시문": "x."}]}, "점검", art=tempfile.mkdtemp(), exists=lambda q: q.endswith("sae_기준.png"))
+    must(not pl["후보"] and "k10b" in pl["건너뜀"], "엄마 기준이 없으면 큐원 기준 후보를 뽑지 않고 그 장을 건너뜀")
+    must("never wears glasses" in ep_look("엄마", art=tempfile.mkdtemp()) and "jet black" in ep_looks({"인물": "sae", "함께": ["엄마"]}), "엄마 고정 설정 문장(안경 없음·검은 올림머리)")
+    # 신발: 주문 「신발」(의상 대장 벌의 지시어_신발)이 생활규칙보다 먼저
+    ckj = os.path.join(d, "발_검수.json"); json.dump({"화면": [W, H], "인물": {"sin": {"발화면안": True, "화면점유": 0.1}, "엄마": {"발화면안": True, "화면점유": 0.1}}}, open(ckj, "w", encoding="utf-8"))
+    gS = {"인물": "엄마", "함께": ["sin"], "배치검수": ckj, "안팎": "실내", "신발": {"엄마": "no shoes, pantyhose", "sin": "black slippers"}}
+    sS = ep_canvas_feet("Two people.", gS, ep_life_place(gS))
+    # 세로 이음선·손 붙이기·손 검사·글자 문장
+    mm = np.zeros((H, W), bool); mm[40:220, 100:180] = True
+    yy, xx = np.mgrid[0:H, 0:W]; me = ((xx - 140) ** 2 / 60 ** 2 + (yy - 130) ** 2 / 90 ** 2) <= 1
+    must(ep_seam_check(mm)["걸림"] and not ep_seam_check(me)["걸림"], "세로 이음선: 자로 자른 세로 가장자리는 걸림, 그린 몸 둘레는 통과")
+    im_ = np.full((H, W, 3), 255, np.uint8); im_[60:200, 100:160] = (239, 227, 200); im_[120:140, 165:180] = (250, 214, 190)
+    body = np.zeros((H, W), bool); body[60:200, 100:160] = True; al_ = body.astype(np.float32)
+    a2_, n2_ = ep_skin_attach(Image.fromarray(im_), al_, [({"id": "sae"}, body, "머리")], W)
+    must(n2_ == 300 and body[130, 170] and a2_[130, 170] == 1.0, "손 붙이기: 소매 곁에 떨어진 살색 조각(손)을 사람 덩어리에 붙임")
+    hc_ = ep_hand_check(im_, {"화면": [W, H], "관절": {"sae": {"점": {"4": [172, 130], "7": [60, 130]}}}, "인물": {"sae": {"화면점유": 0.1}}})
+    must(hc_["봄"] == 2 and hc_["없음"] == ["sae 왼손"], f"손 검사: 손목 둘레에 살색이 없으면 「손 없음」 {hc_}")
+    must("no letters, no numbers" in ep_canvas({"인물": "소품", "소품상자": True, "지시문": "A contract paper.", "배경판": "/x/p.png"}, False), "삽입 컷: 종이·화면은 빈 면(글자는 편집에서 얹음)")
+    must("the mother wears no shoes, pantyhose" in sS and "the man wears black slippers" in sS and "older woman" not in sS, f"실내: 의상 대장 신발 낱말 — {sS[-140:]}")
     return ok
+
+def _tmp_img(d, name, arr):
+    from PIL import Image
+    p = os.path.join(d, name); Image.fromarray(arr).save(p); return p
 
 if __name__ == "__main__":
     _rn = sys.argv[1] if len(sys.argv) > 1 else "판17_큐원"
