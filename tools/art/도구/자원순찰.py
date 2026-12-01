@@ -6,7 +6,15 @@ r"""자원 순찰 — 그래픽 카드·CPU·메모리를 재고, 놀고 있으�
   python 자원순찰.py 자체검사   ← 판정 규칙만 시험
 
 낸 것: D:\art_train\기록\자원순찰.jsonl (한 줄씩) · 놀고있음.json (지금 놀고 있는 자원과 연속 횟수)
-놀고 있다는 기준: 그래픽 카드 사용률 20% 미만 / CPU 25% 미만. 두 번(약 10분) 이어지면 「놀고 있음」으로 올린다.
+놀고 있다는 기준(2026-12-01 고침): 두 카드 평균으로 판정하지 않는다. 판정은 3060(주 카드, 그래픽 메모리가 가장 큰 카드) 단독.
+  3060: 4번 잰 평균 사용률 50% 미만 → 「덜 쓰는 중」, 15% 미만 → 「놀고 있음」. 원인을 함께 가른다 —
+        ① 메모리만 찬 상태(그래픽 메모리 80% 이상인데 연산이 빔: 모델은 올라가 있고 일감이 없음)
+        ② 처리장치 병목 의심(CPU 80% 이상이고 본 줄이 그리기 중 — 그래픽 카드가 CPU를 기다림)
+        ③ CPU 일이 본 줄을 차지(CPU 80% 이상이고 본 줄이 「실행」(블렌더 등) — 그래픽 일감이 안 들어옴)
+        ④ 띄엄띄엄 돎(최대는 80% 이상인데 평균이 낮음 — 일과 일 사이 빈틈) ⑤ 일감 없음(위 어디에도 안 맞음)
+  1050(보조 카드): 판정·평균에 섞지 않는다. 사용률 25% 미만이면 「보조 카드 한가함」 참고 항목으로 기록만 한다.
+  CPU: 25% 미만 → 놀고 있음(예전 그대로).
+  표본 한 번이면 바로 기록(놀고있음.json 「지금」·남는자리에 원인과 함께), 두 번(약 10분) 이어지면 「보고」·감독요약 판단필요로 올린다.
 남는 자리(2026-12-01 대표 지시): 일하는 중이어도 그래픽 메모리·CPU·메모리가 남으면 「더 얹을 수 있음」으로 올린다(예: 12기가 중 6기가만 씀 → 6기가 남음).
 줄 막힘: 대기 요청이 있는데 도는 일이 없거나 감시 기록에 같은 오류가 이어지면 「줄 막힘」으로 올린다.
 상비 줄 먹이기(2026-12-01): 감시로 돌 때 한 바퀴마다 standby_feed.py 를 한 번 부른다 — 본 줄이 비면 상비 일감 하나를 본 줄로 옮김(규칙은 그쪽 것 그대로, 본 작업이 먼저).
@@ -16,7 +24,11 @@ r"""자원 순찰 — 그래픽 카드·CPU·메모리를 재고, 놀고 있으�
 import json, os, subprocess, sys, time
 
 ART = r"D:\art_train"; REC = os.path.join(ART, "기록"); NOWIN = 0x08000000 if os.name == "nt" else 0
-GPU선 = 20.0; CPU선 = 25.0; 연속 = 2
+GPU선 = 20.0; CPU선 = 25.0; 연속 = 2      # GPU선은 옛 기준(지금은 안 씀, 다른 곳이 읽을까 봐 남김)
+주카드_덜씀 = 50.0; 주카드_놀음 = 15.0       # 3060 단독 기준
+보조카드_한가 = 25.0                        # 1050 참고 기준(판정에 안 씀)
+메모리참 = 80.0; CPU병목 = 80.0; 띄엄최대 = 80.0
+주카드MB = 8000.0                           # 이보다 큰 그래픽 메모리를 가진 카드가 주 카드 후보
 
 
 def _run(cmd, t=20):
@@ -69,12 +81,77 @@ def 줄막힘(대기수, 돌고있음, 기록줄):
     return 까닭
 
 
-def 판정(표본, 대기수, 돌고있음):
-    """표본 = [{'gpu':[사용률...],'cpu':값}] → 놀고 있는 자원 목록. 대기수·돌고있음은 요청 대기열 상태."""
+def 카드별(표본):
+    """표본마다의 카드 값을 카드별로 모은다 → [{'번호','이름','평균','최대','최소','메모리%','메모리최대%','쓴MB','전체MB','표본수'}].
+    표본에 'g'(nvidia-smi 원본)가 있으면 카드 번호로 맞추고, 'gpu'(사용률 목록)만 있으면 순서로 맞춘다. 카드끼리는 절대 섞지 않는다."""
+    모음 = {}
+    for s in 표본:
+        if s.get("g"):
+            줄 = [(x["번호"], x) for x in s["g"]]
+        else:
+            줄 = [(i, {"번호": i, "이름": f"그래픽{i}", "사용률": v}) for i, v in enumerate(s.get("gpu") or [])]
+        for n, x in 줄:
+            m = 모음.setdefault(n, {"번호": n, "이름": x.get("이름", f"그래픽{n}"), "사용률": [], "메모리": [], "쓴MB": None, "전체MB": None})
+            m["사용률"].append(float(x["사용률"]))
+            if x.get("전체MB"):
+                m["메모리"].append(x["쓴MB"] / x["전체MB"] * 100); m["쓴MB"] = x["쓴MB"]; m["전체MB"] = x["전체MB"]
+    r = []
+    for n in sorted(모음):
+        m = 모음[n]; u = m["사용률"]
+        r.append({"번호": n, "이름": m["이름"], "평균": round(sum(u) / len(u), 1), "최대": round(max(u), 1), "최소": round(min(u), 1),
+                  "메모리%": round(m["메모리"][-1], 1) if m["메모리"] else None, "메모리최대%": round(max(m["메모리"]), 1) if m["메모리"] else None,
+                  "쓴MB": m["쓴MB"], "전체MB": m["전체MB"], "표본수": len(u)})
+    return r
+
+
+def 주카드고르기(카드):
+    """주 카드(3060) = 그래픽 메모리가 가장 크고 8기가 넘는 카드. 메모리 정보가 없으면 0번. 나머지는 보조 카드."""
+    if not 카드: return None, []
+    큰 = [c for c in 카드 if (c.get("전체MB") or 0) >= 주카드MB]
+    주 = max(큰, key=lambda c: c["전체MB"]) if 큰 else (카드[0] if all(c.get("전체MB") is None for c in 카드) else max(카드, key=lambda c: c.get("전체MB") or 0))
+    return 주, [c for c in 카드 if c is not 주]
+
+
+def 주카드판정(표본, 본줄작업=None):
+    """3060 단독 판정 → {'상태': 바쁨|덜 쓰는 중|놀고 있음|모름, '원인': [...], '카드': 3060 값, 'CPU평균', '보조': [1050 참고]}.
+    본줄작업 = 진행중.json 의 요청.작업('그리기'·'실행' 등, 없으면 None)."""
+    카드 = 카드별(표본); 주, 보조들 = 주카드고르기(카드)
+    c = [s["cpu"] for s in 표본 if s.get("cpu") is not None]; cpu = round(sum(c) / len(c), 1) if c else None
+    보조 = [{"번호": b["번호"], "이름": b["이름"], "평균": b["평균"], "최대": b["최대"], "메모리%": b["메모리%"],
+             "한가함": b["평균"] < 보조카드_한가} for b in 보조들]
+    if 주 is None: return {"상태": "모름", "원인": ["그래픽 카드 값을 못 읽음(nvidia-smi 응답 없음)"], "카드": None, "CPU평균": cpu, "보조": 보조}
+    평 = 주["평균"]
+    if 평 >= 주카드_덜씀: return {"상태": "바쁨", "원인": [], "카드": 주, "CPU평균": cpu, "보조": 보조}
+    상태 = "놀고 있음" if 평 < 주카드_놀음 else "덜 쓰는 중"; 원인 = []
+    if 주["메모리%"] is not None and 주["메모리%"] >= 메모리참:
+        원인.append(f"메모리만 찬 상태(메모리 {주['메모리%']:.0f}%·연산 {평:.0f}%) — 모델은 올라가 있는데 연산 일감이 없음")
+    if cpu is not None and cpu >= CPU병목:
+        if 본줄작업 == "그리기": 원인.append(f"처리장치 병목 의심(CPU {cpu:.0f}%·본 줄 그리기 중) — 그래픽 카드가 CPU를 기다림")
+        elif 본줄작업: 원인.append(f"CPU 일이 본 줄을 차지(CPU {cpu:.0f}%·본 줄 「{본줄작업}」) — 그래픽 일감이 안 들어옴")
+        else: 원인.append(f"CPU {cpu:.0f}%인데 본 줄은 비어 있음 — 줄 밖의 CPU 일(무엇인지 모름), 처리장치 병목인지 가릴 수 없음")
+    if 주["최대"] >= 띄엄최대: 원인.append(f"띄엄띄엄 돎(최대 {주['최대']:.0f}%·평균 {평:.0f}%) — 일과 일 사이 빈틈")
+    if not 원인: 원인.append("일감 없음(메모리·CPU 모두 여유)")
+    return {"상태": 상태, "원인": 원인, "카드": 주, "CPU평균": cpu, "보조": 보조}
+
+
+def 손볼곳(원인):
+    """원인 문구 → 감독이 손댈 자리(짧게)."""
+    r = []
+    for x in 원인:
+        if x.startswith("메모리만 찬"): r.append("이미 올라간 모델로 상비 그리기 얹기(곁줄의 「그래픽 메모리 8GB 미만」 조건이 이 상태를 막음)")
+        elif x.startswith("처리장치 병목"): r.append("그리기와 동시에 도는 CPU 일(블렌더·영상 조립) 줄이기")
+        elif x.startswith("CPU 일이 본 줄"): r.append("곁줄로 그리기 곁들이기")
+        elif x.startswith("띄엄띄엄"): r.append("줄 비는 틈에 상비 일감 바로 올리기")
+        elif x.startswith("일감 없음"): r.append("상비 일감 채우기")
+    return "; ".join(dict.fromkeys(r))
+
+
+def 판정(표본, 대기수, 돌고있음, 본줄작업=None):
+    """표본 = [{'gpu':[사용률...],'cpu':값(,'g':[nvidia-smi 원본])}] → 놀고 있는 자원 목록.
+    「그래픽카드」는 3060 단독 판정(덜 쓰는 중·놀고 있음)일 때만 넣는다 — 두 카드 평균은 쓰지 않는다. 1050은 넣지 않는다."""
     놀 = []
-    g = [sum(s["gpu"]) / max(len(s["gpu"]), 1) for s in 표본 if s["gpu"]]
-    if g and sum(g) / len(g) < GPU선: 놀.append("그래픽카드")
-    c = [s["cpu"] for s in 표본 if s["cpu"] is not None]
+    if 주카드판정(표본, 본줄작업)["상태"] in ("덜 쓰는 중", "놀고 있음"): 놀.append("그래픽카드")
+    c = [s["cpu"] for s in 표본 if s.get("cpu") is not None]
     if c and sum(c) / len(c) < CPU선: 놀.append("CPU")
     return 놀
 
@@ -84,13 +161,24 @@ def 한바퀴():
     for _ in range(4):
         g = gpu(); c, m = cpu_mem(); 표본.append({"gpu": [x["사용률"] for x in g], "cpu": c, "mem": m, "g": g}); time.sleep(5)
     q = os.path.join(ART, "요청"); 대기 = [f for f in os.listdir(q) if f.endswith(".json") and f != "감시중.json" and f != "진행중.json"] if os.path.isdir(q) else []
-    놀 = 판정(표본, len(대기), os.path.exists(os.path.join(q, "진행중.json")))
-    g0 = 표본[-1]["g"]; 한줄 = {"때": time.strftime("%Y-%m-%d %H:%M:%S"), "그래픽": [{"번호": x["번호"], "이름": x["이름"], "평균": round(sum(s["g"][i]["사용률"] for s in 표본 if len(s["g"]) > i) / len(표본), 1), "메모리%": round(x["쓴MB"] / x["전체MB"] * 100, 1)} for i, x in enumerate(g0)],
-                                  "CPU평균": round(sum(s["cpu"] for s in 표본 if s["cpu"] is not None) / max(1, sum(1 for s in 표본 if s["cpu"] is not None)), 1), "메모리%": 표본[-1]["mem"], "대기": len(대기), "놀고있음": 놀}
     돌 = os.path.exists(os.path.join(q, "진행중.json"))
+    try: 본줄작업 = ((json.load(open(os.path.join(q, "진행중.json"), encoding="utf-8")) or {}).get("요청") or {}).get("작업") if 돌 else None
+    except Exception: 본줄작업 = None
+    주 = 주카드판정(표본, 본줄작업)
+    놀 = 판정(표본, len(대기), 돌, 본줄작업)
+    카드 = 카드별(표본)
+    한줄 = {"때": time.strftime("%Y-%m-%d %H:%M:%S"),
+          "그래픽": [{"번호": x["번호"], "이름": x["이름"], "평균": x["평균"], "최대": x["최대"], "최소": x["최소"], "메모리%": x["메모리%"],
+                    "메모리최대%": x["메모리최대%"], "쓴MB": x["쓴MB"], "전체MB": x["전체MB"]} for x in 카드],
+          "CPU평균": 주["CPU평균"], "메모리%": 표본[-1]["mem"], "대기": len(대기), "본줄작업": 본줄작업, "놀고있음": 놀,
+          "3060판정": {"상태": 주["상태"], "원인": 주["원인"], "평균": (주["카드"] or {}).get("평균"), "최대": (주["카드"] or {}).get("최대"),
+                     "메모리%": (주["카드"] or {}).get("메모리%")},
+          "보조카드": 주["보조"]}   # 1050 참고 — 판정에 안 씀
     try: 기록줄 = open(os.path.join(q, "기록", "감시_기록.txt"), encoding="utf-8", errors="ignore").read().splitlines()[-4:]
     except Exception: 기록줄 = []
-    한줄["남는자리"] = 남는자리([dict(x, 평균=한줄["그래픽"][i]["평균"]) for i, x in enumerate(g0)], 한줄["CPU평균"], 남은램)
+    한줄["남는자리"] = 남는자리([x for x in 카드 if x.get("전체MB")], 한줄["CPU평균"], 남은램)
+    if 주["상태"] in ("덜 쓰는 중", "놀고 있음"):   # 표본 한 번이면 바로 관제창에 보이게(관제창은 남는자리를 바로 보여 줌)
+        k = 주["카드"]; 한줄["남는자리"].insert(0, f"3060 {주['상태']} {k['평균']:.0f}%(최대 {k['최대']:.0f}%) — " + " / ".join(x.split(" — ")[0] for x in 주["원인"]))
     한줄["줄막힘"] = 줄막힘(len(대기), 돌, 기록줄)
     os.makedirs(REC, exist_ok=True)
     with open(os.path.join(REC, "자원순찰.jsonl"), "a", encoding="utf-8") as f: f.write(json.dumps(한줄, ensure_ascii=False) + "\n")
@@ -99,7 +187,11 @@ def 한바퀴():
     except Exception: 앞 = {}
     횟수 = {k: (앞.get("횟수", {}).get(k, 0) + 1 if k in 놀 else 0) for k in ("그래픽카드", "CPU")}
     횟수["줄막힘"] = 앞.get("횟수", {}).get("줄막힘", 0) + 1 if 한줄["줄막힘"] else 0
-    json.dump({"갱신": 한줄["때"], "지금": 한줄, "횟수": 횟수, "보고": [k for k, v in 횟수.items() if v >= 연속]}, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    횟수["보조카드한가"] = 앞.get("횟수", {}).get("보조카드한가", 0) + 1 if any(b["한가함"] for b in 한줄["보조카드"]) else 0
+    json.dump({"갱신": 한줄["때"], "지금": 한줄, "횟수": 횟수, "보고": [k for k, v in 횟수.items() if v >= 연속 and k != "보조카드한가"],
+               "지금덜씀": ([f"3060 {한줄['3060판정']['상태']}: " + "; ".join(한줄["3060판정"]["원인"])] if "그래픽카드" in 놀 else []),
+               "참고": (["보조 카드 한가함(1050, 판정에 안 씀)"] if 횟수["보조카드한가"] else [])},
+              open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     try: 감독요약(한줄, 횟수)
     except Exception as e: print("감독요약 오류", e, flush=True)
     return 한줄
@@ -111,7 +203,12 @@ def 감독요약(한줄, 횟수):
     일 = []
     if 횟수.get("줄막힘", 0) >= 2: 일.append("줄 막힘 이어짐: " + "; ".join(한줄.get("줄막힘") or [])[:80])
     sb = os.path.join(ART, "상비요청"); 상비 = len([f for f in os.listdir(sb) if f.endswith(".json") and f != "상태.json"]) if os.path.isdir(sb) else 0
-    if 횟수.get("그래픽카드", 0) >= 3 and 상비 < 5: 일.append(f"그래픽 카드 놀고 상비 일감 {상비}개뿐 — 일감을 채워야 함")
+    판 = 한줄.get("3060판정") or {}
+    if 횟수.get("그래픽카드", 0) >= 연속 and 판.get("상태") in ("덜 쓰는 중", "놀고 있음"):   # 3060 단독 — 1050은 여기 안 섞음
+        덧 = " · 1050도 한가함" if any(b.get("한가함") for b in 한줄.get("보조카드") or []) else ""
+        일.append(f"3060 {판['상태']} {횟수['그래픽카드']}회 이어짐(평균 {판.get('평균')}%·최대 {판.get('최대')}%·메모리 {판.get('메모리%')}%·CPU {한줄.get('CPU평균')}%{덧}) "
+                 f"— 원인: {'; '.join(판.get('원인') or [])} → 손볼 곳: {손볼곳(판.get('원인') or [])}")
+    if 횟수.get("그래픽카드", 0) >= 3 and 상비 < 5: 일.append(f"3060 놀고 상비 일감 {상비}개뿐 — 일감을 채워야 함")
     if 상비 < 20: 일.append(f"상비 줄 {상비}개(20개 아래) — 2화 준비 일감 보충")
     try:
         b = json.load(open(os.path.join(REC, "배포어긋남.json"), encoding="utf-8"))
@@ -128,14 +225,83 @@ def 감독요약(한줄, 횟수):
         if 여 < 20: 일.append(f"디스크 여유 {여:.0f}GB")
     except Exception: pass
     out = {"갱신": 한줄["때"], "한줄": ("이상 없음" if not 일 else f"판단 필요 {len(일)}건"), "판단필요": 일,
-           "자동처리": {"상비 줄": 상비, "대기": 한줄.get("대기"), "그래픽": [x["평균"] for x in 한줄.get("그래픽", [])], "CPU": 한줄.get("CPU평균")}}
+           "자동처리": {"상비 줄": 상비, "대기": 한줄.get("대기"), "그래픽": [x["평균"] for x in 한줄.get("그래픽", [])], "CPU": 한줄.get("CPU평균"),
+                      "3060": 판.get("상태"), "참고_보조카드": [f"{b['이름'][-8:]} {b['평균']}%" + (" 한가함" if b.get("한가함") else "") for b in 한줄.get("보조카드") or []]}}
     json.dump(out, open(os.path.join(REC, "감독요약.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 def 자체검사():
     a = 판정([{"gpu": [5.0], "cpu": 10.0}] * 3, 0, False); b = 판정([{"gpu": [90.0], "cpu": 80.0}] * 3, 0, True)
     c = 남는자리([{"이름": "RTX 3060", "평균": 40.0, "쓴MB": 6000.0, "전체MB": 12288.0}], 70.0, 13.0); d = 줄막힘(1, False, [])
-    ok = a == ["그래픽카드", "CPU"] and b == [] and len(c) == 2 and "6.1기가" in c[0] and len(d) == 1 and 줄막힘(0, False, []) == []; print("자체검사", "통과" if ok else "실패"); return 0 if ok else 1
+    ok = a == ["그래픽카드", "CPU"] and b == [] and len(c) == 2 and "6.1기가" in c[0] and len(d) == 1 and 줄막힘(0, False, []) == []
+    print("자체검사(옛 판정)", "통과" if ok else "실패")
+    ok2 = 판정시험(); print("자체검사(3060 단독 판정)", "통과" if ok2 else "실패")
+    return 0 if (ok and ok2) else 1
+
+
+def _표본(u3060, u1050, cpu, 쓴3060=11417.0, 순서뒤집기=False):
+    """시험용 표본 4개. 3060 12288MB, 1050 4096MB(1050 메모리는 가정 — 실제 값은 대표 컴퓨터 기록으로 확인할 것)."""
+    r = []
+    for i in range(4):
+        a = {"번호": 0, "이름": "NVIDIA GeForce RTX 3060", "사용률": u3060[i], "쓴MB": 쓴3060, "전체MB": 12288.0}
+        b = {"번호": 1, "이름": "NVIDIA GeForce GTX 1050", "사용률": u1050[i], "쓴MB": 900.0, "전체MB": 4096.0}
+        if 순서뒤집기: a["번호"], b["번호"] = 1, 0
+        g = [b, a] if 순서뒤집기 else [a, b]
+        r.append({"gpu": [x["사용률"] for x in g], "cpu": cpu, "mem": 60.0, "g": g})
+    return r
+
+
+def 판정시험():
+    import tempfile, shutil
+    실패 = []
+    def 봐(이름, 조건):
+        if not 조건: 실패.append(이름)
+    # 1) 증상 재현: 3060 21%·메모리 92.9%·1050 8.8%·CPU 84%, 본 줄 블렌더(실행)
+    s = _표본([30.0, 20.0, 18.0, 16.0], [8.8] * 4, 84.0)
+    j = 주카드판정(s, "실행")
+    봐("증상 상태", j["상태"] == "덜 쓰는 중" and j["카드"]["평균"] == 21.0 and j["카드"]["최대"] == 30.0 and j["카드"]["메모리%"] == 92.9)
+    봐("증상 메모리만 참", any(x.startswith("메모리만 찬") for x in j["원인"]))
+    봐("증상 CPU 일 본 줄", any(x.startswith("CPU 일이 본 줄") for x in j["원인"]))
+    봐("증상 판정", 판정(s, 0, True, "실행") == ["그래픽카드"])
+    봐("증상 1050 참고", j["보조"] and j["보조"][0]["한가함"] is True)
+    # 2) 같은 수치인데 본 줄이 그리기 → 처리장치 병목 의심
+    봐("병목", any(x.startswith("처리장치 병목") for x in 주카드판정(s, "그리기")["원인"]))
+    # 3) 3060 바쁨(90%)·1050 놀음(2%) → 평균 46%라도 3060 정상, 판정 없음
+    s = _표본([90.0] * 4, [2.0] * 4, 60.0)
+    봐("바쁨 오판 없음", 판정(s, 0, True, "그리기") == [] and 주카드판정(s)["상태"] == "바쁨")
+    # 4) 3060 놀음(10%)·1050 바쁨(95%) → 평균 52.5%가 3060 한가함을 가리면 안 됨
+    s = _표본([10.0] * 4, [95.0] * 4, 30.0, 쓴3060=3000.0)
+    봐("가림 없음", 판정(s, 0, False) == ["그래픽카드"] and 주카드판정(s)["상태"] == "놀고 있음")
+    봐("일감 없음", 주카드판정(s)["원인"] == ["일감 없음(메모리·CPU 모두 여유)"])
+    # 5) 띄엄띄엄
+    s = _표본([95.0, 5.0, 5.0, 5.0], [0.0] * 4, 40.0, 쓴3060=5000.0)
+    봐("띄엄", any(x.startswith("띄엄띄엄") for x in 주카드판정(s)["원인"]))
+    # 6) 카드 번호가 바뀌어도(1050이 0번) 3060을 주 카드로 고름
+    s = _표본([90.0] * 4, [3.0] * 4, 50.0, 순서뒤집기=True)
+    봐("번호 뒤집힘", 판정(s, 0, True) == [] and "3060" in 주카드판정(s)["카드"]["이름"])
+    # 7) 카드별 기록: 평균·최대·최소·메모리가 카드마다 따로
+    k = 카드별(_표본([30.0, 20.0, 18.0, 16.0], [8.8] * 4, 84.0))
+    봐("카드별", len(k) == 2 and k[0]["평균"] == 21.0 and k[0]["최소"] == 16.0 and k[1]["평균"] == 8.8 and k[1]["메모리%"] == 22.0)
+    # 8) 감독요약: 3060 정상이면 1050 한가해도 판단필요에 안 올림 / 3060 덜 씀 두 번이면 원인과 함께 올림
+    global ART, REC
+    옛 = (ART, REC); t = tempfile.mkdtemp()
+    try:
+        ART = t; REC = os.path.join(t, "기록"); os.makedirs(REC)
+        def 요약(u3060, 횟수):
+            s = _표본(u3060, [2.0] * 4, 84.0); j = 주카드판정(s, "실행")
+            한줄 = {"때": "2026-12-01 00:00:00", "그래픽": 카드별(s), "CPU평균": j["CPU평균"], "대기": 0,
+                  "3060판정": {"상태": j["상태"], "원인": j["원인"], "평균": j["카드"]["평균"], "최대": j["카드"]["최대"], "메모리%": j["카드"]["메모리%"]}, "보조카드": j["보조"]}
+            감독요약(한줄, 횟수); return json.load(open(os.path.join(REC, "감독요약.json"), encoding="utf-8"))["판단필요"]
+        p = 요약([90.0] * 4, {"그래픽카드": 0, "CPU": 0, "줄막힘": 0, "보조카드한가": 5})
+        봐("정상 3060 + 한가 1050 안 올림", not any("1050" in x or "3060" in x or "그래픽" in x for x in p))
+        p = 요약([21.0] * 4, {"그래픽카드": 1, "CPU": 0, "줄막힘": 0})
+        봐("한 번은 안 올림", not any(x.startswith("3060") for x in p))
+        p = 요약([21.0] * 4, {"그래픽카드": 2, "CPU": 0, "줄막힘": 0})
+        봐("두 번 올림", any(x.startswith("3060 덜 쓰는 중 2회") and "메모리만 찬" in x and "곁줄" in x for x in p))
+    finally:
+        ART, REC = 옛; shutil.rmtree(t, ignore_errors=True)
+    if 실패: print("  실패 항목:", ", ".join(실패))
+    return not 실패
 
 
 if __name__ == "__main__":
