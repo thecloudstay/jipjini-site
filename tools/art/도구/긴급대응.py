@@ -3,7 +3,7 @@ r"""긴급 대응 — 실패가 접수되면 이 컴퓨터 안의 클로드(명�
 
 구조(3단):
   1단 긴급접수.py 가 실패를 표로 묶음(토큰 0)
-  2단 이 도구가 열린 표를 클로드에게 넘김 — 같은 표는 횟수가 늘 때만, 표마다 최대 2번, 부름 사이 최소 10분, 하루 최대 30번
+  2단 이 도구가 열린 표를 클로드에게 넘김 — 같은 표는 횟수가 늘 때만, 표마다 최대 2번, 부름이 끝난 뒤 2분 쉼(부르는 동안에도 접수는 계속), 하루 최대 30번
   3단 2번 넘겨도 안 닫힌 표는 「감독에게」로 표시 — 대화창의 감독이 이어받음
 
 쓰기:
@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import 긴급접수 as E
 
 CODE = r"D:\croll\코드"
-GAP, PER_TICKET, PER_DAY, LIMIT_S = 600, 2, 30, 2400
+GAP, PER_TICKET, PER_DAY, LIMIT_S = 120, 2, 30, 1500   # 부름이 끝난 뒤 2분 쉼 · 한 번에 25분까지
 MODEL = "claude-fable-5-2"   # 원인 찾기는 페이블(대표 지시)
 
 
@@ -69,7 +69,7 @@ def pick(opened, st, now):
     day = time.strftime("%Y-%m-%d", time.localtime(now))
     used = int((st.get("하루") or {}).get(day) or 0)
     if not go: return [], up, "넘길 표 없음"
-    if now - float(st.get("마지막부름초") or 0) < GAP: return [], up, "부름 간격(10분) 안"
+    if now - float(st.get("마지막부름초") or 0) < GAP: return [], up, "부름 간격 안"
     if used >= PER_DAY: return [], up, "하루 한도"
     return go, up, None
 
@@ -107,7 +107,7 @@ def once(art=None, runner=None, now=None):
     day = time.strftime("%Y-%m-%d", time.localtime(now)); hd = st.setdefault("하루", {}); hd[day] = int(hd.get(day) or 0) + 1
     st["마지막부름초"] = now; st["마지막결과"] = "부르는 중: " + ", ".join(go); E._dump(p["상태"], st)   # 부르기 전에 적음 — 도중에 죽어도 같은 표를 연달아 부르지 않게
     rc, out = call(go, p, runner)
-    st = E._load(p["상태"], {}) or st; st["마지막결과"] = f"불렀음(종료 값 {rc}) — {out}"; E._dump(p["상태"], st)
+    st = E._load(p["상태"], {}) or st; st["마지막결과"] = f"불렀음(종료 값 {rc}) — {out}"; st["마지막부름초"] = now if runner else time.time(); E._dump(p["상태"], st)
     E.collect(art)
     return {"부름": True, "표": go, "종료값": rc, "기록": out, "감독에게": up}
 
@@ -127,12 +127,17 @@ def watch():
     old = E._load(p["잠금"], {}) or {}
     if old.get("pid") and int(old["pid"]) != os.getpid() and alive(old["pid"]): return 0   # 이미 하나 돎
     E._dump(p["잠금"], {"pid": os.getpid(), "시작": time.strftime("%Y-%m-%d %H:%M:%S")})
-    while True:
-        try: once()
+    import threading
+    def safe(fn):
+        try: fn()
         except Exception as e:
             try:
                 with open(os.path.join(os.path.dirname(p["잠금"]), "대응_오류.txt"), "a", encoding="utf-8") as f: f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {type(e).__name__} {e}\n")
             except Exception: pass
+    worker = None
+    while True:   # 고침 2026-12-02: 부르는 동안에도 접수는 30초마다 계속(예전엔 부름이 끝날 때까지 새 실패를 못 받았다) · 부름은 한 번에 하나
+        if worker is not None and worker.is_alive(): safe(E.collect)
+        else: worker = threading.Thread(target=safe, args=(once,), daemon=True); worker.start()
         time.sleep(30)
 
 
@@ -151,8 +156,8 @@ def selftest():
     r = once(d, fake, t0 + 1); must(r["부름"] and r["표"] == ["4_본편_그리기_x"] and "4_본편_그리기_x" in calls[0] and "고침전" in calls[0], "새 실패 → 바로 부름(표 이름·고치기 전 복사 폴더가 지시문에)")
     must(once(d, fake, t0 + 100)["부름"] is False, "새 실패가 없으면 같은 표로 다시 부르지 않음")
     add("2026-12-02 02:01:00 판단필요: 4_본편_그리기_x_실패재시도: 다시 돌려도 실패(종료 값 1)")
-    must(once(d, fake, t0 + 300)["부름"] is False, "부름 사이 10분을 지킴")
-    must(once(d, fake, t0 + 1400)["부름"] is True, "10분 지나고 실패가 늘었으면 다시 부름")
+    must(once(d, fake, t0 + 60)["부름"] is False, "부름 사이 쉼을 지킴")
+    must(once(d, fake, t0 + 1400)["부름"] is True, "쉼이 지나고 실패가 늘었으면 다시 부름")
     add("2026-12-02 02:30:00 판단필요: 4_본편_그리기_x_실패재시도: 다시 돌려도 실패(종료 값 1)")
     r = once(d, fake, t0 + 9000); must(r["부름"] is False and r["감독에게"] == ["4_본편_그리기_x"], "표마다 2번까지 — 그 뒤는 감독에게")
     must(len(calls) == 2 and len(glob.glob(os.path.join(p["대응"], "*.txt"))) >= 1, "부름 기록이 남음")
