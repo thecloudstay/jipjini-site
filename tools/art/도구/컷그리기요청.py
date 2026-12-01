@@ -267,7 +267,7 @@ def _decide_unit_copy(c, fx, force=None):
     cam = c.get("카메라") or {"종류": "고정"}; k = cam.get("종류", "고정")
     sp = 0.0
     if k == "밀기": sp = abs(cam.get("s1", 1.0) - cam.get("s0", 1.0))
-    elif k == "훑기": p0, p1 = cam["path"]; sp = abs(p1[0] - p0[0]) + abs(p1[1] - p0[1])
+    elif k == "훑기": p0, p1 = cam["path"]; sp = (abs(p1[0] - p0[0]) + abs(p1[1] - p0[1])) * max(0.0, 1.0 - 1.0 / max(float(cam.get("s", 1.06) or 1.06), 1e-6))   # 실제 이동량(2026-12-02, 시사조립.cam_speed 와 같게)
     sp /= max(0.5, c["길이초"])
     if fx is None and c.get("갈래") == "개그터짐": return 1, "갈래 개그터짐(편집목록 없음)"
     if k != "고정" and (cam.get("kind") == "단계" or sp >= 0.08): return 1, f"빠른 카메라 {cam.get('kind') or k} 속도 {sp:.3f}"
@@ -324,7 +324,26 @@ def plan(ep, a):
         r.update(시간=rig["시간"], 뼈대=rig["폴더"], cid=rig["cid"], 층=want, 그릴장수=len(want))
         if tgt == "배경만": r["합성"] = "기존 인물 층 + 새 배경 층(합성은 시사조립·조정 몫)"
         elif tgt == "인물만": r["합성"] = "새 배우 층 + 기존 배경(합성은 시사조립·조정 몫)"
+    pull_ahead(rows)
     return rows, {"컷표": cp, "구성": gp, "편집목록": fx_all is not None}
+
+
+def pull_ahead(rows):
+    """컷 순서(2026-12-02, 03 조각보다 10-1 이 먼저 그려진 일 뒤): 컷표 순서(03 → 04 → …)를 지키되, 앞 컷이 뼈대를 기다리는 동안에만
+    그 뒤의 「그릴 수 있는 첫 조각」 하나를 당겨 그린다. 그 뒤 조각의 컷은 「미룸」 — 이 묶음이 끝나면 다시 시작하고(cmd_start 「다음시작」),
+    그때 앞 조각의 뼈대가 준비됐으면 컷표 순서대로 앞 조각이 먼저 그려진다(조각 경계에서 새치기)."""
+    wait = next((r["차례"] for r in rows if r.get("뼈대대기")), None)
+    if wait is None: return rows
+    scene = lambda r: str(r["컷"]).split("-")[0]
+    w_scene = scene(next(r for r in rows if r["차례"] == wait))
+    ready = [r for r in rows if r["차례"] > wait and not r["건너뜀"] and r.get("층")]
+    # 기다리는 조각 안에 그릴 수 있는 컷이 있으면 그것만(다른 조각은 안 당김), 없으면 뒤 조각 하나만 당김
+    pulled = None if any(scene(r) == w_scene for r in ready) else next((scene(r) for r in ready), None)
+    for r in ready:
+        if scene(r) in (w_scene, pulled): continue
+        r["건너뜀"] = f"미룸: 앞 조각 {w_scene} 이 뼈대를 기다리는 동안 조각 {pulled} 만 당겨 그림 — 다음 묶음에서 컷표 순서대로"
+        r["미룸"] = True; r["층"] = []; r["그릴장수"] = 0
+    return rows
 
 
 def write_plan(rows, meta, path_base):
@@ -859,7 +878,8 @@ def cmd_start(a):
     _dump(os.path.join(P()["주문"], R + ".json"), {"회차": R, "설명": f"컷 그리기 {bid} — 첫 장만(통과하면 나머지를 같은 회차에)", "주문": [first]})
     st["요청"] += put_requests([(f"9_{R}", {"작업": "그리기", "회차": R, "단계": "완성"}),
                                (f"9_컷그리기판정_{bid}_첫장", {"작업": "실행", "파일": "컷그리기요청", "인자": ["판정", bid, "첫장"]})])
-    st["단계"] = "첫그림"; _dump(P()["지금"], {"묶음": bid, "회차": R, "시작": st["시작"]}); save_state(st); write_summary(st)
+    nxt0 = [["시작"] + [x for x in a if x != "--새로"]] if any(r.get("미룸") for r in rows) else []   # 미룬 뒤 조각은 이 묶음이 끝나면 다시 시작(pull_ahead)
+    st["단계"] = "첫그림"; _dump(P()["지금"], {"묶음": bid, "회차": R, "시작": st["시작"], **({"다음시작": nxt0} if nxt0 else {})}); save_state(st); write_summary(st)
     log(f"묶음 {bid}: 그릴 컷 {len({o['_컷']['컷'] for o in orders})} · 주문 {len(orders)}장 · 첫 장 {first['id']} 그리기 요청")
     return 0
 
@@ -1065,13 +1085,27 @@ def finish(st, note=None):
     chain_after(st, cur if cur.get("묶음") == st["묶음"] else {})
 
 
+def piece_tally(st, sc):
+    """조각끝 표시에 넣을 층 셈(2026-12-02 정6): 공정표는 「남음」이 0 일 때만 그 조각 그리기를 「끝」으로 본다.
+    남음 = 미달·눈검수대기·보류·안 그려짐 층 + 다시 그려야 하는데 이 묶음에서 못 그린 컷(뼈대 불합격·뼈대 기다림·지도 실패 등)."""
+    lay = [L for L in (st.get("층") or {}).values() if str(L.get("컷", "")).startswith(sc + "-")]
+    n = lambda v: sum(1 for L in lay if L.get("판정") == v)
+    done_skip = ("이미 합격", "검수 대상")   # 다시 그릴 필요가 없는 건너뜀
+    miss = [r["컷"] for r in st.get("계획") or [] if str(r["컷"]).startswith(sc + "-") and r.get("건너뜀")
+            and not str(r["건너뜀"]).startswith(done_skip) and not str(r["건너뜀"]).startswith("눈 검수 답 기다림")]
+    eyes = [r["컷"] for r in st.get("계획") or [] if str(r["컷"]).startswith(sc + "-") and str(r.get("건너뜀") or "").startswith("눈 검수 답 기다림")]
+    t = {"통과층": n("통과"), "미달층": n("미달"), "눈검수대기층": n("눈검수대기") + len(eyes), "보류층": n("보류"), "안그려짐층": n("안 그려짐"), "못그린컷": miss}
+    t["남음"] = t["미달층"] + t["눈검수대기층"] + t["보류층"] + t["안그려짐층"] + len(miss)
+    return t
+
+
 def chain_after(st, cur):
     """자동 이음(2026-12-01): ① 이 묶음에서 합격한 층이 있는 장면마다 시사조립 조각 조립 요청 ② 묶음 도중 들어온 자동 시작(「다음시작」)을 다시 넣음."""
     try:
         if not st.get("_대기끝"):   # 공정표 「조립」 단계의 준비됨 표시: 이 묶음 계획에 든 장면마다(그릴 것이 없었어도) 끝났다고 적음
             for sc in sorted({str(r["컷"]).split("-")[0] for r in st.get("계획") or []}):
-                _dump(os.path.join(P()["일"], f"조각끝_{sc}.json"), {"묶음": st["묶음"], "때": now(), "통과층": sum(1 for k, L in (st.get("층") or {}).items()
-                      if L.get("판정") == "통과" and str(L.get("컷", "")).startswith(sc + "-"))})
+                if any(r.get("미룸") and str(r["컷"]).startswith(sc + "-") for r in st.get("계획") or []): continue   # 미룬 조각은 아직 안 그림(pull_ahead)
+                _dump(os.path.join(P()["일"], f"조각끝_{sc}.json"), dict({"묶음": st["묶음"], "때": now()}, **piece_tally(st, sc)))
         scenes = sorted({str(L.get("컷", "")).split("-")[0] for L in (st.get("층") or {}).values() if L.get("판정") == "통과" and L.get("컷")})
         made = [n for n in (put_unique(f"9_조각조립_{sc}_{st['묶음']}", piece_body(sc)) for sc in scenes) if n]
         for i, nxt in enumerate([x for x in (cur.get("다음시작") or []) if isinstance(x, list)]):
@@ -1186,7 +1220,19 @@ def selftest():
         rows, meta = plan("s01L", [])
         must([r["컷"] for r in rows] == ["03-1", "03-4", "03-5", "03-6", "03-7", "03-8", "04-1", "02-4"], f"컷표 차례 03-1 → … → 04-1, 오프닝은 맨 뒤 {[r['컷'] for r in rows]}")
         R_ = {r["컷"]: r for r in rows}
-        must(R_["03-1"]["칸단위"] == 1 and "빠른 카메라" in R_["03-1"]["칸단위까닭"] and R_["03-1"]["층"] == ["배경"], f"03-1 정경 훑기: 1칸(빠른 카메라)·배경 층만 ({R_['03-1']['칸단위까닭']})")
+        must(R_["03-1"]["칸단위"] == 2 and "카메라 훑기" in R_["03-1"]["칸단위까닭"] and R_["03-1"]["층"] == ["배경"], f"03-1 정경 훑기: 2칸(실제 이동량 0.057 ÷ 9.38초 — 느린 카메라)·배경 층만 ({R_['03-1']['칸단위까닭']})")
+        # 컷 순서(2026-12-02): 앞 조각이 뼈대를 기다리는 동안에만 뒤 조각 하나를 당겨 그림 · 그 뒤 조각은 미뤄 앞 조각이 준비되면 먼저 그려지게
+        pr_ = [{"차례": 0, "컷": "03-1", "건너뜀": WAIT_RIG + "(x)", "뼈대대기": True, "층": []}, {"차례": 1, "컷": "03-4", "건너뜀": None, "층": ["배경"], "그릴장수": 1},
+               {"차례": 2, "컷": "10-1", "건너뜀": None, "층": ["배경"], "그릴장수": 1}, {"차례": 3, "컷": "11-1", "건너뜀": None, "층": ["배우"], "그릴장수": 1}]
+        pull_ahead(pr_)
+        must(not pr_[1]["건너뜀"] and pr_[2]["층"] == [] and pr_[2].get("미룸") and pr_[3].get("미룸"),
+             "앞 컷(03-1)이 뼈대 기다림 → 같은 조각 03 은 그리고, 뒤 조각(10·11)은 미룸(03 이 준비되면 먼저)")
+        pr_ = [{"차례": 0, "컷": "03-1", "건너뜀": WAIT_RIG + "(x)", "뼈대대기": True, "층": []}, {"차례": 2, "컷": "10-1", "건너뜀": None, "층": ["배경"], "그릴장수": 1},
+               {"차례": 3, "컷": "10-2", "건너뜀": None, "층": ["배경"], "그릴장수": 1}, {"차례": 4, "컷": "11-1", "건너뜀": None, "층": ["배경"], "그릴장수": 1}]
+        pull_ahead(pr_)
+        must(pr_[1]["층"] and pr_[2]["층"] and pr_[3].get("미룸"), "앞 조각이 기다리면 뒤 조각은 하나(10)만 당겨 그림 — 11 은 다음 묶음")
+        pr_ = [{"차례": 0, "컷": "03-1", "건너뜀": None, "층": ["배경"]}, {"차례": 1, "컷": "10-1", "건너뜀": None, "층": ["배경"]}]
+        pull_ahead(pr_); must(not any(r.get("미룸") for r in pr_), "기다리는 앞 컷이 없으면 컷표 순서 그대로 모두")
         must(R_["03-4"]["칸단위"] == 2 and R_["03-6"]["칸단위"] == 3 and R_["03-8"]["칸단위"] == 2, "칸단위: 감정 2 · 정지 해설 3 · 천천히 밀기 2")
         must(R_["03-5"]["건너뜀"].startswith("뼈대 컷 불합격") and R_["03-7"]["건너뜀"].startswith("뼈대 컷 없음"), "뼈대 불합격·없음 컷은 건너뜀(까닭)")
         must(R_["04-1"]["건너뜀"].startswith("이미 합격·조정") and R_["02-4"]["건너뜀"].startswith("이미 합격·조정"), "등급 조정 컷은 건너뜀(공정우선순위와 같은 기준)")
@@ -1302,7 +1348,8 @@ def selftest():
         must(any(r.startswith("9_조각조립_03_") for r in ran) and (_load(glob.glob(os.path.join(d, "요청", "끝", "9_조각조립_03_*.json"))[0]) or {}).get("인자") == ["조각", "03"],
              f"판정이 끝나면 합격 층이 있는 장면(03)의 조각 조립 요청을 스스로 넣음 {[r for r in ran if '조각' in r]}")
         must(any(r.startswith("9_컷그리기시작_이음_") for r in ran), "묶음이 끝나면 적어 둔 자동 시작을 다시 넣음")
-        must((_load(os.path.join(P()["일"], "조각끝_03.json")) or {}).get("묶음"), "공정표 조립 단계의 준비됨 표시(조각끝_03.json)")
+        ce_ = _load(os.path.join(P()["일"], "조각끝_03.json")) or {}
+        must(ce_.get("묶음") and "남음" in ce_ and ce_.get("못그린컷") and "03-5" in ce_["못그린컷"], f"공정표 조립 단계의 준비됨 표시(조각끝_03.json) — 층 셈·못 그린 컷(뼈대 불합격 03-5) 포함 {ce_}")
         must(st["단계"] == "끝", f"요청 흐름 끝까지: {ran}")
         must(any(r.endswith("_다시1") for r in ran), "미달 층만 다시 한 번")
         Ld = st["층"]["k03d|배경"]

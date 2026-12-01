@@ -91,11 +91,13 @@ def main_queue(P):
 def main_runnable(P):
     """본 줄 요청 중 지금 돌 수 있는 것(2026-12-01 공정표: 「준비됨」을 기다리는 공정표 요청은 빈틈으로 봄 → 그 사이 보조 일감을 옮김).
     공정표 요청이 준비되면 처리기가 줄 우선순위로 보조보다 먼저 집고, 도는 보조는 선점해 0_ 로 되돌림."""
-    out = []
-    for f in main_queue(P):
+    out = []; qn = main_queue(P); names = {f[:-5] for f in qn}
+    for f in qn:
         try: j = json.load(open(os.path.join(P["req"], f), encoding="utf-8"))
         except Exception: j = {}
         if LN is not None and hasattr(LN, "prereq") and isinstance(j, dict) and j.get("준비됨") and not LN.prereq(j, P["art"])[0]: continue
+        # 2026-12-02 효3: 「뒤에」 칸의 앞 요청이 아직 줄에 있는 요청도 지금은 못 돎(공정표 조립 등) → 빈틈으로 봄
+        if LN is not None and isinstance(j, dict) and j.get("뒤에") and LN.deps_waiting(j, names - {f[:-5]}, set()): continue
         out.append(f)
     return out
 

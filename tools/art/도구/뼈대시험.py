@@ -126,17 +126,22 @@ def main(a):
     if "--전체" in flags:
         act_p = os.path.join(B.ART, "배치_동작", f"{EP}_{place}.json"); act = B._load(act_p)
         if not act: print("배치 파일 없음", act_p); return 2
-        cams = []
+        cams = []; nocam = []   # 고침 2026-12-02(정7): 분모는 배치 파일의 컷 수 — 카메라가 없는 컷은 말없이 빠지지 않고 「실패: 카메라 없음」
         for s in act["장"]:
             c = (S.get("컷카메라") or {}).get(s["id"])
+            if not (c and "자리" in c): nocam.append(f"{place}_컷{s['id']}"); continue
             if c and "자리" in c: cams.append({"자리": c["자리"], "보는점": c["보는점"], "세로화각": c["세로화각"], "기울기": c.get("기울기") or 0.0, "화면": [B.W0, B.H0], "id": f"{place}_컷{s['id']}", "각도": f"컷 {s['id']}"})
+        if not cams:   # 찍을 컷이 0 이면 블렌더를 안 띄우고 실패로 끝냄(예전엔 종료 값 0·이음 없음으로 조용히 끝남)
+            rec["전체"] = {"컷": [{"컷": x, "통과": False, "실패": ["카메라 없음(세트 컷카메라에 이 컷이 없거나 「자리」 없음)"]} for x in nocam],
+                          "통과": f"0/{len(nocam)}", "건너뜀": 0, "카메라없음": len(nocam)}
+            B._dump(rec_p, rec); print("배치 전체: 찍을 컷 0 — 카메라 없음", len(nocam), "컷", flush=True); return 1
         J2 = dict(J, 카메라=cams); rr, tr = shoot_to(S, J2, sp, os.path.join(root, "전체"), {"맵핑표": None, "배치": act_p}, "배치 전체")
-        rows = []
+        rows = [{"컷": x, "통과": False, "실패": ["카메라 없음(세트 컷카메라에 이 컷이 없거나 「자리」 없음)"]} for x in nocam]
         skip = {x["컷"]: x["까닭"] for x in (rr.get("건너뛴컷") or [])}   # 고침 2026-12-01(뼈대 원인 ①): 깊이 포화로 건너뛴 컷은 까닭을 그대로 적음
         for c in cams:
             if c["id"] in skip: rows.append({"컷": c["id"], "통과": False, "실패": ["건너뜀: " + skip[c["id"]]]}); continue
             res = CK.evaluate(os.path.join(root, "전체"), None, c["id"], mp); rows.append({"컷": c["id"], "통과": res["통과"], "실패": res["실패"]})
-        rec["전체"] = {"컷": rows, "통과": f"{sum(r['통과'] for r in rows)}/{len(rows)}", "건너뜀": len(skip), "블렌더끝코드": rr.get("블렌더끝코드"), "초": tr}; print("배치 전체", rec["전체"]["통과"], "· 건너뜀", len(skip))
+        rec["전체"] = {"컷": rows, "통과": f"{sum(r['통과'] for r in rows)}/{len(rows)}", "건너뜀": len(skip), "카메라없음": len(nocam), "블렌더끝코드": rr.get("블렌더끝코드"), "초": tr}; print("배치 전체", rec["전체"]["통과"], "· 건너뜀", len(skip))
         code = code or (0 if all(r["통과"] for r in rows) else 1)
         B._dump(rec_p, rec)   # 기록을 먼저 써야 컷그리기가 뼈대 컷을 읽음
         nx = next_request("전체", place, t, who, ang, sum(r["통과"] for r in rows)) if chain else None

@@ -21,6 +21,12 @@ r"""미술팀 작업 요청 처리 — 10분마다 도는 대기 처리(plan_que
 2026-12-01 곁줄 인지: 곁줄(도구\곁줄.py)이 3060 으로 상비 그리기를 돌리는 동안(상비요청\곁줄.json, lanes.side_lane)은 그림 줄이 3060 을 쓰는 중으로 본다.
   그림 줄에 새 일을 띄우지 않고(겹쳐 그리면 둘 다 장당 114초 — 22:05 사고), 계산 줄 예산에는 그림 줄 그리기 하나로 넣는다.
   곁줄 표시가 120초 넘게 갱신이 없거나 painter 가 끝났으면 무시(곁줄이 죽어도 그림 줄이 갇히지 않음).
+  2026-12-02 고침: 갱신이 없어도 painter 가 살아 있으면 시작 뒤 3시간까지는 쓰는 중으로 봄(lanes.SIDE_MAX — 순찰 한 바퀴가 길 때 겹쳐 그리던 길).
+2026-12-02 종료 값(정5): 자식은 「감싸기」(이 파일 감싸기 <종료파일> -- 명령)로 띄워 종료 값을 요청\줄\종료_<이름>.json 에 남긴다.
+  끝난작업.jsonl 에 「종료값」·「결과」(성공·실패·끊음·거부)를 적고, 실패면 한도를 기다리지 않고 바로 한 번 다시(<이름>_실패재시도, 맨 앞,
+  그 요청 「뒤에」 선 요청도 재시도를 기다림) → 또 실패면 기록\공정_판단필요.json(감독요약 판단필요).
+2026-12-02 거부(정11·정12): 「실행」 인자에 못 쓰는 글자가 있거나 8개를 넘으면 말없이 버리지 않고 실행하지 않음. 허용 안 된 요청은 끝난작업(거부)·판단필요에 올림.
+2026-12-02 순찰(효2): 10분 대기 처리가 순찰(도구\자원순찰.py 감시) 살아있음 표시를 보고 15분 넘게 안 바뀌면 창 없이 다시 세움.
 """
 import glob, json, os, re, shutil, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +41,9 @@ ROOT = ART           # 「준비됨」 경로·판단필요 파일의 기준 폴
 SIDE = os.path.join(ART, "상비요청", LN.SIDE_NAME)   # 곁줄 표시(도구\곁줄.py 가 씀) — 판정은 lanes.side_lane
 FLAGS = (0x00000008 | 0x00000200 | 0x08000000) if os.name == "nt" else 0
 SAFE = re.compile(r"^[0-9A-Za-z가-힣_\-]{1,40}$")
+NUM = re.compile(r"^-?\d{1,6}(\.\d{1,6})?$")   # 2026-12-02 정11: 「실행」 인자에 소수(예 0.35)도 허용 — 경로 글자(「..」·「/」·빈칸)는 여전히 안 됨
+ARG_MAX = 8
+PATROL_STALE = 900   # 2026-12-02 효2: 순찰 살아있음 표시가 이 초 넘게 안 바뀌면(또는 번호가 죽었으면) 10분 대기 처리가 순찰을 다시 세움
 
 # 2026-12-01 일 1(23:22~23:49 줄이 27분 멈춤) 원인: run() 안의 「tasklist」 호출에 기다림 한도가 없었다. 재부팅 직후·게임(보안 프로그램)이 돌 때
 # tasklist 가 대답 없이 매달리면 감시 고리가 그 줄에서 멈춰 감시중.json 을 못 고치고, 10분마다 도는 대기 처리도 같은 run() 의 tasklist 에서 함께 매달려
@@ -120,7 +129,9 @@ def _cmd(j):
     if w == "동작도구설치": return py("art_setup.py", "동작도구")   # 2026-11-30: 블렌더·완 2.2 애니메이트·애니독 코드
     if w == "실행" and j.get("파일") and SAFE.match(str(j["파일"])) and os.path.exists(os.path.join(CODE, "도구", str(j["파일"]) + ".py")):
         # 2026-11-30 대표 「명령 돌리는 방법으로 전환」: 코드 폴더의 도구\<이름>.py 만 돌린다(작업 목록을 고치지 않아도 되어 30초 안에 돎). 인자는 글자·숫자만
-        return py(os.path.join("도구", str(j["파일"]) + ".py"), *[str(a) for a in (j.get("인자") or []) if SAFE.match(str(a))][:8])
+        # 2026-12-02 정11: 예전엔 안 맞는 인자를 말없이 버리고 8개 넘으면 잘라 도구가 다른 인자로 돌았다 → 하나라도 안 맞으면 실행하지 않음(_reject 가 까닭)
+        if _bad_args(j): return None
+        return py(os.path.join("도구", str(j["파일"]) + ".py"), *[str(a) for a in (j.get("인자") or [])])
     if w == "그림프로그램점검": return py("comfy_check.py")   # 2026-11-30: 켜지는지·영상 노드·켜질 때 기록 끝부분
     if w == "영상모델받기": return py("art_setup.py", "영상모델")   # 2026-11-30: 완 2.2 그림→영상 A14B 줄인 판 + 4걸음 파일 + GGUF 확장(전부 아파치 2.0)
     if w == "영상" and j.get("회차"): return py("wan_flf.py", rn)   # 2026-11-30: 열쇠 그림들 → 사이를 채워 한 번에 찍은 듯 이은 영상(주문\<회차>.json)
@@ -129,6 +140,30 @@ def _cmd(j):
     return None
 
 WATCH = os.path.join(REQ, "감시중.json")
+
+
+def _bad_args(j):
+    """「실행」 인자 중 못 쓰는 것 → 까닭 글(없으면 "")."""
+    a = j.get("인자") or []
+    if not isinstance(a, list): return "인자가 목록이 아님"
+    bad = [str(x) for x in a if not (SAFE.match(str(x)) or NUM.match(str(x)))]
+    if bad: return "인자에 못 쓰는 글자: " + ", ".join(repr(x) for x in bad[:3])
+    if len(a) > ARG_MAX: return f"인자 {len(a)}개(한도 {ARG_MAX}개)"
+    return ""
+
+
+def _reject(j):
+    """허용 안 된 요청의 까닭(판단필요·기록에 씀)."""
+    w = (j or {}).get("작업")
+    if w == "실행":
+        f = str(j.get("파일") or "")
+        if not SAFE.match(f): return f"실행 파일 이름이 안 맞음({f!r})"
+        if not os.path.exists(os.path.join(CODE, "도구", f + ".py")): return f"도구\\{f}.py 없음(배달 전이거나 이름 틀림)"
+        return _bad_args(j) or "실행 요청이 안 맞음"
+    for k in ("회차", "단계", "인물"):
+        v = (j or {}).get(k)
+        if v and not SAFE.match(str(v)): return f"{k} 값에 못 쓰는 글자({str(v)[:30]!r})"
+    return f"허용 목록에 없는 작업({w!r}) 또는 필요한 칸 없음"
 
 # 2026-12-01 학습 감독: 「그리기 대기열이 빈 시간에 같이 돌리는 후보 작업」. 낮은 순위 작업은 (1) 다른 요청이 하나도 없고 (2) 앞 작업이 끝난 지 IDLE_WAIT 초가 지난 뒤에만 시작하고,
 # (3) 도는 중에 다른 요청이 들어오면 멈춤 표시를 남겨 저장 지점에서 물러나게 한다(물러나면서 같은 요청을 다시 넣음). 12GB 카드 한 장이라 그리기와 학습은 절대 같이 돌지 않는다(줄은 한 번에 하나).
@@ -280,10 +315,30 @@ def watch():
         except Exception: pass
         time.sleep(30)
 
+def _ensure_patrol(stale=PATROL_STALE, now=None):
+    """효2(2026-12-02): 순찰(도구\\자원순찰.py 감시 — 상비 공급·배달부·곁줄·감독요약을 다 맡음)이 죽으면 다시 세울 쪽이 없었다.
+    10분 대기 처리가 살아있음 표시(기록\\자원순찰_살아있음.txt: 번호, 순찰이 30초마다 고침)를 보고, 오래됐거나 번호가 죽었으면 창 없이 다시 세움."""
+    now = time.time() if now is None else now
+    script = os.path.join(CODE, "도구", "자원순찰.py")
+    if not os.path.exists(script): return "순찰 도구 없음"
+    pf = os.path.join(ROOT, "기록", "자원순찰_살아있음.txt")
+    try: age = now - os.path.getmtime(pf); pid = int((open(pf, encoding="utf-8").read().strip() or "0"))
+    except Exception: age, pid = 1e9, 0
+    up = _alive(pid) if pid else False
+    if up and age < stale: return "살아 있음"
+    py = sys.executable.replace("pythonw.exe", "python.exe")
+    subprocess.Popen([py, "-u", script, "감시", "새로"], cwd=CODE, creationflags=FLAGS, close_fds=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+    _wlog(f"순찰 다시 세움 — 살아있음 표시 {age:.0f}초 전·번호 {pid} 살아 있음 {up}")
+    return "다시 세움"
+
+
 def run(spawn=True):
     if spawn:
         try: _ensure_watch()
         except Exception: pass
+        try: _ensure_patrol()
+        except Exception as e: _wlog(f"순찰 확인 오류 {type(e).__name__}: {str(e)[:100]}")
     try: _low_guard()   # 2026-12-01: 낮은 순위 작업 멈춤 표시(게임 검사보다 먼저 — 학습이 「게임 모드」를 켜 두므로)
     except Exception as e: _wlog(f"낮은 순위 지킴이 오류 {type(e).__name__}: {str(e)[:100]}")
     try:
@@ -326,13 +381,82 @@ def _requests():
     out.sort(key=lambda x: x[0])
     return [(p, n, j) for _, p, n, j in out]
 
+def _record(r):
+    open(os.path.join(REQ, "기록", "끝난작업.jsonl"), "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
+
+
+def _exit_file(name): return os.path.join(REQ, "줄", "종료_" + name + ".json")
+
+
+def _wrapped(cmd, xf):
+    """자식 명령을 감싸기(이 파일 「감싸기」)로 띄움 — 감싸기가 자식을 창 없이 돌리고 종료 값을 xf 에 씀."""
+    return [sys.executable, "-u", os.path.abspath(__file__), "감싸기", xf, "--"] + list(cmd)
+
+
+def wrap_main(a):
+    """감싸기: art_jobs.py 감싸기 <종료파일> -- <명령…> → 자식 종료 값을 그대로 돌려주고 파일로 남김."""
+    xf, cmd = a[0], a[2:]
+    t0 = time.time()
+    try: rc = subprocess.call(cmd, cwd=CODE, creationflags=0x08000000 if os.name == "nt" else 0)
+    except Exception as e: rc = -1; print(f"감싸기: 시작 못 함 {type(e).__name__} {e}", flush=True)
+    try:
+        os.makedirs(os.path.dirname(xf), exist_ok=True)
+        with open(xf + ".쓰는중", "w", encoding="utf-8") as f: json.dump({"종료값": rc, "초": round(time.time() - t0, 1), "때": time.strftime("%Y-%m-%d %H:%M:%S")}, f)
+        os.replace(xf + ".쓰는중", xf)
+    except Exception: pass
+    print(f"=== 종료 값 {rc}", flush=True)
+    return rc
+
+
+def _exit_code(r):
+    """끝난 일의 종료 값(감싸기 파일) — 파일을 읽고 지움. 감싸지 않은 옛 표시는 None, 감쌌는데 파일이 없으면 「없음」(감싸기째 죽음)."""
+    xf = r.get("종료파일")
+    if not xf: return None
+    d = _jl(xf)
+    try: os.remove(xf)
+    except OSError: pass
+    return (d or {}).get("종료값", "없음") if d is not None else "없음"
+
+
+_RETRIED = []
+
+
+def _retry_failed(r):
+    """정5(2026-12-02): 0 이 아닌 종료 값 → 한도를 기다리지 않고 바로 한 번 다시 넣음(맨 앞), 또 실패면 판단필요. → 새 요청 이름 또는 None."""
+    j = dict(r.get("요청") or {}); name = r.get("이름") or ""
+    if not name or not j.get("작업"): return None
+    if j.get("_실패재시도") or j.get("_재시도"):
+        _flag(f"{name}: 다시 돌려도 실패(종료 값 {r.get('종료값')}) — 기록\\{name}.txt 끝부분을 볼 것", name); return None
+    j.update({"_실패재시도": 1, "먼저": True}); j.pop("끼어들기", None)
+    nn = (name[:60] + "_실패재시도")
+    json.dump(j, open(os.path.join(REQ, nn + ".json"), "w", encoding="utf-8"), ensure_ascii=False)
+    for p in glob.glob(os.path.join(REQ, "*.json")):   # 이 요청 「뒤에」 서 있던 요청은 재시도도 기다리게(공정 연쇄가 재시도 도중 앞서지 않게)
+        if os.path.basename(p) in ("진행중.json", "감시중.json") or p.endswith(nn + ".json"): continue
+        jj = _jl(p) or {}
+        deps = jj.get("뒤에") or []
+        if isinstance(deps, str): deps = [deps]
+        if name in deps:
+            mt = os.path.getmtime(p); jj["뒤에"] = list(deps) + [nn]
+            if isinstance(jj.get("공정"), dict): jj["_재시도함"] = 1   # 앞 단계 재시도는 이미 했음 → 한도 뒤엔 바로 판단필요
+            json.dump(jj, open(p, "w", encoding="utf-8"), ensure_ascii=False); os.utime(p, (mt, mt))
+    _wlog(f"{name}: 종료 값 {r.get('종료값')} — 바로 한 번 다시 넣음({nn})"); _RETRIED.append(nn)
+    return nn
+
+
 def _finish(lane, r, why=None):
-    """그 줄의 끝난 일 정리: 끝난작업.jsonl 한 줄(줄 이름 포함)·줄별 끝난 때 표시·그림 프로그램 실패면 다시 세움."""
+    """그 줄의 끝난 일 정리: 끝난작업.jsonl 한 줄(줄 이름·종료 값 포함)·줄별 끝난 때 표시·그림 프로그램 실패면 다시 세움·그 밖의 실패는 바로 한 번 재시도."""
     if why: r["정리"] = why
     r["줄"] = lane; r["끝난때"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    rc = _exit_code(r)
+    if rc is not None: r["종료값"] = rc
+    r["결과"] = "끊음" if why else ("성공" if rc == 0 else "모름(옛 처리기 표시)" if rc is None else "실패")
     again = _requeue_if_comfy_failed(r)
     if again: r["다시세움"] = again
-    open(os.path.join(REQ, "기록", "끝난작업.jsonl"), "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
+    elif r["결과"] == "실패":
+        nn = _retry_failed(r)
+        if nn: r["다시세움"] = nn
+        else: r["판단필요"] = True
+    _record(r)
     open(os.path.join(REQ, "기록", "끝난때_" + lane + ".txt"), "w", encoding="utf-8").write(r["끝난때"])
 
 def _kill_tree(pid):
@@ -377,7 +501,10 @@ def _run_locked(now=None):
             cut[l] = True; why_cut[l] = f"주공정 선점(끼어들기)으로 끝냄 — {main_ready[l][0]}"
             if l == "그림" and LN.lane_of(r.get("요청"))[2]: _interrupt_after.append(l)
             _wlog(f"{l} 줄 보조 일감 {r.get('이름')} 을 주공정 {main_ready[l][0]} 에 양보(끝내고 상비 줄로 되돌림)")
+    _RETRIED.clear()
     live = {l: _settle(l, cut[l], why_cut.get(l, "끼어들기 요청으로 끝냄")) for l in LN.LANES}
+    if _RETRIED:   # 방금 끝난 일의 실패 재시도를 넣었으면(그 요청 「뒤에」 칸도 고침) 줄을 다시 읽어 이번 바퀴에 바로 반영
+        reqs = _requests(); lane_req = [(p, n, j, LN.lane_of(j)) for p, n, j in reqs]; pending = {n for _, n, _, _ in lane_req}
     if _interrupt_after: _comfy_interrupt()   # 끝낸 보조 painter 가 그림 프로그램에 넘긴 한 장도 멈춤
     blocked_3060 = False; said = []
     side, side_why = LN.side_lane(SIDE, now, _alive)   # 곁줄이 3060 으로 그리는 중이면 그림 줄이 3060 을 쓰는 중으로 봄
@@ -407,13 +534,19 @@ def _run_locked(now=None):
             cmd = _cmd(j)
             shutil.move(p, os.path.join(REQ, "끝", os.path.basename(p)))
             pending.discard(name)
-            if not cmd:
-                open(os.path.join(REQ, "기록", name + ".txt"), "a", encoding="utf-8").write("허용되지 않은 요청이라 무시함\n"); continue
+            if not cmd:   # 2026-12-02 정12: 예전엔 기록 한 줄뿐이라 지시가 조용히 사라짐 → 끝난작업(거부)·판단필요에 올림
+                why_r = _reject(j)
+                open(os.path.join(REQ, "기록", name + ".txt"), "a", encoding="utf-8").write(f"허용되지 않은 요청이라 실행 안 함(거부): {why_r}\n")
+                _record({"이름": name, "요청": j, "줄": lane, "끝난때": time.strftime("%Y-%m-%d %H:%M:%S"), "결과": "거부", "정리": why_r})
+                _flag(f"요청 거부 {name}: {why_r}", name); continue
             lf = open(os.path.join(REQ, "기록", name + ".txt"), "a", encoding="utf-8")
             lf.write(f"=== {time.strftime('%Y-%m-%d %H:%M:%S')} 시작({lane} 줄, {why}) {j}\n"); lf.flush()
-            pr = _popen(cmd, lf, lane)
+            xf = _exit_file(name)
+            try: os.remove(xf)
+            except OSError: pass
+            pr = _popen(_wrapped(cmd, xf), lf, lane)   # 2026-12-02 정5: 감싸기가 자식의 종료 값을 파일로 남김(처리기는 매번 다른 프로세스라 직접 못 받음)
             rec = {"이름": name, "요청": j, "pid": pr.pid, "시작": time.strftime("%Y-%m-%d %H:%M:%S"), "줄": lane,
-                   "메모리": need[1], "3060": need[2], "시작초": now}
+                   "메모리": need[1], "3060": need[2], "시작초": now, "종료파일": xf}
             json.dump(rec, open(LN.running_file(REQ, lane), "w", encoding="utf-8"), ensure_ascii=False)
             live[lane] = rec; result = "시작 " + name
             break
@@ -590,10 +723,12 @@ def lane_test(must, d):
     g = globals(); keep = {k: g[k] for k in ("_alive", "_kill_tree", "_popen", "_hung", "_idle_since", "_cmd")}
     g["_cmd"] = lambda j, _c=keep["_cmd"]: (["가짜", j.get("파일")] if j.get("작업") == "실행" else _c(j))   # 도구 폴더가 없는 시험 상자에서도
     lk = (LN.free_ram_mb, LN.free_3060_mb)
-    st = {"산": set(), "죽임": [], "띄움": [], "pid": 5000, "램": 30000, "3060": 11000, "쉼": 1e9}
+    st = {"산": set(), "죽임": [], "띄움": [], "pid": 5000, "램": 30000, "3060": 11000, "쉼": 1e9, "rc": 0}
     class P_:
         def __init__(s_, cmd, lane):
             st["pid"] += 1; s_.pid = st["pid"]; st["산"].add(s_.pid); st["띄움"].append((lane, cmd, LN.lane_env(lane, {})))
+            if len(cmd) > 5 and cmd[3] == "감싸기":   # 가짜 감싸기: 끝날 때 남길 종료 값을 미리 씀(st["rc"])
+                json.dump({"종료값": st["rc"]}, open(cmd[4], "w", encoding="utf-8"))
     g["_alive"] = lambda pid: int(pid or 0) in st["산"]
     g["_kill_tree"] = lambda pid: (st["죽임"].append(int(pid)), st["산"].discard(int(pid)))
     g["_popen"] = lambda cmd, lf, lane: P_(cmd, lane)
@@ -611,7 +746,7 @@ def lane_test(must, d):
         for f in glob.glob(os.path.join(REQ, "*.json")): os.remove(f)
         _sh.rmtree(os.path.join(REQ, "줄"), ignore_errors=True); _sh.rmtree(os.path.join(REQ, "끝"), ignore_errors=True)
         os.makedirs(os.path.join(REQ, "끝"), exist_ok=True)
-        st["산"].clear(); st["죽임"].clear(); st["띄움"].clear(); st.update(램=30000, **{"3060": 11000}, 쉼=1e9)
+        st["산"].clear(); st["죽임"].clear(); st["띄움"].clear(); st.update(램=30000, **{"3060": 11000}, 쉼=1e9, rc=0)
     def running(lane):
         try: return json.load(open(LN.running_file(REQ, lane), encoding="utf-8")).get("이름")
         except Exception: return None
@@ -692,7 +827,10 @@ def lane_test(must, d):
         chk(running("계산") is None and "실제 남음" in out, f"곁줄은 계산 줄 예산에 그림 줄 그리기로 들어감(3060 실제 남은 양 검사)({out})")
         st["3060"] = 11000
         os.utime(SIDE, (time.time() - LN.SIDE_STALE - 5,) * 2); out = _run_locked()
-        chk(running("그림") == "a그리기" and "갱신 없음" in out, f"곁줄 표시가 120초 넘게 갱신 없으면 죽은 것으로 보고 그림 줄 시작 — 갇히지 않음({out})")
+        chk(running("그림") is None and "painter 살아 있음" in out, f"효5: 표시 갱신이 120초 넘게 없어도 painter 가 살아 있으면 겹쳐 그리지 않음({out})")
+        json.dump({"이름": "상비_표정", "pid": 7777, "시작초": time.time() - LN.SIDE_MAX - 5}, open(SIDE, "w", encoding="utf-8"), ensure_ascii=False)
+        os.utime(SIDE, (time.time() - LN.SIDE_STALE - 5,) * 2); out = _run_locked()
+        chk(running("그림") == "a그리기" and "갱신 없음" in out, f"갱신 없음 + 시작 뒤 3시간 넘음(매달림)이면 무시하고 그림 줄 시작 — 갇히지 않음({out})")
         reset(); json.dump({"이름": "상비_표정", "pid": 7777}, open(SIDE, "w", encoding="utf-8"), ensure_ascii=False)
         put("a그리기", {"작업": "그리기"}); out = _run_locked()
         chk(running("그림") == "a그리기", f"곁줄 표시가 새것이어도 painter 가 끝났으면(pid 없음) 무시({out})")
@@ -740,6 +878,57 @@ def lane_test(must, d):
         jd = json.load(open(os.path.join(d, "기록", "공정_판단필요.json"), encoding="utf-8"))
         chk(any(x["요청"] == "5_공정03_4조립" for x in jd["항목"]) and running("계산") is None, "재시도 뒤에도 안 생기면 판단필요에 올리고 이른 실행은 안 함")
 
+        # 2026-12-02 정5: 종료 값을 끝난 기록에 남기고, 실패면 한도를 기다리지 않고 바로 한 번 다시 → 또 실패면 판단필요
+        reset(); jd_p = os.path.join(d, "기록", "공정_판단필요.json")
+        if os.path.exists(jd_p): os.remove(jd_p)
+        st["rc"] = 0; put("a세트", SET); _run_locked(); st["산"].clear(); _run_locked()
+        chk(endrec()[-1].get("종료값") == 0 and endrec()[-1].get("결과") == "성공" and not glob.glob(os.path.join(REQ, "*재시도*.json")), "성공한 일은 종료 값 0·결과 성공을 남기고 재시도 없음")
+        reset(); st["rc"] = 1
+        put("a뼈대", BONE); put("b조립", {"작업": "실행", "파일": "시사조립", "인자": ["조각", "03"], "뒤에": ["a뼈대"], "공정": {"조각": "03", "단계": "조립"}})
+        _run_locked(); st["산"].clear(); out = _run_locked(); er = endrec()
+        rj = _jl(os.path.join(REQ, "a뼈대_실패재시도.json")) or _jl(os.path.join(REQ, "끝", "a뼈대_실패재시도.json")) or {}; bj = _jl(os.path.join(REQ, "b조립.json")) or {}
+        chk(er and er[-1]["이름"] == "a뼈대" and er[-1].get("종료값") == 1 and er[-1].get("결과") == "실패" and er[-1].get("다시세움") == "a뼈대_실패재시도",
+            f"실패(종료 값 1) → 끝난 기록에 종료 값·실패, 바로 재시도 요청({out})")
+        chk(rj.get("_실패재시도") == 1 and rj.get("먼저") and "a뼈대_실패재시도" in (bj.get("뒤에") or []) and bj.get("_재시도함"),
+            "재시도는 맨 앞, 뒤에 선 요청은 재시도도 기다림(공정 한도 재시도는 이미 한 것으로)")
+        chk(running("계산") == "a뼈대_실패재시도", f"재시도는 한도(30~60분)를 기다리지 않고 바로 시작({out})")
+        st["산"].clear(); _run_locked()
+        jd = _jl(jd_p) or {}
+        chk(any(x["요청"] == "a뼈대_실패재시도" and "다시 돌려도 실패" in x["글"] for x in jd.get("항목", [])) and not os.path.exists(os.path.join(REQ, "a뼈대_실패재시도_실패재시도.json")),
+            "재시도도 실패하면 더 안 넣고 판단필요")
+        reset(); st["rc"] = 0
+        put("a끊김", SET); _run_locked(); os.remove(_jl(LN.running_file(REQ, "계산"))["종료파일"]); st["산"].clear(); _run_locked()
+        chk(endrec()[-1].get("종료값") == "없음" and endrec()[-1].get("결과") == "실패", "감싸기째 죽어 종료 값이 없으면 실패로 봄")
+        # 정11·정12: 못 쓰는 인자는 말없이 버리지 않고 실행 안 함 → 거부·판단필요 / 소수는 허용
+        reset(); g["_cmd"] = keep["_cmd"]
+        try:
+            ok_dec = _cmd({"작업": "실행", "파일": "공정표", "인자": ["세우기", "0.35"]}) if os.path.exists(os.path.join(CODE, "도구", "공정표.py")) else ["x", "0.35"]
+            chk(ok_dec and ok_dec[-1] == "0.35", "소수 인자(0.35)는 그대로 넘김")
+            chk(_bad_args({"인자": ["a b"]}) and _bad_args({"인자": ["../x"]}) and _bad_args({"인자": [str(i) for i in range(9)]}) and not _bad_args({"인자": ["시작", "--컷", "03-1"]}),
+                "빈칸·경로 글자·9개 이상 인자는 거부 사유")
+            put("z거부", {"작업": "실행", "파일": "공정표", "인자": ["세우기", "a b"]}); put("y모름", {"작업": "없는작업"})
+            out = _run_locked(); er = endrec(); jd = _jl(jd_p) or {}
+            chk(any(x["이름"] == "z거부" and x.get("결과") == "거부" for x in er) and any(x["요청"] == "z거부" for x in jd.get("항목", []))
+                and any(x["요청"] == "y모름" for x in jd.get("항목", [])) and not st["띄움"], f"허용 안 된 요청은 실행 없이 끝난작업(거부)·판단필요에 올림({out})")
+        finally: g["_cmd"] = lambda j, _c=keep["_cmd"]: (["가짜", j.get("파일")] if j.get("작업") == "실행" else _c(j))
+        # 감싸기 진짜 실행: 자식 종료 값이 파일에 남음
+        xf = os.path.join(d, "종료시험.json")
+        rc_ = wrap_main([xf, "--", sys.executable, "-c", "import sys; sys.exit(3)"])
+        chk(rc_ == 3 and (_jl(xf) or {}).get("종료값") == 3, "감싸기가 자식 종료 값(3)을 그대로 돌려주고 파일로 남김")
+        # 효2: 순찰이 죽었으면 10분 대기 처리가 창 없이 다시 세움
+        sp_ = []; P0 = subprocess.Popen
+        class _FP:
+            def __init__(s_, a, **k): sp_.append((a, k.get("creationflags")))
+        subprocess.Popen = _FP
+        try:
+            pf = os.path.join(ROOT, "기록", "자원순찰_살아있음.txt"); open(pf, "w").write(str(os.getpid())); st["산"].add(os.getpid())
+            r1 = _ensure_patrol(); os.utime(pf, (time.time() - 2000,) * 2); r2 = _ensure_patrol()
+            open(pf, "w").write("99999999"); r3 = _ensure_patrol()
+            have = os.path.exists(os.path.join(CODE, "도구", "자원순찰.py"))
+            chk(not have or (r1 == "살아 있음" and r2 == "다시 세움" and r3 == "다시 세움" and len(sp_) == 2 and "새로" in sp_[0][0] and sp_[0][1] == FLAGS),
+                f"순찰 살아있음이 15분 넘게 안 바뀌거나 번호가 죽으면 창 없이 다시 세움({r1}·{r2}·{r3})")
+        finally: subprocess.Popen = P0
+
         chk(LN.lane_of({"작업": "실행", "파일": "모르는도구"})[0] == "그림" and LN.lane_of({"작업": "큐원"})[0] == "그림"
             and LN.lane_of({"작업": "실행", "파일": "x", "줄": "계산", "3060MB": 99999})[2] == 4000,
             "표에 없는 도구는 그림 줄(예전처럼 하나씩), 「줄」 선언 3060 예산은 4GB 로 묶음")
@@ -749,6 +938,7 @@ def lane_test(must, d):
 
 if __name__ == "__main__":
     import sys
-    if len(sys.argv) > 1 and sys.argv[1] == "감시": watch()
+    if len(sys.argv) > 2 and sys.argv[1] == "감싸기": sys.exit(wrap_main(sys.argv[2:]))
+    elif len(sys.argv) > 1 and sys.argv[1] == "감시": watch()
     elif len(sys.argv) > 1 and sys.argv[1] == "자체검사": sys.exit(0 if self_test() else 1)
     else: print(run())
