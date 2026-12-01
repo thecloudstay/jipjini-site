@@ -1,0 +1,180 @@
+[
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-sae-학습없음",
+  "인물": [
+   "sae"
+  ],
+  "장면": "새댁 학습없음",
+  "구도": "전신",
+  "자세": "자세/서기_45.png",
+  "제어종류": "openpose",
+  "표정": "기본",
+  "몸짓": "없음",
+  "학습파일": ""
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-sae-세기05",
+  "인물": [
+   "sae"
+  ],
+  "장면": "새댁 세기05",
+  "구도": "전신",
+  "자세": "자세/서기_45.png",
+  "제어종류": "openpose",
+  "표정": "기본",
+  "몸짓": "없음",
+  "학습파일": "D:\\art_train\\학습\\우리그림체_판20261130.safetensors",
+  "학습파일세기": 0.5
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-sae-세기08",
+  "인물": [
+   "sae"
+  ],
+  "장면": "새댁 세기08",
+  "구도": "전신",
+  "자세": "자세/서기_45.png",
+  "제어종류": "openpose",
+  "표정": "기본",
+  "몸짓": "없음",
+  "학습파일": "D:\\art_train\\학습\\우리그림체_판20261130.safetensors",
+  "학습파일세기": 0.8
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-shiba-학습전",
+  "인물": [],
+  "장면": "shiba 학습전",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color",
+  "지시어_추가": "dog, shiba inu, puppy, wearing yellow hard hat, sitting, full body, no humans",
+  "학습파일": ""
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-shiba-학습후",
+  "인물": [],
+  "장면": "shiba 학습후",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color",
+  "지시어_추가": "dog, shiba inu, puppy, wearing yellow hard hat, sitting, full body, no humans",
+  "학습파일": "D:\\art_train\\학습\\우리그림체_판20261130.safetensors",
+  "학습파일세기": 0.6
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-monstera-학습전",
+  "인물": [],
+  "장면": "monstera 학습전",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color",
+  "지시어_추가": "no humans, still life, monstera, potted plant, terracotta pot",
+  "학습파일": ""
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-monstera-학습후",
+  "인물": [],
+  "장면": "monstera 학습후",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color",
+  "지시어_추가": "no humans, still life, monstera, potted plant, terracotta pot",
+  "학습파일": "D:\\art_train\\학습\\우리그림체_판20261130.safetensors",
+  "학습파일세기": 0.6
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-toolbox-학습전",
+  "인물": [],
+  "장면": "toolbox 학습전",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color",
+  "지시어_추가": "no humans, still life, object focus, red toolbox, hammer",
+  "학습파일": ""
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-toolbox-학습후",
+  "인물": [],
+  "장면": "toolbox 학습후",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color",
+  "지시어_추가": "no humans, still life, object focus, red toolbox, hammer",
+  "학습파일": "D:\\art_train\\학습\\우리그림체_판20261130.safetensors",
+  "학습파일세기": 0.6
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-turtle-학습전",
+  "인물": [],
+  "장면": "turtle 학습전",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color",
+  "지시어_추가": "no humans, fantasy creature, giant turtle, small korean traditional house on its back, tiled roof, full body",
+  "학습파일": ""
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-turtle-학습후",
+  "인물": [],
+  "장면": "turtle 학습후",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color",
+  "지시어_추가": "no humans, fantasy creature, giant turtle, small korean traditional house on its back, tiled roof, full body",
+  "학습파일": "D:\\art_train\\학습\\우리그림체_판20261130.safetensors",
+  "학습파일세기": 0.6
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-alley-학습전",
+  "인물": [],
+  "장면": "alley 학습전",
+  "공통": "scenery, no humans, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, detailed background",
+  "지시어_추가": "seaside village, narrow alley, small hardware store, bicycle, utility pole, power lines, ocean in distance, daytime",
+  "학습파일": ""
+ },
+ {
+  "종류": "시험",
+  "단계": "완성",
+  "씨앗": 20003,
+  "배경": "흰 바탕",
+  "id": "판10-alley-학습후",
+  "인물": [],
+  "장면": "alley 학습후",
+  "공통": "scenery, no humans, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, detailed background",
+  "지시어_추가": "seaside village, narrow alley, small hardware store, bicycle, utility pole, power lines, ocean in distance, daytime",
+  "학습파일": "D:\\art_train\\학습\\우리그림체_판20261130.safetensors",
+  "학습파일세기": 0.6
+ }
+]
