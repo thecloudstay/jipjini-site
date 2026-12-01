@@ -25,7 +25,10 @@ r"""곁줄 — 본 그림 줄이 그래픽 카드를 안 쓰는 일(처리 장�
 게임 실행 여부는 보지 않는다(대표 규칙: 게임 중에도 그리기는 계속). 게임이 3060 을 쓰면 ④ 의 표본에 그대로 드러난다.
 이미 떠 있는 곁줄 일감은 건드리지 않는다(끝날 때까지 두고, 끝나면 정리만).
 잠금: 상비요청\곁줄.lock(동시에 두 번 안 돎, 120초 지나면 죽은 잠금으로 치움). 기록: 곁줄기록.txt(시작·끝) · 곁줄실행기록.txt(부를 때마다 한 줄, 2000줄).
-창 없이 돈다(nvidia-smi·painter 모두 창 없음 깃발). 인증 키·비밀값은 다루지 않는다. art_jobs.py 는 고치지 않는다.
+창 없이 돈다(nvidia-smi·painter 모두 창 없음 깃발). 인증 키·비밀값은 다루지 않는다.
+표시(상비요청\곁줄.json, 2026-12-01 곁줄 인지): painter 를 띄울 때 쓰고(시작초 포함), 순찰이 부를 때마다 곁줄이 살아 있으면 수정 시각을 고친다(갱신).
+  처리기(art_jobs.py)·상비 공급(standby_feed.py)은 lanes.side_lane() 으로 이 표시를 읽어, 곁줄이 도는 동안 그림 줄에 새 일을 올리지 않는다
+  (④ 결함의 근본 자리). 120초 넘게 갱신이 없거나 pid 가 끝났으면 두 쪽 모두 없는 것으로 본다(곁줄이 죽어도 줄이 갇히지 않음).
 쓰는 법: 곁줄.py          (한 번 보고 끝남 — 순찰이 30초마다 부름)
         곁줄.py 상태
         곁줄.py 자체검사
@@ -219,7 +222,10 @@ def 한번(now=None):
 def _한번(now):
     s = _jl(ST)
     if s:
-        if _alive(s.get("pid")): return "곁줄 도는 중: " + str(s.get("이름"))     # 떠 있는 곁줄은 건드리지 않음
+        if _alive(s.get("pid")):     # 떠 있는 곁줄은 건드리지 않음 — 표시 수정 시각만 고침(처리기·상비 공급이 「살아 있음」으로 읽는 갱신)
+            try: os.utime(ST, None)
+            except OSError: pass
+            return "곁줄 도는 중: " + str(s.get("이름"))
         os.makedirs(END, exist_ok=True)
         src = os.path.join(ING, str(s.get("이름")) + ".json")
         if os.path.exists(src): shutil.move(src, os.path.join(END, str(s.get("이름")) + ".json"))
@@ -241,7 +247,7 @@ def _한번(now):
         lf.write(f"=== {time.strftime('%Y-%m-%d %H:%M:%S')} 곁줄 시작 {j}\n"); lf.flush()
         pr = _spawn(rn, st, lf)
         with open(ST, "w", encoding="utf-8") as f:
-            json.dump({"이름": n, "pid": pr.pid, "시작": time.strftime("%H:%M:%S"), "본줄": r.get("이름"), "판정": why}, f, ensure_ascii=False)
+            json.dump({"이름": n, "pid": pr.pid, "시작": time.strftime("%H:%M:%S"), "시작초": time.time(), "본줄": r.get("이름"), "판정": why}, f, ensure_ascii=False)
         _log(f"시작 {n} (본 줄: {r.get('이름')}, {why})")
         return "곁줄 시작: " + n
     return "곁줄 안 함: 상비 그리기 요청이 없음"
@@ -307,6 +313,9 @@ def 자체검사():
     alive.add(424242); put(RUN, {"이름": "eomma", "pid": 4242, "요청": {"작업": "그리기"}})
     r = 한번(T + 600)
     chk(r.startswith("곁줄 도는 중") and os.path.exists(ST) and os.path.exists(os.path.join(ING, "상비_a.json")), "떠 있는 곁줄 유지")
+    os.utime(ST, (time.time() - 100, time.time() - 100)); 한번(T + 630)
+    chk(time.time() - os.path.getmtime(ST) < 5, "떠 있는 곁줄은 부를 때마다 표시 수정 시각을 고침(처리기·상비 공급이 읽는 갱신)")
+    chk(isinstance((_jl(ST) or {}).get("시작초"), float), "표시에 시작초를 남김(처리기 예산 계산용)")
     alive.discard(424242)
     한번(T + 700)
     chk(not os.path.exists(ST) and os.path.exists(os.path.join(END, "상비_a.json")), "끝난 곁줄 정리")

@@ -23,11 +23,19 @@ r"""상비 줄 — 그래픽 카드가 노는 시간을 메운다. 작업 스케
   9. 우선순위표는 도구\공정우선순위.py 가 1화 컷표(D:\art_train\시사\s01L_시사_컷표.json)와 구성(도구\공정우선순위_구성.json)으로
      계산한다. 컷표나 구성이 표를 만들 때와 달라지면(지문 비교) 옮기기 전에 저절로 다시 계산한다(2026-12-01 대표
      「자원에 여유가 있을 때 일감을 마구잡이로 주지 말고, 1화 목표 공정에 필요한 것을 우선순위 순서로」).
-art_jobs.py 는 고치지 않는다(도는 중). 인증 키·비밀값은 다루지 않는다.
+  10. 곁줄 인지(2026-12-01): 곁줄(도구\곁줄.py)이 3060 으로 상비 그리기를 돌리는 중이면(상비요청\곁줄.json, lanes.side_lane)
+     그림 줄로 갈 요청(그리기 등 3060 일)은 옮기지 않는다 — 옮기면 처리기가 곁줄과 겹쳐 그려 둘 다 장당 114초(22:05 사고).
+     3060 을 안 쓰는 요청(계산·가벼운 줄)은 차례대로 옮김. 곁줄 표시가 120초 넘게 갱신이 없거나 painter 가 끝났으면 없는 것으로 봄(갇히지 않게).
+     곁줄 표시·표본 파일(곁줄.json·곁줄표본.json)은 요청이 아니다 — 예전에는 요청으로 읽어 「작업」이 없다고 불량\ 으로 빼냈다
+     (곁줄이 자기 표시를 잃어 다음 순찰 때 곁줄을 또 띄울 수 있던 자리). 이제 SB_SKIP 으로 뺌.
+인증 키·비밀값은 다루지 않는다.
 """
 import glob, json, os, re, shutil, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path: sys.path.insert(0, HERE)
+try: import lanes as LN   # 곁줄 판정(side_lane)·줄 판정(lane_of) — 처리기와 같은 함수
+except Exception: LN = None
 
 ART = os.environ.get("JJ_ART", r"D:\art_train")
 WATCH_STALE = 600        # 감시중.json 이 이 초 넘게 안 바뀌면 감시가 멈춘 것
@@ -37,7 +45,7 @@ SETTLE = 20              # 본 줄이 비었는지 두 번 보는 사이(초) �
 LOCK_STALE = 600
 PREFIX = "상비_"
 SKIP = ("진행중.json", "감시중.json")
-SB_SKIP = ("상태.json", "우선순위.json")   # 상비요청\ 안에 있지만 요청이 아닌 파일
+SB_SKIP = ("상태.json", "우선순위.json", "곁줄.json", "곁줄표본.json")   # 상비요청\ 안에 있지만 요청이 아닌 파일(곁줄 표시·표본 포함)
 NOSCORE = 10 ** 9                          # 우선순위표에 없는 요청(맨 뒤)
 
 
@@ -48,7 +56,7 @@ def paths(art=None):
             "jlock": os.path.join(req, "기록", "잠금.lock"), "done": os.path.join(req, "기록", "끝난작업.jsonl"),
             "orders": os.path.join(a, "주문"), "log": os.path.join(sb, "기록.txt"), "runlog": os.path.join(sb, "실행기록.txt"),
             "low": os.path.join(sb, "부족.txt"), "bad": os.path.join(sb, "불량"), "lock": os.path.join(sb, "옮기기.lock"),
-            "state": os.path.join(sb, "상태.json"), "prio": os.path.join(sb, "우선순위.json")}
+            "state": os.path.join(sb, "상태.json"), "prio": os.path.join(sb, "우선순위.json"), "side": os.path.join(sb, "곁줄.json")}
 
 
 def _now(): return time.strftime("%Y-%m-%d %H:%M:%S")
@@ -240,6 +248,19 @@ def _state_note(P, key, val):
     return True
 
 
+def side_busy(P, now=None):
+    """곁줄이 3060 으로 그리는 중인가 → (표시 또는 None, 까닭). lanes 를 못 불러오면 곁줄을 모르는 것으로(예전과 같음)."""
+    if LN is None: return None, "lanes 못 불러옴 — 곁줄 확인 안 함"
+    return LN.side_lane(P["side"], now)
+
+
+def uses_3060(j):
+    """그림 줄로 갈(3060 을 쓰는) 요청인가 — 처리기와 같은 줄 판정. lanes 가 없으면 「실행」 아닌 것은 모두 그림 줄로(안전 쪽)."""
+    if LN is None: return (j or {}).get("작업") != "실행"
+    lane, _, v = LN.lane_of(j)
+    return lane == "그림" or bool(v)
+
+
 def feed_once(P, settle=SETTLE, now=None, auto_prio=True):
     """한 번 보고 → 결과 글. 옮길 때가 되면 하나만 옮김(우선순위표 점수가 낮은 것부터)."""
     os.makedirs(P["sb"], exist_ok=True)
@@ -259,9 +280,14 @@ def feed_once(P, settle=SETTLE, now=None, auto_prio=True):
         time.sleep(settle)
         busy, why = main_busy(P)
         if busy: return "본 작업 우선 — " + why
+    side, side_why = side_busy(P, now)
+    if side is None and "갱신 없음" in side_why and _state_note(P, "곁줄", "죽은 표시"): _append(P["log"], side_why)
+    if side is not None: _state_note(P, "곁줄", "도는 중")
+    held = 0
     for name, sc, swhy in ordered(P):
         j, why = _check(P, name)
         if j is None: _bad(P, name, why); continue
+        if side is not None and uses_3060(j): held += 1; continue   # 곁줄이 3060 으로 그리는 중 — 3060 일은 그대로 두고 다음 차례로
         dst = os.path.join(P["req"], PREFIX + name)
         if os.path.exists(dst): _bad(P, name, "본 줄에 같은 이름이 이미 있음"); continue
         if main_queue(P) or os.path.exists(P["running"]): return "본 작업 우선 — 옮기기 직전에 본 요청이 들어옴"
@@ -272,7 +298,8 @@ def feed_once(P, settle=SETTLE, now=None, auto_prio=True):
         left = low_alert(P)
         pr = f"점수 {sc} — {swhy}" if sc is not None else "우선순위표에 없음(맨 뒤 차례)"
         _append(P["log"], f"옮김 {name} → 요청\\{PREFIX + name} {json.dumps(j, ensure_ascii=False)} (남은 상비 {left}개 · {pr})")
-        return f"옮김 {name}(남은 상비 {left}개 · {pr[:60]})"
+        return f"옮김 {name}(남은 상비 {left}개 · {pr[:60]})" + (f" · {side_why} — 3060 일 {held}개는 남김" if held else "")
+    if held: return f"곁줄 우선 — {side_why}, 3060 일 {held}개는 옮기지 않음"
     return "옮길 만한 상비 요청 없음"
 
 
@@ -385,6 +412,33 @@ def self_test():
     r = feed_once(P, settle=1, auto_prio=False)
     must(r.startswith("본 작업 우선") and "E_틈.json" in standby_list(P), "art_jobs 가 진행중.json 을 쓰는 틈에도 끼어들지 않음(두 번 봄)")
     shutil.rmtree(d, ignore_errors=True)
+
+    # 곁줄 인지(2026-12-01): 곁줄이 그리는 중이면 3060 일은 안 옮김 · 죽은 표시는 무시 · 표시·표본 파일은 요청 아님
+    if LN is None: must(False, "lanes.py 를 못 불러옴(곁줄 확인 불가)")
+    else:
+        d = tempfile.mkdtemp(prefix="sbs_"); P = paths(d)
+        os.makedirs(os.path.join(P["req"], "기록")); os.makedirs(P["sb"]); os.makedirs(P["orders"]); touch_watch(0)
+        w(os.path.join(P["orders"], "상비시험_g.json"), [{"id": "x"}])
+        w(os.path.join(P["sb"], "P1_01_그리기.json"), {"작업": "그리기", "회차": "상비시험_g", "단계": "완성"})
+        w(P["side"], {"이름": "P0_곁", "pid": os.getpid(), "시작": "22:00:00"})
+        w(os.path.join(P["sb"], "곁줄표본.json"), [{"t": 1, "use": 10, "mb": 3000}])
+        r = feed()
+        must(r.startswith("곁줄 우선") and not main_queue(P) and "P1_01_그리기.json" in standby_list(P), f"곁줄이 3060 으로 그리는 중이면 그리기를 안 옮김({r})")
+        must(os.path.exists(P["side"]) and os.path.exists(os.path.join(P["sb"], "곁줄표본.json")) and not os.path.isdir(P["bad"]),
+             "곁줄 표시·표본 파일을 요청으로 읽어 불량으로 빼지 않음(예전 결함)")
+        must("곁줄.json" not in standby_list(P) and "곁줄표본.json" not in standby_list(P), "곁줄 표시·표본은 상비 줄 개수에 안 셈")
+        w(os.path.join(P["sb"], "P2_01_받기.json"), {"작업": "본즈시드받기"})
+        r = feed()
+        must(main_queue(P) == [PREFIX + "P2_01_받기.json"] and "P1_01_그리기.json" in standby_list(P), f"곁줄 중에도 3060 을 안 쓰는 받기는 옮김({r})")
+        for f in main_queue(P): os.remove(os.path.join(P["req"], f))
+        os.utime(P["side"], (time.time() - 125,) * 2); r = feed()
+        must(main_queue(P) == [PREFIX + "P1_01_그리기.json"], f"곁줄 표시가 120초 넘게 갱신 없으면 죽은 것으로 보고 옮김 — 갇히지 않음({r})")
+        must("갱신 없음" in open(P["log"], encoding="utf-8").read(), "죽은 곁줄 표시를 무시한 사실을 기록.txt 에 남김")
+        for f in main_queue(P): os.remove(os.path.join(P["req"], f))
+        w(os.path.join(P["sb"], "P1_02_그리기.json"), {"작업": "그리기", "회차": "상비시험_g", "단계": "완성"})
+        w(P["side"], {"이름": "P0_곁", "pid": 99999999}); r = feed()
+        must(main_queue(P) == [PREFIX + "P1_02_그리기.json"], f"표시가 새것이어도 곁줄 painter 가 끝났으면 옮김({r})")
+        shutil.rmtree(d, ignore_errors=True)
 
     # 공정 우선순위표(2026-12-01): 이름 차례가 아니라 1화 컷 순서 점수로
     d = tempfile.mkdtemp(prefix="sbp_"); P = paths(d)

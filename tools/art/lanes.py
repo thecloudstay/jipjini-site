@@ -20,6 +20,10 @@ r"""요청 처리기(art_jobs.py) 줄 나눔 규칙 — 2026-12-01 가동률 47.
      시작할 때는 nvidia-smi(15초 한도)로 실제 남은 양 ≥ 필요 + 300MB 를 한 번 더 본다.
   ③ 그림 줄 우선: 그림 줄 맨 앞 요청이 3060 예산 때문에 막혔으면, 계산 줄은 3060 을 쓰는 새 일을 시작하지 않는다(굶김 막기).
   ④ 「뒤에」: ["요청이름", …] — 그 요청들이 줄에 있거나 도는 중이면 기다림(줄이 갈라져 생기는 앞뒤 뒤바뀜 막기).
+  ⑤ 곁줄(도구\곁줄.py, 2026-12-01 22:05 겹쳐 그리기 사고 뒤): 곁줄이 3060 으로 상비 그리기를 돌리는 동안(상비요청\곁줄.json)은
+     「그림 줄이 3060 을 쓰는 중」으로 본다 — 처리기는 그림 줄에 새 일을 띄우지 않고, 상비 공급은 그림 줄 일을 옮기지 않는다.
+     안전장치: 표시가 120초(SIDE_STALE) 넘게 갱신이 없거나(순찰·곁줄이 멈춤) 표시의 painter 가 끝났으면 없는 것으로 본다(갇히지 않게).
+     판정 함수는 side_lane() 하나 — 처리기(art_jobs.py)와 상비 공급(standby_feed.py)이 같이 씀.
 규칙 유지: 줄 안에서는 「먼저」 → 수정 시각 순, 낮은 순위(인물학습밤·인물비교밤)는 그림 줄의 다른 요청이 없고 그림 줄이 3분 빈 뒤에만,
            끼어들기는 그 요청이 속한 줄의 일만 끝낸다.
 표준 라이브러리만 쓴다. 인증 키·비밀값은 다루지 않는다.
@@ -53,6 +57,9 @@ TOOLS = {
     "가구자산받기": ("가벼운", 2000, 0), "묶음받기": ("가벼운", 2000, 0),
 }
 DEFAULT = ("그림", 6000, 10000)
+SIDE_NAME = "곁줄.json"        # 상비요청\ 안 곁줄 표시(곁줄.py 가 painter 를 띄울 때 쓰고, 순찰이 부를 때마다 수정 시각을 고치고, 끝나면 지움)
+SIDE_STALE = 120               # 이 초 넘게 갱신 없는 곁줄 표시는 죽은 것으로 봄(순찰 30초 주기 × 4)
+SIDE_BUDGET = JOBS["그리기"]    # 곁줄은 상비 「그리기」 하나 → 다른 줄 예산 계산에는 그림 줄의 그리기로 넣음
 _SAFE = re.compile(r"^[0-9A-Za-z가-힣_\-]{1,40}$")
 
 
@@ -69,6 +76,50 @@ def lane_of(j):
             return (want, max(500, min(ram, 30000)), max(0, min(v, 4000)))
         return DEFAULT
     return JOBS.get(w, DEFAULT)
+
+
+def pid_alive(pid):
+    """프로세스가 살아 있나. 윈도는 OpenProcess·GetExitCodeProcess(바깥 프로그램을 안 불러 매달릴 일이 없음), 그 밖은 os.kill(pid, 0)."""
+    try: pid = int(pid)
+    except Exception: return False
+    if pid <= 0: return False
+    if os.name == "nt":
+        try:
+            import ctypes
+            k = ctypes.windll.kernel32; h = k.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h: return False
+            code = ctypes.c_ulong(); ok = k.GetExitCodeProcess(h, ctypes.byref(code)); k.CloseHandle(h)
+            return bool(ok) and code.value == 259   # STILL_ACTIVE
+        except Exception: return False
+    try: os.kill(pid, 0); return True
+    except Exception: return False
+
+
+def side_lane(path, now=None, alive=None):
+    """곁줄이 3060 으로 그리는 중인가 → (표시 dict 또는 None, 까닭).
+    path = 상비요청\곁줄.json. 살아 있다고 보는 조건: 파일이 있고 · 수정 시각이 SIDE_STALE(120초) 안 · 표시의 pid 가 살아 있음.
+    120초 넘게 갱신이 없으면(곁줄 일감·순찰이 죽음) 또는 pid 가 끝났으면 None — 표시 파일은 지우지 않는다(정리는 곁줄.py 몫)."""
+    import json, time
+    now = time.time() if now is None else now
+    try: age = now - os.path.getmtime(path)
+    except OSError: return None, "곁줄 표시 없음"
+    try:
+        with open(path, encoding="utf-8") as f: s = json.load(f)
+    except Exception: s = None
+    if not isinstance(s, dict): return None, "곁줄 표시를 못 읽음 — 없는 것으로 봄"
+    if age > SIDE_STALE: return None, f"곁줄 표시 {age:.0f}초째 갱신 없음(>{SIDE_STALE}초) — 죽은 것으로 보고 무시({s.get('이름')})"
+    if not (alive or pid_alive)(s.get("pid")): return None, f"곁줄 painter 끝남(정리 전) — 무시({s.get('이름')})"
+    return dict(s, 나이초=round(age, 1)), f"곁줄이 3060 을 쓰는 중({s.get('이름')} · 갱신 {age:.0f}초 전)"
+
+
+def side_budget(s, now=None):
+    """곁줄을 다른 줄 예산 계산에 넣을 꼴 — 그림 줄의 그리기 하나로 봄."""
+    import time
+    _, ram, v = SIDE_BUDGET
+    t = s.get("시작초")
+    try: t = float(t)
+    except Exception: t = time.time() if now is None else now   # 시작 시각을 모르면 막 시작한 것으로 봄(처리기 _budget 과 같은 안전 쪽)
+    return {"줄": "그림", "메모리": ram, "3060": v, "시작초": t}
 
 
 def running_file(req, lane):
