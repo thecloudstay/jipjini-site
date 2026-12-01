@@ -1,0 +1,737 @@
+# -*- coding: utf-8 -*-
+r"""세트 방식 — 장소마다 3D 세트를 한 번 짓고, 카메라를 어디에 놓든 그 세트를 찍어 배경을 얻는다(2026-12-01 무대 감독).
+
+대표 지적(2026-12-01): 「장소마다 스튜디오 모델을 만들고 거기서 배우가 연기」 · 「3D 스튜디오면 구도는 오히려 풍부해진다 — 원거리·근거리·확대·축소를
+감독 마음대로」. 지금은 컷마다 그림 모델이 배경을 새로 「지어내」(색 밑그림 세기 0.9 = 거의 새로 그림) 같은 방이 컷마다 달라졌다.
+이 도구는 ① 세트 명세(art/세트/<화>_<장소>.json) ② 아무 카메라 촬영 주문 ③ 찍기(블렌더 또는 scene3d) ④ 찍은 3D 그림에 칠만 얹는 그림 주문을 만든다.
+
+  python set_build.py 명세 [--화 s01L]                              → art/세트/<화>_<장소>.json (장소 전부)
+  python set_build.py 촬영 <세트.json> <촬영.json> [--각도 대원경,전경,…] [--배우 컷id] [--시간 밤]
+  python set_build.py 찍기 <세트.json> <촬영.json> <출력> [--엔진 자동|블렌더|scene3d] [--자산대장 <json>]
+                                                                    → <출력>\<id>_색·깊이·윤곽·식별·셀.png + 모음.png + 찍기_기록.json
+  python set_build.py 칠주문 <촬영.json> <찍은 폴더(그림 프로그램 기준 경로)> <회차> <출력.json> [--세기 0.35,0.5]
+  python set_build.py 점검                                           → 블렌더·자산(CC0 가구) 있는지
+  python set_build.py --자체검사
+"""
+import json, math, os, re, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
+ART = os.environ.get("JJ_ART") or r"D:\art_train"
+SET_DIR = os.path.join(ROOT, "art", "세트")
+LAY_ACT = os.path.join(ROOT, "art", "배치_동작")
+LAY_HOME = os.path.join(ROOT, "art", "배치_살림")
+BG_ORDER = os.path.join(ROOT, "art", "주문")
+NOWIN = 0x08000000 if os.name == "nt" else 0
+W0, H0 = 1152, 864
+
+PLACES = ["식탁", "거실", "방", "현관", "부동산앞", "아파트앞", "무대"]
+NAMES = {"식탁": "신혼집 부엌 식탁(거실 겸 부엌)", "거실": "신혼집 거실(소파 앞)", "방": "지금 사는 방(책상 위 통장)", "현관": "새집 현관",
+         "부동산앞": "부동산 사무소 앞 길", "아파트앞": "낡은 아파트 앞(단지 입구, 건물 정면)", "무대": "오프닝 단색 무대"}
+SCENES = {"식탁": [8, 9, 11, 12, 13], "거실": [10], "방": [1, 6], "현관": [5], "부동산앞": [3], "아파트앞": [4, 13], "무대": [2]}
+
+# ───────────────────────── 장소별 더하는 것(각본 기준, 2026-12-01) ─────────────────────────
+# 배치 파일 「공통」·살림 뼈대에 없는 것만. 자리는 미터(방 남서 모서리 0,0 · 북 = +y · 위 = +z), 방향은 도(북 0·동 90).
+# 「배우자리」는 각본 연기·지금 배치의 인물 자리에서 뽑아 따로 적음(아래 actor_spots).
+EXTRA = {
+    "식탁": {
+        "붙박이": [{"종류": "식탁의자", "자리": [2.45, 2.1], "크기": [0.42, 0.42, 0.45], "색": [150, 104, 72], "_앉는자리": "sae(8·11장면)"},
+                 {"종류": "식탁의자", "자리": [3.05, 2.1], "크기": [0.42, 0.42, 0.45], "색": [150, 104, 72], "_앉는자리": "sin(12장면 엎드림)"},
+                 {"종류": "식탁의자", "자리": [1.55, 2.85], "크기": [0.42, 0.42, 0.45], "색": [150, 104, 72], "방향": 90},
+                 {"종류": "형광등", "자리": [2.5, 2.0], "크기": [1.2, 0.18, 0.06], "바닥": 2.34, "색": [244, 244, 236]}],
+        "살림": [{"종류": "전기밥솥", "자리": [3.25, 3.7], "크기": [0.3, 0.3, 0.28], "바닥": 0.85, "색": [236, 232, 222]},
+               {"종류": "도마", "자리": [1.6, 3.65], "크기": [0.4, 0.26, 0.03], "바닥": 0.85, "색": [214, 186, 140]},
+               {"종류": "달력", "자리": [4.98, 2.4], "크기": [0.02, 0.4, 0.55], "바닥": 1.35, "색": [242, 240, 232]},
+               {"종류": "행주걸이", "자리": [2.9, 3.98], "크기": [0.3, 0.03, 0.04], "바닥": 1.05, "색": [200, 200, 196]}],
+        "소품": [],
+        "빛": {"밤": {"실내등": 140, "해세기": 0.3, "주변": 0.25, "하늘색": [40, 52, 96]}, "새벽3시": {"실내등": 0, "해세기": 0.1, "주변": 0.12, "하늘색": [24, 30, 66], "_메모": "노트북 화면 빛은 배우 층 이펙트"},
+               "동트기전": {"실내등": 0, "해세기": 0.8, "해방위": 0, "해높이": 6, "주변": 0.35, "하늘색": [120, 140, 196]}, "일출": {"실내등": 0, "해세기": 2.0, "해방위": 80, "해높이": 8, "주변": 0.5, "하늘색": [250, 196, 150]}},
+    },
+    "거실": {
+        "붙박이": [{"종류": "방석", "자리": [1.4, 2.4], "크기": [0.45, 0.45, 0.06], "색": [190, 120, 110]}],
+        "살림": [], "소품": [],
+        "빛": {"아침": {"실내등": 40, "해세기": 3.5, "해방위": 160, "해높이": 25, "주변": 0.7}},
+    },
+    "방": {
+        "붙박이": [{"종류": "책상의자", "자리": [1.9, 2.65], "크기": [0.45, 0.45, 0.46], "색": [120, 120, 126]}],
+        "살림": [], "소품": [{"종류": "통장(배우 자리 표시)", "자리": [2.0, 3.15], "크기": [0.1, 0.02, 0.14], "바닥": 0.75, "색": [170, 210, 160], "_배우": "통장"}],
+        "빛": {"밤": {"실내등": 30, "해세기": 0.2, "주변": 0.2, "하늘색": [30, 36, 72], "_메모": "스탠드 빛 고임은 이펙트 층(빛 웅덩이)"}},
+    },
+    "현관": {
+        "붙박이": [{"종류": "현관턱", "자리": [1.5, 1.2], "크기": [3.0, 0.08, 0.12], "색": [180, 176, 168]}],
+        "살림": [], "소품": [{"종류": "운동화", "자리": [1.2, 0.6], "크기": [0.12, 0.28, 0.1], "색": [236, 236, 236]},
+                         {"종류": "구두", "자리": [1.45, 0.62], "크기": [0.1, 0.26, 0.1], "색": [60, 46, 40]}],
+        "빛": {"오후": {"실내등": 60, "해세기": 2.5, "해방위": 200, "해높이": 30, "주변": 0.6}},
+    },
+    "부동산앞": {
+        "붙박이": [{"종류": "입간판", "자리": [7.6, 10.9], "크기": [0.55, 0.45, 0.95], "색": [236, 230, 210], "인쇄물": "입간판_매물"},
+                 {"종류": "화분", "자리": [1.6, 11.9], "크기": [0.5, 0.5, 0.6], "색": [176, 104, 72]},
+                 {"종류": "화분", "자리": [7.2, 11.9], "크기": [0.5, 0.5, 0.6], "색": [176, 104, 72]},
+                 {"종류": "자판기", "자리": [11.9, 11.95], "크기": [0.9, 0.7, 1.8], "색": [196, 60, 54]},
+                 {"종류": "우체통", "자리": [-0.6, 10.2], "크기": [0.45, 0.45, 1.1], "색": [200, 50, 44]},
+                 {"종류": "가게앞상자", "자리": [11.0, 11.9], "크기": [0.6, 0.45, 0.5], "색": [196, 158, 108]}],
+        "차량": [{"종류": "경차", "자리": [-1.8, 7.6], "크기": [1.5, 3.5, 1.45], "방향": 90, "색": [236, 236, 228], "_메모": "화면 왼쪽 길가 주차"},
+                {"종류": "1톤트럭", "자리": [13.4, 7.6], "크기": [1.7, 4.8, 1.9], "방향": 90, "색": [70, 110, 170], "_메모": "화면 오른쪽 길가 주차(짐칸 비움)"},
+                {"종류": "승용차", "자리": [9.5, 1.2], "크기": [1.75, 4.5, 1.4], "방향": 90, "색": [170, 172, 176], "_메모": "반대 방향 카메라(부동산 쪽에서 길 건너 볼 때) 뒤 배경"}],
+        "나무": [],
+        "행인자리": [{"누구": "delivery", "자리": [-0.5, 4.4], "자세": "걷기", "방향": 90, "길이m": 8.0, "_메모": "길 점경(오토바이 배달원 — 설정표 쓰는자리)"},
+                  {"누구": "seller", "자리": [11.3, 11.3], "자세": "앉기", "방향": 180, "_메모": "평상에 앉은 할머니(매도인을 점경으로 깔 수 있음 — 설정표 쓰는자리)"},
+                  {"누구": "broker", "자리": [2.4, 11.6], "자세": "서기", "방향": 180, "_메모": "문간에서 손 흔드는 조연 자리(3장면 끝)"}],
+        "빛": {"낮": {"해세기": 4.0, "해방위": 200, "해높이": 50, "주변": 0.8}},
+    },
+    "아파트앞": {
+        "붙박이": [{"종류": "경비실", "자리": [-1.6, 8.6], "크기": [2.0, 2.2, 2.4], "색": [214, 206, 186]},
+                 {"종류": "경비실창", "자리": [-0.58, 8.6], "크기": [0.04, 1.2, 0.8], "바닥": 1.0, "색": [120, 150, 176]},
+                 {"종류": "분리수거함", "자리": [11.0, 9.9], "크기": [1.6, 0.6, 1.0], "색": [90, 140, 110]}],
+        "차량": [{"종류": "승용차", "자리": [1.6, 7.3], "크기": [1.75, 4.5, 1.4], "방향": 0, "색": [150, 40, 40], "_메모": "주차턱 칸"},
+                {"종류": "경차", "자리": [10.4, 7.5], "크기": [1.5, 3.5, 1.45], "방향": 0, "색": [236, 232, 220]}],
+        "나무": [{"종류": "단지나무", "자리": [-1.5, 11.0], "크기": [1, 1, 5.5]}, {"종류": "단지나무", "자리": [13.2, 11.0], "크기": [1, 1, 6.0]}],
+        "행인자리": [{"누구": "guard", "자리": [0.4, 9.0], "자세": "서기", "방향": 120, "_메모": "4장면 배경 조연(눈인사)"},
+                  {"누구": "kid", "자리": [8.0, 9.2], "자세": "걷기", "방향": 270, "길이m": 5.0, "_메모": "세발자전거 꼬마"},
+                  {"누구": "grandpa", "자리": [11.2, 10.4], "자세": "앉기", "방향": 200, "_메모": "아파트 앞 벤치 할아버지(설정표 쓰는자리)"}],
+        "빛": {"오후": {"해세기": 3.5, "해방위": 230, "해높이": 35, "주변": 0.7}, "새벽": {"해세기": 0.6, "해방위": 90, "해높이": 4, "주변": 0.35, "하늘색": [120, 140, 196]}},
+    },
+    "무대": {"붙박이": [], "살림": [], "소품": [], "빛": {"무대": {"해세기": 2.0, "해방위": 180, "해높이": 40, "주변": 0.9}},
+             "_메모": "오프닝 양식(인물 색 단색 + 줄무늬) — 3D 세트 불필요. 받침대만 세트로 두고 판 색은 편집 쪽."},
+}
+
+SIGN_KINDS = ("간판", "돌출간판", "준공표지", "매물종이", "입간판")
+TREE_KINDS = ("가로수",)
+
+# 상자 종류 → 공개 자산(CC0 만) 찾는 말. 자산 파일 이름에 이 말이 들어 있으면 그 모형을 상자 크기에 맞춰 넣는다. 없으면 상자.
+# 묶음: kenney_furniture_kit · kaykit_furniture_bits(가구) · kenney_nature_kit(나무) · polyhaven_all_models(가구 일부). 차·한국식 건물은 공개 묶음에 없어 직접 만든 모양.
+ASSET_WORDS = {
+    "식탁": ["kitchentable", "table"], "식탁의자": ["chair"], "책상의자": ["chairdesk", "chair"], "책상": ["desk"], "소파": ["loungesofa", "sofa"],
+    "거실탁자": ["tablecoffee", "coffee_table", "table"], "냉장고": ["kitchenfridge", "fridge"], "싱크대": ["kitchensink", "kitchencabinet"],
+    "가스레인지": ["kitchenstove", "stove"], "상부장": ["kitchencabinetupper", "cabinet"], "전자레인지": ["kitchenmicrowave", "microwave"],
+    "쓰레기통": ["trashcan", "bin"], "이삿짐상자": ["cardboardbox", "box"], "브라운관TV": ["televisionvintage", "television"], "TV장식장": ["cabinettelevision", "cabinet"],
+    "화분": ["pottedplant", "plant"], "신발장": ["bookcaseclosed", "cabinet"], "스탠드": ["lampsquaretable", "lamp"], "서랍장": ["drawer", "cabinet"],
+    "옷장": ["wardrobe", "closet"], "노트북": ["laptop"], "관목": ["bush"], "머그": ["mug"], "방문": ["doorway"], "거울": ["mirror"], "전기밥솥": ["ricecooker", "toaster"], "자판기": ["vending"], "가로수": ["tree"], "단지나무": ["tree"],
+}
+ASSET_PACKS = ["kenney_furniture_kit", "kaykit_furniture_bits", "kenney_furniture_pack_2018", "polyhaven_all_models", "kenney_nature_kit", "quaternius_stylized_nature_megakit"]
+
+
+def _load(p, d=None):
+    try:
+        with open(p, encoding="utf-8") as f: return json.load(f)
+    except Exception: return d
+
+def _dump(p, d):
+    os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f: json.dump(d, f, ensure_ascii=False, indent=1)
+
+def _arg(a, k, d=None): return a[a.index(k) + 1] if k in a and a.index(k) + 1 < len(a) else d
+
+
+# ───────────────────────── 명세 ─────────────────────────
+def times_of(ep):
+    """배경 주문 id 「<화>-배경-<장소>-<시간>-<컷>」 → {컷: 시간}."""
+    out = {}
+    for o in (_load(os.path.join(BG_ORDER, f"{ep}_배경.json"), {}) or {}).get("주문") or []:
+        p = o.get("id", "").split("-")
+        if len(p) >= 5:
+            for k in o.get("컷") or []: out[k] = p[3]
+    return out
+
+
+def pose_kind(p):
+    s = json.dumps(p.get("자세"), ensure_ascii=False)
+    return "앉기" if ("앉기" in s or "엎드림" in s) else "서기"
+
+
+def actor_spots(shots):
+    """컷들의 인물 → 배우 자리(누구·자리·서기/앉기·몸방향·쓰는 컷). 같은 사람이 0.15m 안이면 한 자리."""
+    spots = []
+    for s in shots:
+        for p in s.get("인물") or []:
+            if not p.get("자리"): continue
+            k = pose_kind(p); xy = [round(float(p["자리"][0]), 2), round(float(p["자리"][1]), 2)]
+            hit = next((x for x in spots if x["누구"] == p.get("누구") and x["자세"] == k and math.dist(x["자리"], xy) <= 0.15), None)
+            if hit: hit["컷"].append(s["id"]); continue
+            spots.append({"누구": p.get("누구"), "자리": xy, "자세": k, "몸방향": p.get("몸방향"), "바닥높이": p.get("바닥높이", 0.0), "컷": [s["id"]]})
+    return spots
+
+
+def split_common(com):
+    """배치 「공통.가구」 → 붙박이·소품·간판·나무."""
+    out = {"붙박이": [], "소품": [], "간판": [], "나무": []}
+    leaves = {tuple(f["자리"]): f for f in com.get("가구") or [] if str(f.get("종류", "")).endswith("잎")}
+    for f in com.get("가구") or []:
+        k = str(f.get("종류", ""))
+        if k.endswith("잎"): continue
+        if k in TREE_KINDS:
+            lf = leaves.get(tuple(f["자리"])); h = (float(lf.get("바닥", 3.0)) + lf["크기"][2]) if lf else f["크기"][2] * 1.6
+            out["나무"].append({"종류": k, "자리": f["자리"], "크기": [1, 1, round(h, 2)]}); continue
+        if f.get("소품"): out["소품"].append(dict(f)); continue
+        if k in SIGN_KINDS or f.get("인쇄물"): out["간판"].append(dict(f)); continue
+        out["붙박이"].append(dict(f))
+    return out
+
+
+def with_assets(items):
+    for it in items:
+        k = str(it.get("종류", ""))
+        w = ASSET_WORDS.get(k) or next((v for kk, v in ASSET_WORDS.items() if kk in k), None)
+        if w: it["자산찾는말"] = w
+    return items
+
+
+def solve_cams(com, shots):
+    """컷 카메라를 scene3d 로 풀어 {컷: 카메라}. 그림 프로그램 없이 돎."""
+    import contextlib, io
+    sys.path.insert(0, HERE); import scene3d as S
+    out = {}
+    for s in shots:
+        sh = S._merge(com, s); prev = (S.W, S.H)
+        try:
+            S.set_screen(S.screen_of(sh))
+            with contextlib.redirect_stdout(io.StringIO()): _sc, cam, size, angle, *_ = S.build(sh)
+            out[s["id"]] = {"자리": [round(float(x), 3) for x in cam.C], "보는점": [round(float(x), 3) for x in cam.L], "세로화각": round(float(cam.vfov), 2),
+                            "기울기": round(float(cam.roll or 0.0), 1), "크기": size, "각도": angle}
+        except Exception as e: out[s["id"]] = {"오류": repr(e)[:160]}
+        finally: S.set_screen(prev)
+    return out
+
+
+SIZE_ORDER = ["대원경", "원경", "전신", "무릎", "허리", "가슴", "얼굴", "아주 가까이", "끼워 넣기"]
+ROLE = {"대원경": "전경", "원경": "전경", "전신": "전경", "무릎": "중간", "허리": "중간", "가슴": "중간", "얼굴": "가까이", "아주 가까이": "가까이", "끼워 넣기": "끼워 넣기"}
+
+def base_spots(cams, outdoor):
+    """「기본 자리 추천」 — 지금 컷 카메라를 가까운 것끼리 묶은 출발점(강제 아님. 컷은 세트 안 어디에든 카메라를 둘 수 있음)."""
+    R = 2.5 if outdoor else 0.8; groups = []
+    def az(c): f = [c["보는점"][i] - c["자리"][i] for i in range(3)]; return math.degrees(math.atan2(f[0], f[1])) % 360
+    order = sorted((k for k in cams if "자리" in cams[k]), key=lambda k: (SIZE_ORDER.index(cams[k]["크기"]) if cams[k].get("크기") in SIZE_ORDER else 9, k))
+    for k in order:
+        c = cams[k]
+        g = next((g for g in groups if math.dist(g["카메라"]["자리"], c["자리"]) <= R and abs((az(g["카메라"]) - az(c) + 180) % 360 - 180) <= 35), None)
+        if g: g["쓰던컷"].append(k); continue
+        groups.append({"이름": f"{ROLE.get(c.get('크기'), '중간')}·{k}", "카메라": {x: c[x] for x in ("자리", "보는점", "세로화각", "기울기")}, "쓰던컷": [k]})
+    return groups
+
+
+HOME_CLEAR = 0.35   # 인물 발자리에서 바닥 상자 가장자리까지 최소 거리(scene3d_bg 와 같은 규칙)
+CAR_PARTS = ("차량바퀴", "차체", "차캐빈")
+# 받아 둔 자산 목록(tools/art/자산묶음_목록.json)에 차·한국식 거리 묶음이 없음 — 받을 후보(이용조건 원문 확인 전에는 쓰지 않음)
+WANT_ASSETS = [{"이름": "Kenney Car Kit", "쓰임": "승용차·경차·트럭·승합차 모형(차량 조각 상자 대신)", "이용조건": "CC0 로 알려짐 — 받기 전 공식 쪽 원문 확인 필요"},
+               {"이름": "Kenney City Kit (Suburban·Commercial·Roads)", "쓰임": "길·인도 경계석·가로등·건물 조각", "이용조건": "CC0 로 알려짐 — 받기 전 확인 필요"},
+               {"이름": "Poly Haven 모형 중 차·자전거·오토바이", "쓰임": "오토바이·자전거(부동산앞·아파트앞)", "이용조건": "CC0(이미 받기 목록에 있는 창구) — 실제 파일 있는지 대표 컴퓨터 점검으로 확인"}]
+
+
+def _gap(it, xy):
+    a = math.radians(float(it.get("방향", 0))); dx, dy = xy[0] - it["자리"][0], xy[1] - it["자리"][1]
+    lx, ly = dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)
+    sx, sy = (list(it.get("크기", [1, 1])) + [1])[:2]
+    return math.hypot(max(0.0, abs(lx) - sx / 2), max(0.0, abs(ly) - sy / 2))
+
+
+def _overlap(a, b, pad=0.01):
+    def fr(f):
+        sz = (list(f.get("크기") or [1, 1, 1]) + [1])[:3]; z0 = float(f.get("바닥", 0.0)); return [f["자리"][0], f["자리"][1], z0 + sz[2] / 2], sz
+    (ca, sa), (cb, sb) = fr(a), fr(b)
+    return all(abs(ca[i] - cb[i]) < (sa[i] + sb[i]) / 2 - pad for i in range(3))
+
+
+def merge_extra_home(ep, place, spots, have):
+    """소품 담당 추가안(art/배치_살림/<화>_추가안.json) → (넣을 것, 차량 조각, 뺀 것). 바닥 상자는 배우 발자리 0.35m 안이면 뺌, 기존 가구와 겹치면 뺌(얹음은 허용)."""
+    d = ((_load(os.path.join(LAY_HOME, f"{ep}_추가안.json"), {}) or {}).get("장소") or {}).get(place) or {}
+    keep, cars, drop = [], [], []
+    for it in d.get("가구") or []:
+        it = {k: v for k, v in it.items()}
+        floor = it.get("벽", "바닥") == "바닥" or float(it.get("바닥", 0.0)) < 0.05
+        why = None
+        if floor and not it.get("얹음"):
+            for sp in spots:
+                if float(sp.get("바닥높이") or 0) > 0.2: continue
+                if _gap(it, sp["자리"]) < HOME_CLEAR: why = f"배우 발자리({sp['누구']} {sp['자리']}) {HOME_CLEAR}m 안"; break
+        surf = [h for h in have if (list(h.get("크기") or [0, 0, 1]) + [1])[2] <= 0.2 and h["크기"][0] * h["크기"][1] >= 2.0 and float(h.get("바닥", 0)) < 0.05]
+        for h in surf:   # 인도·보도·복도 바닥 위에 놓이는 것은 겹침이 아니라 그 윗면에 올림
+            if _gap(it, h["자리"]) == 0.0 or _overlap(dict(it, 바닥=0.0), h):
+                top = float(h.get("바닥", 0)) + h["크기"][2]
+                if float(it.get("바닥", 0.0)) < top: it["바닥"] = round(top, 3); it["_올림"] = h.get("종류")
+        if why is None and not it.get("얹음") and min((list(it.get("크기", [1, 1, 1])) + [1])[:3]) > 0.05 and it.get("종류") not in CAR_PARTS:
+            hit = next((h.get("종류") for h in have if h not in surf and _overlap(it, h)), None)
+            if hit: why = f"이미 있는 가구와 겹침({hit})"
+        if why: drop.append([it.get("종류"), it.get("_소품"), why]); continue
+        (cars if it.get("종류") in CAR_PARTS else keep).append(it)
+    return keep, cars, drop
+
+
+def spec(ep, place, solve=True):
+    L = _load(os.path.join(LAY_ACT, f"{ep}_{place}.json"), {}) or {}
+    com = L.get("공통") or {}; shots = L.get("장") or []
+    home = ((_load(os.path.join(LAY_HOME, f"{ep}.json"), {}) or {}).get("장소") or {}).get(place) or {}
+    ex = EXTRA.get(place, {}); parts = split_common(com); tm = times_of(ep)
+    outdoor = bool((com.get("방") or {}).get("야외"))
+    cams = solve_cams(com, shots) if solve else {}
+    times = sorted(set(tm.get(s["id"], "무대" if place == "무대" else "?") for s in shots))
+    spots = actor_spots(shots)
+    add, car_parts, dropped = merge_extra_home(ep, place, spots + [dict(x, 바닥높이=0) for x in ex.get("행인자리", [])], parts["붙박이"] + list(home.get("가구") or []))
+    if car_parts: ex = dict(ex, 차량=[])   # 소품 담당의 조각 차량(바퀴·차체·캐빈)이 있으면 그것을 씀(같은 자리 중복 방지)
+    S = {
+        "화": ep, "장소": place, "이름": NAMES.get(place, place), "판": "초안 1(2026-12-01 무대 감독)",
+        "설명": "장소 3D 세트 명세 — 한 번 짓고 모든 컷이 이 세트를 찍는다(카메라는 세트 안 어디든). set_build.py 찍기 → 블렌더(또는 scene3d) 가 이 파일로 세트를 짓는다.",
+        "각본장면": SCENES.get(place, []), "시간대": times,
+        "방": com.get("방"), "문": com.get("문") or [], "창": com.get("창") or [], "재질": {k: v for k, v in (com.get("재질") or {}).items() if not k.startswith("_")},
+        "붙박이": with_assets(parts["붙박이"] + [dict(x) for x in ex.get("붙박이", [])]),
+        "살림": with_assets([{k: v for k, v in it.items() if k != "얹음"} for it in home.get("가구") or []] + [dict(x) for x in ex.get("살림", [])] + add),
+        "추가안뺌": dropped, "차량조각": car_parts,
+        "살림지시어": home.get("지시어"),
+        "소품": with_assets(parts["소품"] + [dict(x) for x in ex.get("소품", [])]),
+        "간판": parts["간판"], "차량": [dict(x) for x in ex.get("차량", [])], "나무": with_assets(parts["나무"] + [dict(x) for x in ex.get("나무", [])]),
+        "행인자리": [dict(x) for x in ex.get("행인자리", [])],
+        "배우자리": spots,
+        "빛": ex.get("빛", {}),
+        "기본자리추천": base_spots(cams, outdoor) if cams else [],
+        "컷카메라": cams,
+        "받을자산": WANT_ASSETS if (outdoor or car_parts) else [],
+        "자산": {"쓰는묶음(CC0)": ASSET_PACKS, "없을때": "같은 크기 상자(차·나무는 직접 만든 모양). 한국 90년대 건물·간판·차는 공개 묶음에 없어 상자·직접 모양 + 인쇄물 붙이기"},
+    }
+    if ex.get("_메모"): S["_메모"] = ex["_메모"]
+    # 세트 규칙 가·나·다(art/장면제작_표준.md) — 그림 담당 · 형태 · 창밖 판
+    import set_shapes as SH
+    S["그림담당"] = SH.owner(S, _load(os.path.join(ROOT, "art", "소품", f"{ep}_소품대장.json"), {}), place)
+    tb = SH.tables_of(S); shaped = [it.get("종류") for g in ("붙박이", "살림", "소품") for it in S[g] if SH.shape_of(it.get("종류"))[0]]
+    S["형태"] = {"조각가구": shaped, "설명": "set_shapes.py 모양(다리·문짝·손잡이·상판·수전). 공개 자산이 맞으면 블렌더는 자산을 우선, 없으면 이 조각."}
+    if not outdoor and S.get("창"):
+        S["창밖"] = {"방식": "세트 창 바깥에 실제로 세운 건물 줄(맞은편 동 16~28m · 먼 동 38~50m)·땅(방 바닥 14m 아래)·하늘(시간대 색) — 사후 붙이기 금지",
+                    "시간대별상자수": {t: len(SH.outside(S, t)) for t in times if t in SH.OUT_PAL}}
+    S["요약"] = {"붙박이": len(S["붙박이"]), "살림": len(S["살림"]), "소품": len(S["소품"]), "간판": len(S["간판"]), "차량": len(S["차량"]), "차량조각": len(S["차량조각"]), "추가안넣음": len(add), "추가안뺌": len(dropped), "나무": len(S["나무"]),
+               "행인자리": len(S["행인자리"]), "배우자리": len(S["배우자리"]), "컷": len(shots), "기본자리추천": len(S["기본자리추천"]),
+               "자산찾는말붙은상자": sum(1 for g in ("붙박이", "살림", "소품", "나무") for it in S[g] if it.get("자산찾는말"))}
+    return S
+
+
+# ───────────────────────── 촬영(아무 카메라) ─────────────────────────
+ANGLES = ["대원경", "전경", "중간", "가까이", "부감", "낮은앙각"]
+
+def _anchor(S, who=None):
+    sp = [x for x in S.get("배우자리") or [] if (who is None or x["누구"] in who)]
+    if not sp: R = S["방"]; return [R["가로"] / 2, R["세로"] / 2, 0.0], 1.5
+    x = sum(p["자리"][0] for p in sp) / len(sp); y = sum(p["자리"][1] for p in sp) / len(sp)
+    eye = 1.15 if all(p["자세"] == "앉기" for p in sp) else 1.5
+    return [x, y, 0.0], eye
+
+
+def camera_for(S, kind, az=180.0, who=None):
+    """세트와 배우 자리에서 각도 종류별 카메라 하나. az = 카메라가 배우를 보는 방위(도, 180 = 남쪽에서 북쪽을 봄)."""
+    R = S["방"]; out = bool(R.get("야외")); (ax, ay, _), eye = _anchor(S, who)
+    if kind in ("중간", "가까이", "낮은앙각"):   # 사람 쪽 각도는 배우 얼굴이 보이게 — 기준 배우의 몸방향 쪽에 카메라
+        sp = [x for x in S.get("배우자리") or [] if (who is None or x["누구"] in who) and x.get("몸방향") is not None]
+        if sp and who and len(who) == 1: az = float(sp[0]["몸방향"])   # 두 사람 이상(마주 봄)은 옆에서 — 주어진 방위 그대로
+    a = math.radians(az); bx, by = math.sin(a), math.cos(a)   # 배우 → 카메라 방향(수평). 방위 = 배우에서 본 카메라 쪽(배치 파일 「방위」와 같음: 180 = 남쪽에서 찍음)
+    def at(dist, h, look_h, vfov, roll=0.0):
+        return {"자리": [round(ax + bx * dist, 3), round(ay + by * dist, 3), round(h, 3)], "보는점": [round(ax, 3), round(ay, 3), round(look_h, 3)],
+                "세로화각": vfov, "기울기": roll, "화면": [W0, H0]}
+    if kind == "대원경":
+        return at(26.0, 2.2, 4.0, 34.0) if out else at(max(R["세로"], R["가로"]) * 0.9, R["높이"] - 0.25, 1.0, 72.0)
+    if kind == "전경": return at(9.0, 1.5, 1.6, 44.0) if out else at(min(ay, 3.0) + (0.05 if ay < 3 else 0), 1.45, eye * 0.8, 58.0)
+    if kind == "중간": return at(2.4 if out else 1.45, eye, eye - 0.25, 36.0 if out else 44.0)
+    if kind == "가까이": return at(1.05, eye, eye - 0.02, 28.0)
+    if kind == "부감": return at(6.0, 7.5, 0.6, 46.0) if out else at(1.6, R["높이"] - 0.12, 0.5, 64.0)
+    if kind == "낮은앙각": return at(2.2 if out else 1.3, 0.32, eye + 0.2, 52.0 if out else 60.0)
+    raise ValueError(kind)
+
+
+def shoot_order(S, kinds=ANGLES, who=None, t=None, az=180.0):
+    t = t or (S.get("시간대") or ["낮"])[0]
+    cams = []
+    for k in kinds:
+        c = camera_for(S, k, az, who); c["id"] = f"{S['장소']}_{k}"; c["각도"] = k
+        if not S["방"].get("야외"):   # 실내 카메라는 벽 안쪽 0.12m 로 당김(대원경·전경은 벽 밖이면 scene3d·블렌더 모두 그 벽을 잘라 냄 — 안쪽이 기본)
+            RW, RD = S["방"]["가로"], S["방"]["세로"]
+            c["자리"][0] = min(max(c["자리"][0], 0.12), RW - 0.12); c["자리"][1] = min(max(c["자리"][1], 0.12), RD - 0.12)
+        cams.append(c)
+    light = dict((S.get("빛") or {}).get(t) or {}); light.setdefault("시간대", t)
+    return {"세트": f"{S['화']}_{S['장소']}", "시간대": t, "빛": light, "배우": who, "카메라": cams,
+            "설명": "한 세트에서 각도 6개 — 같은 가구·벽이 모든 각도에서 같은지(배경 일관성)와 각도 폭을 보는 시험."}
+
+
+# ───────────────────────── scene3d 엔진(블렌더 없을 때·저장소 미리 보기) ─────────────────────────
+LIFT = 14.0   # scene3d 로 실내 세트를 찍을 때 방을 이만큼 들어 올림 — scene3d 바깥 모드의 땅(z=0)이 창밖 아래층 땅이 되게(위층 집)
+
+
+def _boxes(S, t=None, shapes=True):
+    """세트 → scene3d 가구 상자 목록. 형태 있는 가구는 조각(set_shapes), 실내는 구멍 뚫린 벽·문짝·창틀 + 창밖 배경판까지(2026-12-01 세트 규칙 나·다)."""
+    import set_shapes as SH
+    out = []; tables = SH.tables_of(S)
+    def add(it):
+        it = {k: v for k, v in it.items() if k not in ("자산찾는말", "벽", "얹음") and not (k.startswith("_") and k not in ("_벽", "_창밖"))}
+        ps = SH.parts_of(it, S, tables) if shapes else None
+        out.extend(ps if ps else [it])
+    for g in ("붙박이", "살림", "간판", "차량조각"):
+        for it in S.get(g) or []: add(it)
+    for it in S.get("소품") or []:
+        if it.get("_배우") or it.get("_빼기"): continue
+        add(it)
+    for it in S.get("차량") or []:
+        w, l, h = it["크기"]; a = float(it.get("방향", 0)); sz = [l, w] if a % 180 == 90 else [w, l]
+        out.append({"종류": "세트차량", "자리": it["자리"], "크기": [sz[0], sz[1], 0.72], "바닥": 0.22, "색": it.get("색")})
+        out.append({"종류": "세트차량지붕", "자리": it["자리"], "크기": [sz[0] * (0.52 if a % 180 == 90 else 0.9), sz[1] * (0.9 if a % 180 == 90 else 0.52), max(0.3, h - 0.95)], "바닥": 0.94, "색": it.get("색")})
+    for it in S.get("나무") or []:
+        h = float(it["크기"][2])
+        out.append({"종류": "나무줄기", "자리": it["자리"], "크기": [0.3, 0.3, h * 0.6], "색": [110, 86, 62]})
+        out.append({"종류": "나무잎", "자리": it["자리"], "크기": [h * 0.6, h * 0.6, h * 0.55], "바닥": h * 0.45, "색": [112, 150, 92]})
+    if shapes and not S["방"].get("야외"):
+        out += SH.shell(S) + SH.outside(S, t or (S.get("시간대") or ["낮"])[0])
+    return out
+
+
+def _cut_side(S, C):
+    """카메라가 방 밖이면 그쪽 벽(과 천장) 조각을 뺄 벽 이름들 — scene3d·블렌더의 「벽 하나 잘라 냄」과 같음."""
+    R = S["방"]
+    if R.get("야외"): return set()
+    RW, RD, RH = R["가로"], R["세로"], R["높이"]
+    return {w for w, on in (("서", C[0] < 0.0), ("동", C[0] > RW), ("남", C[1] < 0.0), ("북", C[1] > RD), ("천장", C[2] > RH - 0.02)) if on}
+
+
+def _stuck(b, R, tol=0.06):
+    """물건이 붙어 있는 벽 이름들(벽 면에서 tol 안). 바닥판·창밖은 없음."""
+    if b.get("_창밖") or b.get("종류") == "바닥판" or b.get("_벽"): return set()
+    RW, RD = R["가로"], R["세로"]; x, y = b["자리"][:2]; sx, sy = (list(b.get("크기") or [0, 0]) + [0])[:2]
+    if sx > RW * 0.8 or sy > RD * 0.8: return set()
+    a = float(b.get("방향", 0) or 0) % 180
+    if 45 < a < 135: sx, sy = sy, sx
+    return {w for w, on in (("서", x - sx / 2 <= tol), ("동", x + sx / 2 >= RW - tol), ("남", y - sy / 2 <= tol), ("북", y + sy / 2 >= RD - tol)) if on and (sx < 0.08 or sy < 0.08 or w in ("동", "서", "남", "북"))}
+
+
+def scene3d_list(S, J, actors=True):
+    """촬영 주문 → scene3d_bg 배치 목록(고정 카메라 · 살림·거리꾸밈 끔 — 세트가 이미 다 가짐).
+    실내 세트는 scene3d 의 「방 평면」을 쓰지 않고 바깥 모드 + 벽 상자(창 = 진짜 구멍)로 찍는다. 방을 LIFT 만큼 들어 올려 z=0 땅이 창밖 아래층 땅이 됨."""
+    who = J.get("배우표시")   # 없으면 배우 자리마다 사람별 첫 자리(카메라 기준점은 「배우」)
+    indoor = not S["방"].get("야외"); lift = LIFT if indoor else 0.0
+    ppl = []
+    if actors:
+        seen = set()
+        for sp in S.get("배우자리") or []:
+            if (who and sp["누구"] not in who) or sp["누구"] in seen: continue
+            seen.add(sp["누구"])
+            p = {"누구": sp["누구"], "자리": sp["자리"], "자세": sp["자세"], "몸방향": sp.get("몸방향") if sp.get("몸방향") is not None else 0}
+            if sp.get("바닥높이") or lift: p["바닥높이"] = float(sp.get("바닥높이") or 0) + lift
+            if sp["누구"] == "통장": p.update({"종류": "상자", "키": 0.3, "색": [150, 205, 150]})
+            ppl.append(p)
+        for sp in S.get("행인자리") or []:   # 조연·단역 인형(scene3d KEY 색) — 자리 표시용, 걷는 사람은 출발점에 섬
+            nm = sp.get("누구")
+            if not nm or not re.match(r"^[a-z]+$", nm) or nm in seen: continue
+            seen.add(nm); ppl.append({"누구": nm, "자리": sp["자리"], "자세": "앉기" if sp.get("자세") == "앉기" else "서기", "몸방향": sp.get("방향", 0)})
+    base = _boxes(S, J.get("시간대"))
+    if indoor:
+        mat = S.get("재질") or {}; fcol = (mat.get("바닥") or {}).get("색값") or [200, 164, 108]
+        R = S["방"]; base = [{"종류": "바닥판", "자리": [R["가로"] / 2, R["세로"] / 2], "크기": [R["가로"] + 0.2, R["세로"] + 0.2, 0.1], "바닥": -0.1, "색": list(fcol)}] + base
+    shots = []
+    for c in J["카메라"]:
+        C = list(c["자리"]); L = list(c["보는점"]); off = _cut_side(S, C)
+        furn = []
+        for b in base:
+            if b.get("_벽") in off or (off and _stuck(b, S["방"]) & off): continue   # 잘라 낸 벽에 붙은 달력·스위치·걸레받이도 같이 뺌
+            b = {k: v for k, v in b.items() if not k.startswith("_")}
+            if lift: b["바닥"] = round(float(b.get("바닥", 0.0)) + lift, 4)
+            furn.append(b)
+        room = dict(S["방"], 야외=True, 높이=S["방"]["높이"] + lift) if indoor else S["방"]
+        shots.append({"id": c["id"], "화면": c.get("화면") or [W0, H0], "방": room, "문": [] if indoor else (S.get("문") or []), "창": [] if indoor else (S.get("창") or []),
+                      "재질": S.get("재질"), "가구": furn, "인물": ppl, "살림": False, "거리꾸밈": False, "_올림": lift,
+                      "카메라": {"묶음": "고정", "크기": "전신", "각도": "눈높이", "보는대상": [p["누구"] for p in ppl][:2] or None,
+                               "고정": {"자리": [C[0], C[1], C[2] + lift], "보는점": [L[0], L[1], L[2] + lift], "세로화각": c["세로화각"], "기울기": c.get("기울기") or 0.0}}})
+        if not shots[-1]["카메라"]["보는대상"]: shots[-1]["카메라"].pop("보는대상")
+    return shots
+
+
+def shoot_scene3d(S, J, out_dir):
+    import contextlib, io, shutil
+    sys.path.insert(0, HERE); import scene3d_bg as B
+    lst = os.path.join(out_dir, "_scene3d_배치.json"); _dump(lst, scene3d_list(S, J))
+    with contextlib.redirect_stdout(io.StringIO()): B.run(lst, out_dir, home=False)
+    for c in J["카메라"]:
+        pre = os.path.join(out_dir, c["id"])
+        for a, b in (("_배경색.png", "_색.png"), ("_배경깊이.png", "_깊이8.png")):
+            if os.path.exists(pre + a): shutil.copyfile(pre + a, pre + b)
+        sky_recolor(S, J, pre)
+        _dump(pre + "_카메라.json", dict(c, 엔진="scene3d", 좌표="세트(올림 전)", 올림=LIFT if not S["방"].get("야외") else 0.0))
+    return "scene3d"
+
+
+def sky_recolor(S, J, pre):
+    """맞은 것 없는 곳(깊이 0 = 하늘)을 시간대 하늘색으로 — 하늘은 붙이지 않고 세트의 「하늘」로 칠함."""
+    import numpy as np
+    from PIL import Image
+    import set_shapes as SH
+    if not (os.path.exists(pre + "_색.png") and os.path.exists(pre + "_깊이8.png")): return
+    col = np.asarray(Image.open(pre + "_색.png").convert("RGB")).copy(); dep = np.asarray(Image.open(pre + "_깊이8.png").convert("L"))
+    sky = dep == 0
+    if sky.any():
+        top = np.array(SH.sky_of(S, J.get("시간대")), float); bot = np.minimum(255, top * 1.25 + 18)
+        ys = np.linspace(0, 1, col.shape[0])[:, None, None]; grad = (top * (1 - ys) + bot * ys).astype(np.uint8)
+        col[sky] = np.broadcast_to(grad, col.shape)[sky]
+        Image.fromarray(col).save(pre + "_색.png")
+
+
+# ───────────────────────── 배우 부위 지도(2026-12-01 대표 결정: 배우 = 그림 한 장을 층으로 나눠 움직임) ─────────────────────────
+# 세트는 각도마다 배경과 함께 「이 각도에서 배우 인형이 어디에 어떻게 서는지」를 낸다 — 인물 그림의 자세 안내와 층 나누기(layer_motion) 근거.
+# 인형은 scene3d 단순 인형 그대로(블렌더 배우 없음). 카메라 식이 같아 블렌더 배경과 화소 단위로 겹친다.
+PART_COL = {"머리카락": (40, 36, 60), "얼굴": (255, 214, 170), "눈": (20, 20, 20), "코": (230, 150, 120), "목": (240, 190, 150),
+            "몸통": (60, 120, 220), "가슴표": (90, 150, 240), "오른팔": (230, 80, 70), "왼팔": (250, 160, 40), "손": (255, 240, 60),
+            "다리": (60, 170, 90), "발": (120, 70, 40), "발끝": (150, 90, 50)}
+HAND_R = 0.075   # 손 영역 = 팔 화소 중 손목 점에서 키 × 이 비율(화면 길이) 안
+
+
+def part_maps(S, J, out_dir):
+    """각도마다 <id>_부위.png(부위 구분색, 가려진 곳은 비움) · <id>_가림.png(가구·벽에 가려진 인형 자리) · <id>_부위.json."""
+    import contextlib, io
+    import numpy as np
+    from PIL import Image
+    sys.path.insert(0, HERE); import scene3d as S3, scene3d_bg as B
+    names = {j: nm for nm, j in S3.PID.items()}; rec = {}
+    for sh in scene3d_list(S, J):
+        prev = (S3.W, S3.H); S3.set_screen(S3.screen_of(sh))
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                scene, cam, *_ = S3.build(sh)
+                ID = S3.render(scene, cam, scene["인물"])[4]                       # 세트 가구·벽 포함(보이는 부위)
+                ID0 = S3.render(dict(scene, 가구=[]), cam, scene["인물"])[4]       # 가구 없이(가림 판정)
+            H, W = ID.shape; img = np.full((H, W, 3), 0, np.uint8); hid = np.zeros((H, W), bool)
+            joints = S3.screen_joints(cam, scene["인물"]); feet = B.feet_points(scene, cam); people = {}
+            for pi, pr in enumerate(scene["인물"]):
+                lo = 1000 + pi * 20; mine = (ID >= lo) & (ID < lo + 20); mine0 = (ID0 >= lo) & (ID0 < lo + 20)
+                hid |= mine0 & ~mine
+                pts = (joints.get(pr.id) or {}).get("점") or {}
+                hscale = None
+                if "1" in pts and ("10" in pts or "13" in pts):
+                    a = pts["1"]; b = pts.get("10") or pts.get("13"); hscale = math.dist(a, b) * 1.25
+                parts = {}
+                for j, nm in names.items():
+                    m = ID == lo + j; m0 = ID0 == lo + j
+                    if not m0.any(): continue
+                    col = np.array(PART_COL.get(nm, (128, 128, 128)), np.uint8)
+                    if nm in ("오른팔", "왼팔") and hscale:
+                        wk = "4" if nm == "오른팔" else "7"
+                        if wk in pts:
+                            yy, xx = np.mgrid[0:H, 0:W]; near = (xx - pts[wk][0]) ** 2 + (yy - pts[wk][1]) ** 2 <= (HAND_R * hscale) ** 2
+                            hm, hm0 = m & near, m0 & near; img[hm] = PART_COL["손"]; m = m & ~near; m0 = m0 & ~near
+                            if hm0.any():
+                                ys, xs = np.nonzero(hm0)
+                                parts["오른손" if nm == "오른팔" else "왼손"] = {"보임": int(hm.sum()), "전체": int(hm0.sum()), "가림비율": round(1 - hm.sum() / hm0.sum(), 3),
+                                                                           "상자": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]}
+                    img[m] = col
+                    if not m0.any(): continue
+                    ys, xs = np.nonzero(m0)
+                    parts[nm] = {"보임": int(m.sum()), "전체": int(m0.sum()), "가림비율": round(1 - m.sum() / max(1, m0.sum()), 3),
+                                 "상자": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]}
+                f = feet.get(pr.id) or {}
+                people[pr.id] = {"부위": parts, "관절": pts, "앉음": bool(getattr(pr, "sitting", False)),
+                                 "발닿는점": {k: [round(v[0], 1), round(v[1], 1)] for k, v in f.items() if not k.startswith("_") and np.isfinite(v[0])},
+                                 "전체가림비율": round(1 - mine.sum() / max(1, mine0.sum()), 3)}
+            pre = os.path.join(out_dir, sh["id"])
+            Image.fromarray(img).save(pre + "_부위.png"); Image.fromarray(np.where(hid, 255, 0).astype(np.uint8)).save(pre + "_가림.png")
+            d = {"id": sh["id"], "화면": [W, H], "부위색": {k: list(v) for k, v in PART_COL.items()}, "배우": people,
+                 "설명": "부위.png 는 보이는 부위만(가구·벽·다른 사람에 가린 곳은 검정), 가림.png 는 가구·벽에 가려진 인형 자리(흰색). 손 = 팔 중 손목 둘레."}
+            _dump(pre + "_부위.json", d); rec[sh["id"]] = {k: v["전체가림비율"] for k, v in people.items()}
+        finally: S3.set_screen(prev)
+    return rec
+
+
+# ───────────────────────── 블렌더 엔진 ─────────────────────────
+def blender_exe():
+    for c in (os.environ.get("JJ_BLENDER"), os.path.join(ART, "blender", "blender.exe"), r"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe"):
+        if c and os.path.exists(c): return c
+    return None
+
+
+def shoot_blender(set_path, job_path, out_dir, ledger=None):
+    bl = blender_exe()
+    if not bl: return None
+    cmd = [bl, "-b", "--factory-startup", "--disable-autoexec", "-P", os.path.join(HERE, "set_blender.py"), "--", set_path, job_path, out_dir] + ([ledger] if ledger else [])
+    t0 = time.time()
+    r = subprocess.run(cmd, capture_output=True, text=True, errors="ignore", timeout=3600, creationflags=NOWIN)
+    with open(os.path.join(out_dir, "블렌더_출력.txt"), "w", encoding="utf-8") as f: f.write((r.stdout or "")[-20000:] + "\n" + (r.stderr or "")[-8000:])
+    return "블렌더" if r.returncode == 0 else None
+
+
+# ───────────────────────── 후처리(윤곽·깊이·셀 선) ─────────────────────────
+LINE_COL = (74, 52, 40)   # 진한 밤색 윤곽(셀 배경 선)
+
+def edges_from(idimg, depth=None, jump=0.10, thick=2):
+    """식별 그림(색이 다르면 다른 물체) + 깊이 급변 → 검은 바탕 흰 선(scene3d 배경윤곽과 같은 꼴)."""
+    import numpy as np
+    a = np.asarray(idimg).astype(np.int32); key = (a[..., 0] << 16) | (a[..., 1] << 8) | a[..., 2]
+    e = np.zeros(key.shape, bool); e[:, 1:] |= key[:, 1:] != key[:, :-1]; e[1:, :] |= key[1:, :] != key[:-1, :]
+    if depth is not None:
+        d = np.asarray(depth).astype(np.float64); d = d / (d.max() or 1.0)
+        rel = lambda x, y: np.abs(x - y) / np.maximum(np.maximum(x, y), 1e-6)
+        e[:, 1:] |= rel(d[:, 1:], d[:, :-1]) > jump; e[1:, :] |= rel(d[1:, :], d[:-1, :]) > jump
+    for _ in range(max(0, thick - 1)):
+        e2 = e.copy(); e2[:, 1:] |= e[:, :-1]; e2[1:, :] |= e[:-1, :]; e = e2
+    return np.where(e, 255, 0).astype(np.uint8)
+
+
+def depth8(raw16, outdoor=False):
+    """블렌더 깊이(0.5/거리, 16비트) → scene3d 와 같은 8비트(가까울수록 밝게, 하늘 0, 바깥은 제곱근)."""
+    import numpy as np
+    v = np.asarray(raw16).astype(np.float64); v = v / 65535.0 if v.max() > 255 else v / 255.0
+    ok = v > 1e-4
+    if not ok.any(): return np.zeros(v.shape, np.uint8)
+    lo, hi = np.percentile(v[ok], 1), v.max()
+    d = 20 + 235 * np.clip((v - lo) / (hi - lo + 1e-9), 0, 1) ** (0.5 if outdoor else 1.0)
+    return np.where(ok, d, 0).astype(np.uint8)
+
+
+def cel_lines(color, edge):
+    import numpy as np
+    c = np.asarray(color.convert("RGB")).astype(np.float32); m = (np.asarray(edge) > 0)[..., None]
+    return (c * (1 - m) + np.array(LINE_COL, np.float32) * m).astype(np.uint8)
+
+
+def post(J, out_dir, engine, outdoor):
+    import numpy as np
+    from PIL import Image
+    rec = []
+    for c in J["카메라"]:
+        pre = os.path.join(out_dir, c["id"])
+        if not os.path.exists(pre + "_색.png"): rec.append({"id": c["id"], "없음": True}); continue
+        col = Image.open(pre + "_색.png").convert("RGB")
+        if engine == "블렌더":
+            raw = Image.open(pre + "_깊이.png"); dep = depth8(np.asarray(raw), outdoor)
+            Image.fromarray(np.stack([dep] * 3, -1)).save(pre + "_깊이8.png")
+            edge = edges_from(Image.open(pre + "_식별.png").convert("RGB"), np.asarray(raw))
+        else:
+            edge = np.asarray(Image.open(pre + "_배경윤곽.png").convert("L"))
+        Image.fromarray(edge).save(pre + "_윤곽.png")
+        Image.fromarray(cel_lines(col, edge)).save(pre + "_셀.png")
+        rec.append({"id": c["id"], "각도": c.get("각도"), "엔진": engine, "선비율": round(float((edge > 0).mean()), 4)})
+    return rec
+
+
+def contact(J, out_dir, name="모음.png", key="_셀.png"):
+    from PIL import Image, ImageDraw
+    ims = [(c, os.path.join(out_dir, c["id"] + key)) for c in J["카메라"]]
+    ims = [(c, p) for c, p in ims if os.path.exists(p)]
+    if not ims: return None
+    tw, th = 576, 432; cols = 3; rows = (len(ims) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * tw, rows * (th + 30)), (250, 250, 248)); d = ImageDraw.Draw(sheet)
+    for i, (c, p) in enumerate(ims):
+        x, y = (i % cols) * tw, (i // cols) * (th + 30)
+        sheet.paste(Image.open(p).convert("RGB").resize((tw, th)), (x, y + 30))
+        try:
+            from PIL import ImageFont
+            f = ImageFont.truetype(os.path.join(ROOT, "art", "글꼴", "NanumMyeongjoExtraBold.ttf"), 20)
+        except Exception: f = None
+        d.text((x + 8, y + 4), f"{c.get('각도')}  화각 {c['세로화각']}°  높이 {c['자리'][2]}m", fill=(28, 31, 27), font=f)
+    p = os.path.join(out_dir, name); sheet.save(p); return p
+
+
+def shoot(set_path, job_path, out_dir, engine="자동", ledger=None):
+    S = _load(set_path); J = _load(job_path); os.makedirs(out_dir, exist_ok=True)
+    used = None; t0 = time.time()
+    if engine in ("자동", "블렌더"): used = shoot_blender(set_path, job_path, out_dir, ledger)
+    if used is None and engine in ("자동", "scene3d"): used = shoot_scene3d(S, J, out_dir)
+    rec = {"엔진": used or "없음", "블렌더": blender_exe() or "설치 필요(D:\\art_train\\blender\\blender.exe 없음)", "초": round(time.time() - t0, 1)}
+    if used:
+        rec["장"] = post(J, out_dir, used, bool(S["방"].get("야외"))); rec["모음"] = contact(J, out_dir)
+        rec["배우가림"] = part_maps(S, J, out_dir); rec["부위모음"] = contact(J, out_dir, "부위모음.png", "_부위.png")
+    _dump(os.path.join(out_dir, "찍기_기록.json"), rec); return rec
+
+
+# ───────────────────────── 칠만 얹기 주문(나 ②) ─────────────────────────
+STYLE = ("scenery, no humans, retro artstyle, 1990s (style), cel animation, hand-painted poster color background art, thick dark brown outlines, "
+         "flat color, one tone shadow with hard edge, pastel colors, pale color, muted color, low saturation")
+NEG = ("lowres, text, letters, watermark, signature, people, person, human, character, photo, photorealistic, 3d render, realistic, lens flare, bloom, "
+       "gradient, soft shading, sketch, blurry, worst quality, low quality, extra furniture, changed layout")
+
+def place_words(ep, place):
+    """저장소 배경 주문에서 이 장소 지시어 하나(재질·살림 문장) — 장소 문장을 새로 짓지 않고 이어받음."""
+    for o in (_load(os.path.join(BG_ORDER, f"{ep}_배경.json"), {}) or {}).get("주문") or []:
+        if f"-{place}-" in o.get("id", ""): return o.get("지시어_추가") or ""
+    return ""
+
+
+def paint_order(J, shot_dir_rel, rn, strengths=(0.35, 0.5), seed=52001, words=""):
+    """찍은 3D 셀 그림을 밑그림으로, 형태는 3D 가 정하고 그림 모델은 붓 자국·물감 결만 얹게(세기 낮음).
+    같은 세트 각도들은 같은 씨앗 — 각도가 바뀌어도 칠 결이 같은 쪽으로."""
+    out = []
+    for c in J["카메라"]:
+        base = f"{shot_dir_rel}/{c['id']}"
+        for s in strengths:
+            out.append({"id": f"{rn}-{c['id']}-칠{int(round(s * 100)):02d}", "종류": "배경", "단계": "완성", "씨앗": seed, "배경": "꽉 채움", "인물": [],
+                        "장면": f"{c['id']} 세트 촬영 칠 얹기(세기 {s})", "공통": STYLE, "빼는말_통째": NEG, "학습파일": [], "크기": c.get("화면") or [W0, H0],
+                        "지시어_추가": (words + " Keep every object exactly where it is in the base image; only repaint it as hand-painted poster color with brush texture.").strip(),
+                        "색밑그림": {"그림": base + "_셀.png", "세기": s}, "깊이": {"그림": base + "_깊이8.png", "세기": 0.7, "끝": 0.8},
+                        "윤곽": {"그림": base + "_윤곽.png", "세기": 0.5, "끝": 0.6}, "먼저": False, "쓰는곳": "세트 방식 시험(나 ②)",
+                        "_판정": "같은 세트 다른 각도끼리 가구·벽·창 자리가 바뀌지 않는지 — 세기 0.35 와 0.5 비교, 0.9(지금 본편)는 비교용으로 따로"})
+    return {"회차": rn, "설명": "세트 방식 시험 — 3D 세트에서 찍은 셀 그림에 칠만 얹기(형태는 3D). 각도 6 × 세기 2.", "주문": out}
+
+
+# ───────────────────────── 점검 ─────────────────────────
+def check():
+    led = os.path.join(ART, "자산창고", "자산창고_대장.json"); L = _load(led, {}) or {}
+    got = {r.get("id") for r in L.get("자산") or []}
+    rec = {"블렌더": blender_exe() or "설치 필요", "자산대장": led if os.path.exists(led) else "없음",
+           "세트용 CC0 묶음 받음": sorted(got & set(ASSET_PACKS)), "세트용 CC0 묶음 안 받음": sorted(set(ASSET_PACKS) - got)}
+    print(json.dumps(rec, ensure_ascii=False, indent=1)); return rec
+
+
+# ───────────────────────── 자체 검사 ─────────────────────────
+def self_test():
+    import tempfile
+    import numpy as np
+    ok = True
+    def must(c, m):
+        nonlocal ok; print(("  통과 " if c else "  실패 ") + m, flush=True); ok = ok and bool(c)
+    S = spec("s01L", "식탁", solve=False)
+    must(S["방"]["가로"] == 5.0 and S["요약"]["배우자리"] >= 3 and any(x["종류"] == "식탁의자" for x in S["붙박이"]), "식탁 명세: 방·배우 자리·의자")
+    must(all(it.get("소품") for it in S["소품"]) and not any(it.get("소품") for it in S["붙박이"]), "소품(움직이는 것)은 붙박이와 갈림")
+    o = spec("s01L", "부동산앞", solve=False)
+    must((len(o["차량"]) == 3 or len(o["차량조각"]) >= 8) and len(o["간판"]) >= 3 and o["나무"] and o["행인자리"], "부동산앞 명세: 차 3·간판·가로수·행인 자리")
+    J = shoot_order(S)
+    must([c["각도"] for c in J["카메라"]] == ANGLES and all(0.1 <= c["자리"][0] <= 4.9 for c in J["카메라"]), "실내 각도 6개, 카메라는 방 안")
+    lo = next(c for c in J["카메라"] if c["각도"] == "낮은앙각"); hi = next(c for c in J["카메라"] if c["각도"] == "부감")
+    must(lo["자리"][2] < lo["보는점"][2] and hi["자리"][2] > hi["보는점"][2] + 1.0, "낮은 앙각은 올려보고 부감은 내려봄")
+    Jo = shoot_order(o)
+    far = next(c for c in Jo["카메라"] if c["각도"] == "대원경")
+    must(math.dist(far["자리"][:2], far["보는점"][:2]) > 20, "바깥 대원경은 20m 넘게 물러남")
+    # 윤곽: 식별색 경계 + 깊이 급변
+    idm = np.zeros((40, 60, 3), np.uint8); idm[:, 30:] = (10, 200, 30)
+    dep = np.full((40, 60), 1000.0); dep[20:, :] = 3000.0
+    e = edges_from(idm, dep, thick=1)
+    must(e[5, 30] == 255 and e[5, 10] == 0 and e[20, 10] == 255, "윤곽: 물체 경계·깊이 급변에 선, 같은 면은 선 없음")
+    d8 = depth8(np.where(np.arange(60)[None, :] < 50, 20000, 0).repeat(40, 0).astype(np.uint16))
+    must(d8[0, 0] > 0 and d8[0, 55] == 0, "깊이: 맞은 것 있음 > 0, 하늘 0")
+    po = paint_order(J, "세트/시험/식탁", "시험칠")
+    must(len(po["주문"]) == 12 and len({x["씨앗"] for x in po["주문"]}) == 1 and po["주문"][0]["색밑그림"]["세기"] == 0.35, "칠 주문: 6각도×세기2, 같은 씨앗")
+    # scene3d 엔진으로 실제 찍기(두 각도, 작게) — 고정 카메라가 그대로 쓰였는지
+    d = tempfile.mkdtemp(prefix="세트_")
+    Js = dict(J, 카메라=[dict(c, 화면=[384, 288]) for c in J["카메라"][:2]])
+    sp = os.path.join(d, "세트.json"); jp = os.path.join(d, "촬영.json"); _dump(sp, S); _dump(jp, Js)
+    r = shoot(sp, jp, os.path.join(d, "찍음"), engine="scene3d")
+    cj = _load(os.path.join(d, "찍음", Js["카메라"][0]["id"] + "_배경카메라.json"), {})
+    must(r["엔진"] == "scene3d" and len(r.get("장") or []) == 2 and all(not x.get("없음") for x in r["장"]), "scene3d 로 두 각도 찍힘")
+    must(cj and math.dist(cj["자리"], [a + b for a, b in zip(Js["카메라"][0]["자리"], [0, 0, LIFT])]) < 1e-3 and abs(cj["세로화각"] - Js["카메라"][0]["세로화각"]) < 1e-3, "고정 카메라 그대로(다시 풀지 않음)")
+    pj = _load(os.path.join(d, "찍음", Js["카메라"][0]["id"] + "_부위.json"), {})
+    must(pj and pj.get("배우") and all(v["부위"] for v in pj["배우"].values()) and os.path.exists(os.path.join(d, "찍음", Js["카메라"][0]["id"] + "_가림.png")),
+         "배우 부위 지도·가림 그림이 각도마다 나옴")
+    print("세트 자체 검사:", "통과" if ok else "실패"); return ok
+
+
+def main(a):
+    if not a or a[0] in ("--자체검사", "자체검사"): return 0 if self_test() else 1
+    cmd = a[0]
+    if cmd == "명세":
+        ep = _arg(a, "--화", "s01L"); rows = []
+        for pl in PLACES:
+            S = spec(ep, pl); p = os.path.join(SET_DIR, f"{ep}_{pl}.json"); _dump(p, S); rows.append((pl, S["요약"])); print("씀", p, json.dumps(S["요약"], ensure_ascii=False))
+        return 0
+    if cmd == "촬영":
+        S = _load(a[1]); who = _arg(a, "--배우"); kinds = (_arg(a, "--각도") or ",".join(ANGLES)).split(",")
+        J = shoot_order(S, kinds, who.split(",") if who else None, _arg(a, "--시간"), float(_arg(a, "--방위", 180)))
+        if _arg(a, "--표시"): J["배우표시"] = _arg(a, "--표시").split(",")
+        _dump(a[2], J); print("씀", a[2]); return 0
+    if cmd == "찍기":
+        r = shoot(a[1], a[2], a[3], _arg(a, "--엔진", "자동"), _arg(a, "--자산대장")); print(json.dumps(r, ensure_ascii=False)); return 0 if r["엔진"] != "없음" else 1
+    if cmd == "칠주문":
+        st = tuple(float(x) for x in (_arg(a, "--세기") or "0.35,0.5").split(","))
+        J = _load(a[1]); S = _load(_arg(a, "--세트")) if _arg(a, "--세트") else None
+        words = place_words(S["화"], S["장소"]) if S else ""
+        _dump(a[4], paint_order(J, a[2], a[3], st, words=words)); print("씀", a[4]); return 0
+    if cmd == "점검": check(); return 0
+    print(__doc__); return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

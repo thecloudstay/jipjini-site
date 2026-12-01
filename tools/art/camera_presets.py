@@ -196,10 +196,25 @@ def _az(scene, cs, S, anchor, persons):
     if persons: return persons[0].dir
     return 180.0
 
+def solve_fixed(scene):
+    """「묶음」: "고정", 「고정」: {자리, 보는점, 세로화각, 기울기} — 세트 자리 카메라(원판·컷)를 풀지 않고 그대로 씀(2026-12-01 세트 방식).
+    → scene3d 와 같은 꼴 (cam, 크기, 각도, 주인공, 대상 인물들, 메모, 방위)."""
+    import scene3d as S
+    cs = scene["카메라_원본"]; fx = cs["고정"]
+    C = np.asarray(fx["자리"], float); L = np.asarray(fx["보는점"], float)
+    cam = S.Cam(C, L, float(fx["세로화각"]), float(fx.get("기울기") or 0.0))
+    tg, people, persons = _targets(scene, S) if scene.get("인물") else ([], [], [])
+    main = people[0] if people else None
+    f = L - C; az = (math.degrees(math.atan2(f[0], f[1])) + 360.0) % 360.0
+    note = [f"고정 카메라(세트 {fx.get('세트자리') or '자리'})"]
+    return cam, S.norm_size(cs.get("크기") or "전신"), S.norm_angle(cs.get("각도") or "눈높이"), main, persons, note, az
+
 def solve(scene):
     """scene3d.solve_camera 갈림에서 부름 → scene3d 와 같은 꼴 (cam, 크기, 각도, 주인공, 대상 인물들, 메모, 방위)."""
     import scene3d as S
-    cs = scene["카메라_원본"]; P = preset(cs); kind = P["풀이"]
+    cs = scene["카메라_원본"]
+    if isinstance(cs.get("고정"), dict): return solve_fixed(scene)   # 2026-12-01 세트 방식(set_plan.py): 정해 둔 카메라 그대로
+    P = preset(cs); kind = P["풀이"]
     size = S.norm_size(cs.get("크기")); note = [f"시점 묶음 「{P['이름']}」({kind})"]
     room = scene["방"]; outdoor = bool(room.get("야외"))
     if kind == "기존":   # scene3d 기존 풀이에 각도·기울기만 바꿔 넣음
@@ -364,6 +379,7 @@ def check(shot, scene, cam, ID, res, fails):
     """scene3d.measure 끝 갈림에서 부름 → 고친 걸림 목록. 묶음이 크기 규칙을 따로 주면(검사.인물키가 목록) 크기 이름 검사를 그 규칙으로 바꿈."""
     import scene3d as S
     cs = shot.get("카메라") or {}
+    if isinstance(cs.get("고정"), dict): return [f for f in fails if "크기" not in str(f)]   # 세트 고정 카메라: 구도는 감독이 정함 — 크기 이름 검사만 뺌
     has_p = any(not getattr(p, "상자", False) for p in scene.get("인물") or [] if p.id in (cs.get("보는대상") or []))
     P, _sw = preset_people(preset(cs), has_p); chk = P.get("검사") or {}
     W, H = S.W, S.H; size = res.get("크기"); out = []
