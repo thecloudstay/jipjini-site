@@ -31,9 +31,9 @@
 ## 옷 (색은 색채 설계가 채움)
 | 부위 | 모양 | 색 |
 |---|---|---|
-| 윗옷 | 지퍼 없는 머리쓰개 달린 웃옷(후드티), 앞 주머니, 끈 두 가닥, 품이 커서 손등까지 덮음 | 색채 설계가 채움 (지금 틀은 초록) |
+| 윗옷 | 지퍼 없는 머리쓰개 달린 웃옷(후드티), 앞 주머니, 끈 두 가닥, 품이 커서 손등까지 덮음 | **연두** (대표 결정 2026-12-01 ②, 그림 기준으로 통일) |
 | 아래 | 발목에서 조이는 운동복 바지 | 색채 설계가 채움 |
-| 신발 | 실내: 뒤꿈치 없는 실내 슬리퍼 / 바깥: 운동화 | 색채 설계가 채움 |
+| 신발 | 인물 설정에서 뗐다 — 장소별 신발은 의상 대장(`art/의상/의상대장.json`)에 있다 (대표 결정 2026-12-01 ③) | 의상 대장 |
 | 늘 드는 소품 | 휴대전화(계산기 화면), 주머니에 줄자 | 색채 설계가 채움 |
 
 ## 바뀌면 안 되는 점
@@ -68,7 +68,7 @@
 | 몸짓 | 휴대전화를 두 손으로 들고 화면을 들여다봄(계산할 때) |
 
 ## 지시어 조각
-`1boy, tall, slender lanky body, slight slouch, oval face, short hair, undercut, swept-up hair, forehead, rectangular glasses, thin drooping eyebrows, hoodie, oversized hoodie, sleeves past wrists, drawstring, sweatpants, holding phone`
+`1boy, tall, slender lanky body, slight slouch, oval face, short hair, undercut, swept-up hair, forehead, round glasses, thin drooping eyebrows, hoodie, oversized hoodie, sleeves past wrists, drawstring, sweatpants, holding phone`
 
 ## 금지 사항
 - 이마를 덮는 부스스한 앞머리 + 이마 흉터나 표시(유명 캐릭터 조합). 둥근 안경은 대표 결정으로 유지하므로, 앞머리는 이마를 드러내고 흉터·표시는 절대 넣지 않는다.
@@ -83,6 +83,6 @@
 | 머리 | |
 | 눈 | |
 | 안경테 | |
-| 후드티 | |
+| 후드티 | 연두 (대표 결정 2026-12-01 ②) |
 | 바지 | |
-| 신발 | |
+| 신발 | 의상 대장에서 정함 |

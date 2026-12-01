@@ -3,14 +3,14 @@
  "이름": "새댁",
  "상태": "초안",
  "등신": 4.3,
- "지시어": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2), pink slippers",
+ "지시어": "1girl, adult woman, brown hair, bob cut, blunt bangs, (cream cable-knit sweater:1.2), (mint green pants:1.2)",
+ "_신발": "신발은 인물 설정에서 뗐다(대표 결정 2026-12-01 ③). 지시어 pink slippers, 필수 slippers, 금지 sandals·sneakers·shoes·white slippers 를 뺐고, 장소(바깥·현관·실내)별 신발 낱말과 빼는 말은 의상 대장 art/의상/의상대장.json 의 벌마다 「지시어_신발」「빼는말_더함」에 있다.",
  "필수꼬리표": [
   "1girl",
   "bob cut",
   "blunt bangs",
   "thick eyebrows",
-  "sweater",
-  "slippers"
+  "sweater"
  ],
  "금지꼬리표": [
   "glasses",
@@ -41,9 +41,6 @@
   "long legs",
   "clenched hands",
   "fist",
-  "sandals",
-  "sneakers",
-  "shoes",
   "jeans",
   "v-neck",
   "orange hair",
@@ -66,7 +63,6 @@
   "metal",
   "fur",
   "fluffy",
-  "white slippers",
   "oversized turtleneck"
  ],
  "표정": {
