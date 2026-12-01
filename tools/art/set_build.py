@@ -708,11 +708,12 @@ def shoot(set_path, job_path, out_dir, engine="자동", ledger=None):
         try: _dump(os.path.join(out_dir, "배우_모양.json"), doll_pack(S, J))
         except Exception as e: print("배우 모양 못 만듦(부위 지도는 scene3d 로):", e)
         used = shoot_blender(set_path, job_path, out_dir, ledger)
-    if used is None and engine in ("자동", "scene3d"): used = shoot_scene3d(S, J, out_dir)
+    if used is None and engine == "scene3d": used = shoot_scene3d(S, J, out_dir)   # 대표 지시(2026-12-01): 모든 작업은 블렌더. 자동은 블렌더만 — 파이썬 엔진은 명시할 때만
     rec = {"엔진": used or "없음", "블렌더": blender_exe() or "설치 필요(D:\\art_train\\blender\\blender.exe 없음)", "초": round(time.time() - t0, 1)}
     if used:
         rec["장"] = post(J, out_dir, used, bool(S["방"].get("야외"))); rec["모음"] = contact(J, out_dir)
         t1 = time.time(); rec["배우가림"] = part_maps(S, J, out_dir); rec["배우가림초"] = round(time.time() - t1, 1); rec["부위엔진"] = dict(PART_LOG)
+        if any(v.get("엔진") != "블렌더" for v in PART_LOG.values()): rec["경고"] = "배우 부위 지도가 블렌더 아닌 엔진으로 계산됨 — 블렌더 배우 패스 점검 필요"
         rec["부위모음"] = contact(J, out_dir, "부위모음.png", "_부위.png")
     _dump(os.path.join(out_dir, "찍기_기록.json"), rec); return rec
 
