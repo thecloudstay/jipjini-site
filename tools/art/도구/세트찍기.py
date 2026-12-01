@@ -96,6 +96,7 @@ def main_single(a):
     if not a or a[0] == "점검": B.check(); return 0
     place, t = a[0], (a[1] if len(a) > 1 and not a[1].startswith("-") else None)
     extra = [x for x in a[2:] if x.startswith("k")]
+    if "--뼈대인형" in a: os.environ["JJ_RIG"] = "1"   # 뼈대 인형으로 찍기(덩어리 인형 대신) — 시험은 도구/뼈대시험.py
     code, _ = one(place, t, extra, draw="--그리기끔" not in a)
     return code
 

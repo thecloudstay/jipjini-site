@@ -117,7 +117,16 @@ def frames(path):
     """파일 → (전 칸 관절 세계 좌표 목록). 한 번만 계산."""
     if path not in _CACHE:
         joints, order, data = parse(path)
-        _CACHE[path] = [world(joints, order, r) for r in data]
+        F = [world(joints, order, r) for r in data]
+        try:   # 100스타일 등 다른 뼈 이름(엑스센스) → 카네기멜런 이름으로 채움(doll3d.ALIAS, 없을 때만)
+            import doll3d as _D
+            for f in F:
+                for a, b in _D.ALIAS.items():
+                    if a in f and b not in f: f[b] = f[a]
+        except Exception: pass
+        for f in F:
+            if "Hips" not in f and "RightUpLeg" in f and "LeftUpLeg" in f: f["Hips"] = (f["RightUpLeg"] + f["LeftUpLeg"]) / 2
+        _CACHE[path] = F
     return _CACHE[path]
 
 def _body_axes(pw):
