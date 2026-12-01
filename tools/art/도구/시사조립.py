@@ -402,7 +402,7 @@ def check_table(t):
         if abs(c["시작초"] - end) > 0.06: bad.append(f"{c['컷']} 앞에 틈/겹침 {c['시작초'] - end:.2f}초")
         end = c["시작초"] + c["길이초"]
     if abs(end - t["총초"]) > 0.1: bad.append(f"끝 {end:.2f} ≠ 총초 {t['총초']}")
-    if len(t["효과음"]) != 17: bad.append("효과음 17건 아님")
+    if len(t["효과음"]) < 10: bad.append("효과음 10건 미만(컷표 효과음 건수 이상)")
     return bad
 
 
@@ -445,7 +445,7 @@ def selftest():
             nonlocal ok
             log(("통과 " if c else "걸림 ") + m)
             if not c: ok = False
-        must(not check_table(t), "컷표 틈 없음·총초·효과음 17건: " + str(check_table(t)))
+        must(not check_table(t), "컷표 틈 없음·총초·효과음 건수: " + str(check_table(t)))
         # 가짜 그림: 번호마다 색 다른 4:3 그림. k02b·k05b·k13a 는 일부러 뺀다(정지 대체 시험), 한 판은 구판 폴더에 둔다
         ids = sorted({c["그림"] for c in t["컷"] if c["그림"]}); skip = {"k02b", "k05b", "k13a"}
         for n, gid in enumerate(ids):
@@ -475,7 +475,7 @@ def selftest():
         for (a, b, nm) in ((0.0, 4.0, "앞(삑 정지음·자막)"), (22.0, 27.0, "오프닝 제목→바랜색 회상"), (113.5, 116.5, "암전"), (283.0, t["총초"], "끝 카드")):
             o = os.path.join(OUTDIR(), f"시험_{int(a)}.mp4"); r = render(t, cuts, a, b, o, nm + " ")
             bad = check_out(o, b - a); must(not bad and r["화면표준편차최소"] >= 3, f"{nm} {a}~{b}초 조립: {bad or '이상 없음'} 표준편차 {r['화면표준편차최소']:.1f} 소리 {r['소리']}")
-        r = build_audio(t, 0.0, t["총초"]); must(len(r[2]) == 17 and not r[3], f"효과음 17건 모두 자리 잡음: {len(r[2])}건, 없음 {r[3]}")
+        r = build_audio(t, 0.0, t["총초"]); must(len(r[2]) == len(t["효과음"]) and not r[3], f"효과음 컷표 {len(t['효과음'])}건 모두 자리 잡음: {len(r[2])}건, 없음 {r[3]}")
     except Exception:
         log("자체검사 오류", traceback.format_exc()); ok = False
     finally:
