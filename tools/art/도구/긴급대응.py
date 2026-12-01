@@ -19,7 +19,7 @@ import 긴급접수 as E
 
 CODE = r"D:\croll\코드"
 GAP, PER_TICKET, PER_DAY, LIMIT_S = 120, 2, 30, 1500   # 부름이 끝난 뒤 2분 쉼 · 한 번에 25분까지
-MODEL = "claude-fable-5-2"   # 원인 찾기는 페이블(대표 지시)
+MODEL = "opus"   # 2026-12-02 02:16 페이블 사용량 소진 — 오퍼스로 전환(대표 지시)
 
 
 def claude_exe():
