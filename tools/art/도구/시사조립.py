@@ -866,6 +866,11 @@ def selftest():
     try:
         set_art(tmp); log.path = os.path.join(tmp, "기록", "시사조립.txt")
         t = json.loads(json.dumps(src)); ok = True
+        # 임시 폴더에도 컷표(검수표를 합친 사본)를 둔다 — 조각 조립(run_piece)은 컷표를 ART 에서 다시 읽는데,
+        # 저장소 art\편집 이 없는 컴퓨터에서는 「컷표 없음」으로 자체검사가 멈췄음(2026-12-02 긴급 4_본편_최종조립)
+        os.makedirs(os.path.join(tmp, "시사"), exist_ok=True)
+        with open(os.path.join(tmp, "시사", "s01L_시사_컷표.json"), "w", encoding="utf-8") as f_:
+            json.dump({k: v for k, v in src.items() if not k.startswith("_")}, f_, ensure_ascii=False)
         def must(c, m):
             nonlocal ok
             log(("통과 " if c else "걸림 ") + m)
@@ -957,7 +962,7 @@ def selftest():
             must(cmd_piece(["03"]) == 0 and any((_jload(q, {}) or {}).get("인자") == ["조각", "03"] and (_jload(q, {}) or {}).get("줄") == "계산" for q in glob_json(os.path.join(tmp, "요청"))),
                  "잠겨 있으면 같은 요청(계산 줄)을 다시 넣고 물러남")
         must(put_request("중복", piece_request(["03"])) is None, "같은 요청이 기다리면 또 넣지 않음")
-    except Exception:
+    except (Exception, SystemExit):     # SystemExit 도 잡아 「자체검사 걸림」으로 남김(빠져나가면 까닭이 기록에 안 보임)
         log("자체검사 오류", traceback.format_exc()); ok = False
     finally:
         set_art(os.environ.get("JJ_ART", r"D:\art_train"))
