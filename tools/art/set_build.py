@@ -320,7 +320,10 @@ def camera_for(S, kind, az=180.0, who=None):
         sp = [x for x in S.get("배우자리") or [] if (who is None or x["누구"] in who) and x.get("몸방향") is not None]
         if sp and who and len(who) == 1: az = float(sp[0]["몸방향"])   # 두 사람 이상(마주 봄)은 옆에서 — 주어진 방위 그대로
     a = math.radians(az); bx, by = math.sin(a), math.cos(a)   # 배우 → 카메라 방향(수평). 방위 = 배우에서 본 카메라 쪽(배치 파일 「방위」와 같음: 180 = 남쪽에서 찍음)
+    ov = ((S.get("각도값") or {}).get(kind)) or {}   # 세트 명세의 각도별 덮어쓰기(거리·높이·보는높이·화각·중심) — 배우 수·간격이 규칙 값과 안 맞을 때 그 세트만 고침
+    if ov.get("중심"): ax, ay = float(ov["중심"][0]), float(ov["중심"][1])
     def at(dist, h, look_h, vfov, roll=0.0):
+        dist, h, look_h, vfov = (float(ov.get(k, v)) for k, v in (("거리", dist), ("높이", h), ("보는높이", look_h), ("화각", vfov)))
         return {"자리": [round(ax + bx * dist, 3), round(ay + by * dist, 3), round(h, 3)], "보는점": [round(ax, 3), round(ay, 3), round(look_h, 3)],
                 "세로화각": vfov, "기울기": roll, "화면": [W0, H0]}
     if kind == "대원경":
@@ -414,6 +417,7 @@ def scene3d_list(S, J, actors=True):
             nm = sp.get("누구")
             if not nm or not re.match(r"^[a-z]+$", nm) or nm in seen: continue
             seen.add(nm); ppl.append({"누구": nm, "자리": sp["자리"], "자세": "앉기" if sp.get("자세") == "앉기" else "서기", "몸방향": sp.get("방향", 0)})
+            if sp.get("바닥높이") or lift: ppl[-1]["바닥높이"] = float(sp.get("바닥높이") or 0) + lift   # 인도 위에 선 조연은 인도 윗면에 발이 닿게(명세 「바닥높이」)
     base = _boxes(S, J.get("시간대"))
     if indoor:
         mat = S.get("재질") or {}; fcol = (mat.get("바닥") or {}).get("색값") or [200, 164, 108]
