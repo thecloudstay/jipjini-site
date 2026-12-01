@@ -52,11 +52,32 @@ NOSCORE = 10 ** 9                          # 우선순위표에 없는 요청(�
 def paths(art=None):
     a = art or ART
     req = os.path.join(a, "요청"); sb = os.path.join(a, "상비요청")
-    return {"art": a, "req": req, "sb": sb, "running": os.path.join(req, "진행중.json"), "watch": os.path.join(req, "감시중.json"),
+    return {"art": a, "req": req, "sb": sb, "l2": os.path.join(a, "둘째요청"), "running": os.path.join(req, "진행중.json"), "watch": os.path.join(req, "감시중.json"),
             "jlock": os.path.join(req, "기록", "잠금.lock"), "done": os.path.join(req, "기록", "끝난작업.jsonl"),
             "orders": os.path.join(a, "주문"), "log": os.path.join(sb, "기록.txt"), "runlog": os.path.join(sb, "실행기록.txt"),
             "low": os.path.join(sb, "부족.txt"), "bad": os.path.join(sb, "불량"), "lock": os.path.join(sb, "옮기기.lock"),
             "state": os.path.join(sb, "상태.json"), "prio": os.path.join(sb, "우선순위.json"), "side": os.path.join(sb, "곁줄.json")}
+
+
+SECOND_LANE_OK = {"채점", "깊이", "확대", "얼굴", "검사일괄", "붙임그림"}   # second_lane.py 의 JOBS 와 같은 이름(1050·CPU 전용 — 3060 안 씀) — 2026-12-02 대표 지시: "1050과 메모리카드로 돌릴 수 있다고 판단되는 것들(속도저하 없이) 그건 빼내서 이쪽으로 돌릴 것"
+
+
+def to_second_lane(P):
+    """상비 줄에서 둘째 줄(1050·CPU)이 이미 할 줄 아는 작업을 찾아 둘째요청\ 으로 바로 옮긴다(본 줄 거치지 않음 — 3060 을 전혀 안 씀).
+    한 번에 최대 3개(둘째 줄이 한 번에 하나씩 돌리므로 너무 많이 쌓아 두지 않음). → 옮긴 이름 목록."""
+    moved = []
+    for name in standby_list(P):
+        if len(moved) >= 3: break
+        j = _jload(os.path.join(P["sb"], name))
+        if not isinstance(j, dict) or j.get("작업") not in SECOND_LANE_OK or j.get("끼어들기"): continue
+        os.makedirs(P["l2"], exist_ok=True)
+        dst = os.path.join(P["l2"], name)
+        if os.path.exists(dst): continue
+        try: shutil.move(os.path.join(P["sb"], name), dst)
+        except Exception: continue
+        moved.append(name)
+        _append(P["log"], f"둘째 줄로 옮김 {name}(「{j.get('작업')}」은 1050·CPU 로 가능 — 3060 안 거침)")
+    return moved
 
 
 def _now(): return time.strftime("%Y-%m-%d %H:%M:%S")
@@ -279,8 +300,10 @@ def feed_once(P, settle=SETTLE, now=None, auto_prio=True):
     """한 번 보고 → 결과 글. 옮길 때가 되면 하나만 옮김(우선순위표 점수가 낮은 것부터)."""
     os.makedirs(P["sb"], exist_ok=True)
     requeue_cut(P)
+    둘째옮김 = to_second_lane(P)   # 본 줄 바쁨과 상관없이 먼저(3060 을 안 쓰므로 본 줄 사정을 기다릴 까닭이 없음)
     if auto_prio: refresh_priority(P)
     left = low_alert(P)
+    if 둘째옮김 and not standby_list(P): return f"둘째 줄로 {len(둘째옮김)}개 옮김({', '.join(둘째옮김)}) · 상비 줄 비었음"
     age = watch_age(P, now)
     if age is None or age > WATCH_STALE:
         msg = "감시 멈춤 — 감시중.json " + ("없음" if age is None else f"{age / 60:.0f}분째 안 바뀜") + ", 옮기지 않음"
@@ -395,9 +418,9 @@ def self_test():
     must(len(standby_list(P)) == 20 and not os.path.exists(P["low"]), "20개면 아직 알림 없음")
     feed(); os.remove(os.path.join(P["req"], main_queue(P)[0]))
     must(os.path.exists(P["low"]) and "19개" in open(P["low"], encoding="utf-8").read(), "20개 아래로 줄면 부족.txt")
-    w(os.path.join(P["sb"], "P9_채움.json"), {"작업": "채점", "회차": "상비시험_00", "단계": "완성"}); feed()
+    w(os.path.join(P["sb"], "P9_채움.json"), {"작업": "그리기", "회차": "상비시험_00", "단계": "완성"}); feed()
     must(os.path.exists(P["low"]), "옮기면서 다시 19개 → 알림 유지")
-    for i in range(3): w(os.path.join(P["sb"], f"P9_더채움{i}.json"), {"작업": "채점", "회차": "상비시험_00", "단계": "완성"})
+    for i in range(3): w(os.path.join(P["sb"], f"P9_더채움{i}.json"), {"작업": "그리기", "회차": "상비시험_00", "단계": "완성"})
     os.remove(os.path.join(P["req"], main_queue(P)[0])); low_alert(P)
     must(not os.path.exists(P["low"]), "다시 20개 이상으로 채우면 부족.txt 지움")
 
@@ -405,8 +428,8 @@ def self_test():
     for f in standby_list(P): os.remove(os.path.join(P["sb"], f))
     open(os.path.join(P["sb"], "A_깨짐.json"), "w").write("{깨짐")
     w(os.path.join(P["sb"], "B_주문없음.json"), {"작업": "그리기", "회차": "없는회차", "단계": "완성"})
-    w(os.path.join(P["sb"], "C_끼어들기.json"), {"작업": "채점", "끼어들기": True})
-    w(os.path.join(P["sb"], "D_정상.json"), {"작업": "채점", "회차": "상비시험_01", "단계": "완성"})
+    w(os.path.join(P["sb"], "C_끼어들기.json"), {"작업": "그리기", "끼어들기": True})
+    w(os.path.join(P["sb"], "D_정상.json"), {"작업": "그리기", "회차": "상비시험_01", "단계": "완성"})
     feed()
     must(main_queue(P) == [PREFIX + "D_정상.json"] and sorted(os.listdir(P["bad"])) == ["A_깨짐.json", "B_주문없음.json", "C_끼어들기.json"],
          "읽을 수 없음·주문서 없음·끼어들기 요청은 불량으로 빼고 다음 정상 요청을 옮김")
@@ -429,11 +452,31 @@ def self_test():
 
     # 틈 기다림: 두 번째 볼 때 본 작업이 생기면 물러남
     for f in main_queue(P): os.remove(os.path.join(P["req"], f))
-    w(os.path.join(P["sb"], "E_틈.json"), {"작업": "채점", "회차": "상비시험_02", "단계": "완성"})
+    w(os.path.join(P["sb"], "E_틈.json"), {"작업": "그리기", "회차": "상비시험_02", "단계": "완성"})
     import threading
     threading.Timer(0.3, lambda: w(P["running"], {"이름": "본작업"})).start()
     r = feed_once(P, settle=1, auto_prio=False)
     must(r.startswith("본 작업 우선") and "E_틈.json" in standby_list(P), "art_jobs 가 진행중.json 을 쓰는 틈에도 끼어들지 않음(두 번 봄)")
+
+    # 2026-12-02(대표 지시): 둘째 줄(1050·CPU)이 이미 할 줄 아는 작업은 본 줄 사정과 상관없이 둘째요청\ 으로 바로 옮김
+    for f in main_queue(P): os.remove(os.path.join(P["req"], f))
+    for f in standby_list(P): os.remove(os.path.join(P["sb"], f))
+    w(P["running"], {"이름": "딴일"})   # 본 줄이 바빠도
+    w(os.path.join(P["sb"], "F_채점.json"), {"작업": "채점", "회차": "상비시험_03", "단계": "완성"})
+    w(os.path.join(P["sb"], "G_깊이.json"), {"작업": "깊이", "회차": "상비시험_04"})
+    w(os.path.join(P["sb"], "H_그리기.json"), {"작업": "그리기", "회차": "상비시험_05", "단계": "완성"})
+    r = feed_once(P, settle=0, auto_prio=False)
+    must(sorted(os.listdir(P["l2"])) == ["F_채점.json", "G_깊이.json"] and "F_채점.json" not in standby_list(P) and "G_깊이.json" not in standby_list(P),
+         "채점·깊이는 본 줄이 바빠도 즉시 둘째요청\\ 으로(3060 안 거침) — " + r)
+    must("H_그리기.json" in standby_list(P) and not os.path.exists(os.path.join(P["req"], PREFIX + "H_그리기.json")),
+         "그리기는 그대로 상비 줄에 남아 본 줄 차례를 기다림(둘째 줄이 못 하는 일)")
+    must("둘째 줄로 옮김 F_채점.json" in open(P["log"], encoding="utf-8").read(), "옮긴 기록을 기록.txt 에(까닭 포함)")
+    os.remove(P["running"])
+    for i in range(5):
+        w(os.path.join(P["sb"], f"I_넘침{i}.json"), {"작업": "채점", "회차": "상비시험_06", "단계": "완성"})
+    feed_once(P, settle=0, auto_prio=False)
+    must(len(os.listdir(P["l2"])) <= 5, "한 번에 최대 3개만 둘째 줄로(쌓아 두지 않음, 기존 둘 포함 과하지 않게)")
+
     shutil.rmtree(d, ignore_errors=True)
 
     # 곁줄 인지(2026-12-01): 곁줄이 그리는 중이면 3060 일은 안 옮김 · 죽은 표시는 무시 · 표시·표본 파일은 요청 아님
@@ -486,9 +529,9 @@ def self_test():
     must(os.path.exists(P["prio"]) and "우선순위.json" not in standby_list(P), "우선순위.json 은 상비 줄 개수에 안 셈")
     clear()
     # 끊겨 되돌아온 0_ 요청도 점수를 따름(곁가지가 1화 일을 앞지르지 않음), 같은 점수면 0_ 먼저
-    w(os.path.join(P["sb"], "0_설정_mil.json"), {"작업": "채점", "회차": "상비시험_P2_01_설정_mil"})
-    w(os.path.join(P["sb"], "P1_09_눈입_rang.json"), {"작업": "채점", "회차": "상비시험_P1_02_눈입_rang"})
-    w(os.path.join(P["sb"], "0_눈입_rang.json"), {"작업": "채점", "회차": "상비시험_P1_02_눈입_rang"})
+    w(os.path.join(P["sb"], "0_설정_mil.json"), {"작업": "그리기", "회차": "상비시험_P2_01_설정_mil", "단계": "완성"})
+    w(os.path.join(P["sb"], "P1_09_눈입_rang.json"), {"작업": "그리기", "회차": "상비시험_P1_02_눈입_rang", "단계": "완성"})
+    w(os.path.join(P["sb"], "0_눈입_rang.json"), {"작업": "그리기", "회차": "상비시험_P1_02_눈입_rang", "단계": "완성"})
     feed(); must(q() == [PREFIX + "0_눈입_rang.json"], "같은 점수면 끊겼던 0_ 요청이 먼저, 0_ 곁가지는 1화 일 뒤")
     clear(); shutil.rmtree(d, ignore_errors=True)
 
