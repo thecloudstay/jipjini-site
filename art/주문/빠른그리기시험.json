@@ -1,0 +1,172 @@
+{
+ "회차": "빠른그리기시험",
+ "설명": "2026-12-01 빠른 그리기 시험 — 완성 단계(832×1216, 28걸음)를 걸음 줄이기 학습 파일 후보와 같은 씨앗·같은 지시어로 나란히. 도구/빠른그리기시험.py 가 읽음(painter.py 본 줄은 이 주문을 그리지 않음).",
+ "주문": [
+  {
+   "id": "빠른-sae-정면",
+   "종류": "시험",
+   "인물": [
+    "sae"
+   ],
+   "장면": "빠른 시험 새댁 정면 서기(자세 뼈대 자동 4.5등신·참고 어댑터는 인물 설정 그대로)",
+   "구도": "전신, 정면",
+   "표정": "기본",
+   "몸짓": "서기",
+   "배경": "흰 바탕",
+   "그림자": "없음",
+   "구도_꼬리표": "full body, front view",
+   "씨앗": 70000,
+   "단계": "완성",
+   "빼는말시험": true
+  },
+  {
+   "id": "빠른-rang-01",
+   "종류": "시험",
+   "인물": [
+    "rang"
+   ],
+   "장면": "빠른 시험 새신랑 서기",
+   "구도": "전신, 눈높이",
+   "표정": "기본",
+   "몸짓": "서기",
+   "배경": "흰 바탕",
+   "그림자": "없음",
+   "구도_꼬리표": "full body, eye level",
+   "씨앗": 70025,
+   "단계": "완성"
+  },
+  {
+   "id": "빠른-세트-35",
+   "세트자리": {
+    "세기": 0.35
+   },
+   "대체": {
+    "종류": "배경",
+    "단계": "완성",
+    "씨앗": 32027,
+    "배경": "꽉 채움",
+    "id": "빠른-세트-35",
+    "인물": [],
+    "장면": "식탁 동트기전 카메라 허리·눈높이",
+    "공통": "scenery, no humans, retro artstyle, 1990s (style), cel animation, hand-painted poster color background art, thick dark brown outlines, flat color, one tone shadow with hard edge, pastel colors, pale color, muted color, low saturation",
+    "지시어_추가": "the dining area of a small old Korean apartment kitchen: a square wooden dining table with a vinyl tablecloth and chairs, cherry-colored wall cabinets and a stainless steel sink behind, a round wall clock, yellowed floral wallpaper, aluminum sash window, a wooden room door with a brass-colored knob, yellowish vinyl floor, fluorescent ceiling light, eye level, room before dawn, the window glows pale blue-lavender, lamp still on, dim blue-gray room, a hint of cold light, detailed background.",
+    "빼는말_통째": "lowres, text, letters, watermark, signature, people, person, human, character, photo, photorealistic, 3d render, realistic, lens flare, bloom, gradient, soft shading, sketch, blurry, worst quality, low quality",
+    "학습파일": [],
+    "크기": [
+     1152,
+     864
+    ],
+    "깊이": {
+     "그림": "입체/s01L/식탁/k12e_배경깊이.png",
+     "세기": 0.7,
+     "끝": 0.75
+    },
+    "윤곽": {
+     "그림": "입체/s01L/식탁/k12e_배경윤곽.png",
+     "세기": 0.35,
+     "끝": 0.5
+    },
+    "컷": [
+     "k12e"
+    ],
+    "채도목표": "0.10~0.24 (인물 띠 0.17~0.37 보다 한 단계 아래)",
+    "밑그림": {
+     "그림": "결과/s01L_배경/완성/s01L-배경-식탁-밤-*.png (같은 카메라의 밤판이 있으면)",
+     "세기": 0.55,
+     "_메모": "선·가구는 밤판 그대로, 빛 색만 바꿈"
+    }
+   }
+  },
+  {
+   "id": "빠른-세트-50",
+   "세트자리": {
+    "세기": 0.5
+   },
+   "대체": {
+    "종류": "배경",
+    "단계": "완성",
+    "씨앗": 32046,
+    "배경": "꽉 채움",
+    "id": "빠른-세트-50",
+    "인물": [],
+    "장면": "아파트앞 오후 카메라 전신·뒷모습",
+    "공통": "scenery, no humans, retro artstyle, 1990s (style), cel animation, hand-painted poster color background art, thick dark brown outlines, flat color, one tone shadow with hard edge, pastel colors, pale color, muted color, low saturation",
+    "지시어_추가": "the front of an old four-story Korean walk-up apartment building from 1999: long open corridor balconies with painted steel pipe railings, one railing tilted, cracked faded concrete walls with brown stain shapes, aluminum sash windows with iron security bars, a small entrance with a plain blank plaque, an old street lamp, a small paved yard, eye level, warm late afternoon slanted sunlight from the left, cream and pale gold light, long hard-edged shadows, pale blue sky, detailed background. Exterior: no walls or ceiling box, open sky.",
+    "빼는말_통째": "lowres, text, letters, watermark, signature, people, person, human, character, photo, photorealistic, 3d render, realistic, lens flare, bloom, gradient, soft shading, sketch, blurry, worst quality, low quality",
+    "학습파일": [],
+    "크기": [
+     1152,
+     864
+    ],
+    "깊이": {
+     "그림": "입체/s01L/아파트앞/k04a_배경깊이.png",
+     "세기": 0.7,
+     "끝": 0.75
+    },
+    "윤곽": {
+     "그림": "입체/s01L/아파트앞/k04a_배경윤곽.png",
+     "세기": 0.35,
+     "끝": 0.5
+    },
+    "컷": [
+     "k04a"
+    ],
+    "채도목표": "0.10~0.24 (인물 띠 0.17~0.37 보다 한 단계 아래)"
+   }
+  },
+  {
+   "id": "빠른-두인물",
+   "종류": "시험",
+   "인물": [
+    "sae",
+    "rang"
+   ],
+   "장면": "빠른 시험 두 인물 나란히",
+   "구도": "전신, 정면",
+   "자세": "없음",
+   "표정": "기본",
+   "몸짓": "서기",
+   "배경": "흰 바탕",
+   "그림자": "없음",
+   "공통": "1girl, 1boy, two people standing side by side, full body, front view, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+   "씨앗": 70100,
+   "단계": "완성",
+   "빼는말시험": true
+  }
+ ],
+ "덧칠": [
+  {
+   "이름": "덧칠-sae-35",
+   "입력": "빠른-sae-정면",
+   "세기": 0.35
+  },
+  {
+   "이름": "덧칠-sae-50",
+   "입력": "빠른-sae-정면",
+   "세기": 0.5,
+   "빼는말시험": true
+  },
+  {
+   "이름": "덧칠-rang-50-선잡기",
+   "입력": "빠른-rang-01",
+   "세기": 0.5,
+   "선잡기": {
+    "세기": 0.5,
+    "끝": 0.6
+   }
+  },
+  {
+   "이름": "덧칠-두인물-35",
+   "입력": "빠른-두인물",
+   "세기": 0.35,
+   "인물수": 2
+  },
+  {
+   "이름": "덧칠-세트-50",
+   "입력": "빠른-세트-50",
+   "세기": 0.5,
+   "장면": true
+  }
+ ],
+ "_세트자리": "대표 컴퓨터의 주문\\*_세트*.json(set_build 칠주문, 색 밑그림 세기 0.35·0.5) 가운데 가장 새 것에서 그 세기의 첫 주문을 골라 씀. 없거나 밑그림 파일이 없으면 「대체」(s01L 배경 시험판, 깊이·윤곽 조건, 학습 파일 끔)."
+}

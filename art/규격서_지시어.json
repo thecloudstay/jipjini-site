@@ -1,5 +1,5 @@
 {
- "판": 11,
+ "판": 12,
  "공통": "solo, full body, standing, front view, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
  "빼는말": "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, 2girls, 2boys, multiple girls, multiple boys, extra head, realistic, 3d, photo, nsfw, blood, chibi, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow",
  "그림자": {
@@ -44,5 +44,61 @@
  "_판10_고침3": "09:49 대표가 판9c-sae(학습 파일 없음)를 새댁 기준점으로 지정 → 인물 그림 기본 학습 파일 끔(사물·배경은 셀 채색 그대로)",
  "_판10_고침4": "판16: 「light shadows」를 바닥 그림자로 읽어 발밑에 색 판·물웅덩이가 생김(판9c에는 없음) → 그림자 낱말을 판9c 때 값으로 되돌리고 바닥 그림자를 빼는 말에 더함",
  "마네킹_기본": false,
- "_판11_까닭": "2026-11-30 판20 원인 가르기(판9c 방식에 장치를 하나씩만 켬): ①판9c 그대로는 똑같이 다시 나옴 ②참고 그림 어댑터 → 머리색이 밝아지고 주황 띠·굵은 눈썹이 사라지며 슬리퍼 색이 바뀜 ③마네킹 깊이 → 몸이 가늘어지고 바지가 딱 붙음 ④긴 빼는 말 → 눈썹이 사라지고 머리색이 옅어짐 ⑤그림자 낱말 → 바닥에 물웅덩이. 그래서 빼는 말·자세 세기를 판9c 값으로 되돌리고, 참고 어댑터·마네킹은 기본으로 끔(주문서에서 켤 수 있음)."
+ "_판11_까닭": "2026-11-30 판20 원인 가르기(판9c 방식에 장치를 하나씩만 켬): ①판9c 그대로는 똑같이 다시 나옴 ②참고 그림 어댑터 → 머리색이 밝아지고 주황 띠·굵은 눈썹이 사라지며 슬리퍼 색이 바뀜 ③마네킹 깊이 → 몸이 가늘어지고 바지가 딱 붙음 ④긴 빼는 말 → 눈썹이 사라지고 머리색이 옅어짐 ⑤그림자 낱말 → 바닥에 물웅덩이. 그래서 빼는 말·자세 세기를 판9c 값으로 되돌리고, 참고 어댑터·마네킹은 기본으로 끔(주문서에서 켤 수 있음).",
+ "빠른판": {
+  "후보": {
+   "H8C": {
+    "학습파일": "Hyper-SDXL-8steps-CFG-lora.safetensors",
+    "세기": 1.0,
+    "steps": 8,
+    "cfg": 5.0,
+    "표본기": "ddim",
+    "일정": "sgm_uniform",
+    "_출처": "ByteDance/Hyper-SD · CreativeML Open RAIL++-M(기타 SD 계열 조항) · 안내 세기 5~8 지원(빼는 말 유지) · 그림 프로그램 공식 작업도의 ddim/sgm_uniform"
+   },
+   "L8": {
+    "학습파일": "sdxl_lightning_8step_lora.safetensors",
+    "세기": 1.0,
+    "steps": 8,
+    "cfg": 1.0,
+    "표본기": "euler",
+    "일정": "sgm_uniform",
+    "_출처": "ByteDance/SDXL-Lightning · openrail++ · 권장 오일러/sgm_uniform·안내 0(그림 프로그램에서는 1.0 = 빼는 말 계산 안 함)"
+   },
+   "H4": {
+    "학습파일": "Hyper-SDXL-4steps-lora.safetensors",
+    "세기": 1.0,
+    "steps": 4,
+    "cfg": 1.0,
+    "표본기": "ddim",
+    "일정": "sgm_uniform",
+    "_출처": "2차 시험 — 안내 0(그림 프로그램 1.0)이라 빼는 말이 안 먹음"
+   },
+   "L4": {
+    "학습파일": "sdxl_lightning_4step_lora.safetensors",
+    "세기": 1.0,
+    "steps": 4,
+    "cfg": 1.0,
+    "표본기": "euler",
+    "일정": "sgm_uniform",
+    "_출처": "2차 시험 — 위와 같음"
+   }
+  },
+  "단계별_제안": {
+   "완성": "H8C",
+   "덧칠": "H8C"
+  },
+  "채택파일": "규격서/빠른판_채택.json",
+  "느린판_되돌림": {
+   "켬": true,
+   "얼굴여럿": true,
+   "선따름_최소": 0.55,
+   "색이탈_최대": 18,
+   "채도_최대": 0.5,
+   "덧칠_선따름_최소": 0.6,
+   "덧칠_색이탈_최대": 12
+  },
+  "_까닭": "2026-12-01 대표 「가장 적합한 것 바로 적용」: 완성 단계 장당 46.6초를 줄임. 빠른판은 고정 시험(도구/빠른그리기시험.py, 기준 28걸음과 같은 씨앗·같은 지시어)을 통과해 채택 파일에 단계 이름이 적힐 때만 켜진다. 장마다 되돌림 검사에 걸리면 그 장만 28걸음으로 다시 그린다. 시험이 잰 기준값(채택 파일 「되돌림기준」)이 위 값보다 앞선다.",
+  "_주의": "안내 세기 1.0 은 그림 프로그램이 빼는 말 계산을 아예 건너뛴다(L8·H4·L4). 우리 그리기는 빼는 말·참고 어댑터·자세 제어·색 밑그림을 쓰므로 안내 세기를 지키는 H8C 가 1순위."
+ }
 }

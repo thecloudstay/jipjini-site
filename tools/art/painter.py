@@ -341,6 +341,124 @@ CTRL_DEF = {"깊이": (0.7, 0.75), "윤곽": (0.35, 0.5)}
 
 def art_path(p): return p if (not p or os.path.isabs(p)) else os.path.join(ART, p.replace("/", os.sep))
 
+# ── 빠른판(2026-12-01 대표 「가장 적합한 것 바로 적용」) ─────────────────────────────────────────
+# 걸음 줄이기 학습 파일(Hyper-SDXL-8steps-CFG-lora, CreativeML Open RAIL++-M)을 그림 모델 바로 뒤에 모델 쪽만 붙이고
+# 걸음·안내 세기·표본기를 그 파일 권장값으로 바꾼다. 안내 세기 5 를 지키는 판이라 빼는 말이 그대로 먹는다.
+# 켜지는 조건: 규격서 「빠른판」에 후보가 있고, D:\art_train\규격서\빠른판_채택.json 의 「단계」에 그 단계 이름이 있을 때.
+# 채택 파일은 고정 시험(도구\빠른그리기시험.py)이 기준(28걸음)과 나란히 그려 통과했을 때만 쓴다. 지우면 곧바로 느린판.
+# 주문서 「빠른판」: false 면 그 주문만 끔. 환경 변수 JJ_SLOW=1 이면 모두 끔.
+# 부름말(jjstyle) 붙는 학습 파일 목록에 넣지 않고 모델 쪽 노드로 따로 붙인다(지시어가 기준판과 글자 하나 다르지 않게).
+FAST_ADOPT = os.path.join(ART, "규격서", "빠른판_채택.json")
+
+def fast_conf(R, stage, o=None, adopt=None):
+    """이 단계에 빠른판을 쓰나 → 후보 설정(이름·되돌림 기준 포함) 또는 None."""
+    F = R.get("빠른판") or {}
+    if os.environ.get("JJ_SLOW") or not F.get("후보"): return None
+    if o is not None and o.get("빠른판") is False: return None
+    A = (load(FAST_ADOPT, {}) or {}) if adopt is None else adopt
+    name = (A.get("단계") or {}).get(stage)
+    v = (F.get("후보") or {}).get(name) if name else None
+    if not v: return None
+    if adopt is None and v.get("학습파일") and not os.path.exists(os.path.join(comfy.COMFY, "models", "loras", v["학습파일"])):
+        print("  빠른판 학습 파일 없음 — 느린판으로", v["학습파일"], flush=True); return None
+    return dict(v, 이름=name, 되돌림=dict(F.get("느린판_되돌림") or {}, **(A.get("되돌림기준") or {})))
+
+def apply_fast(wf, v):
+    """작업도에 빠른판을 입힌다: 그림 모델 바로 뒤에 걸음 줄이기 학습 파일(모델 쪽만) + 그리기·얼굴 고침의 걸음·안내·표본기."""
+    if not v: return wf
+    if v.get("학습파일"):
+        wf["90"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": v["학습파일"], "strength_model": float(v.get("세기", 1.0))}}
+        for k, n in wf.items():   # 그림 모델 출력 0번(모델)을 받던 곳을 모두 학습 파일 뒤로(학습 파일·참고 어댑터·참고 토큰·얼굴 고침이 그 위에 겹침)
+            if k == "90": continue
+            for kk, val in list(n["inputs"].items()):
+                if val == ["1", 0]: n["inputs"][kk] = ["90", 0]
+    for k in ("5", "42"):
+        if k in wf:
+            wf[k]["inputs"].update({"steps": int(v["steps"]), "cfg": float(v["cfg"]), "sampler_name": v.get("표본기", "ddim"), "scheduler": v.get("일정", "sgm_uniform")})
+    return wf
+
+def edges_of(path, size=None):
+    """칠한 그림의 경계(밝기 기울기 위 12%, 18 이상) — 도구\\같은카메라검사.py background() 와 같은 셈."""
+    import numpy as np
+    from PIL import Image
+    im = Image.open(path).convert("L")
+    if size: im = im.resize(size)
+    g = np.asarray(im).astype(np.float32)
+    gx = np.zeros_like(g); gy = np.zeros_like(g); gx[:, 1:-1] = g[:, 2:] - g[:, :-2]; gy[1:-1, :] = g[2:, :] - g[:-2, :]
+    mag = np.hypot(gx, gy); return mag > max(18.0, np.percentile(mag, 88))
+
+def line_follow(ref_edges, painted, dist=6):
+    """기준 선(참/거짓 배열) 가운데 칠한 그림 경계가 dist 화소 안에 있는 비율(같은카메라검사 「세트선따름」과 같은 셈)."""
+    H, W = ref_edges.shape
+    near = edges_of(painted, (W, H))
+    for _ in range(dist):
+        n2 = near.copy(); n2[1:, :] |= near[:-1, :]; n2[:-1, :] |= near[1:, :]; n2[:, 1:] |= near[:, :-1]; n2[:, :-1] |= near[:, 1:]; near = n2
+    return float((ref_edges & near).sum()) / max(1, int(ref_edges.sum()))
+
+def cond_edges(path):
+    """윤곽 조건 그림(검은 바탕 흰 선) → 선 배열."""
+    import numpy as np
+    from PIL import Image
+    return np.asarray(Image.open(path).convert("L")) > 0
+
+def grid_de(a, b, n=16):
+    """두 그림을 n×n 칸 평균 색으로 줄여 칸마다 Lab 색 차(ΔE76)의 평균 — 같은 자리 색이 얼마나 벗어났나(작은 어긋남에는 둔함)."""
+    import numpy as np
+    from PIL import Image
+    A = np.asarray(Image.open(a).convert("RGB").resize((n, n), Image.BOX)).reshape(-1, 3).astype(float)
+    B = np.asarray(Image.open(b).convert("RGB").resize((n, n), Image.BOX)).reshape(-1, 3).astype(float)
+    return float(np.linalg.norm(_lab(A) - _lab(B), axis=1).mean())
+
+def sat_of(path):
+    """흰 바탕·검은 선을 뺀 칠한 면의 평균 채도(채점원 color_scores 와 같은 범위)."""
+    import numpy as np
+    from PIL import Image
+    im = Image.open(path).convert("RGB"); a = np.asarray(im.resize((256, max(1, int(256 * im.height / im.width)))))
+    rgb = a.reshape(-1, 3); body = (rgb.min(1) < 235) & (rgb.max(1) > 70)
+    if body.sum() < 300: return 0.0
+    return float((np.asarray(Image.fromarray(a).convert("HSV")).reshape(-1, 3)[body, 1] / 255.0).mean())
+
+def faces_of(path):
+    """애니 얼굴 수(lbpcascade_animeface). 잴 수 없으면 None."""
+    try:
+        import cv2
+        _face_h(path)   # 얼굴 찾기 틀을 읽어 둠
+        g = cv2.equalizeHist(cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2GRAY))
+        return int(len(_HC["c"].detectMultiScale(g, 1.05, 3, minSize=(32, 32))))
+    except Exception as e:
+        print("  얼굴 수 재기 실패", str(e)[:120], flush=True); return None
+
+def fast_check(o, path, v, src=None):
+    """빠른판으로 그린 한 장이 되돌림 기준을 넘는가 → (통과, 걸린 까닭 목록, 잰 값).
+    그리기: 얼굴 여럿(인물 수보다 많음)·세트 선따름(윤곽 조건)·색 이탈(색 밑그림 대비)·채도 넘침(탄 그림).
+    덧칠(src 를 주면): 입력 그림 선따름·입력 대비 색 이탈·채도 넘침."""
+    T = (v or {}).get("되돌림") or {}
+    why, val = [], {}
+    try:
+        if src:
+            val["선따름"] = round(line_follow(edges_of(src), path), 3)
+            val["색이탈"] = round(grid_de(path, src), 2)
+            if val["선따름"] < float(T.get("덧칠_선따름_최소", 0.6)): why.append(f"입력 선따름 {val['선따름']} < {T.get('덧칠_선따름_최소', 0.6)}")
+            if val["색이탈"] > float(T.get("덧칠_색이탈_최대", 12)): why.append(f"입력 대비 색 이탈 {val['색이탈']} > {T.get('덧칠_색이탈_최대', 12)}")
+        else:
+            n = len(o.get("인물") or [])
+            if n and T.get("얼굴여럿", True):
+                f = faces_of(path); val["얼굴수"] = f
+                if f is not None and f > n: why.append(f"얼굴 {f}개(인물 {n})")
+            e = o.get("윤곽"); e = e.get("그림") if isinstance(e, dict) else e
+            if e and os.path.exists(art_path(e)):
+                val["선따름"] = round(line_follow(cond_edges(art_path(e)), path), 3)
+                if val["선따름"] < float(T.get("선따름_최소", 0.55)): why.append(f"세트 선따름 {val['선따름']} < {T.get('선따름_최소', 0.55)}")
+            c = o.get("색밑그림"); c = c.get("그림") if isinstance(c, dict) else c
+            if c and os.path.exists(art_path(c)):
+                val["색이탈"] = round(grid_de(path, art_path(c)), 2)
+                if val["색이탈"] > float(T.get("색이탈_최대", 18)): why.append(f"색 밑그림 대비 색 이탈 {val['색이탈']} > {T.get('색이탈_최대', 18)}")
+        val["채도"] = round(sat_of(path), 3)
+        if val["채도"] > float(T.get("채도_최대", 0.5)): why.append(f"채도 {val['채도']} > {T.get('채도_최대', 0.5)}(탄 그림)")
+    except Exception as e:
+        val["재기실패"] = str(e)[:150]   # 잴 수 없으면 막지 않음(느린판으로 돌리면 시간만 듦) — 기록만
+    return not why, why, val
+
 def add_controls(wf, o, R, exists=os.path.exists, union_ok=None):
     """주문서 「깊이」「윤곽」 조건을 이어 붙인다. 붙인 종류 목록을 돌려줌(기록용). 그림 파일이 없으면 건너뛰고 알림."""
     if union_ok is None: union_ok = os.path.exists(os.path.join(comfy.COMFY, "models", "controlnet", comfy.UNION))
@@ -649,6 +767,8 @@ def paint(round_name, stage="초안", only=None):
             if o["_얼굴학습"]: use = [x for x in use if x[0] not in fn]
         except Exception as e: print("  학습 파일 준비 실패", o["id"], str(e)[:200]); continue
         wf, pos, neg = workflow(o, stage, R, use)
+        fv = fast_conf(R, stage, o); slow_why = None; fval = None   # 2026-12-01 빠른판(채택됐을 때만) — 걸리면 그 장만 느린판으로 다시
+        if fv: apply_fast(wf, fv)
         t = time.time(); ratio = None; tries = 0; cm = None; wfd = None; wtries = 0; blank = None; btries = 0
         while True:
             try:
@@ -658,6 +778,11 @@ def paint(round_name, stage="초안", only=None):
             imgs = [x for n in res.values() for x in (n.get("images") or [])]
             if not imgs: print("  결과 없음", o["id"]); break
             shutil.move(comfy.out_path(imgs[0]), dst)
+            if fv and slow_why is None and (fv.get("되돌림") or {}).get("켬", True):   # 마무리(색 보정·하늘) 전의 날 그림으로 잼 — 시험 때와 같은 자리
+                ok_, why_, fval = fast_check(o, dst, fv)
+                if not ok_:
+                    slow_why = why_; print(f"  {o['id']}: 빠른판 {fv['이름']} 기준 미달 {why_} — 느린판으로 다시 그림", flush=True)
+                    os.remove(dst); wf, pos, neg = workflow(o, stage, R, use); tries = wtries = btries = 0; continue
             fin = bg_finish(o, dst) if (o.get("종류") == "배경" or (not o.get("인물") and o.get("깊이"))) else None
             for pid in (o.get("인물") or [])[:1]:   # 2026-11-30 대표 「그림마다 색 톤이 조금씩 다르다」
                 sw = os.path.join(ART, "규격서", "인물", pid + "_색견본.png")
@@ -689,10 +814,12 @@ def paint(round_name, stage="초안", only=None):
                    "배경조건": [k for k, n in (("깊이", "82"), ("윤곽", "86")) if n in wf],
                    "재질근거": o.get("_재질근거"), "벽바닥경계": o.get("_경계"), "벽바닥색차": (round(wfd, 1) if wfd is not None else None), "벽바닥다시": wtries, "빈자리": (round(blank, 4) if blank is not None else None), "빈자리다시": btries, "하늘문장": o.get("_하늘"), "씨앗_실제": wf["5"]["inputs"]["seed"],
                    "색밑그림": (wf["5"]["inputs"]["denoise"] if "19" in wf else None), "마무리": fin,
-                   "색맞춤": cm, "얼굴크기_기준대비": (round(ratio, 3) if ratio else None), "다시그림": tries},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
+                   "색맞춤": cm, "얼굴크기_기준대비": (round(ratio, 3) if ratio else None), "다시그림": tries,
+                   "빠른판": (fv["이름"] if fv and not slow_why else None), "느린판되돌림": slow_why, "빠른판점검": fval,
+                   "걸음": wf["5"]["inputs"]["steps"], "실행초": comfy.LAST.get("실행초")},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
-        print(f"  {done}. {o['id']} ({stage}) {time.time() - t:.0f}초")
+        print(f"  {done}. {o['id']} ({stage}) {time.time() - t:.0f}초" + (f" · 빠른판 {fv['이름']}" if fv and not slow_why else (" · 느린판 되돌림" if slow_why else "")))
     fetch_all()   # 2026-11-30: 그린 뒤 빠진 공개 학습 파일을 마저 받아 둔다(다음 회차에 바로 쓰게)
     ipt.join()
     if _IP["새로"]: restart_comfy(); print("  그림 프로그램을 껐음 — 다음 그리기 때 참고 어댑터를 읽어 켜짐", flush=True)
@@ -891,6 +1018,29 @@ def self_test():
         must(prc and prc[0]["붙임"] and pa[80, 130].mean() > 200 and abs(pa[52, 70] - np.array([62, 108, 110])).max() < 20 and pa[80, 230].mean() == 128 and pa[150, 130].mean() == 128,
              f"인쇄물 붙이기: 간판 면 안 글자 칸 밝게 {pa[80, 130]}, 가장자리 판 색 {pa[52, 70]}, 가린 자리·면 밖은 그대로")
         must(_persp_coeffs([(0, 0), (10, 0), (10, 5), (0, 5)], 10, 5)[0] == 1.0 or abs(_persp_coeffs([(0, 0), (10, 0), (10, 5), (0, 5)], 10, 5)[0] - 1.0) < 1e-9, "원근 계수: 같은 크기 네모는 그대로")
+        # 2026-12-01 빠른판: 채택 파일이 있을 때만 켜짐 · 모델 출력을 받던 곳이 모두 학습 파일 뒤로 · 그리기·얼굴 고침 걸음 바뀜 · 되돌림 검사
+        RF = dict(R, 빠른판={"후보": {"H8C": {"학습파일": "Hyper-SDXL-8steps-CFG-lora.safetensors", "세기": 1.0, "steps": 8, "cfg": 5.0, "표본기": "ddim", "일정": "sgm_uniform"}},
+                            "느린판_되돌림": {"켬": True, "채도_최대": 0.5}})
+        must(fast_conf(RF, "완성", {}, adopt={}) is None and fast_conf(RF, "완성", {}, adopt={"단계": {"초안": "H8C"}}) is None, "채택 파일에 단계가 없으면 느린판")
+        fv = fast_conf(RF, "완성", {}, adopt={"단계": {"완성": "H8C"}, "되돌림기준": {"채도_최대": 0.42}})
+        must(fv and fv["이름"] == "H8C" and fv["되돌림"]["채도_최대"] == 0.42 and fast_conf(RF, "완성", {"빠른판": False}, adopt={"단계": {"완성": "H8C"}}) is None,
+             "채택되면 켜짐 · 시험이 잰 되돌림 기준이 규격서 값보다 앞섬 · 주문서로 끌 수 있음")
+        wfx = {"1": {"class_type": "CheckpointLoaderSimple", "inputs": {}}, "8": {"class_type": "LoraLoader", "inputs": {"model": ["1", 0], "clip": ["1", 1]}},
+               "62": {"class_type": "IPAdapterAdvanced", "inputs": {"model": ["8", 0]}}, "5": {"class_type": "KSampler", "inputs": {"model": ["62", 0], "steps": 28, "cfg": 5.0}},
+               "42": {"class_type": "FaceDetailer", "inputs": {"model": ["1", 0], "steps": 28, "cfg": 5.0}}}
+        apply_fast(wfx, fv)
+        must(wfx["90"]["inputs"]["model"] == ["1", 0] and wfx["8"]["inputs"]["model"] == ["90", 0] and wfx["8"]["inputs"]["clip"] == ["1", 1] and wfx["42"]["inputs"]["model"] == ["90", 0],
+             "걸음 줄이기 학습 파일은 그림 모델 바로 뒤(모델만), 글 해석기는 그대로")
+        must(wfx["5"]["inputs"]["steps"] == 8 and wfx["42"]["inputs"]["steps"] == 8 and wfx["5"]["inputs"]["sampler_name"] == "ddim" and wfx["5"]["inputs"]["scheduler"] == "sgm_uniform" and wfx["5"]["inputs"]["cfg"] == 5.0,
+             "그리기·얼굴 고침 모두 8걸음·ddim·sgm_uniform·안내 5")
+        hot = np.zeros((64, 64, 3), np.uint8); hot[:] = (255, 0, 0); Image.fromarray(hot).save(os.path.join(d, "탄.png"))
+        ok1, why1, _v = fast_check({"인물": []}, os.path.join(d, "탄.png"), fv)
+        ok2, _w, _v2 = fast_check({"인물": []}, os.path.join(d, "같은색.png"), fv)
+        must(not ok1 and "채도" in why1[0] and ok2, f"되돌림 검사: 탄 그림은 걸림 {why1}, 보통 그림은 통과")
+        eg = np.zeros((H, W), np.uint8); eg[:, 100] = 255; eg[120, :] = 255; Image.fromarray(eg).save(os.path.join(d, "선.png"))
+        pt = np.full((H, W, 3), 230, np.uint8); pt[:, 99:102] = 20; pt[119:122, :] = 20; Image.fromarray(pt).save(os.path.join(d, "칠.png"))
+        must(line_follow(cond_edges(os.path.join(d, "선.png")), os.path.join(d, "칠.png")) > 0.95 and line_follow(cond_edges(os.path.join(d, "선.png")), os.path.join(d, "같은색.png")) < 0.05,
+             "선따름: 선을 따른 그림 ≈1, 민 그림 ≈0")
     finally: comfy.has_node, comfy.to_input = h0, t0
     print("자체 검사", "통과" if ok else "실패")
     return ok

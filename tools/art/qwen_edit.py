@@ -2596,12 +2596,12 @@ def _ep_retouch(mjobs, rd):
         elif mode == "낮은세기": sj = float(rd.get("함께세기", 0.35))
         t = time.time()
         try:
-            wf, pos = wf_retouch(comfy.to_input(src), pos, ng, lora, sj, rd.get("씨앗") or RT_SEED, S, R, rd.get("선잡기"), keep=kname)
-            res = comfy.run(wf, timeout=1800)
-            imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
-            if not imgs: print("  덧칠 결과 없음", j["이름"], flush=True); continue
-            shutil.copyfile(comfy.out_path(imgs[0]), dst); n += 1
-            rec.update({"덧칠": sj, "덧칠지시어": pos, "덧칠빼는말": ng, "덧칠선잡기": rd.get("선잡기"), "덧칠전": src, "덧칠방식": mode, "덧칠제외인물": hit})
+            inp = comfy.to_input(src)
+            out_, pos, frec = _rt_run(lambda fv, p_=pos: wf_retouch(inp, p_, ng, lora, sj, rd.get("씨앗") or RT_SEED, S, R, rd.get("선잡기"), keep=kname, fast=fv), src, R)
+            if not out_: print("  덧칠 결과 없음", j["이름"], flush=True); continue
+            shutil.copyfile(out_, dst); n += 1
+            rec.update({"덧칠": sj, "덧칠지시어": pos, "덧칠빼는말": ng, "덧칠선잡기": rd.get("선잡기"), "덧칠전": src, "덧칠방식": mode, "덧칠제외인물": hit,
+                        "덧칠빠른판": frec.get("빠른판"), "덧칠느린판되돌림": frec.get("느린판되돌림"), "덧칠걸음": frec.get("걸음"), "덧칠걸린초": round(time.time() - t, 1)})
             with open(dst[:-4] + ".json", "w", encoding="utf-8") as f: json.dump(rec, f, ensure_ascii=False, indent=1)
             print(f"  덧칠 {j['이름']} {time.time() - t:.0f}초", flush=True)
         except Exception as e:
@@ -2709,7 +2709,7 @@ def rt_loras(order, R, resolve=None):
     if drop: print("  인물 학습 파일로 보여 뺌:", drop, flush=True)
     return [(n, w) for n, w in use if n not in drop]
 
-def wf_retouch(img, pos, neg, lora, denoise, seed, S, R, hold=None, keep=None):
+def wf_retouch(img, pos, neg, lora, denoise, seed, S, R, hold=None, keep=None, fast=None):
     """img: 그림 프로그램 입력 이름(comfy.to_input 결과). 원래 크기 그대로 VAEEncode → KSampler(denoise=세기).
     keep: 가림 그림 입력 이름(흰색 = 원본 유지, 예: 두 사람 장의 새댁 자리). 그 밖만 다시 그리고(잠재 가림) 끝에 원본을 가림대로 덮음."""
     import painter
@@ -2750,7 +2750,26 @@ def wf_retouch(img, pos, neg, lora, denoise, seed, S, R, hold=None, keep=None):
         wf["54"] = {"class_type": "ImageCompositeMasked", "inputs": {"destination": ["6", 0], "source": ["17", 0], "x": 0, "y": 0,
                     "resize_source": False, "mask": ["51", 0]}}
         wf["7"]["inputs"]["images"] = ["54", 0]
+    if fast: painter.apply_fast(wf, fast)   # 2026-12-01 빠른판(규격서 「빠른판」·채택 파일 「덧칠」): 8걸음 + 걸음 줄이기 학습 파일
     return wf, pos
+
+def _rt_run(make, src, R):
+    """make(빠른판 설정 또는 None) → (wf, pos). 덧칠도 빠른판이 채택됐으면 빠른판으로 그리고, 입력 대비 선따름·색 이탈·채도 검사에
+    걸리면 그 장만 느린판(28걸음)으로 한 번 더 → (결과 파일 경로 또는 None, 지시어, 기록)."""
+    import painter
+    fv = painter.fast_conf(R, "덧칠")
+    def go(v):
+        wf, pos = make(v); res = comfy.run(wf, timeout=1800)
+        imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
+        return (comfy.out_path(imgs[0]) if imgs else None), pos, wf["5"]["inputs"]["steps"]
+    out, pos, st = go(fv)
+    rec = {"빠른판": fv["이름"] if fv else None, "걸음": st, "실행초": comfy.LAST.get("실행초")}
+    if out and fv and (fv.get("되돌림") or {}).get("켬", True):
+        ok, why, val = painter.fast_check({}, out, fv, src=src); rec["빠른판점검"] = val
+        if not ok:
+            print(f"  덧칠 빠른판 기준 미달 {why} — 느린판으로 다시", flush=True)
+            out, pos, st = go(None); rec.update({"빠른판": None, "느린판되돌림": why, "걸음": st, "실행초": comfy.LAST.get("실행초")})
+    return out, pos, rec
 
 def rt_extra(order, src):
     """인물별 덧붙임 지시(주문 "추가": {"파일 이름 앞머리": "지시"}). 나이·머리색처럼 인물마다 달라야 하는 것(눈썹 색·숱 등)을 공통 지시어에 섞지 않으려고."""
@@ -2788,15 +2807,15 @@ def main_retouch(rn):
         if not os.path.exists(src): print("  입력 없음:", src, flush=True); continue
         t = time.time()
         try:
-            wf, pos = wf_retouch(comfy.to_input(src), pos0 + rt_extra(order, src), neg, lora, s, order.get("씨앗") or RT_SEED, S, R, order.get("선잡기"))
-            res = comfy.run(wf, timeout=1800)
-            imgs = [x for nn in res.values() for x in (nn.get("images") or [])]
-            if not imgs: print("  결과 없음", os.path.basename(dst), flush=True); continue
-            shutil.move(comfy.out_path(imgs[0]), dst); n += 1
+            inp = comfy.to_input(src)
+            out_, pos, frec = _rt_run(lambda fv: wf_retouch(inp, pos0 + rt_extra(order, src), neg, lora, s, order.get("씨앗") or RT_SEED, S, R, order.get("선잡기"), fast=fv), src, R)
+            if not out_: print("  결과 없음", os.path.basename(dst), flush=True); continue
+            shutil.move(out_, dst); n += 1
             with open(dst[:-4] + ".json", "w", encoding="utf-8") as f:
                 json.dump({"방식": "덧칠", "입력": src, "세기": s, "지시어": pos, "빼는말": neg, "체크포인트": comfy.CKPT, "학습파일": lora,
                            "표본기": R.get("표본기", "euler_ancestral"), "일정": R.get("일정", "normal"), "걸음": S["steps"], "안내": S["cfg"],
-                           "씨앗": int(order.get("씨앗") or RT_SEED), "허가": "입력은 " + EP_LIC + " 그림 — 결과도 평가용", "걸린초": round(time.time() - t, 1)},
+                           "씨앗": int(order.get("씨앗") or RT_SEED), "허가": "입력은 " + EP_LIC + " 그림 — 결과도 평가용", "걸린초": round(time.time() - t, 1),
+                           "빠른판": frec.get("빠른판"), "느린판되돌림": frec.get("느린판되돌림"), "걸음_실제": frec.get("걸음"), "실행초": frec.get("실행초")},
                           f, ensure_ascii=False, indent=1)
             print(f"  덧칠 {os.path.basename(dst)} {time.time() - t:.0f}초", flush=True)
         except Exception as e:
