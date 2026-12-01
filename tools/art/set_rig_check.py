@@ -89,7 +89,10 @@ def evaluate(rig_dir, blob_dir, cid, mp):
         pa, ga = decode(os.path.join(rig_dir, f"{cid}_배우B.png")); add("부위 번호가 표 안", set(np.unique(ga[pa >= 0]).tolist()) <= set(names), str(sorted(set(np.unique(ga[pa >= 0]).tolist()) - set(names))) or "모두 표 안")
     except Exception as e: add("그림 읽기", False, str(e)[:200])
     res = {"컷": cid, "항목": items, "통과": all(i["통과"] for i in items), "실패": [i["항목"] for i in items if not i["통과"]]}
-    with open(os.path.join(rig_dir, "합격판정.json"), "w", encoding="utf-8") as f: json.dump(res, f, ensure_ascii=False, indent=1)
+    # 고침 2026-12-01(뼈대 원인 ①, 시험 4): 컷마다 같은 이름에 덮어써 마지막 컷(k14a)만 남았다 → <컷>_합격판정.json 으로 컷별 저장.
+    # 합격판정.json(마지막 컷)은 뼈대시험.py 「첫 장 합격」 확인이 읽으므로 그대로 함께 씀.
+    for fn in (f"{cid}_합격판정.json", "합격판정.json"):
+        with open(os.path.join(rig_dir, fn), "w", encoding="utf-8") as f: json.dump(res, f, ensure_ascii=False, indent=1)
     return res
 
 

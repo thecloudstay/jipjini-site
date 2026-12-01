@@ -529,7 +529,7 @@ def main():
             log("뼈대 인형", len(RIGS), "각도")
         except Exception as e: log("뼈대 계획 못 읽음(덩어리 인형으로)", e); RIGS.clear()
     dm, im = depth_mat(), id_mat(); vl = bpy.context.view_layer; vl.material_override = None
-    rec, checks = [], {}
+    rec, checks, skipped = [], {}, []
     for c in J["카메라"]:
         cid = c["id"]; place_camera(c); cut_walls(S, c["자리"])
         if S.get("움직이는소품") and n_hinge:   # 컷마다 열림 값(촬영.json 카메라의 「열림」 {이름: 도}) — 없으면 세트 명세 값
@@ -548,8 +548,13 @@ def main():
         jag = float((np.abs(np.diff(dv.reshape(h, w), axis=1)) > 0.1 * np.maximum(dv.reshape(h, w)[:, 1:], 0.02)).mean())   # 이웃 화소가 10% 넘게 튀는 비율
         ck = {"식별_색과_같음": file_hash(pi) == file_hash(pc), "깊이_값종류": uniq, "깊이_튀는비율": round(jag, 4), "깊이_최대": round(float(dv.max()), 4), "깊이_맞은화소비": round(float((dv > 0.0005).mean()), 3)}
         checks[cid] = ck; log("점검", cid, ck)
-        if ck["식별_색과_같음"] or uniq < 30 or jag > 0.25:
-            log("실패: 식별·깊이 패스가 안 먹었다 →", cid); json.dump({"점검": checks}, open(os.path.join(out, "블렌더_기록.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1); return 3
+        # 고침 2026-12-01(뼈대 원인 ①, 시험 2): 예전엔 깊이 값종류 30 미만도 return 3 → k09e(상부장 위 4cm 카메라, 0.5m 안 깊이 1.0 포화) 하나 때문에 남은 12컷을 버리고 0/21.
+        # 식별 = 색(패스 미적용)·깊이 소음은 엔진 고장이라 지금처럼 멈춤. 깊이 한 값(포화)은 그 컷 카메라 문제라 그 컷만 적고 다음 컷으로.
+        if ck["식별_색과_같음"] or jag > 0.25:
+            log("실패: 식별·깊이 패스가 안 먹었다 →", cid); json.dump({"점검": checks, "찍은것": rec, "건너뛴것": skipped}, open(os.path.join(out, "블렌더_기록.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1); return 3
+        if uniq < 30:
+            why = "깊이 포화(카메라 막힘·너무 가까움 — 0.5m 안)" if float(dv.max()) >= 0.999 else "깊이 값종류 30 미만"
+            ck["건너뜀"] = why; skipped.append({"컷": cid, "까닭": why, "깊이_값종류": uniq}); log("건너뜀:", cid, why); continue
         if DOLLS.get(cid) or RIGS.get(cid):   # 배우 부위 패스(실패해도 배경은 살림 — set_build 가 scene3d 로 대신 계산)
             try:
                 sec, nd, meas = doll_passes(DOLLS.get(cid), out, cid, dmat); ck["배우패스초"] = sec; ck["배우수"] = nd; log("배우 패스", cid, sec, "초", nd, "명")
@@ -564,9 +569,9 @@ def main():
     if n_hinge:
         try: import set_rig as RG; checks["경첩측정"] = RG.measure_hinges()
         except Exception as e: checks["경첩측정"] = "실패: " + str(e)[:120]
-    json.dump({"점검": checks, "찍은것": rec, "물체수": len(OBJS), "자산모형": n_asset, "경첩": n_hinge}, open(os.path.join(out, "블렌더_기록.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    log("끝", len(rec), "장")
-    return 0
+    json.dump({"점검": checks, "찍은것": rec, "건너뛴것": skipped, "물체수": len(OBJS), "자산모형": n_asset, "경첩": n_hinge}, open(os.path.join(out, "블렌더_기록.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    log("끝", len(rec), "장", "· 건너뜀", len(skipped), "장")
+    return 0 if rec or not skipped else 3   # 한 장도 못 찍고 전부 포화면 실패
 
 
 if __name__ == "__main__":
