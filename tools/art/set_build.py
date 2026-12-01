@@ -21,6 +21,7 @@ ART = os.environ.get("JJ_ART") or r"D:\art_train"
 SET_DIR = os.path.join(ROOT, "art", "세트")
 LAY_ACT = os.path.join(ROOT, "art", "배치_동작")
 LAY_HOME = os.path.join(ROOT, "art", "배치_살림")
+CODE_FONT = os.path.join(ART, "글꼴")
 BG_ORDER = os.path.join(ROOT, "art", "주문")
 NOWIN = 0x08000000 if os.name == "nt" else 0
 W0, H0 = 1152, 864
@@ -611,7 +612,7 @@ def contact(J, out_dir, name="모음.png", key="_셀.png"):
         sheet.paste(Image.open(p).convert("RGB").resize((tw, th)), (x, y + 30))
         try:
             from PIL import ImageFont
-            f = ImageFont.truetype(os.path.join(ROOT, "art", "글꼴", "NanumMyeongjoExtraBold.ttf"), 20)
+            f = ImageFont.truetype(next(p for p in (os.path.join(ROOT, "art", "글꼴", "IBMPlexSansKR-Regular.ttf"), os.path.join(CODE_FONT, "IBMPlexSansKR-Regular.ttf"), r"C:\Windows\Fonts\malgun.ttf") if os.path.exists(p)), 20)
         except Exception: f = None
         d.text((x + 8, y + 4), f"{c.get('각도')}  화각 {c['세로화각']}°  높이 {c['자리'][2]}m", fill=(28, 31, 27), font=f)
     p = os.path.join(out_dir, name); sheet.save(p); return p
