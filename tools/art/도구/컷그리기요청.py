@@ -76,6 +76,7 @@ BG_STEPS = SI.SET_STEPS         # 배경 층 걸음 수 — 값은 세트일괄.
                                 # 배우 층은 넣지 않음: 인물 주문이라 painter 가 얼굴 고침을 붙이고 걸음도 단계 값(28) 그대로(painter.order_steps)
 LOCK_STALE = 6 * 3600
 REDRAW_DEFAULT = ("다시 그리기", "교체 예정")
+FLAT_STD = 4.0   # 배경 밑그림 밝기 표준편차가 이보다 작으면 민무늬(한 색 면)
 WAIT_RIG = "뼈대 기다림"         # 뼈대 기록·지도가 아직 없음 → 그릴 컷 0 으로 끝내지 않고 뼈대시험을 넣고 기다림(2026-12-01)
 EYE_WAIT_MAX = 24 * 3600        # 눈 검수 답을 이만큼 넘게 못 받은 층은 다음 묶음에서 다시 그림(요원이 멈춰도 공정이 서지 않게)
 WAIT_MAX = 3                    # 같은 뼈대를 이만큼 기다려도 안 생기면 멈추고 알림(무한 반복 막기)
@@ -356,6 +357,9 @@ def plan(ep, a):
             # 고침 2026-12-02(13-2): 구성에 인물이 없는 컷(소품·정경)은 배우 층이 없다 — 대상이 「둘 다·모름」이어도 배경만 그림(배우 뼈대 불합격에 막히지 않게)
             rig2, err2 = find_rig(place, pic, ["배경"], ep)
             if not err2 or err2.startswith(WAIT_RIG): rig, err, want = rig2, err2, ["배경"]; r["배우층뺌"] = "구성에 인물 없음"
+        elif err and want == ["배우"] and done and not r["배치인물"] and not r["얼굴"]:
+            # 고침 2026-12-02(13-2 두 번째): 배경이 합격한 뒤 남은 「배우」 층 — 인물 없는 컷에는 배우 층이 없으니 끝난 컷
+            r["배우층뺌"] = "구성에 인물 없음"; r["건너뜀"] = "이미 합격(이 도구의 합격 장부: " + "·".join(done) + " · 배우 층 없음 — 구성에 인물 없음)"; continue
         if err:
             r["건너뜀"] = err; r["앞공정"] = f"뼈대시험 {place} <시간> 첫 장 → --전체"
             if err.startswith(WAIT_RIG): r["뼈대대기"] = True
@@ -513,6 +517,8 @@ def prep(rig, ep):
         info["지운비율"] = round(float(hole.mean()), 4)
         if info["지운비율"] > 0.6: info["걸림"].append(f"인형이 화면의 {round(info['지운비율'] * 100)}% — 배경 밑그림 대부분이 메운 색(배우 층이 덮음)")
     e = _img(os.path.join(out, sb + "_윤곽.png"), "L") > 0; info["배경선비율"] = round(float(e.mean()), 4)
+    try: info["셀표준편차"] = round(float(_img(os.path.join(out, sb + "_셀.png"), "L").astype(float).std()), 2)
+    except Exception: info["셀표준편차"] = None
     if info["배경선비율"] > 0.35: info["걸림"].append(f"배경 윤곽 선 화소 {info['배경선비율']} > 0.35(소음 의심)")
     if info["배경선비율"] < 0.002: info["걸림"].append("배경 윤곽 선이 거의 없음 — 선따름을 잴 수 없음")
     if bg_only:   # 배경 층만 — 배우 지도는 건드리지 않음(불합격·없음일 수 있음)
@@ -1027,12 +1033,21 @@ def cmd_start(a):
         if not os.path.exists(sdir(bid)): break
         bid = time.strftime("%m%d_%H%M%S") + f"_{i}"
     R = f"{ep}_컷그리기{bid}"; os.makedirs(sdir(bid), exist_ok=True)
-    info_by = {}
+    info_by = {}; flat_scenes = set()
     for r in rows:   # 넘기기 전 검사: 지도를 만들고 잼 — 걸리면 그 컷은 뺌
         if r["건너뜀"] or not r["층"]: continue
         try: inf = prep({"장소": r["장소"], "시간": r["시간"], "폴더": r["뼈대"], "cid": r["cid"], "콘티": r.get("콘티"), "배경만": r.get("배경만뼈대")}, ep)
         except Exception as e: r["건너뜀"] = f"지도 준비 실패 {type(e).__name__} {str(e)[:80]}"; continue
         hard = [w for w in inf["걸림"] if "잴 수 없음" in w or "소음" in w]
+        if "배경" in r["층"] and any("잴 수 없음" in w for w in hard) and inf.get("지운비율") == 0.0 and inf.get("셀표준편차") is not None and inf["셀표준편차"] < FLAT_STD:
+            # 감독 결정 2026-12-02(09-3 안경 번쩍 — 카메라가 얼굴 49cm, 인물이 화면 86%): 초근접 컷의 배경은 무늬 없는 한 색 면이다.
+            # 선이 없어 선따름을 못 재는 것은 결함이 아니라 컷의 성질 — 새로 그리지 않고 세트 밑그림(한 색)을 그대로 배경 층으로 채택(90년대 셀: 초근접 개그 컷은 단색 배경).
+            flat = os.path.join(P()["결과"], R, "민무늬", r["그림"] + "_배경.png"); os.makedirs(os.path.dirname(flat), exist_ok=True)
+            shutil.copyfile(os.path.join(inf["폴더"], inf["배경"] + "_셀.png"), flat)
+            bk = _load(P()["장부"], {}) or {}
+            bk[f"{r['그림']}|배경"] = {"그림": flat, "선따름": None, "세기": 0, "묶음": bid, "컷": r["컷"], "때": now(), "민무늬": True}
+            _dump(P()["장부"], bk); r["층"].remove("배경"); r["민무늬배경"] = flat; flat_scenes.add(str(r["컷"]).split("-")[0]); hard = []
+            if not r["층"]: r["건너뜀"] = "이미 합격(민무늬 배경 채택 — 초근접 컷, 선 없는 한 색 면)"; info_by[r["컷"]] = dict(inf); continue
         if hard and "배경" in r["층"]:
             r["층"].remove("배경"); r.setdefault("빠진층", []).append("배경(" + "; ".join(hard) + ")")
         if inf.get("배우걸림") and "배우" in r["층"]:   # 고침 2026-12-02(03-6): 뼈대 인형 ≠ 콘티(보는대상이 안 보임 등) — 그리기 전에 뺌
@@ -1045,8 +1060,14 @@ def cmd_start(a):
     orders = make_orders(R, rows, info_by, a, ep)
     st = {"묶음": bid, "화": ep, "회차": R, "시작": now(), "시작초": time.time(), "단계": "준비", "계획": rows, "지도": info_by,
           "그림": {}, "층": {}, "요청": [], "다시": None, "그리기재시도": {}, "첫장차수": 0, "옵션": [x for x in a if x.startswith("--")], "뼈대대기": wait_note}
+    for sc in sorted(flat_scenes): put_unique(f"9_조각조립_{sc}_민무늬", piece_body(sc))   # 민무늬 배경을 채택한 장면은 조각 조립을 다시
     if not orders:
         st["단계"] = "끝"; st["끝난때"] = now(); save_state(st)
+        # 고침 2026-12-02(가짜 경보): 종료 값 1 은 「손봐야 그릴 수 있는 컷이 남았을 때」만. 남은 것이 합격·눈 검수 답 기다림·교체 예정(인물 교체 선행)뿐이면 할 일이 없는 것이지 실패가 아니다.
+        real = [r["컷"] for r in rows if r.get("건너뜀") and r.get("등급") != "교체 예정"
+                and not str(r["건너뜀"]).startswith(("이미 합격", "눈 검수 답 기다림", "검수 대상", "미룸"))]
+        if not real and not wait_ok:
+            finish(st, ("민무늬 배경 채택 " + "·".join(sorted(flat_scenes)) + " · " if flat_scenes else "") + "그릴 것 없음 — 남은 컷은 눈 검수 답·인물 교체 기다림(실패 아님)"); return 0
         if wait_ok: st["_대기끝"] = True; finish(st, wait_note); return 0
         finish(st, wait_note or "그릴 것 없음(모두 건너뜀 — 계획.md 의 까닭)"); return 1
     _dump(os.path.join(sdir(bid), "전체주문.json"), {"회차": R, "주문": orders})
