@@ -2,37 +2,43 @@
 r"""열쇠 그림 한 장 → 층 나눠 움직이기(본 공정, 2026-12-01 대표 확정 「다」). 컷 목록(움직임표 json)을 받아 일괄로 돈다.
 조사: art/점검/조사_배우움직임.md. 첫 판 컷 k05a.
 
-층 종류(컷마다 「층」에서 켜고 끔·세기 지정, 「멈춤」: true 면 움직임 없음)
-  머리카락  정수리(머리 덩어리 안쪽)는 고정, 덩어리 밖으로 삐친 가닥 끝으로 갈수록 크게 — 바람 받는 감쇠 용수철, 끝은 늦게 따라옴(물결)
-  숨        인물 전체 1~2화소 위아래(정수 화소만 — 선이 흐려지지 않게), 6칸 잡기
-  눈        반–감음–반(3칸씩). 큐원 「눈 부위만」 판(눈반·눈감음)에서 원본과 다른 곳만 오려 끼움
-  입        닫음·반·벌림(3칸마다). 대사 소리 크기 → 소리 파일 없으면 각본 대사 글자 수로 가짜 순서. 속말·해설 컷은 끔
-  옷자락    상자 안 옷(끈·치맛단·소매 끝)을 고정쪽에서 멀수록 크게 흔듦
-  소품      손에 든 물건을 상자 안에서 손 쪽 고정으로 작게 흔듦
-  기본 3칸 잡기(초당 8장). 폭 상한은 「상한」(과하면 90년대 제한 작화 맛이 깨짐) — 컷 설정이 상한을 넘으면 상한으로 깎고 판정에 적음.
+2판(2026-12-01 대표 「하나도 안 움직이네」): 1판은 가닥 끝 4.5화소(1152 화면)라 사람 눈에 안 보였다. 원인은 셋 —
+  ① 폭 상한이 너무 작았다(머리카락 8화소) ② 계속 미세하게 떠는 바람 하나뿐이라 「사건」이 없었다 ③ 판정이 「변해도 되는 곳만 변했나」만 보고
+  「보이나」를 안 봤다. → 상한을 머리 폭 기준으로 다시 잡고, 90년대식 「연기 지시」(바람 한 번·끄덕·갸웃·까딱·들썩·숨)를 시간표로 넣고,
+  머리카락을 가닥 무리로 나눠 서로 다른 늦음으로 따라오게, 「보이나」 판정을 넣었다.
 
-입력 차례(컷마다)
-  - 열쇠 그림: 「열쇠그림」 또는 「열쇠그림후보」(앞에서부터 있는 것 — 본편4 다시 그린 판 → 본편3 판)
-  - 인물 층: 열쇠 그림 옆 <id>_인물자리.png(qwen_edit.ep_whitecomp 가 남기는 합성 인물 자리) + 「배경판」 → 층 방식(드러난 곳을 배경판으로).
-    없으면 그물 방식(색·윤곽으로 머리카락·피부·인물을 가르고 드러난 곳은 주변을 살짝 늘림).
-  - 머리 자리: 3D 배치 검수(scene3d.py <id>_검수.json 「인물」 → 「머리가운데」「머리폭px」). 인형층 색 구분은 그린 그림과 자리가 어긋나 부위 경계로는 안 씀.
+층(뒤에서 앞으로)
+  배경판   주문 「배경판」(+ 열쇠 그림 옆 <id>_인물자리.png)이 있으면 그것, 없으면 열쇠 그림에서 인물 자리를 둘레 색으로 메운 판
+  몸·얼굴  인물에서 머리카락을 뺀 층(앞머리 밑 이마는 피부색으로 메움). 숨·들썩(어깨·가슴 오르내림 + 몸통 아주 약한 늘임),
+           머리 전체 회전·끄덕(목 둘레는 부드럽게 이어짐), 눈·입 판 바꿔 끼우기, 옷자락·소품 흔들림
+  머리카락 가닥 무리(앞머리·옆머리 왼·오른·뒷머리·삐침)마다 다른 용수철 — 머리가 움직이면 늦게 따라오고 지나쳤다 돌아옴, 바람 한 번이면 쓸렸다 2~3번 잦아듦
+  드러난 자리는 아래 층이 보이므로 구멍·늘어짐이 없다.
+
+연기 지시(컷 「연기」 목록, 없으면 움직임주문.py 가 각본·심리표 「겉」에서 정함)
+  {"동작": "바람", "초": 0.4, "방향": 1}   한쪽으로 쓸렸다 되돌아오며 2~3번 잦아듦(실내 컷엔 넣지 않음)
+  {"동작": "끄덕", "초": 1.0}             머리 아래로 까딱 크게 → 되돌아옴(머리카락 늦게)
+  {"동작": "갸웃", "초": 2.4, "방향": -1, "길이초": 0.8}   머리 2~4도 기울였다 돌아옴
+  {"동작": "까딱", "초": 0.9}             말 시작마다 작은 끄덕(대사 컷은 입 순서에서 자동)
+  {"동작": "들썩", "초": 0.3}             어깨가 빠르게 올라갔다 내려앉음(으쓱·놀람)
+  세기(「세기」: 약 0.5 · 중 1.0 · 강 1.6)를 곱하고, 「상한」으로 깎는다. 기본 3칸 잡기(숨은 6칸).
 
 명령(대표 컴퓨터: art_jobs 「실행」 → 도구\움직임.py. 창 없음·회차 잠금·기록은 요청\기록\<요청이름>.txt + 결과 폴더 판정 json)
   python layer_motion.py 판 <회차>     주문\<회차>.json 컷마다 큐원 편집으로 눈 2장·입 3장 판(그래픽 카드, 이미 있는 판은 건너뜀)
   python layer_motion.py 영상 <회차>   칸 그림 + mp4 + 칸 붙임 + 판정(그래픽 카드 없이). 컷 하나가 실패해도 다음 컷으로
-  python layer_motion.py 한컷 <열쇠그림> <출력폴더> [검수json|-] [대사] [인물id] [설정json]   이 작업 공간 시험(그물 방식)
+  python layer_motion.py 한컷 <열쇠그림> <출력폴더> [검수json|-] [대사] [인물id] [설정json]   이 작업 공간 시험
+  python layer_motion.py 세기비교 <열쇠그림> <출력폴더> [검수json|-] [설정json]   약·중·강 나란히 mp4
   python layer_motion.py 자체검사
 움직임표(주문\<회차>.json):
-  {"회차", "칸수": 96, "기본": {"잡기": 3, "상한": {...}, "층": {...}}, "판지시문": {판이름: 영어}, "컷": [
-    {"id", "인물", "열쇠그림후보": [...], "배치검수", "배경판", "인물자리", "대사", "대사종류": "대사|속말|해설", "대사시작초", "소리",
-     "부위상자": {"눈": [x0,y0,x1,y1], "입": [...]}, "판": [...], "씨앗", "멈춤": false,
-     "층": {"머리카락": {"세기px": 6}, "숨": {"px": 1}, "눈": {"깜빡칸": [42]}, "입": {}, "옷자락": [{"상자": [...], "고정쪽": "위", "세기px": 3}],
-            "소품": [{"상자": [...], "고정쪽": "왼", "세기px": 2}]}}]}
+  {"회차", "칸수": 96, "기본": {"잡기": 3, "세기": "중", "상한": {...}, "층": {...}}, "판지시문": {판이름: 영어}, "컷": [
+    {"id", "인물", "열쇠그림후보": [...], "배치검수", "배경판", "인물자리", "대사", "대사종류": "대사|속말|해설", "대사시작초", "소리", "실내": true,
+     "부위상자": {"눈": [x0,y0,x1,y1], "입": [...]}, "판": [...], "씨앗", "멈춤": false, "세기": "중",
+     "연기": [{"동작": "들썩", "초": 0.3}, ...], "연기근거": "각본·심리표 글",
+     "층": {"머리카락": {}, "숨": {"px": 5}, "눈": {"깜빡칸": [42]}, "입": {}, "옷자락": [{"상자": [...], "고정쪽": "위", "세기px": 12}], "소품": [...]}}]}
   층 값을 false 로 주면 그 층을 끔. 컷 「층」은 「기본」 「층」 위에 덮어씀.
 결과: 결과\<회차>_평가용\완성\<id>_<판>.png(판) · 결과\<회차>_평가용\움직임\<id>\칸\0000.png… · <id>.mp4 · <id>_칸붙임.jpg · 판정.json · 움직임_요약.json
-편집(리모션) 연결: edit_build.py 가 움직임\<id>\칸\ 을 public/s01L/edit/move/<id>/ 로 복사하고, S01LEdit.tsx 의 Pic 을
-  그 폴더가 있으면 <Img src={staticFile(`s01L/edit/move/${id}/${String(useCurrentFrame() % 칸수).padStart(4,'0')}.png`)}/> 로 바꿔 씀(칸이 1장이면 멈춤 컷 = 정지 그림).
-허가: 우리 코드. 판은 큐원 그림 2.1(qwen_edit EP_LIC 와 같음 — 대표 판단 사항). ffmpeg 은 따로 실행만(창 없이).
+편집(리모션) 연결(sh-series tools/s01L/move_link.py): edit_build.py 가 결과\s01L움직임*_평가용\움직임\<id>\칸\ 의 서로 다른 칸만 public/s01L/edit/move/<id>/ 로
+  옮기고 시간표 「움직임」에 차례를 적음 → S01LEdit.tsx 의 Pic 이 컷 안 칸 번호대로 갈아 끼움. 칸 폴더가 없거나 멈춤·「안 보임」·다른 그림에서 나온 움직임이면 정지 그림.
+허가: 우리 코드. 판은 큐원 그림 2.1(qwen_edit EP_LIC 와 같음). ffmpeg 은 따로 실행만(창 없이).
 """
 import copy, json, math, os, shutil, subprocess, sys, time
 
@@ -44,20 +50,22 @@ ART = os.environ.get("JJ_ART", r"D:\art_train")
 NOWIN = 0x08000000 if os.name == "nt" else 0
 FPS = 24
 N_FRAMES = 96
-HAIR_HOLD = 3      # 머리카락 3칸 잡기(초당 8장)
-BREATH_HOLD = 6    # 숨쉬기 6칸 잡기
+HAIR_HOLD = 3
+BREATH_HOLD = 6
 MOUTH_HOLD = 3
-BLINK = ("눈반", "눈감음", "눈반")   # 반–감음–반, 3칸씩
+BLINK = ("눈반", "눈감음", "눈반")
+LEVEL = {"약": 0.5, "중": 1.0, "강": 1.6}
+VIEW_W = 720        # 「보이나」 판정은 보통 크기(가로 720)로 줄였을 때의 화소로 잰다
 
-# 기본 설정 — 90년대 제한 작화: 3칸 잡기, 작은 폭. 상한은 컷 설정이 넘어도 이 값으로 깎음.
+# 상한(2판) — 머리카락 끝은 머리 폭 비율(6~10%, 20~40화소), 옷자락·끈 10~20, 숨 4~6(+몸통 약한 늘임), 들썩·끄덕·갸웃.
 DEFAULT = {
-    "잡기": 3,
-    "상한": {"머리카락px": 8.0, "옷자락px": 4.0, "소품px": 3.0, "숨px": 2},
-    "층": {"머리카락": {"세기px": None, "바람": 1.0, "늦음초": 0.14}, "숨": {"px": 1, "주기초": 3.2, "잡기": 6},
-           "눈": {"깜빡칸": [42]}, "입": {}, "옷자락": [], "소품": []},
+    "잡기": 3, "세기": "중",
+    "상한": {"머리카락폭비": 0.10, "머리카락px": 40.0, "옷자락px": 20.0, "소품px": 12.0, "숨px": 6, "들썩px": 14.0, "끄덕px": 12.0, "갸웃도": 4.0},
+    "중값": {"머리카락폭비": 0.07, "숨px": 5, "들썩px": 10.0, "끄덕px": 8.0, "까딱px": 3.0, "갸웃도": 3.0, "옷자락px": 12.0, "소품px": 6.0},
+    "층": {"머리카락": {}, "숨": {"주기초": 3.2, "잡기": 6}, "눈": {"깜빡칸": [42]}, "입": {}, "옷자락": [], "소품": []},
 }
+EVENTS = ("바람", "끄덕", "갸웃", "까딱", "들썩")
 
-# 판 지시문(영어 — 큐원 입력). 이름·작품·작가 없음. 「부위만」을 앞뒤로 못 박음.
 KEEP = ("Keep everything in <image1> exactly the same: same person, same pose, same hair, same glasses, same clothes, same hands, "
         "same background, same framing, same colors, same line weight and art style. ")
 PLATE_SAY = {
@@ -78,7 +86,9 @@ def log(*a):
 
 def _ap(p, art=None):
     if not p: return None
-    return p if (os.path.isabs(p) or p.startswith("/")) else os.path.join(art or ART, p)
+    # 2026-12-01 고침(대표 컴퓨터 자체검사 실패 원인): 주문의 「결과/…」 사이 글자가 「/」라 윈도에서 「\」와 섞여 경로 비교가 어긋남 → 늘 정규화
+    q = p if (os.path.isabs(p) or p.startswith("/")) else os.path.join(art or ART, p)
+    return os.path.normpath(q)
 
 
 def _rgb(p):
@@ -165,65 +175,37 @@ def segment(img, head=None, person_alpha=None):
         m = nd.binary_fill_holes(m); lab, n = nd.label(m)
         person = lab == (np.argmax(nd.sum(m, lab, range(1, n + 1))) + 1) if n else hair | face
         person |= hair | face
+        # 인물 뒤에 붙은 진한 갈색 문틀·붉은 선반은 인물이 아님(1판 세기 시험에서 머리와 함께 들려 조각남). 얼굴 안(입 속 붉은색)은 남김
+        fz = nd.binary_dilation(nd.binary_fill_holes(nd.binary_closing(face, iterations=8)), iterations=4)
+        brown = ((R - B) > 40) & (v_ < 190) & ~skin
+        red = ((h_ < 12) | (h_ > 235)) & (s_ > 70) & ~skin
+        person &= ~((brown | red) & ~fz & ~hair)
+        person = nd.binary_opening(person, iterations=2) | hair | face
+        lab, n = nd.label(person)
+        if n > 1: person = lab == (np.argmax(nd.sum(person, lab, range(1, n + 1))) + 1)
+        person = nd.binary_fill_holes(nd.binary_closing(person, iterations=4)) | person
+        # 메움으로 딸려 들어온 배경(엄지와 손가락 사이로 보이는 노란 벽·문틀)은 뺌 — 손과 함께 들려 「손에 벽 조각이 붙어 다님」(2판 세기 비교에서 봄).
+        # 남기는 것: 옷·피부·머리카락·얼굴 둘레(눈 흰자·이·안경)·어두운 선. 벽 노랑(색상 29~37)·문틀 갈색은 빠짐
+        wall = (h_ >= 29) & (h_ < 38) & (s_ > 60) & (v_ > 150)
+        disc = (xx - cx) ** 2 + (yy - cy) ** 2 < (1.6 * r) ** 2
+        mouth_zone = nd.binary_fill_holes(nd.binary_closing((skin & disc) | hair, iterations=6)) & disc & ~((skin & disc) | hair)   # 살·머리에 둘러싸인 곳 = 벌린 입·이·눈 흰자
+        metal = disc & (s_ < 60) & (v_ > 110) & nd.binary_dilation(skin | hair, iterations=18)   # 귀고리·안경다리 같은 회색 소품
+        keep = ((cloth | skin | hair | fz | metal | ((mx < 110) & ~brown)) & ~wall) | mouth_zone
+        lost = person & ~keep
+        thick = nd.binary_opening(lost, iterations=3)          # 손금·옷 주름 같은 가는 선, 소매 밝은 곳 작은 점은 남기고 굵은 배경 조각만
+        if thick.any():
+            big = nd.binary_propagation(thick, mask=lost)
+            lab, n = nd.label(big)
+            if n: big = np.isin(lab, 1 + np.nonzero(nd.sum(big, lab, range(1, n + 1)) > 60)[0])
+            person &= ~big
+        # 윤곽선까지 인물(2판 고침: 손이 움직일 때 검은 테두리가 배경에 남고 손은 테 없이 떠 보였음)
+        person |= nd.binary_dilation(person, iterations=4) & (mx < 120) & ~(((R - B) > 40) & ~nd.binary_dilation(person, iterations=1))
+    # 머리카락 둘레의 어두운 인물 화소(가는 가닥 끝·귀 옆 머리 윤곽)는 머리카락으로 — 몸 층에 남으면 머리카락이 늦게 따라올 때 조각이 떨어져 보임
+    near_h = nd.binary_dilation(hair, iterations=max(6, int(0.06 * r)))
+    fzz = nd.binary_dilation(nd.binary_fill_holes(nd.binary_closing(face, iterations=8)), iterations=2)
+    hair = hair | (person & near_h & (mx < 90) & ~fzz & (yy < cy + 0.6 * r))
     return {"hair": hair, "face": face, "person": person, "head": (float(cx), float(cy), float(r)), "core": core}
 
-
-# ── 머리카락 흔들림 ───────────────────────────────────────────────────────────
-def hair_weight(seg):
-    """머리카락 화소마다 흔들림 세기 w(0~1)와 방향(단위 벡터).
-    정수리 고정: 머리 덩어리(굵게 깎아 남은 큰 몸통)는 0. 덩어리 밖으로 삐친 가닥은 덩어리에서 멀수록 1 에 가까움.
-    덩어리 바깥 테두리도 정수리에서 먼 아래쪽(옆머리 끝)만 조금(최대 0.3) 움직임. 얼굴(피부) 둘레는 0."""
-    from scipy import ndimage as nd
-    hair, face = seg["hair"], seg["face"]; cx, cy, r = seg["head"]
-    H, W = hair.shape
-    e = max(4, int(round(0.055 * r)))
-    bulk = nd.binary_erosion(hair, iterations=e)
-    lab, n = nd.label(bulk)
-    if n: bulk = lab == (np.argmax(nd.sum(bulk, lab, range(1, n + 1))) + 1)
-    bulk = nd.binary_dilation(bulk, iterations=e) & hair
-    d = nd.distance_transform_edt(~bulk)
-    w_tip = np.clip(d / max(8.0, 0.16 * r), 0, 1)
-    ys, xs = np.nonzero(hair)
-    top = float(ys.min()); crown = (float(np.median(xs[ys < top + 0.2 * (ys.max() - top)])), top + 0.35 * r)
-    yy, xx = np.mgrid[0:H, 0:W]
-    rad = np.hypot(xx - crown[0], yy - crown[1])
-    w_rad = np.clip((rad - 0.55 * r) / (0.6 * r), 0, 1) * 0.3
-    w = np.where(hair, np.maximum(w_tip, w_rad), 0.0)
-    fz = nd.binary_dilation(face, iterations=max(3, int(0.03 * r)))
-    fd = nd.distance_transform_edt(~fz)
-    w *= np.clip(fd / max(6.0, 0.12 * r), 0, 1)        # 얼굴에 닿은 앞머리는 거의 안 움직임(눈썹·안경 안 건드림)
-    w = w ** 1.2
-    # 방향: 바람(왼→오른) 가로 + 머리 둘레를 도는 접선(옆 가닥은 위아래로 까딱)
-    vx, vy = xx - cx, yy - cy; nn = np.hypot(vx, vy) + 1e-6
-    tx, ty = -vy / nn, vx / nn          # 시계 방향 접선(화면 좌표)
-    dx, dy = 1.0 + 0.6 * tx, 0.6 * ty
-    m = np.hypot(dx, dy) + 1e-6
-    return w.astype(np.float32), (dx / m).astype(np.float32), (dy / m).astype(np.float32), crown
-
-
-def spring_signal(n=N_FRAMES, fps=FPS, f0=1.4, zeta=0.22, seed=7, wind=1.0):
-    """바람(돌풍 두 겹)을 받는 감쇠 용수철. 0칸은 멈춘 상태(열쇠 그림 그대로)에서 시작. → 칸별 -1~1."""
-    rng = np.random.default_rng(seed); ph = rng.uniform(0, 2 * np.pi, 3)
-    dt = 1.0 / fps; w0 = 2 * np.pi * f0; x = v = 0.0; out = []
-    for i in range(n + 24):
-        t = i * dt
-        F = 0.55 + 0.45 * math.sin(2 * math.pi * 0.31 * t + ph[0]) + 0.3 * math.sin(2 * math.pi * 0.83 * t + ph[1]) + 0.15 * math.sin(2 * math.pi * 1.7 * t + ph[2])
-        F *= wind * min(1.0, t / 0.4)          # 첫 0.4초에 바람이 들어옴
-        a = w0 * w0 * (F - x) - 2 * zeta * w0 * v
-        v += a * dt; x += v * dt; out.append(x)
-    s = np.array(out[:n]); s -= s[0]
-    return s / (np.abs(s).max() + 1e-6)
-
-
-def hair_disp(wf, sig, frame, amp, lag_s=0.14, fps=FPS, hold=HAIR_HOLD):
-    """3칸 잡기 시각의 머리카락 변위장(dx, dy). 가닥 끝(w 큼)은 lag 만큼 늦게 따라옴."""
-    w, ux, uy = wf[0], wf[1], wf[2]
-    t0 = (frame // hold) * hold
-    tt = np.arange(len(sig))
-    idx = np.nonzero(w > 1e-3)
-    s = np.interp(t0 - lag_s * fps * w[idx], tt, sig, left=0.0)
-    mag = np.zeros_like(w); mag[idx] = amp * w[idx] * s
-    return mag * ux, mag * uy
 
 
 def spread(dx, dy, src_mask, reach, keep_out=None):
@@ -238,11 +220,6 @@ def spread(dx, dy, src_mask, reach, keep_out=None):
     return ox, oy
 
 
-# ── 숨쉬기 ───────────────────────────────────────────────────────────────
-def breath_offset(frame, period_s=3.0, px=2, fps=FPS, hold=BREATH_HOLD):
-    """6칸 잡기, 정수 화소(0~px) 위로. 0칸은 0."""
-    t = (frame // hold) * hold / fps
-    return int(round(px * 0.5 * (1 - math.cos(2 * math.pi * t / period_s))))
 
 
 # ── 입·눈 순서 ─────────────────────────────────────────────────────────────
@@ -378,198 +355,147 @@ def _merge(base, over):
     return out
 
 
-def cut_settings(c, table_default=None):
-    """기본(DEFAULT) ← 움직임표 「기본」 ← 컷 「층」. 상한을 넘는 폭은 깎고 기록."""
-    s = _merge(DEFAULT, table_default or {})
-    s["층"] = _merge(s["층"], c.get("층") or {})
-    cap, cut_down = s["상한"], []
-    h = s["층"].get("머리카락")
-    if h and h.get("세기px") is not None and h["세기px"] > cap["머리카락px"]: cut_down.append(f"머리카락 {h['세기px']}→{cap['머리카락px']}"); h["세기px"] = cap["머리카락px"]
-    b = s["층"].get("숨")
-    if b and b.get("px", 0) > cap["숨px"]: cut_down.append(f"숨 {b['px']}→{cap['숨px']}"); b["px"] = cap["숨px"]
-    for kind, key in (("옷자락", "옷자락px"), ("소품", "소품px")):
-        for it in s["층"].get(kind) or []:
-            it.setdefault("세기px", 3.0 if kind == "옷자락" else 2.0)
-            if it["세기px"] > cap[key]: cut_down.append(f"{kind} {it['세기px']}→{cap[key]}"); it["세기px"] = cap[key]
-    if str(c.get("대사종류") or "대사") != "대사": s["층"]["입"] = False     # 속말·해설: 입 안 움직임
-    s["깎음"] = cut_down
-    return s
 
 
-class Cut:
-    def __init__(self, key_png, out_dir, cfg=None, settings=None, plates=None, n=N_FRAMES, art=None):
-        """cfg: 움직임표 컷 항목(경로는 이미 풀린 것). settings: cut_settings 결과."""
-        self.t0 = time.time(); cfg = cfg or {}; S = settings or cut_settings(cfg)
-        self.S, self.L = S, S["층"]
-        self.key_png, self.out, self.n = key_png, out_dir, n
-        self.hold = int(S.get("잡기") or 3)
-        self.img = _rgb(key_png); H, W = self.img.shape[:2]; self.W, self.H = W, H
-        head = head_from_check(cfg.get("배치검수"), cfg.get("인물"), W, H)
-        alpha = None; person = cfg.get("인물자리")
-        if person and os.path.exists(person):
-            alpha = np.asarray(Image.open(person).convert("L").resize((W, H), Image.NEAREST)).astype(np.float32) / 255.0
-        self.bg = None
-        if cfg.get("배경판") and os.path.exists(cfg["배경판"]) and alpha is not None:
-            self.bg = np.asarray(Image.open(cfg["배경판"]).convert("RGB").resize((W, H), Image.LANCZOS)).astype(np.float32)
-        self.mode = "층(인물자리+배경판)" if self.bg is not None else "그물(한 장)"
-        from scipy import ndimage as nd
-        self.seg = segment(self.img, head, alpha)
-        r = self.seg["head"][2]
-        # 머리카락
-        hl = self.L.get("머리카락")
-        self.amp = 0.0
-        if on(hl):
-            hl = hl if isinstance(hl, dict) else {}
-            self.amp = float(min(hl.get("세기px") or max(3.0, 0.03 * r), S["상한"]["머리카락px"]))   # 머리 반지름 215 → 약 6.5
-            self.wf = hair_weight(self.seg)
-            self.sig = spring_signal(n, wind=float(hl.get("바람", 1.0)))
-            self.lag = float(hl.get("늦음초", 0.14))
-        self.face_keep = nd.binary_dilation(self.seg["face"], iterations=2) & ~self.seg["hair"]
-        self.reach = int(math.ceil(self.amp * 1.6 + 3))
-        # 숨
-        br = self.L.get("숨")
-        br = (br if isinstance(br, dict) else {}) if on(br) else None
-        self.breath = (int(br.get("px", 1)), float(br.get("주기초", 3.2)), int(br.get("잡기", 6))) if br is not None else (0, 3.2, 6)
-        self.person_soft = nd.gaussian_filter(nd.binary_dilation(self.seg["person"], iterations=2).astype(np.float32), 1.5)
-        # 옷자락·소품
-        self.sways = []
-        for kind in ("옷자락", "소품"):
-            for i, it in enumerate(self.L.get(kind) or []):
-                if not it or not it.get("상자"): continue
-                base = self.seg["person"] if (kind == "옷자락" and not it.get("상자전체")) else None
-                w, m, ux, uy, bx = sway_field(it["상자"], it.get("고정쪽", "위" if kind == "옷자락" else "왼"), base, W, H)
-                sig = spring_signal(n, f0=float(it.get("빠르기", 1.8 if kind == "옷자락" else 1.2)), seed=11 + 7 * i + (0 if kind == "옷자락" else 50))
-                self.sways.append({"종류": kind, "w": w, "m": m, "u": (ux, uy), "box": bx, "amp": float(it["세기px"]), "sig": sig,
-                                   "잡기": int(it.get("잡기", self.hold)), "늦음초": float(it.get("늦음초", 0.1))})
-        # 입·눈
-        mo = self.L.get("입")
-        if mo is False or mo is None: self.mouth, self.mouth_how = [0] * n, "끔"
-        elif cfg.get("소리") and os.path.exists(cfg["소리"]): self.mouth, self.mouth_how = mouth_from_wav(cfg["소리"], n)
-        else: self.mouth, self.mouth_how = mouth_from_text(cfg.get("대사") or "", float(cfg.get("대사시작초") or 0.9), n)
-        ey = self.L.get("눈")
-        ey = (ey if isinstance(ey, dict) else {}) if on(ey) else None
-        self.blink = blink_plan(n, at=tuple(ey.get("깜빡칸") or (42,))) if on(ey) else [None] * n
-        self.patches, self.patch_info = {}, {}
-        boxes = dict(auto_boxes(self.seg), **(cfg.get("부위상자") or {}))
-        self.boxes = boxes
-        for nm, p in (plates or {}).items():
-            if not (p and os.path.exists(p)): continue
-            if (nm in EYE_PLATES and not on(ey)) or (nm in MOUTH_PLATES and not on(mo)): continue
-            why = plate_mismatch(p, key_png)
-            if why: self.patch_info[nm] = why; continue
-            part = "눈" if nm in EYE_PLATES else "입"
-            box = boxes.get(part)
-            if not box: self.patch_info[nm] = "부위 상자 없음 — 안 씀"; continue
-            got = part_patch(self.img, _rgb(p), box)
-            if got is None: self.patch_info[nm] = "원본과 다른 곳이 없음 — 안 씀"; continue
-            self.patches[nm] = got[:2]; self.patch_info[nm] = got[2]
-        
-    # 칸마다의 상태(같으면 같은 그림 — 다시 안 그림)
-    def state(self, f):
-        hs = (f // self.hold) if self.amp else 0
-        b = breath_offset(f, self.breath[1], self.breath[0], hold=self.breath[2]) if self.breath[0] else 0
-        sw = tuple(f // s["잡기"] for s in self.sways)
-        return (hs, b, sw, self.blink[f], self.mouth[f])
+# ── 머리 부위: 턱·목 기준점, 머리 층 무게, 가닥 무리 ──────────────────────────────
+def head_parts(seg):
+    """→ dict(chin, pivot, head_mask, hw(머리 회전 무게 0~1, 목 둘레 부드럽게), groups{이름: 무게}, crown, width).
+    턱: 얼굴(피부) 덩어리의 가로 폭이 가장 넓은 줄 아래에서 처음으로 폭이 절반 밑으로 떨어지는 줄(목 시작)."""
+    from scipy import ndimage as nd
+    hair, face, person = seg["hair"], seg["face"], seg["person"]
+    cx, cy, r = seg["head"]; H, W = hair.shape
+    yy, xx = np.mgrid[0:H, 0:W]
+    if face.any():
+        rows = face.sum(1); top = int(np.nonzero(rows)[0][0]); peak = int(np.argmax(rows))
+        chin = next((y for y in range(peak, H) if rows[y] < 0.5 * rows[peak]), int(np.nonzero(rows)[0][-1]))
+        fx = np.nonzero(face[top:chin].any(0))[0]; fx0, fx1 = int(fx[0]), int(fx[-1])
+        fcx = float(np.median(np.nonzero(face[peak])[0]))
+    else:
+        chin, fx0, fx1, fcx, top = int(cy + 0.8 * r), int(cx - 0.7 * r), int(cx + 0.7 * r), cx, int(cy - 0.3 * r)
+    head = nd.binary_fill_holes(nd.binary_closing(hair | (face & (yy < chin)), structure=np.ones((15, 15)))) & (yy < chin + 4)
+    hw = nd.gaussian_filter(head.astype(np.float32), 2.0)
+    neck = face & (yy >= chin) & (yy < chin + 0.35 * r)          # 목 피부만(옷깃은 몸을 따름 — 세로 이음선이 생기지 않게)
+    hw = np.maximum(hw, neck * np.clip(1 - (yy - chin) / (0.35 * r), 0, 1))        # 목: 턱에서 멀어질수록 몸을 따름(이음 늘임)
+    pivot = (fcx, float(chin))
+    ys, xs = np.nonzero(hair) if hair.any() else (np.array([cy - r]), np.array([cx]))
+    crown = (float(np.median(xs[ys < ys.min() + 0.2 * r])), float(ys.min() + 0.4 * r))
+    rad = np.hypot(xx - crown[0], yy - crown[1])
+    wr = np.clip((rad - 0.35 * r) / (0.8 * r), 0, 1)
+    # 삐침: 굵게 깎아 남은 덩어리 밖으로 삐친 가닥
+    e = max(4, int(round(0.055 * r)))
+    bulk = nd.binary_erosion(hair, iterations=e); lab, n = nd.label(bulk)
+    if n: bulk = lab == (np.argmax(nd.sum(bulk, lab, range(1, n + 1))) + 1)
+    bulk = nd.binary_dilation(bulk, iterations=e) & hair
+    tip = np.clip(nd.distance_transform_edt(~bulk) / max(8.0, 0.16 * r), 0, 1) * hair
+    fore = hair & (yy > top - 0.1 * r) & (xx >= fx0) & (xx <= fx1)
+    left = hair & (xx < fx0 + 0.05 * r) & ~fore & (yy > crown[1] - 0.1 * r)
+    right = hair & (xx > fx1 - 0.05 * r) & ~fore & (yy > crown[1] - 0.1 * r)
+    back = hair & ~fore & ~left & ~right
+    G = {"앞머리": (fore, 0.75, 2.1, 0.30), "옆머리왼": (left, 1.0, 1.55, 0.22), "옆머리오른": (right, 1.0, 1.7, 0.22),
+         "뒷머리": (back, 0.45, 2.4, 0.32), "삐침": (tip > 0.25, 1.0, 1.25, 0.16)}
+    groups = {}
+    for k, (m, gain, f0, z) in G.items():
+        w = (np.maximum(wr, tip) if k == "삐침" else wr) * gain * m
+        if w.any(): groups[k] = {"w": w.astype(np.float32), "f0": f0, "zeta": z}
+    return {"chin": chin, "pivot": pivot, "head": head, "hw": np.clip(hw, 0, 1).astype(np.float32), "groups": groups, "crown": crown,
+            "width": float(fx1 - fx0) if face.any() else 2 * r, "face_box": (fx0, top, fx1, chin)}
 
-    def disp(self, f):
-        H, W = self.H, self.W
-        dx = np.zeros((H, W), np.float32); dy = np.zeros((H, W), np.float32)
-        if self.amp:
-            hx, hy = hair_disp(self.wf, self.sig, f, self.amp, self.lag, hold=self.hold)
-            hx, hy = spread(hx, hy, self.seg["hair"], self.reach, keep_out=self.face_keep)
-            dx += hx; dy += hy
-        for s in self.sways:
-            t0 = (f // s["잡기"]) * s["잡기"]; w = s["w"]; idx = np.nonzero(w > 1e-3)
-            if not len(idx[0]): continue
-            v = np.interp(t0 - s["늦음초"] * FPS * w[idx], np.arange(len(s["sig"])), s["sig"], left=0.0)
-            mag = np.zeros_like(w); mag[idx] = s["amp"] * w[idx] * v
-            sx, sy = spread(mag * s["u"][0], mag * s["u"][1], s["m"], int(s["amp"] * 1.6 + 3), keep_out=None)
-            x0, y0, x1, y1 = s["box"]; lim = np.zeros((H, W), bool); g = int(s["amp"] * 1.6 + 3)
-            lim[max(0, y0 - g):y1 + g, max(0, x0 - g):x1 + g] = True
-            dx += np.where(lim, sx, 0); dy += np.where(lim, sy, 0)
-        b = self.state(f)[1]
-        if b: dy -= b * self.person_soft     # 위로 b 화소(인물 안은 정수 — 선이 안 흐려짐)
-        return dx, dy, b
 
-    def source(self, f):
-        src = self.img; tag = []
-        e = self.blink[f]
-        if e and e in self.patches:
-            P, A = self.patches[e]; src = src * (1 - A[..., None]) + P * A[..., None]; tag.append(e)
-        mname = MOUTH_OF[self.mouth[f]]
-        if mname in self.patches:
-            P, A = self.patches[mname]; src = src * (1 - A[..., None]) + P * A[..., None]; tag.append(mname)
-        return src, tuple(tag)
+def clean_plate(img, person):
+    """배경판이 없을 때: 인물 자리를 둘레 배경 색으로 메움(움직여 드러나는 좁은 틈만 보이므로 충분). cv2 가 있으면 글씨 메우기, 없으면 가장 가까운 배경 색."""
+    from scipy import ndimage as nd
+    m = nd.binary_dilation(person, iterations=5)
+    try:
+        import cv2
+        soft = cv2.inpaint(img.astype(np.uint8), m.astype(np.uint8) * 255, 6, cv2.INPAINT_TELEA).astype(np.float32)
+    except Exception:
+        _, (iy, ix) = nd.distance_transform_edt(m, return_indices=True)
+        soft = np.where(m[..., None], nd.gaussian_filter(img[iy, ix], (3, 3, 0)), img)
+    # 2판 고침: 글씨 메우기만 쓰면 인물 뒤 문틀·선반 같은 곧은 선이 번져 「갈색 얼룩」이 됨(세기 비교 강 72칸).
+    # 구멍 화소마다 위·아래·왼·오른 네 쪽의 가장 가까운 배경 화소를 보고, 그 바깥으로 같은 색이 곧게 이어지는 쪽(= 그 방향으로 뻗은 선·면)을
+    # 골라 그 색을 곧게 끌어옴(가까울수록 우선). 움직여 드러나는 곳은 인물 테두리에서 수십 화소 안이라 이것으로 충분.
+    out = soft.copy()
+    best = np.full(m.shape, 1e9, np.float32)
+    for axis in (0, 1):
+        A = np.moveaxis(img, axis, 0); M = np.moveaxis(m, axis, 0); n = M.shape[0]
+        cols = np.broadcast_to(np.arange(M.shape[1])[None, :], M.shape); pos = np.arange(n)[:, None]
+        idx = np.where(~M, pos, -1); lo = np.maximum.accumulate(idx, axis=0)
+        idx2 = np.where(~M, pos, n); hi = np.flip(np.minimum.accumulate(np.flip(idx2, 0), axis=0), 0)
+        for e, step in ((lo, -1), (hi, 1)):
+            ok = M & (e >= 0) & (e < n)
+            ec = np.clip(e, 0, n - 1)
+            a = A[ec, cols]
+            f1 = A[np.clip(ec + step * 6, 0, n - 1), cols]; f2 = A[np.clip(ec + step * 14, 0, n - 1), cols]
+            cons = np.maximum(np.abs(a - f1).max(-1), np.abs(a - f2).max(-1))      # 바깥으로 곧게 같은 색인가
+            cost = np.where(ok, cons + 0.6 * np.abs(pos - e), 1e9).astype(np.float32)
+            val, cost = np.moveaxis(a, 0, axis), np.moveaxis(cost, 0, axis)
+            take = cost < best
+            out[take] = val[take]; best = np.where(take, cost, best)
+    try:
+        import cv2
+        out = np.where(m[..., None], cv2.medianBlur(np.clip(out, 0, 255).astype(np.uint8), 5).astype(np.float32), out)   # 방향이 갈린 경계의 잔 톱니 정리
+    except Exception: pass
+    return np.where(m[..., None], out, img)
 
-    def render(self, f):
-        src, tag = self.source(f)
-        dx, dy, b = self.disp(f)
-        out = remap(src, dx, dy)
-        if self.bg is not None:   # 층 방식: 인물 테두리가 움직여 드러난 곳은 배경판으로
-            a0 = self.seg["person"].astype(np.float32)
-            a1 = remap(np.repeat(a0[..., None], 3, 2), dx, dy)[..., 0]
-            hole = (a0 > 0.5) & (a1 < 0.5)
-            out[hole] = self.bg[hole]
-        return out, tag, (dx, dy, b)
 
-    def _allowed(self):
-        """변해도 되는 곳: 머리카락 둘레 + 인물(숨) 둘레 + 옷자락·소품 상자 둘레 + 부위 판."""
-        from scipy import ndimage as nd
-        a = nd.binary_dilation(self.seg["hair"], iterations=self.reach + 2) if self.amp else np.zeros((self.H, self.W), bool)
-        if self.breath[0]: a |= nd.binary_dilation(self.seg["person"], iterations=self.breath[0] + 4)
-        for s in self.sways:
-            x0, y0, x1, y1 = s["box"]; g = int(s["amp"] * 1.6 + 6); a[max(0, y0 - g):y1 + g, max(0, x0 - g):x1 + g] = True
-        for P, A in self.patches.values(): a |= A > 0.01
-        return a
+def fill_under(img, hole, src):
+    """hole 화소를 src 의 가장 가까운 화소 색으로(앞머리 밑 이마 = 피부색)."""
+    from scipy import ndimage as nd
+    if not hole.any() or not src.any(): return img
+    _, (iy, ix) = nd.distance_transform_edt(~src, return_indices=True)
+    out = img.copy(); out[hole] = img[iy[hole], ix[hole]]
+    return out
 
-    def run(self, save_frames=True, mp4=None, sheet=None):
-        fr_dir = os.path.join(self.out, "칸")
-        if os.path.isdir(fr_dir): shutil.rmtree(fr_dir, ignore_errors=True)
-        os.makedirs(fr_dir, exist_ok=True)
-        cache, frames, hmag, maxd, crown_mv = {}, [], {}, 0.0, 0.0
-        if self.amp:
-            cx, cy = self.wf[3]; ci, cj = int(min(max(cy, 0), self.H - 1)), int(min(max(cx, 0), self.W - 1))
-        base = self.img.round().astype(np.int16)
-        allowed = self._allowed()
-        out_change, fringe, used = 0.0, 0, set()
-        for f in range(self.n):
-            ky = self.state(f)
-            if ky not in cache:
-                im, tag, (dx, dy, b) = self.render(f)
-                used.update(tag)
-                mag = np.hypot(dx, dy + b * self.person_soft)          # 숨을 뺀 흔들림 크기
-                if self.amp:
-                    maxd = max(maxd, float(mag[self.seg["hair"]].max()))
-                    crown_mv = max(crown_mv, float(mag[max(0, ci - 6):ci + 7, max(0, cj - 6):cj + 7].max()))
-                hmag[ky] = mag
-                u8 = im.round().astype(np.uint8)
-                ch = np.abs(u8.astype(np.int16) - base).max(2) > 12
-                out_change = max(out_change, float((ch & ~allowed).mean()))
-                wnew = (u8.min(2) > 235) & ~(base.min(2) > 235) & ch
-                fringe = max(fringe, int(wnew.sum()))
-                cache[ky] = u8
-            frames.append(cache[ky])
-            if save_frames: Image.fromarray(cache[ky]).save(os.path.join(fr_dir, f"{f:04d}.png"))
-        blinks = sum(1 for i in range(self.n) if self.blink[i] == "눈감음" and (i == 0 or self.blink[i - 1] != "눈감음")) if "눈감음" in self.patches else 0
-        mouth_sw = sum(1 for i in range(1, self.n) if self.mouth[i] != self.mouth[i - 1]) if any(m in self.patches for m in MOUTH_OF.values()) else 0
-        vid = make_mp4(fr_dir, mp4) if mp4 else None
-        sh = contact_sheet(frames, self.seg, sheet, [hmag[self.state(f)] for f in range(self.n)], self.hold) if sheet else None
-        J = {"머리·몸 밖 변화비율": round(out_change, 6), "머리·몸 밖 변화": "통과" if out_change < 1e-4 else "걸림",
-             "흰테화소_최대": fringe, "흰테": "통과" if fringe < 30 else "걸림",
-             "깜빡임수": blinks, "깜빡임": ("통과" if blinks >= 1 else "판 없음 — 못 함") if on(self.L.get("눈")) else "끔",
-             "입바뀜수": mouth_sw, "입순서": self.mouth_how,
-             "가닥끝최대이동px": round(maxd, 2), "정수리이동px": round(crown_mv, 2),
-             "정수리": ("통과" if crown_mv < 0.5 else "걸림") if self.amp else "끔",
-             "걸린초": round(time.time() - self.t0, 1)}
-        rep = {"방식": self.mode, "칸수": self.n, "초당": FPS, "서로다른칸": len(cache), "잡기": self.hold,
-               "층": {"머리카락px": round(self.amp, 2), "숨px": self.breath[0], "옷자락": sum(s["종류"] == "옷자락" for s in self.sways),
-                     "소품": sum(s["종류"] == "소품" for s in self.sways), "눈": on(self.L.get("눈")), "입": on(self.L.get("입"))},
-               "상한깎음": self.S.get("깎음", []), "머리": [round(v, 1) for v in self.seg["head"]], "머리카락화소": int(self.seg["hair"].sum()),
-               "판정": J, "판": self.patch_info, "쓴판": sorted(used), "부위상자": self.boxes,
-               "입순서": "".join("닫반벌"[m] for m in self.mouth[::MOUTH_HOLD]),
-               "깜빡임칸": [i for i, e in enumerate(self.blink) if e], "영상": vid, "칸붙임": sh, "열쇠그림": self.key_png}
-        json.dump(rep, open(os.path.join(self.out, "판정.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        return rep
+
+# ── 연기 시간표(사건 → 칸별 값) ──────────────────────────────────────────────
+def _ease(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
+
+
+def spring(u, f0, zeta, fps=FPS):
+    """입력 u(칸별)를 따라가는 감쇠 용수철의 위치(늦게 따라오고 지나쳤다 돌아옴)."""
+    w0 = 2 * np.pi * f0; dt = 1.0 / fps; x = v = 0.0; out = np.zeros(len(u))
+    for i, ui in enumerate(u):
+        for _ in range(4):   # 잘게 나눠 적분(빠른 용수철이 튀지 않게)
+            a = w0 * w0 * (ui - x) - 2 * zeta * w0 * v; v += a * dt / 4; x += v * dt / 4
+        out[i] = x
+    return out
+
+
+def timeline(events, n, k, cap, mid, fps=FPS):
+    """사건 목록 → 칸별 {각도(도), 머리dy, 어깨dy(위=음), 바람}. k = 세기 배율. 상한으로 깎음."""
+    t = np.arange(n) / fps
+    ang = np.zeros(n); hdy = np.zeros(n); sdy = np.zeros(n); wind = np.zeros(n); notes = []
+    for e in events or []:
+        kind, t0 = e.get("동작"), float(e.get("초", 0)); s = float(e.get("세기", 1.0)) * k; d = int(e.get("방향", 1)) or 1
+        if kind == "갸웃":
+            L = float(e.get("길이초", 0.9)); a = min(mid["갸웃도"] * s, cap["갸웃도"])
+            ang += d * a * (_ease((t - t0) / 0.25) - _ease((t - t0 - L) / 0.35))
+        elif kind == "끄덕":
+            a = min(mid["끄덕px"] * s, cap["끄덕px"])
+            hdy += a * (_ease((t - t0) / 0.15) - _ease((t - t0 - 0.2) / 0.25)); ang += d * 0.8 * s * (_ease((t - t0) / 0.15) - _ease((t - t0 - 0.2) / 0.25))
+        elif kind == "까딱":
+            a = min(mid["까딱px"] * s, cap["끄덕px"])
+            hdy += a * (_ease((t - t0) / 0.1) - _ease((t - t0 - 0.12) / 0.2))
+        elif kind == "들썩":
+            a = min(mid["들썩px"] * s, cap["들썩px"]); L = float(e.get("길이초", 0.45))
+            sdy -= a * (_ease((t - t0) / 0.12) - _ease((t - t0 - L) / 0.35))
+        elif kind == "바람":
+            L = float(e.get("길이초", 0.5))
+            wind += d * s * (_ease((t - t0) / 0.25) - _ease((t - t0 - L) / 0.3))
+        else: notes.append(f"모르는 동작 {kind}")
+    ang = np.clip(ang, -cap["갸웃도"], cap["갸웃도"])
+    return {"각도": ang, "머리dy": hdy, "어깨dy": sdy, "바람": wind}, notes
+
+
+def speech_bobs(mouth, hold=MOUTH_HOLD, fps=FPS):
+    """입 순서에서 말 시작(0.25초 넘는 닫힘 뒤 열림)마다 「까딱」."""
+    ev, closed = [], 99
+    for i in range(0, len(mouth), hold):
+        if mouth[i] == 0: closed += hold
+        else:
+            if closed >= int(0.25 * fps): ev.append({"동작": "까딱", "초": i / fps})
+            closed = 0
+    return ev
 
 
 def auto_boxes(seg):
@@ -623,32 +549,6 @@ def _font(sz):
     return ImageFont.load_default()
 
 
-def contact_sheet(frames, seg, dst, mags, hold=3):
-    """칸 6장 붙임: 위 줄 = 전체(작게), 가운데 = 머리 확대, 아래 = 흔들림 크기(숨 1~2화소는 뺌, 진할수록 많이 움직임).
-    맨 왼쪽은 0칸(원본), 나머지는 흔들림이 큰 잡기 칸 위주."""
-    n = len(frames)
-    holds = list(range(0, n, hold))
-    score = [float(mags[h].max()) for h in holds]
-    order = sorted(holds[1:], key=lambda h: -score[holds.index(h)])
-    pick = [0] + sorted(order[:5])
-    while len(pick) < 6: pick.append(holds[-1])
-    ys, xs = np.nonzero(seg["hair"]) if seg["hair"].any() else np.nonzero(np.ones_like(seg["hair"]))
-    H, W = frames[0].shape[:2]; pad = 30
-    x0, x1, y0, y1 = max(0, xs.min() - pad), min(W, xs.max() + pad), max(0, ys.min() - pad), min(H, ys.max() + pad)
-    cw = 384; th = int(cw * H / W); zh = int(cw * (y1 - y0) / (x1 - x0)); lab = 30
-    sheet = Image.new("RGB", (cw * 6, lab + th + zh * 2 + 8), (255, 255, 255)); d = ImageDraw.Draw(sheet); ft = _font(18)
-    for k, f in enumerate(pick):
-        im = Image.fromarray(frames[f])
-        sheet.paste(im.resize((cw, th), Image.LANCZOS), (k * cw, lab))
-        sheet.paste(im.crop((x0, y0, x1, y1)).resize((cw, zh), Image.LANCZOS), (k * cw, lab + th + 4))
-        m = np.clip(mags[f] / 4.0, 0, 1)
-        g = (frames[f].astype(np.float32).mean(2, keepdims=True) * 0.3 + 170).repeat(3, 2)
-        g = g * (1 - m[..., None]) + np.array([200, 30, 30], np.float32) * m[..., None]
-        sheet.paste(Image.fromarray(g.astype(np.uint8)).crop((x0, y0, x1, y1)).resize((cw, zh), Image.LANCZOS), (k * cw, lab + th + zh + 8))
-        d.text((k * cw + 8, 4), f"{f}칸 ({f / FPS:.2f}초)" + (" 원본" if f == 0 else f" 최대 {mags[f].max():.1f}화소"), fill=(28, 31, 27), font=ft)
-        d.line([(k * cw, 0), (k * cw, sheet.height)], fill=(220, 223, 216))
-    os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
-    sheet.save(dst, quality=90); return dst
 
 
 # ── 대표 컴퓨터 명령 ─────────────────────────────────────────────────────────
@@ -713,7 +613,293 @@ def main_plates(rn):
         log(f"  판 끝 {n}장 {time.time() - t:.0f}초")
 
 
-def run_cut(c, od, n, table_default=None, plates_dir=None, mp4_name=None):
+
+
+def cut_settings(c, table_default=None):
+    """기본(DEFAULT) ← 움직임표 「기본」 ← 컷 「층」·「세기」. 상한을 넘는 폭은 깎고 기록."""
+    s = _merge(DEFAULT, table_default or {})
+    s["층"] = _merge(s["층"], c.get("층") or {})
+    if c.get("세기") is not None: s["세기"] = c["세기"]
+    cap, cut_down = s["상한"], []
+    b = s["층"].get("숨")
+    if isinstance(b, dict) and b.get("px") is not None and b["px"] > cap["숨px"]: cut_down.append(f"숨 {b['px']}→{cap['숨px']}"); b["px"] = cap["숨px"]
+    h = s["층"].get("머리카락")
+    if isinstance(h, dict) and h.get("세기px") is not None and h["세기px"] > cap["머리카락px"]:
+        cut_down.append(f"머리카락 {h['세기px']}→{cap['머리카락px']}"); h["세기px"] = cap["머리카락px"]
+    for kind, key in (("옷자락", "옷자락px"), ("소품", "소품px")):
+        for it in s["층"].get(kind) or []:
+            if it.get("세기px") is not None and it["세기px"] > cap[key]: cut_down.append(f"{kind} {it['세기px']}→{cap[key]}"); it["세기px"] = cap[key]
+    if str(c.get("대사종류") or "대사") != "대사": s["층"]["입"] = False     # 속말·해설: 입 안 움직임
+    s["깎음"] = cut_down
+    return s
+
+
+def level_of(v):
+    return float(LEVEL.get(v, v)) if v is not None else 1.0
+
+
+class Cut:
+    def __init__(self, key_png, out_dir, cfg=None, settings=None, plates=None, n=N_FRAMES):
+        from scipy import ndimage as nd
+        self.t0 = time.time(); cfg = cfg or {}; S = settings or cut_settings(cfg)
+        self.S, self.L, self.cfg = S, S["층"], cfg
+        self.key_png, self.out, self.n = key_png, out_dir, n
+        self.hold = int(S.get("잡기") or 3); self.k = level_of(S.get("세기"))
+        cap, mid = S["상한"], S["중값"]
+        self.img = _rgb(key_png); H, W = self.img.shape[:2]; self.W, self.H = W, H
+        head = head_from_check(cfg.get("배치검수"), cfg.get("인물"), W, H)
+        alpha = None; person = cfg.get("인물자리")
+        if person and os.path.exists(person):
+            alpha = np.asarray(Image.open(person).convert("L").resize((W, H), Image.NEAREST)).astype(np.float32) / 255.0
+        self.seg = segment(self.img, head, alpha)
+        self.P = head_parts(self.seg)
+        hair, face, per = self.seg["hair"], self.seg["face"], self.seg["person"]
+        if cfg.get("배경판") and os.path.exists(cfg["배경판"]) and alpha is not None:
+            self.plate = np.asarray(Image.open(cfg["배경판"]).convert("RGB").resize((W, H), Image.LANCZOS)).astype(np.float32); self.mode = "층(인물자리+배경판)"
+        else:
+            self.plate = clean_plate(self.img, per); self.mode = "층(배경 메움)"
+        # 몸·얼굴 층: 인물 − 머리카락 + 앞머리 밑 이마(피부색으로 메움)
+        r = self.seg["head"][2]
+        self.under = hair & nd.binary_dilation(face, iterations=max(4, int(0.15 * r)))
+        # 머리카락 속(가장자리에서 깊은 곳)은 몸 층에도 남겨 둠 — 가닥이 늦게 따라올 때 머리 안쪽에 배경이 비쳐 노란 점이 생기지 않게(2판 고침)
+        inner = nd.binary_erosion(hair, iterations=max(6, int(0.1 * r)))
+        self.a_base = nd.gaussian_filter(((per & ~hair) | self.under | inner).astype(np.float32), 0.7)
+        self.a_hair = nd.gaussian_filter(hair.astype(np.float32), 0.7)
+        _, (self.uy, self.ux) = nd.distance_transform_edt(~face, return_indices=True) if face.any() else (None, (None, None))
+        # 세기·상한
+        self.hair_cap = float(min(cap["머리카락폭비"] * self.P["width"], cap["머리카락px"]))
+        hl = self.L.get("머리카락")
+        self.hair_on = on(hl)
+        hl = hl if isinstance(hl, dict) else {}
+        self.hair_amp = float(min(hl.get("세기px") or mid["머리카락폭비"] * self.P["width"] * self.k, self.hair_cap))
+        br = self.L.get("숨"); br = (br if isinstance(br, dict) else {}) if on(br) else None
+        self.breath = (min(float(br.get("px") or mid["숨px"] * self.k), cap["숨px"]), float(br.get("주기초", 3.2)), int(br.get("잡기", 6))) if br is not None else (0.0, 3.2, 6)
+        yy = np.arange(H, dtype=np.float32)[:, None]
+        ysh = self.P["chin"] + 0.3 * r
+        self.ramp = np.clip(1 - (yy - ysh) / max(1.0, H - ysh), 0.0, 1.0) * np.ones((1, W), np.float32)   # 어깨 위 1 → 화면 아래 끝 0(몸통 약한 늘임, 아래 끝에 틈이 안 생김)
+        self.ramp = self.ramp * nd.gaussian_filter(nd.binary_dilation(per, iterations=3).astype(np.float32), 2.0)
+        # 입·눈
+        mo = self.L.get("입")
+        if not on(mo): self.mouth, self.mouth_how = [0] * n, "끔"
+        elif cfg.get("소리") and os.path.exists(cfg["소리"]): self.mouth, self.mouth_how = mouth_from_wav(cfg["소리"], n)
+        else: self.mouth, self.mouth_how = mouth_from_text(cfg.get("대사") or "", float(cfg.get("대사시작초") or 0.9), n)
+        ey = self.L.get("눈"); ey = (ey if isinstance(ey, dict) else {}) if on(ey) else None
+        self.blink = blink_plan(n, at=tuple(ey.get("깜빡칸") or (42,))) if ey is not None else [None] * n
+        # 연기 시간표
+        ev = list(cfg.get("연기") or [])
+        if on(mo) and not any(e.get("동작") == "까딱" for e in ev) and not cfg.get("까딱끔"): ev += speech_bobs(self.mouth)
+        if cfg.get("실내", True) and any(e.get("동작") == "바람" for e in ev) and not cfg.get("실내바람허용"):
+            ev = [e for e in ev if e.get("동작") != "바람"]; self.notes = ["실내 컷이라 바람을 뺌"]
+        else: self.notes = []
+        self.events = ev
+        self.T, nt = timeline(ev, n, self.k, cap, mid); self.notes += nt
+        pv = self.P["pivot"]
+        self.head_dy_in = self.T["머리dy"] + self.T["어깨dy"]          # 머리는 어깨 위에 얹혀 있음(숨은 칸마다 따로 더함)
+        self.gsig = {}
+        for gname, g in self.P["groups"].items():
+            self.gsig[gname] = {"각": spring(self.T["각도"], g["f0"], g["zeta"]), "dy": spring(self.head_dy_in, g["f0"], g["zeta"]),
+                                "바람": spring(self.T["바람"], g["f0"] * 0.85, g["zeta"] * 0.9)}
+        # 옷자락·소품
+        self.sways = []
+        for kind in ("옷자락", "소품"):
+            for i, it in enumerate(self.L.get(kind) or []):
+                if not it or not it.get("상자"): continue
+                base = per if (kind == "옷자락" and not it.get("상자전체")) else None
+                w, m, ux, uy, bx = sway_field(it["상자"], it.get("고정쪽", "위" if kind == "옷자락" else "왼"), base, W, H)
+                amp = float(min(it.get("세기px") or mid[kind + "px"] * self.k, cap[kind + "px"]))
+                drive = self.T["어깨dy"] * 0.0 + np.gradient(self.head_dy_in) * 3 + self.T["바람"]   # 몸이 움직이면 흔들림(+바람)
+                drive = drive + 0.35 * np.sin(2 * np.pi * np.arange(n) / FPS / 2.2 + i)           # 숨에 딸린 작은 흔들림
+                sig = spring(drive, 1.6 if kind == "옷자락" else 1.1, 0.18)
+                sig = sig / (np.abs(sig).max() + 1e-6)
+                self.sways.append({"종류": kind, "w": w, "m": m, "u": (ux, uy), "box": bx, "amp": amp, "sig": sig, "잡기": int(it.get("잡기", self.hold))})
+        # 눈·입 판
+        self.patches, self.patch_info = {}, {}
+        self.boxes = dict(auto_boxes(self.seg), **(cfg.get("부위상자") or {}))
+        for nm, p in (plates or {}).items():
+            if not (p and os.path.exists(p)): continue
+            if (nm in EYE_PLATES and ey is None) or (nm in MOUTH_PLATES and not on(mo)): continue
+            why = plate_mismatch(p, key_png)
+            if why: self.patch_info[nm] = why; continue
+            box = self.boxes.get("눈" if nm in EYE_PLATES else "입")
+            if not box: self.patch_info[nm] = "부위 상자 없음 — 안 씀"; continue
+            got = part_patch(self.img, _rgb(p), box)
+            if got is None: self.patch_info[nm] = "원본과 다른 곳이 없음 — 안 씀"; continue
+            self.patches[nm] = got[:2]; self.patch_info[nm] = got[2]
+        yy2, xx2 = np.mgrid[0:H, 0:W].astype(np.float32)
+        self.rx, self.ry = xx2 - pv[0], yy2 - pv[1]
+
+    def _breath(self, f):
+        px, per, hold = self.breath
+        if not px: return 0.0
+        t = (f // hold) * hold / FPS
+        return float(round(px * 0.5 * (1 - math.cos(2 * math.pi * t / per)) * 2) / 2)   # 반 화소 단위
+
+    def state(self, f):
+        fh = (f // self.hold) * self.hold
+        return (fh, self._breath(f), tuple(f // s["잡기"] for s in self.sways), self.blink[f], self.mouth[f])
+
+    def fields(self, f):
+        """→ (몸·얼굴 층 변위, 머리카락 층 변위) 각 (dx, dy). 뒤로 당겨 그리기(out(p) = src(p − d))."""
+        from scipy import ndimage as nd
+        fh = (f // self.hold) * self.hold; b = self._breath(f)
+        th = math.radians(self.T["각도"][fh]); body = self.T["어깨dy"][fh] - b
+        hdy = self.T["머리dy"][fh] + body
+        c, s = math.cos(th), math.sin(th)
+        # 머리 강체: src = pivot + R(−θ)(p − pivot − (0, hdy))
+        qx, qy = self.rx, self.ry - hdy
+        sx = c * qx + s * qy; sy = -s * qx + c * qy
+        hx, hy = self.rx - sx, self.ry - sy
+        bdy = body * self.ramp
+        hw = self.P["hw"]
+        bx_ = hw * hx; by_ = hw * hy + (1 - hw) * bdy
+        for sw in self.sways:
+            t0 = (f // sw["잡기"]) * sw["잡기"]; v = sw["sig"][min(t0, self.n - 1)]
+            mag = sw["amp"] * sw["w"] * v
+            ox, oy = spread(mag * sw["u"][0], mag * sw["u"][1], sw["m"], int(sw["amp"] * 1.5 + 3))
+            x0, y0, x1, y1 = sw["box"]; g = int(sw["amp"] * 1.5 + 3); lim = np.zeros_like(hw, bool); lim[max(0, y0 - g):y1 + g, max(0, x0 - g):x1 + g] = True
+            bx_ = bx_ + np.where(lim, ox, 0); by_ = by_ + np.where(lim, oy, 0)
+        # 머리카락: 머리 강체 + 가닥 무리별 늦음(용수철 − 입력) + 바람
+        hair = self.seg["hair"]
+        if self.hair_on and self.P["groups"]:
+            sxh = np.zeros_like(hw); syh = np.zeros_like(hw)
+            for gname, g in self.P["groups"].items():
+                G = self.gsig[gname]; w = g["w"]
+                dth = math.radians(G["각"][fh] - self.T["각도"][fh])
+                ddy = G["dy"][fh] - self.head_dy_in[fh]
+                wv = G["바람"][fh] * self.hair_amp
+                sxh += w * (-self.ry * dth + wv)
+                syh += w * (self.rx * dth + ddy - 0.25 * abs(wv))
+            m = np.hypot(sxh, syh); k = np.minimum(1.0, self.hair_cap / (m + 1e-6)); sxh *= k; syh *= k
+            self.sec_max = max(getattr(self, 'sec_max', 0.0), float((m * k).max()))
+            hf = nd.gaussian_filter(hair.astype(np.float32), 4) + 1e-6
+            sxh = nd.gaussian_filter(sxh, 4) / hf * hair; syh = nd.gaussian_filter(syh, 4) / hf * hair   # 무리 경계 이음(찢김 없게)
+            reach = int(self.hair_cap * 1.3 + 4)
+            sxh, syh = spread(sxh, syh, hair, reach)
+            hrx, hry = hx + sxh, hy + syh
+        else: hrx, hry = hx, hy
+        return (bx_, by_), (hrx, hry)
+
+    def source(self, f):
+        src = self.img; tag = []
+        e = self.blink[f]
+        if e and e in self.patches:
+            P, A = self.patches[e]; src = src * (1 - A[..., None]) + P * A[..., None]; tag.append(e)
+        mname = MOUTH_OF[self.mouth[f]]
+        if mname in self.patches:
+            P, A = self.patches[mname]; src = src * (1 - A[..., None]) + P * A[..., None]; tag.append(mname)
+        return src, tuple(tag)
+
+    def render(self, f):
+        src, tag = self.source(f)
+        (bx, by), (hx, hy) = self.fields(f)
+        base = src.copy()
+        if self.uy is not None: base[self.under] = src[self.uy[self.under], self.ux[self.under]]
+        rgba_b = remap(np.dstack([base, self.a_base * 255]), bx, by)
+        rgba_h = remap(np.dstack([src, self.a_hair * 255]), hx, hy)
+        ab, ah = rgba_b[..., 3:] / 255.0, rgba_h[..., 3:] / 255.0
+        out = self.plate * (1 - ab) + rgba_b[..., :3] * ab
+        out = out * (1 - ah) + rgba_h[..., :3] * ah
+        still = (np.abs(bx) < 1e-3) & (np.abs(by) < 1e-3) & (np.abs(hx) < 1e-3) & (np.abs(hy) < 1e-3)
+        out[still] = src[still]
+        mag = np.where(self.seg["hair"], np.hypot(hx, hy), np.where(self.seg["person"], np.hypot(bx, by), 0.0))
+        return np.clip(out, 0, 255), tag, mag
+
+    def run(self, save_frames=True, mp4=None, sheet=None):
+        from scipy import ndimage as nd
+        fr_dir = os.path.join(self.out, "칸")
+        if save_frames:
+            shutil.rmtree(fr_dir, ignore_errors=True); os.makedirs(fr_dir, exist_ok=True)
+        cache, frames, mags, used = {}, [], {}, set()
+        base = self.img.round().astype(np.int16)
+        maxd = 0.0
+        for f in range(self.n):
+            ky = self.state(f)
+            if ky not in cache:
+                im, tag, mag = self.render(f); used.update(tag)
+                cache[ky] = im.round().astype(np.uint8); mags[ky] = mag.astype(np.float32); maxd = max(maxd, float(mag.max()))
+            frames.append(cache[ky])
+            if save_frames: Image.fromarray(cache[ky]).save(os.path.join(fr_dir, f"{f:04d}.png"))
+        allowed = nd.binary_dilation(self.seg["person"], iterations=int(maxd + 6))
+        # 흰 테는 층 경계 둘레에서만 센다(얼굴 안 흰자·이·안경 반사가 머리와 함께 옮겨 간 것은 테가 아님)
+        g = int(maxd + 4); per, hr = self.seg["person"], self.seg["hair"]
+        band = (nd.binary_dilation(per, iterations=g) & ~nd.binary_erosion(per, iterations=3)) | (nd.binary_dilation(hr, iterations=g) & ~nd.binary_erosion(hr, iterations=3))
+        band &= ~nd.binary_fill_holes(nd.binary_closing(self.seg["face"], iterations=6))
+        out_change, fringe = 0.0, 0
+        for u8 in cache.values():
+            ch = np.abs(u8.astype(np.int16) - base).max(2) > 12
+            out_change = max(out_change, float((ch & ~allowed).mean()))
+            fringe = max(fringe, int(((u8.min(2) > 235) & ~(base.min(2) > 235) & ch & band).sum()))
+        vis = visibility([mags[self.state(f)] for f in range(self.n)], frames, self.hold, self.W)
+        blinks = sum(1 for i in range(self.n) if self.blink[i] == "눈감음" and (i == 0 or self.blink[i - 1] != "눈감음")) if "눈감음" in self.patches else 0
+        mouth_sw = sum(1 for i in range(1, self.n) if self.mouth[i] != self.mouth[i - 1]) if any(m in self.patches for m in MOUTH_OF.values()) else 0
+        vid = make_mp4(fr_dir, mp4) if (mp4 and save_frames) else None
+        sh = contact_sheet(frames, self.seg, sheet, [mags[self.state(f)] for f in range(self.n)], self.hold) if sheet else None
+        hm = [float(mags[self.state(f)][self.seg["hair"]].max()) if self.seg["hair"].any() else 0.0 for f in range(self.n)]
+        J = dict(vis)
+        J.update({"인물 밖 변화비율": round(out_change, 6), "인물 밖 변화": "통과" if out_change < 2e-4 else "걸림",
+                  "흰테화소_최대": fringe, "흰테": "통과" if fringe < 40 else "걸림",
+                  "깜빡임수": blinks, "깜빡임": ("통과" if blinks >= 1 else "판 없음 — 못 함") if any(self.blink) else "끔",
+                  "입바뀜수": mouth_sw, "입순서": self.mouth_how, "머리카락최대px": round(max(hm), 1), "머리카락늦음최대px": round(getattr(self, 'sec_max', 0.0), 1), "전체최대px": round(maxd, 1),
+                  "걸린초": round(time.time() - self.t0, 1)})
+        rep = {"방식": self.mode, "칸수": self.n, "초당": FPS, "서로다른칸": len(cache), "잡기": self.hold, "세기": self.S.get("세기"),
+               "상한": {"머리카락px": round(self.hair_cap, 1), **{k: v for k, v in self.S["상한"].items() if k != "머리카락px"}},
+               "폭": {"머리카락px": round(self.hair_amp, 1), "숨px": self.breath[0], "옷자락·소품": [round(s["amp"], 1) for s in self.sways]},
+               "연기": self.events, "메모": self.notes + self.S.get("깎음", []), "가닥무리": sorted(self.P["groups"]),
+               "판정": J, "판": self.patch_info, "쓴판": sorted(used), "부위상자": self.boxes,
+               "입순서": "".join("닫반벌"[m] for m in self.mouth[::MOUTH_HOLD]),
+               "깜빡임칸": [i for i, e in enumerate(self.blink) if e], "영상": vid, "칸붙임": sh, "열쇠그림": self.key_png}
+        os.makedirs(self.out, exist_ok=True)
+        json.dump(rep, open(os.path.join(self.out, "판정.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        self.frames = frames
+        return rep
+
+
+def visibility(mags, frames, hold, W):
+    """사람 눈에 보이나 — 보통 크기(가로 720)로 줄였을 때의 화소로 잰다.
+    평균이동: 움직이는 곳(720 기준 1화소 이상)의 평균 이동. 보이는칸비율: 잡기 칸이 바뀔 때 720 기준 1화소 넘게 바뀐 곳이 화면의 0.4% 이상인 비율.
+    화면변화: 줄인 영상에서 앞 칸과 밝기 차 24 넘는 화소 비율의 평균. 걸림 기준: 보이는칸비율 < 0.35 또는 평균이동 < 2.5."""
+    k = VIEW_W / W
+    steps = list(range(0, len(mags), hold))
+    moving = [m * k for m in mags]
+    mean_mv = [float(m[m >= 1].mean()) if (m >= 1).any() else 0.0 for m in (moving[i] for i in steps)]
+    vis_n = 0; chg = []
+    small = [np.asarray(Image.fromarray(frames[i]).resize((VIEW_W, int(frames[i].shape[0] * k)), Image.BILINEAR)).astype(np.int16) for i in steps]
+    for a in range(1, len(steps)):
+        d = np.abs(moving[steps[a]] - moving[steps[a - 1]])
+        if (d >= 1).mean() >= 0.004: vis_n += 1
+        chg.append(float((np.abs(small[a] - small[a - 1]).max(2) > 24).mean()))
+    ratio = vis_n / max(1, len(steps) - 1); mv = float(np.mean([x for x in mean_mv if x > 0])) if any(mean_mv) else 0.0
+    return {"평균이동px_720": round(mv, 2), "최대이동px_720": round(float(max(m.max() for m in moving)), 1), "보이는칸비율": round(ratio, 2),
+            "칸사이화면변화": round(float(np.mean(chg)) if chg else 0.0, 4),
+            "보임": "통과" if (ratio >= 0.35 and mv >= 2.5) else "안 보임"}
+
+
+def contact_sheet(frames, seg, dst, mags, hold=3):
+    """칸 6장 붙임: 위 = 전체, 가운데 = 머리 확대, 아래 = 움직인 크기(진할수록 많이). 맨 왼쪽은 0칸(원본), 나머지는 많이 움직인 잡기 칸."""
+    n = len(frames); holds = list(range(0, n, hold))
+    score = {h: float(mags[h].max()) for h in holds}
+    pick = [0] + sorted(sorted(holds[1:], key=lambda h: -score[h])[:5])
+    while len(pick) < 6: pick.append(holds[-1])
+    H, W = frames[0].shape[:2]
+    ys, xs = np.nonzero(seg["hair"]) if seg["hair"].any() else (np.array([0, H - 1]), np.array([0, W - 1]))
+    pad = 50; x0, x1, y0, y1 = max(0, xs.min() - pad), min(W, xs.max() + pad), max(0, ys.min() - pad), min(H, ys.max() + int(0.9 * (ys.max() - ys.min())))
+    cw = 384; th = int(cw * H / W); zh = int(cw * (y1 - y0) / (x1 - x0)); lab = 30
+    sheet = Image.new("RGB", (cw * 6, lab + th + zh * 2 + 8), (255, 255, 255)); d = ImageDraw.Draw(sheet); ft = _font(18)
+    for k, f in enumerate(pick):
+        im = Image.fromarray(frames[f])
+        sheet.paste(im.resize((cw, th), Image.LANCZOS), (k * cw, lab))
+        sheet.paste(im.crop((x0, y0, x1, y1)).resize((cw, zh), Image.LANCZOS), (k * cw, lab + th + 4))
+        m = np.clip(mags[f] / 20.0, 0, 1)
+        g = (frames[f].astype(np.float32).mean(2, keepdims=True) * 0.3 + 170).repeat(3, 2)
+        g = g * (1 - m[..., None]) + np.array([200, 30, 30], np.float32) * m[..., None]
+        sheet.paste(Image.fromarray(g.astype(np.uint8)).crop((x0, y0, x1, y1)).resize((cw, zh), Image.LANCZOS), (k * cw, lab + th + zh + 8))
+        d.text((k * cw + 8, 4), f"{f}칸 ({f / FPS:.2f}초)" + (" 원본" if f == 0 else f" 최대 {mags[f].max():.0f}화소"), fill=(28, 31, 27), font=ft)
+        d.line([(k * cw, 0), (k * cw, sheet.height)], fill=(220, 223, 216))
+    os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
+    sheet.save(dst, quality=90); return dst
+
+
+def run_cut(c, od, n, table_default=None, plates_dir=None, mp4_name=None, save=True):
     """컷 하나(경로 풀린 항목) → 판정. 멈춤이면 0000.png 한 장만."""
     gid = c["id"]; key = c["열쇠그림"]
     os.makedirs(od, exist_ok=True)
@@ -726,7 +912,9 @@ def run_cut(c, od, n, table_default=None, plates_dir=None, mp4_name=None):
     names = c.get("판") or PLATES
     plates = {nm: os.path.join(plates_dir, f"{gid}_{nm}.png") for nm in names} if plates_dir else {}
     cut = Cut(key, od, c, S, plates, n)
-    return cut.run(mp4=os.path.join(od, (mp4_name or gid) + ".mp4"), sheet=os.path.join(od, gid + "_칸붙임.jpg"))
+    rep = cut.run(save_frames=save, mp4=os.path.join(od, (mp4_name or gid) + ".mp4"), sheet=os.path.join(od, gid + "_칸붙임.jpg"))
+    rep["_frames"] = cut.frames
+    return rep
 
 
 def main_video(rn, art=None):
@@ -740,7 +928,7 @@ def main_video(rn, art=None):
             if not c["열쇠그림"] or not os.path.exists(c["열쇠그림"]): log(f"  {gid}: 열쇠 그림 없음"); rows.append({"id": gid, "실패": "열쇠 그림 없음"}); continue
             log(f"  {gid}: 시작 · {os.path.relpath(c['열쇠그림'], art)} · 인물자리 {'있음' if os.path.exists(c['인물자리'] or '') else '없음'}")
             try:
-                rep = run_cut(c, os.path.join(root, "움직임", gid), n, order.get("기본"), done)
+                rep = run_cut(c, os.path.join(root, "움직임", gid), n, order.get("기본"), done); rep.pop("_frames", None)
                 log(f"  {gid}: {rep['방식']} · {json.dumps(rep['판정'], ensure_ascii=False)}")
                 rows.append(dict(id=gid, **rep))
             except Exception as e:
@@ -748,17 +936,47 @@ def main_video(rn, art=None):
         json.dump({"때": time.strftime("%Y-%m-%d %H:%M:%S"), "컷": rows}, open(os.path.join(root, "움직임_요약.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
-def main_one(key, out, chk=None, line="", who=None, cfg_path=None):
-    """이 작업 공간 시험: 열쇠 그림 한 장(그물 방식). cfg_path 는 컷 항목 json(층·부위상자 등)."""
+def _cfg_for(key, chk, line, who, cfg_path):
     c = json.load(open(cfg_path, encoding="utf-8")) if cfg_path else {}
     c.update({"id": c.get("id") or os.path.splitext(os.path.basename(key))[0], "열쇠그림": key, "배치검수": chk or c.get("배치검수"),
               "인물": who or c.get("인물"), "대사": line or c.get("대사", "")})
-    rep = run_cut(c, out, int(c.get("칸수") or N_FRAMES), mp4_name=c["id"] + "_머리숨")
+    return c
+
+
+def main_one(key, out, chk=None, line="", who=None, cfg_path=None):
+    """이 작업 공간 시험: 열쇠 그림 한 장. cfg_path 는 컷 항목 json(연기·층·부위상자 등)."""
+    c = _cfg_for(key, chk, line, who, cfg_path)
+    rep = run_cut(c, out, int(c.get("칸수") or N_FRAMES), mp4_name=c["id"] + "_움직임"); rep.pop("_frames", None)
     print(json.dumps(rep["판정"], ensure_ascii=False, indent=1))
     return rep
 
 
-# ── 자체 검사(그림 프로그램·실제 그림 없이) ─────────────────────────────────────
+def main_compare(key, out, chk=None, cfg_path=None):
+    """약·중·강 세 판을 각각 mp4 로, 그리고 가로로 나란히 붙인 비교 mp4(아래 한글 딱지)."""
+    c0 = _cfg_for(key, chk, "", None, cfg_path); gid = c0["id"]; reps = {}; frs = {}
+    for lv in ("약", "중", "강"):
+        c = dict(c0, 세기=lv)
+        rep = run_cut(c, os.path.join(out, lv), int(c.get("칸수") or N_FRAMES), mp4_name=f"{gid}_{lv}")
+        frs[lv] = rep.pop("_frames"); reps[lv] = rep
+        if rep.get("영상"): shutil.copyfile(rep["영상"], os.path.join(out, f"{gid}_{lv}.mp4"))
+    cw = 480; H, W = frs["중"][0].shape[:2]; ch = int(cw * H / W); lab = 44; ft = _font(24)
+    sd = os.path.join(out, "나란히"); shutil.rmtree(sd, ignore_errors=True); os.makedirs(sd)
+    for f in range(len(frs["중"])):
+        can = Image.new("RGB", (cw * 3, ch + lab), (255, 255, 255)); d = ImageDraw.Draw(can)
+        for i, lv in enumerate(("약", "중", "강")):
+            can.paste(Image.fromarray(frs[lv][f]).resize((cw, ch), Image.LANCZOS), (i * cw, 0))
+            J = reps[lv]["판정"]
+            d.text((i * cw + 12, ch + 8), f"{lv} ({LEVEL[lv]}배) · 머리카락 {reps[lv]['폭']['머리카락px']:.0f} · 숨 {reps[lv]['폭']['숨px']:.0f}화소 · {J['보임']}",
+                   fill=(28, 31, 27), font=ft)
+        can.save(os.path.join(sd, f"{f:04d}.png"))
+    vid = make_mp4(sd, os.path.join(out, f"{gid}_세기비교.mp4"))
+    summ = {lv: {"폭": reps[lv]["폭"], "판정": reps[lv]["판정"], "연기": reps[lv]["연기"]} for lv in reps}
+    json.dump(summ, open(os.path.join(out, f"{gid}_세기비교_판정.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(json.dumps({lv: summ[lv]["판정"] for lv in summ}, ensure_ascii=False, indent=1))
+    return vid, summ
+
+
+# ── 자체 검사(그림 프로그램·실제 그림·저장소 파일 없이 — 대표 컴퓨터에서도 그대로 돎) ─────────────
 def self_test():
     import tempfile
     ok = True
@@ -768,44 +986,48 @@ def self_test():
     im = np.full((H, W, 3), (248, 217, 96), np.float32)
     yy, xx = np.mgrid[0:H, 0:W]
     face = ((xx - 160) ** 2 / 55 ** 2 + (yy - 130) ** 2 / 65 ** 2) <= 1; im[face] = (253, 205, 157)
+    im[((xx - 160) ** 2 / 22 ** 2 + (yy - 205) ** 2 / 30 ** 2) <= 1] = (253, 205, 157)   # 목
     hair = (((xx - 160) ** 2 / 70 ** 2 + (yy - 95) ** 2 / 55 ** 2) <= 1) & (yy < 105); im[hair] = (42, 47, 40)
-    tip = (xx > 212) & (xx < 262) & (abs(yy - 70 - (xx - 225) * 0.2) < 3); im[tip] = (42, 47, 40)   # 옆으로 삐친 가닥
-    im[200:, 90:230] = (190, 197, 123); im[205:235, 150:154] = (120, 130, 80)                          # 옷 + 끈
+    im[(xx > 90) & (xx < 112) & (yy > 95) & (yy < 150)] = (42, 47, 40)                    # 옆머리 왼
+    tip = (xx > 212) & (xx < 262) & (abs(yy - 70 - (xx - 225) * 0.2) < 3); im[tip] = (42, 47, 40)
+    im[200:, 70:250] = (190, 197, 123); im[205:235, 150:154] = (120, 130, 80)
     d = tempfile.mkdtemp(); key = os.path.join(d, "k.png"); Image.fromarray(im.astype(np.uint8)).save(key)
     pl = im.copy(); pl[120:126, 130:190] = (30, 30, 30); Image.fromarray(pl.astype(np.uint8)).save(os.path.join(d, "k_눈감음.png"))
     pm = im.copy(); pm[160:172, 140:180] = (120, 40, 40); Image.fromarray(pm.astype(np.uint8)).save(os.path.join(d, "k_입벌림.png"))
-    c = {"id": "k", "열쇠그림": key, "대사": "괜찮아, 되지!", "부위상자": {"눈": [110, 105, 210, 145], "입": [120, 150, 200, 185]},
-         "층": {"머리카락": {"세기px": 30}, "눈": {"깜빡칸": [12]}, "옷자락": [{"상자": [140, 203, 165, 240], "고정쪽": "위", "세기px": 9}]}}
+    c = {"id": "k", "열쇠그림": key, "대사": "괜찮아, 되지!", "부위상자": {"눈": [110, 105, 210, 145], "입": [120, 150, 200, 185]}, "실내": False,
+         "연기": [{"동작": "바람", "초": 0.3}, {"동작": "갸웃", "초": 1.0}, {"동작": "들썩", "초": 0.2}],
+         "층": {"숨": {"px": 30}, "눈": {"깜빡칸": [12]}, "옷자락": [{"상자": [140, 203, 165, 240], "고정쪽": "위", "세기px": 90}]}}
     S = cut_settings(c)
-    must(S["층"]["머리카락"]["세기px"] == 8.0 and S["층"]["옷자락"][0]["세기px"] == 4.0 and len(S["깎음"]) == 2, f"상한 깎음 {S['깎음']}")
+    must(S["층"]["숨"]["px"] == 6 and S["층"]["옷자락"][0]["세기px"] == 20.0 and len(S["깎음"]) == 2, f"상한 깎음 {S['깎음']}")
     cut = Cut(key, os.path.join(d, "o"), c, S, {"눈감음": os.path.join(d, "k_눈감음.png"), "입벌림": os.path.join(d, "k_입벌림.png")}, n=48)
-    s = cut.seg
-    must(s["hair"][73, 240] and not s["hair"][130, 160], f"머리카락: 삐친 가닥은 머리카락, 얼굴 가운데는 아님 (머리카락 {int(s['hair'].sum())}화소)")
-    w = cut.wf[0]
-    must(w[73, 240] > 0.5 and w[60, 160] < 0.05, f"세기: 가닥 끝 {w[73, 240]:.2f} · 정수리 {w[60, 160]:.2f}")
+    must(cut.seg["hair"][73, 240] and not cut.seg["hair"][130, 160], "머리카락: 삐친 가닥은 머리카락, 얼굴 가운데는 아님")
+    must({"삐침", "옆머리왼"} <= set(cut.P["groups"]), f"가닥 무리 나눔 {sorted(cut.P['groups'])}")
     rep = cut.run(save_frames=True, mp4=None, sheet=os.path.join(d, "o", "붙임.jpg"))
     J = rep["판정"]
-    must(J["머리·몸 밖 변화"] == "통과", f"머리·몸 밖은 안 변함 {J['머리·몸 밖 변화비율']}")
-    must(J["흰테"] == "통과", f"흰 테 없음 {J['흰테화소_최대']}")
-    must(J["깜빡임수"] == 1 and "눈감음" in rep["쓴판"], f"깜빡임 1번 {J['깜빡임수']}")
-    must("입벌림" in rep["쓴판"] and J["입바뀜수"] >= 2, f"입 판(빈 설정 {{}} 도 켜짐): 벌림 끼움 {J['입바뀜수']}번 바뀜")
-    must(J["가닥끝최대이동px"] > 3 and J["정수리"] == "통과", f"가닥 끝 {J['가닥끝최대이동px']}px · 정수리 {J['정수리이동px']}px")
-    must(rep["층"]["옷자락"] == 1 and len(os.listdir(os.path.join(d, "o", "칸"))) == 48, "옷자락 층 1개 · 칸 48장")
-    sw = cut.sways[0]; mag = [float(np.abs(cut.disp(f)[0])[220:240, 140:165].max()) for f in (0, 30)]
-    must(mag[0] == 0 and mag[1] > 0.3, f"옷자락: 0칸 멈춤 → 뒤에 흔들림 {mag}")
+    must(J["인물 밖 변화"] == "통과" and J["흰테"] == "통과", f"인물 밖 안 변함 {J['인물 밖 변화비율']} · 흰 테 {J['흰테화소_최대']}")
+    must(J["깜빡임수"] == 1 and "눈감음" in rep["쓴판"] and "입벌림" in rep["쓴판"], "눈·입 판 끼움")
+    must(J["보임"] == "통과" and 0 < J["머리카락늦음최대px"] <= cut.hair_cap + 0.5, f"보임 {J['보임']} · 720기준 평균 {J['평균이동px_720']} · 보이는칸 {J['보이는칸비율']} · 머리카락 늦음 최대 {J['머리카락늦음최대px']} ≤ 상한 {cut.hair_cap:.1f}")
+    f0 = np.asarray(Image.open(os.path.join(d, "o", "칸", "0000.png"))).astype(int)
+    must(np.abs(f0 - im.round().astype(int)).max() <= 1, "0칸 = 열쇠 그림 그대로")
+    c2 = dict(c, 연기=[], 층={"숨": False, "머리카락": False, "눈": False, "입": False})
+    r2 = Cut(key, os.path.join(d, "o2"), c2, cut_settings(c2), None, n=24).run(save_frames=False)
+    must(r2["판정"]["보임"] == "안 보임", "움직임을 다 끄면 「안 보임」으로 걸림")
+    must("실내 컷이라 바람을 뺌" in Cut(key, os.path.join(d, "o3"), dict(c, 실내=True), None, None, n=6).notes, "실내 컷엔 이유 없는 바람을 넣지 않음")
     sq, how = mouth_from_text("괜찮아, 인테리어 하면 되지!", 0.9, 96)
-    must(how == "대사길이" and sq[0] == 0 and max(sq) == 2 and sq[-1] == 0 and all(len(set(sq[i:i + 3])) == 1 for i in range(0, 96, 3)), "입 순서: 0.9초 정적 → 대사 → 끝 닫음, 3칸 단위")
-    must([breath_offset(f, px=2) for f in (0, 5)] == [0, 0] and max(breath_offset(f, px=2) for f in range(96)) == 2, "숨: 6칸 잡기·정수 2화소까지")
+    must(how == "대사길이" and sq[0] == 0 and max(sq) == 2 and sq[-1] == 0, "입 순서: 0.9초 정적 → 대사 → 끝 닫음")
+    must(len(speech_bobs(sq)) >= 1 and abs(speech_bobs(sq)[0]["초"] - 0.875) < 0.2, "말 시작에 까딱")
     must(cut_settings({"대사종류": "속말"})["층"]["입"] is False, "속말 컷은 입 끔")
     rs = run_cut({"id": "m", "열쇠그림": key, "멈춤": True}, os.path.join(d, "m"), 96)
     must(rs["방식"] == "멈춤" and os.listdir(os.path.join(d, "m", "칸")) == ["0000.png"], "멈춤 컷: 정지 그림 한 장")
     json.dump({"기준": os.path.join(d, "다른.png")}, open(os.path.join(d, "k_눈감음.json"), "w"))
     must(plate_mismatch(os.path.join(d, "k_눈감음.png"), key) is not None, "다른 열쇠 그림에서 나온 판은 안 씀")
+    # 판 일감: 경로 사이 글자(/·\)가 섞여도 같은 것으로 봄(대표 컴퓨터 실패 원인)
     o, js, sk = plate_jobs({"컷": [{"id": "k05a", "인물": "sin", "열쇠그림후보": ["결과/b4/k05a.png", "결과/a/완성/k05a.png"]},
                                  {"id": "k05f", "대사종류": "속말", "열쇠그림": "결과/a/완성/k05f.png"}, {"id": "x", "멈춤": True, "열쇠그림": "y"}]},
                            "움직임1", art=d, exists=lambda p: "b4" not in p)
-    must(len(js) == 7 and js[0]["ref"].endswith(os.path.join("a", "완성", "k05a.png")) and js[0]["기록"]["방식"] == "변형"
-         and all("Only change the" in j["prompt"] for j in js), "판 일감: 대사 컷 5장 + 속말 컷 눈 2장, 후보 중 있는 열쇠 그림, 멈춤 컷 없음")
+    want = os.path.normpath(os.path.join(d, "결과", "a", "완성", "k05a.png"))
+    must(len(js) == 7 and js[0]["ref"] == want and js[0]["기록"]["방식"] == "변형" and all("Only change the" in j["prompt"] for j in js),
+         "판 일감: 대사 컷 5장 + 속말 컷 눈 2장, 후보 중 있는 열쇠 그림, 멈춤 컷 없음")
     return ok
 
 
@@ -819,6 +1041,7 @@ if __name__ == "__main__":
         elif cmd == "영상": main_video(a[1])
         elif cmd == "한컷": main_one(a[1], a[2], a[3] if len(a) > 3 and a[3] != "-" else None, a[4] if len(a) > 4 else "",
                                      a[5] if len(a) > 5 else None, a[6] if len(a) > 6 else None)
+        elif cmd == "세기비교": main_compare(a[1], a[2], a[3] if len(a) > 3 and a[3] != "-" else None, a[4] if len(a) > 4 else None)
         else: print("모르는 명령:", cmd); sys.exit(2)
     except RuntimeError as e:
         log("  멈춤:", e); sys.exit(1)
