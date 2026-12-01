@@ -129,5 +129,11 @@ if __name__ == "__main__":
             elif os.path.exists(dz) and os.path.exists(os.path.join(REC, "배포목록.json")): _run([sys.executable, dz], 60)
             try: 한바퀴()
             except Exception as e: print("순찰 오류", e, flush=True)
-            time.sleep(280)
+            for _ in range(9):   # 5분 표본 사이에도 30초마다 줄을 본다 — 줄이 비면 상비 일감을 바로 올림(그래픽 카드가 몇 분씩 노는 틈 제거)
+                time.sleep(30)
+                try:
+                    q = os.path.join(ART, "요청")
+                    if os.path.exists(feed) and not os.path.exists(os.path.join(q, "진행중.json")) and not [f for f in os.listdir(q) if f.endswith(".json") and f != "감시중.json"]:
+                        _run([sys.executable, feed], 60)
+                except Exception: pass
     print(json.dumps(한바퀴(), ensure_ascii=False))
