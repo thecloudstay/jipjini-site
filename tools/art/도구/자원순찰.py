@@ -22,6 +22,9 @@ r"""자원 순찰 — 그래픽 카드·CPU·메모리를 재고, 놀고 있으�
 빠른 공급(효3): 30초마다 상비 공급을 부르는 조건 = 상비 공급의 「본 줄 바쁨」(main_busy)과 같음 — 준비 안 된 공정표 요청만 있으면 빈틈으로 봄.
 상비 줄 먹이기(2026-12-01): 감시로 돌 때 한 바퀴마다 standby_feed.py 를 한 번 부른다 — 본 줄이 비면 상비 일감 하나를 본 줄로 옮김(규칙은 그쪽 것 그대로, 본 작업이 먼저).
   까닭: 상비 줄에 36건이 있었는데 5분마다 부르는 쪽이 없어 13:03 뒤로 한 건도 안 옮겨졌고, 그동안 그래픽 카드가 놀았다.
+본편 공급(2026-12-02): 상비 공급을 부르는 두 자리(한 바퀴마다 · 30초마다) 바로 앞에서 도구\본편공급.py 를 먼저 부른다 — 1화 공정의 다음 일감
+  (그리기 → 검사 → 재작업 → 조정 → 조각 조립 → 최종 조립)이 있으면 그것이 먼저 줄에 들어가고, 없을 때만 상비 공급이 빈 줄을 메움.
+  30초 자리는 본 줄이 보조(상비_)로 바빠도 부른다(본편이 보조를 선점). 까닭: 대표 「예정표 없이 그때그때 한다」 — 다음 본편 일감을 감독이 손으로 넣던 자리.
 다른 작업을 멈추거나 지우지 않는다. 인증 키 등은 다루지 않음.
 """
 import json, os, subprocess, sys, time
@@ -371,11 +374,13 @@ if __name__ == "__main__":
             try: _run(["taskkill", "/F", "/PID", str(int(open(pf).read().strip()))])   # 옛 순찰(이 프로그램이 적어 둔 번호)만 끝냄
             except Exception: pass
         feed = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "standby_feed.py")
+        bonpyeon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "본편공급.py")   # 본편 공급: 상비 공급보다 늘 먼저
         def 살아있음():
             try: open(pf, "w").write(str(os.getpid()))
             except Exception: pass
         while True:
             살아있음()
+            if os.path.exists(bonpyeon): _run([sys.executable, bonpyeon], 60)
             if os.path.exists(feed): _run([sys.executable, feed], 60)
             hd = os.path.dirname(os.path.abspath(__file__))
             bd = os.path.join(hd, "배달부.py"); dz = os.path.join(hd, "배포대조.py")
@@ -388,6 +393,9 @@ if __name__ == "__main__":
                 try:
                     sd = os.path.join(hd, "곁줄.py")   # 블렌더 계산이 도는 동안 노는 3060 에 상비 그리기를 곁들임
                     if os.path.exists(sd): _run([sys.executable, sd], 40)
+                except Exception: pass
+                try:
+                    if os.path.exists(bonpyeon): _run([sys.executable, bonpyeon], 60)   # 바쁨 판정은 본편공급이 스스로(보조가 돌면 선점하게 넣음)
                 except Exception: pass
                 try:
                     if os.path.exists(feed) and not 본줄바쁨():
