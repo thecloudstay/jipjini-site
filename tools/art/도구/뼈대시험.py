@@ -35,6 +35,7 @@ def main(a):
     sp = os.path.join(B.ART, "세트", f"{EP}_{place}.json"); S = B._load(sp)
     if not S: print("세트 명세 없음", sp); return 2
     root = os.path.join(B.ART, "입체", "뼈대시험", f"{place}_{t}"); mp, src = RC.load_map(); rec_p = os.path.join(root, "시험기록.json"); rec = B._load(rec_p, {}) or {}
+    rec["맵핑표"] = {"읽은곳": src, "버전": mp.get("버전"), "건너뛴옛표": [{"경로": p_, "까닭": w_} for p_, w_ in RC.MAP_REJECTED]}   # 고침 2026-12-01(뼈대 원인 ②): 어느 표를 읽었는지 매번 남김
     J = B.shoot_order(S, [ang], [who], t); J["배우표시"] = [who]; cid = J["카메라"][0]["id"]
     first = os.path.join(root, "뼈대", "합격판정.json")
     if "--동작" in flags or "--전체" in flags or "--소품" in flags:
@@ -69,6 +70,9 @@ def main(a):
             rr, tr = shoot_to(S, Jp, sp, os.path.join(root, "소품", pn), {"맵핑표": None, "손소품덮기": {who: [{"이름": pn, "손": "오른" if i % 2 == 0 else "왼"}]}}, "소품 " + pn)
             res = CK.evaluate(os.path.join(root, "소품", pn), None, f"{place}_소품{pn}", mp); rows.append({"소품": pn, "통과": res["통과"], "실패": res["실패"]})
         ex = B._load(os.path.join(B.ART, "입체", "움직이는소품_예시.json")) or B._load(os.path.join(CODE, "..", "..", "art", "입체", "움직이는소품_예시.json"))
+        # 고침 2026-12-01(뼈대 원인 ②): 예시 파일이 대표 컴퓨터에 없으면 말없이 넘어가 분모가 8 → 7 이 됐다. 이제 배달부가 art/입체 → D:\art_train\입체 로 보내고, 없으면 실패 한 줄로 셈
+        if not ex:
+            print("경첩 시험 건너뜀 — 움직이는소품_예시.json 없음(D:\\art_train\\입체)", flush=True); rows.append({"소품": "경첩(노트북 뚜껑)", "통과": False, "실패": ["경첩 시험 건너뜀: 움직이는소품_예시.json 없음"]})
         if ex:
             S2 = dict(S, 움직이는소품=ex); sp2 = os.path.join(root, "세트_경첩.json"); B._dump(sp2, S2)
             c0 = J["카메라"][0]; Jh = dict(J, 카메라=[dict(c0, id=f"{place}_뚜껑닫힘", 열림={"노트북뚜껑": 0}), dict(c0, id=f"{place}_뚜껑열림", 열림={"노트북뚜껑": 100})])
@@ -87,9 +91,11 @@ def main(a):
             if c and "자리" in c: cams.append({"자리": c["자리"], "보는점": c["보는점"], "세로화각": c["세로화각"], "기울기": c.get("기울기") or 0.0, "화면": [B.W0, B.H0], "id": f"{place}_컷{s['id']}", "각도": f"컷 {s['id']}"})
         J2 = dict(J, 카메라=cams); rr, tr = shoot_to(S, J2, sp, os.path.join(root, "전체"), {"맵핑표": None, "배치": act_p}, "배치 전체")
         rows = []
+        skip = {x["컷"]: x["까닭"] for x in (rr.get("건너뛴컷") or [])}   # 고침 2026-12-01(뼈대 원인 ①): 깊이 포화로 건너뛴 컷은 까닭을 그대로 적음
         for c in cams:
+            if c["id"] in skip: rows.append({"컷": c["id"], "통과": False, "실패": ["건너뜀: " + skip[c["id"]]]}); continue
             res = CK.evaluate(os.path.join(root, "전체"), None, c["id"], mp); rows.append({"컷": c["id"], "통과": res["통과"], "실패": res["실패"]})
-        rec["전체"] = {"컷": rows, "통과": f"{sum(r['통과'] for r in rows)}/{len(rows)}", "초": tr}; print("배치 전체", rec["전체"]["통과"])
+        rec["전체"] = {"컷": rows, "통과": f"{sum(r['통과'] for r in rows)}/{len(rows)}", "건너뜀": len(skip), "블렌더끝코드": rr.get("블렌더끝코드"), "초": tr}; print("배치 전체", rec["전체"]["통과"], "· 건너뜀", len(skip))
         code = code or (0 if all(r["통과"] for r in rows) else 1)
     B._dump(rec_p, rec); return code
 

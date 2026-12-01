@@ -236,6 +236,8 @@ def measure_set(path, a, L):
     jp = os.path.join(_arg(a, "--자료") or os.path.dirname(path), sid + "_부위.json"); J = _load(jp)
     band = max(1, int(round(min(W, H) * T["잘림_띠"])))
     edge_band = np.zeros((H, W), bool); edge_band[:band] = edge_band[-band:] = True; edge_band[:, :band] = edge_band[:, -band:] = True
+    # 고침 2026-12-01(카메라 원인 ④, 합격선 판 2): 몸을 일부러 자르는 각도(중간·가까이·낮은앙각)는 아래 변 띠만으로 0.010~0.027 이 나와 0.02 에서 붙었다 떨어졌다 → 아래 변(두 귀 빼고) 제외
+    if ang in (T.get("잘림_아래변_빼는각도") or []): edge_band[-band:, band:W - band] = False
     edge1 = np.zeros((H, W), bool); edge1[0] = edge1[-1] = True; edge1[:, 0] = edge1[:, -1] = True
     actors = []
     if J and J.get("배우"):
@@ -283,7 +285,8 @@ def measure_set(path, a, L):
         hidden = A["발보임"] is not None and A["발보임"] < T["발보임_최소"] and (A["다리보임"] or 0) < T["다리보임_발가림판정"]
         if not A["앉음"] and A["발점y"] is not None and hidden: r["바닥차"] = "다리·발이 앞 물건에 가림(안 잼)"
         elif not A["앉음"] and A["발점y"] is not None:
-            low = np.nonzero(A["발"] if A["발"].any() else A["보임"])[0].max()
+            # 고침 2026-12-01(카메라 원인 ①): 맨 아래 = 보이는 몸 전체(합격선 「보이는 몸 아래 끝」과 같게). 발 화소만 쓰면 등 돌린 몸에서 뒤꿈치가 종아리에 가려 +0.014~0.029 가 생겼다
+            low = np.nonzero(A["보임"])[0].max()
             r["바닥차"] = round((A["발점y"] - low) / H, 4)
             if abs(r["바닥차"]) > T["바닥차_최대"]: f.append(f"바닥 닿음 {A['누구']} 차 {r['바닥차']} > {T['바닥차_최대']}")
             if A["발보임"] is not None and A["다리보임"] is not None:
@@ -291,6 +294,10 @@ def measure_set(path, a, L):
                 if A["발보임"] < T["발보임_최소"] and A["다리보임"] >= T["다리보임_발가림판정"]: f.append(f"발 가림(뜬 듯 보임) {A['누구']} 발 보임 {r['발보임']}")
         elif not A["앉음"] and src == "부위.json": r["바닥차"] = "발 화면 밖"
         r["걸림"] = f; r["판정"] = "걸림" if f else "통과"; out["배우"].append(r); out["걸림"] += f
+    # 고침 2026-12-01(카메라 원인 덤2, 합격선 판 2): 주인공이 하나도 안 보여도(방 전경 세 명 모두 「안 보임」) 통과하던 구멍 — 세운 주인공 중 보이는 수가 최소 미만이면 걸림
+    leads = [r for r in out["배우"] if r["주인공"]]; need = int(T.get("주인공_보임_최소", 0) or 0)
+    seen_n = sum(1 for r in leads if not str(r.get("판정", "")).startswith("안 보임"))
+    if leads and seen_n < min(need, len(leads)): out["걸림"].append(f"주인공 안 보임 {seen_n}/{len(leads)}명 보임 < {min(need, len(leads))}")
     out["통과"] = not out["걸림"]; return out
 
 

@@ -306,8 +306,47 @@ def spec(ep, place, solve=True):
 # ───────────────────────── 촬영(아무 카메라) ─────────────────────────
 ANGLES = ["대원경", "전경", "중간", "가까이", "부감", "낮은앙각"]
 
+LEADS = ("sae", "sin")   # 주인공 — art/점검/합격선.json 「세트.주인공」과 같게(가까이 기준 배우 고를 때만 씀)
+STAND_GAP, STAND_NUDGE, STAND_EDGE = 0.5, 0.6, 0.3   # 겹침 판정 거리 · 비키는 걸음 · 벽에서 띄울 거리(m)
+KEY_H, FULL_RATIO = 1.6, 0.40   # 야외 전경: 서 있는 키 1.6m 가 화면 높이의 0.40 이 되게(합격선 높이_최소 0.35 + 여유)
+
+
+def stood(S, who=None):
+    """세트 찍기에서 실제로 세우는 배우 = 사람마다 첫 자리(scene3d_list·_anchor 가 같은 목록을 씀).
+    고침 2026-12-01(카메라 원인 덤1·⑦): 예전엔 _anchor 가 모든 자리 평균, 인형은 첫 자리만 세워 중심이 0.93m 어긋났고,
+    서로 다른 컷에만 나오는 두 사람(무대 sae·sin 둘 다 1.5,1.5)이 한 자리에 겹쳐 섰다 → 같은 컷을 안 쓰는 두 사람이 0.5m 안이면 한쪽을 옆으로 비킴.
+    비키는 차례: 받침 위에 선 사람(바닥높이 > 0 — 옮기면 공중에 뜸)은 그대로, 그다음 주인공, 그다음 나머지. 비킨 자리는 방 안·가구 바닥 자리 밖만.
+    걸음은 1.0m 먼저(가까이 화면 폭 0.70m 밖으로 — 0.6m 로는 옆 사람이 변에 걸려 잘림 0.64), 안 되면 0.6m."""
+    R = S["방"]; RW, RD = float(R["가로"]), float(R["세로"]); first = []; seen = set()
+    for sp in S.get("배우자리") or []:
+        if (who and sp["누구"] not in who) or sp["누구"] in seen: continue
+        seen.add(sp["누구"]); first.append(dict(sp))
+    foot = []
+    for g in ("붙박이", "살림"):
+        for it in S.get(g) or []:
+            if not it.get("자리") or not it.get("크기"): continue
+            sx, sy = float(it["크기"][0]), float(it["크기"][1])
+            if 45 < float(it.get("방향", 0) or 0) % 180 < 135: sx, sy = sy, sx
+            foot.append((float(it["자리"][0]), float(it["자리"][1]), sx / 2 + 0.15, sy / 2 + 0.15))
+    free = lambda q: all(not (abs(q[0] - x) < hx and abs(q[1] - y) < hy) for x, y, hx, hy in foot)
+    order = sorted(range(len(first)), key=lambda i: (0 if float(first[i].get("바닥높이") or 0) > 0 else 1 if first[i]["누구"] in LEADS else 2, i))
+    placed = []
+    for i in order:
+        p = first[i]; xy = [float(p["자리"][0]), float(p["자리"][1])]; cuts = set(p.get("컷") or [])
+        if float(p.get("바닥높이") or 0) <= 0 and any(math.dist(o["자리"], xy) < STAND_GAP and not (set(o.get("컷") or []) & cuts) for o in placed):
+            for n in (1.0, STAND_NUDGE):
+                hit = None
+                for dx, dy in ((n, 0), (-n, 0), (0, n), (0, -n), (n, n), (-n, n), (n, -n), (-n, -n)):
+                    q = [round(xy[0] + dx, 3), round(xy[1] + dy, 3)]
+                    inside = R.get("야외") or (STAND_EDGE <= q[0] <= RW - STAND_EDGE and STAND_EDGE <= q[1] <= RD - STAND_EDGE)
+                    if inside and free(q) and all(math.dist(o["자리"], q) >= STAND_GAP for o in placed): hit = q; break
+                if hit: p["자리"] = hit; p["비킴"] = xy; break
+        placed.append(p)
+    return first   # 원래 차례(인형 번호·색이 덩어리판·뼈대판과 같게)
+
+
 def _anchor(S, who=None):
-    sp = [x for x in S.get("배우자리") or [] if (who is None or x["누구"] in who)]
+    sp = stood(S, who)   # 고침 2026-12-01(카메라 원인 ⑦): 중심 = 실제 세우는 인형 평균(식탁 대원경 신랑 잘림 0.0179 → 0)
     if not sp: R = S["방"]; return [R["가로"] / 2, R["세로"] / 2, 0.0], 1.5
     x = sum(p["자리"][0] for p in sp) / len(sp); y = sum(p["자리"][1] for p in sp) / len(sp)
     eye = 1.15 if all(p["자세"] == "앉기" for p in sp) else 1.5
@@ -322,6 +361,10 @@ def camera_for(S, kind, az=180.0, who=None):
         if sp and who and len(who) == 1: az = float(sp[0]["몸방향"])   # 두 사람 이상(마주 봄)은 옆에서 — 주어진 방위 그대로
     a = math.radians(az); bx, by = math.sin(a), math.cos(a)   # 배우 → 카메라 방향(수평). 방위 = 배우에서 본 카메라 쪽(배치 파일 「방위」와 같음: 180 = 남쪽에서 찍음)
     ov = ((S.get("각도값") or {}).get(kind)) or {}   # 세트 명세의 각도별 덮어쓰기(거리·높이·보는높이·화각·중심) — 배우 수·간격이 규칙 값과 안 맞을 때 그 세트만 고침
+    if kind == "가까이" and not ov.get("중심"):
+        # 고침 2026-12-01(카메라 원인 ③): 가까이(화면 폭 0.70m)는 두 사람 사이 빈 곳을 겨눠 둘 다 변에 걸렸다 → 기준 배우 한 명 자리를 겨눔(방위는 그대로)
+        sp = stood(S, who); ref = next((p for p in sp if who and p["누구"] == who[0]), None) or next((p for p in sp if p["누구"] in LEADS), None) or (sp[0] if sp else None)
+        if ref: ax, ay = float(ref["자리"][0]), float(ref["자리"][1]); eye = 1.15 if ref["자세"] == "앉기" else 1.5
     if ov.get("중심"): ax, ay = float(ov["중심"][0]), float(ov["중심"][1])
     def at(dist, h, look_h, vfov, roll=0.0):
         dist, h, look_h, vfov = (float(ov.get(k, v)) for k, v in (("거리", dist), ("높이", h), ("보는높이", look_h), ("화각", vfov)))
@@ -329,12 +372,67 @@ def camera_for(S, kind, az=180.0, who=None):
                 "세로화각": vfov, "기울기": roll, "화면": [W0, H0]}
     if kind == "대원경":
         return at(26.0, 2.2, 4.0, 34.0) if out else at(max(R["세로"], R["가로"]) * 0.9, R["높이"] - 0.25, 1.0, 72.0)
-    if kind == "전경": return at(9.0, 1.5, 1.6, 44.0) if out else at(min(ay, 3.0) + (0.05 if ay < 3 else 0), 1.45, eye * 0.8, 58.0)
+    # 고침 2026-12-01(카메라 원인 ⑤): 야외 전경 고정 9.0m 는 키 1.6m 가 화면 0.22 → 합격선 0.35 를 못 넘음. 거리 = 키 ÷ (2·tan(화각/2)·0.40) ≈ 4.95m
+    if kind == "전경": return at(KEY_H / (2 * math.tan(math.radians(44.0) / 2) * FULL_RATIO), 1.5, 1.6, 44.0) if out else at(min(ay, 3.0) + (0.05 if ay < 3 else 0), 1.45, eye * 0.8, 58.0)
     if kind == "중간": return at(2.4 if out else 1.45, eye, eye - 0.25, 36.0 if out else 44.0)
     if kind == "가까이": return at(1.05, eye, eye - 0.02, 28.0)
     if kind == "부감": return at(6.0, 7.5, 0.6, 46.0) if out else at(1.6, R["높이"] - 0.12, 0.5, 64.0)
     if kind == "낮은앙각": return at(2.2 if out else 1.3, 0.32, eye + 0.2, 52.0 if out else 60.0)
     raise ValueError(kind)
+
+
+def _clear_furniture(S, c, margin=0.05, step=0.05):
+    """고침 2026-12-01(덤2 「주인공 안 보임」을 걸림으로 바꾼 뒤 드러난 원인): 방 전경 카메라(1.93, 0.12, 1.45)가 벽 당김 뒤 천 옷장(높이 1.6) 속에 들어가
+    세 사람 모두 「안 보임」이었다. 카메라가 가구 상자(바닥 자리 ± margin, 바닥~윗면) 속이면 보는 쪽 수평으로 step 씩 앞으로 뺌(최대 3m)."""
+    boxes = []
+    for g in ("붙박이", "살림"):
+        for it in S.get(g) or []:
+            if not it.get("자리") or not it.get("크기") or len(it["크기"]) < 3: continue
+            sx, sy, sz = (float(v) for v in it["크기"][:3])
+            if 45 < float(it.get("방향", 0) or 0) % 180 < 135: sx, sy = sy, sx
+            if min(sx, sy) < 0.06: continue   # 걸레받이·문틀·달력 같은 얇은 것은 뺌
+            z0 = float(it.get("바닥", 0) or 0); boxes.append((float(it["자리"][0]), float(it["자리"][1]), sx / 2 + margin, sy / 2 + margin, z0, z0 + sz, it.get("종류")))
+    C = c["자리"]; L = c["보는점"]; d = [L[0] - C[0], L[1] - C[1]]; n = math.hypot(*d) or 1.0; d = [d[0] / n, d[1] / n]
+    inside = lambda P: next((b[6] for b in boxes if abs(P[0] - b[0]) < b[2] and abs(P[1] - b[1]) < b[3] and b[4] - margin <= P[2] <= b[5] + margin), None)
+    hit = inside(C); moved = 0.0
+    while hit and moved < 3.0:
+        C = [round(C[0] + d[0] * step, 3), round(C[1] + d[1] * step, 3), C[2]]; moved += step; last = hit; hit = inside(C)
+    if moved: c["자리"] = C; c["가구비킴"] = {"가구": last, "앞으로_m": round(moved, 2)}
+    return c
+
+
+def _screen_y(C, L, vfov, P):
+    """핀홀 카메라(자리 C·보는점 L·세로화각)에서 세계 점 P 의 화면 세로 비(0 = 위, 1 = 아래). 카메라 뒤면 None."""
+    import numpy as np
+    C, L, P = (np.asarray(v, float) for v in (C, L, P)); f = L - C; f /= np.linalg.norm(f)
+    r = np.cross(f, [0.0, 0.0, 1.0]); r /= (np.linalg.norm(r) or 1.0); u = np.cross(r, f); v = P - C; zc = float(v @ f)
+    if zc <= 1e-6: return None
+    return 0.5 - float(v @ u) / (zc * math.tan(math.radians(vfov) / 2)) / 2
+
+
+def _refit_full(S, c, who=None, foot=0.90, head=0.06, fov_max=80.0):
+    """고침 2026-12-01(카메라 원인 ⑥): 실내 전경은 벽 안쪽으로 당긴 뒤 화각·보는 높이를 그대로 둬 발이 아래 변에 걸렸다(현관 -0.043, 거실·무대 「발 화면 밖」).
+    가장 가까운 배우 발(발끝 0.1m 앞 포함)이 화면 0.90 에 오게 보는 높이를 다시 풀고, 머리가 0.06 위로 나가면 화각을 4도씩 넓힘(최대 80)."""
+    import numpy as np
+    sp = stood(S, who)
+    if not sp: return c
+    C = list(c["자리"]); L0 = list(c["보는점"]); dirv = np.array([L0[0] - C[0], L0[1] - C[1]]); dirv /= (np.linalg.norm(dirv) or 1.0)
+    feet = [[p["자리"][0] - dirv[0] * 0.1, p["자리"][1] - dirv[1] * 0.1, float(p.get("바닥높이") or 0)] for p in sp]
+    tops = [[p["자리"][0], p["자리"][1], float(p.get("바닥높이") or 0) + (1.25 if p["자세"] == "앉기" else KEY_H)] for p in sp]
+    vf = float(c["세로화각"])
+    while True:
+        lo, hi = -1.0, 3.0   # 보는 높이를 내리면(lo 쪽) 발이 화면 위로 올라감 → 두 갈래 찾기
+        for _ in range(40):
+            mid = (lo + hi) / 2; ys = [_screen_y(C, [L0[0], L0[1], mid], vf, q) for q in feet]
+            low = max((y for y in ys if y is not None), default=0.0)
+            if low > foot: hi = mid
+            else: lo = mid
+        L = [L0[0], L0[1], round(lo, 3)]
+        top = min((y for y in (_screen_y(C, L, vf, q) for q in tops) if y is not None), default=1.0)
+        if top >= head or vf >= fov_max: break
+        vf = min(vf + 4.0, fov_max)
+    c["보는점"] = L; c["세로화각"] = vf; c["틀맞춤"] = {"발": foot, "머리최소": head, "까닭": "실내 전경 벽 당김 뒤 다시 풂"}
+    return c
 
 
 def shoot_order(S, kinds=ANGLES, who=None, t=None, az=180.0):
@@ -345,6 +443,9 @@ def shoot_order(S, kinds=ANGLES, who=None, t=None, az=180.0):
         if not S["방"].get("야외"):   # 실내 카메라는 벽 안쪽 0.12m 로 당김(대원경·전경은 벽 밖이면 scene3d·블렌더 모두 그 벽을 잘라 냄 — 안쪽이 기본)
             RW, RD = S["방"]["가로"], S["방"]["세로"]
             c["자리"][0] = min(max(c["자리"][0], 0.12), RW - 0.12); c["자리"][1] = min(max(c["자리"][1], 0.12), RD - 0.12)
+            _clear_furniture(S, c)
+            ov = (S.get("각도값") or {}).get(k) or {}
+            if k == "전경" and not ({"보는높이", "화각"} & set(ov)): _refit_full(S, c, who)
         cams.append(c)
     light = dict((S.get("빛") or {}).get(t) or {}); light.setdefault("시간대", t)
     return {"세트": f"{S['화']}_{S['장소']}", "시간대": t, "빛": light, "배우": who, "카메라": cams,
@@ -407,8 +508,7 @@ def scene3d_list(S, J, actors=True):
     ppl = []
     if actors:
         seen = set()
-        for sp in S.get("배우자리") or []:
-            if (who and sp["누구"] not in who) or sp["누구"] in seen: continue
+        for sp in stood(S, who):   # 고침 2026-12-01(덤1): _anchor 와 같은 목록 — 사람별 첫 자리 + 다른 컷끼리 겹친 두 사람 비킴
             seen.add(sp["누구"])
             p = {"누구": sp["누구"], "자리": sp["자리"], "자세": sp["자세"], "몸방향": sp.get("몸방향") if sp.get("몸방향") is not None else 0}
             if sp.get("바닥높이") or lift: p["바닥높이"] = float(sp.get("바닥높이") or 0) + lift
@@ -586,7 +686,7 @@ def part_maps(S, J, out_dir, engine="자동"):
                     ID0 = S3.render(dict(scene, 가구=[]), cam, scene["인물"])[4]       # 가구 없이(가림 판정)
                     PART_LOG[sh["id"]] = {"엔진": "scene3d"}
             H, W = ID.shape; img = np.full((H, W, 3), 0, np.uint8); hid = np.zeros((H, W), bool)
-            joints = S3.screen_joints(cam, scene["인물"]); feet = B.feet_points(scene, cam); people = {}
+            joints = S3.screen_joints(cam, scene["인물"]); feet = B.feet_points(scene, cam, edges=True); people = {}   # 발끝·뒤꿈치·상자 귀까지(중간점검 바닥차 — 카메라 원인 ②)
             for pi, pr in enumerate(scene["인물"]):
                 lo = 1000 + pi * 20; mine = (ID >= lo) & (ID < lo + 20); mine0 = (ID0 >= lo) & (ID0 < lo + 20)
                 hid |= mine0 & ~mine
@@ -644,7 +744,15 @@ def shoot_blender(set_path, job_path, out_dir, ledger=None):
     t0 = time.time()
     r = subprocess.run(cmd, capture_output=True, text=True, errors="ignore", timeout=3600, creationflags=NOWIN)
     with open(os.path.join(out_dir, "블렌더_출력.txt"), "w", encoding="utf-8") as f: f.write((r.stdout or "")[-20000:] + "\n" + (r.stderr or "")[-8000:])
-    return "블렌더" if r.returncode == 0 else None
+    BL_LAST.clear(); BL_LAST["끝코드"] = r.returncode
+    if r.returncode == 0: return "블렌더"
+    # 고침 2026-12-01(뼈대 원인 ①, 시험 3): 끝 코드 ≠ 0 이면 None → 이미 찍힌 8컷도 후처리·조종 세트가 안 돌아 0/21. 기록에 찍은 컷이 있으면 그 컷은 블렌더 결과로 씀
+    lg = _load(os.path.join(out_dir, "블렌더_기록.json"), {}) or {}
+    if lg.get("찍은것"): BL_LAST["일부"] = True; return "블렌더"
+    return None
+
+
+BL_LAST = {}   # 마지막 블렌더 실행의 끝 코드 · 일부만 찍힘 여부(shoot 기록용)
 
 
 # ───────────────────────── 후처리(윤곽·깊이·셀 선) ─────────────────────────
@@ -748,7 +856,7 @@ def shoot(set_path, job_path, out_dir, engine="자동", ledger=None, rig=None):
     S = _load(set_path); J = _load(job_path); os.makedirs(out_dir, exist_ok=True)
     used = None; t0 = time.time()
     for f in os.listdir(out_dir):   # 지난번 배우 패스 그림이 남아 이번 것으로 잘못 읽히지 않게
-        if f.endswith(("_배우A.png", "_배우B.png", "_배우뼈.png", "_배우뼈대.json", "_배우깊이.png", "_배우깊이8.png", "_배우윤곽.png", "_배우제어.json")) or f in ("배우_모양.json", "배우_뼈대.json"):
+        if f.endswith(("_배우A.png", "_배우B.png", "_배우뼈.png", "_배우뼈대.json", "_배우깊이.png", "_배우깊이8.png", "_배우윤곽.png", "_배우제어.json", "_합격판정.json")) or f in ("배우_모양.json", "배우_뼈대.json", "블렌더_기록.json", "합격판정.json"):
             try: os.remove(os.path.join(out_dir, f))
             except OSError: pass
     if engine in ("자동", "블렌더") and blender_exe():
@@ -761,9 +869,15 @@ def shoot(set_path, job_path, out_dir, engine="자동", ledger=None, rig=None):
         used = shoot_blender(set_path, job_path, out_dir, ledger)
     if used is None and engine == "scene3d": used = shoot_scene3d(S, J, out_dir)   # 대표 지시(2026-12-01): 모든 작업은 블렌더. 자동은 블렌더만 — 파이썬 엔진은 명시할 때만
     rec = {"엔진": used or "없음", "블렌더": blender_exe() or "설치 필요(D:\\art_train\\blender\\blender.exe 없음)", "초": round(time.time() - t0, 1)}
+    skip = set()
+    if used == "블렌더":
+        lg = _load(os.path.join(out_dir, "블렌더_기록.json"), {}) or {}; rec["블렌더끝코드"] = BL_LAST.get("끝코드")
+        skip = {x["컷"] for x in lg.get("건너뛴것") or []}
+        if skip or BL_LAST.get("일부"): rec["건너뛴컷"] = lg.get("건너뛴것") or []; rec["찍은컷수"] = len(lg.get("찍은것") or [])
     if used:
-        rec["장"] = post(J, out_dir, used, bool(S["방"].get("야외"))); rec["모음"] = contact(J, out_dir)
-        t1 = time.time(); rec["배우가림"] = part_maps(S, J, out_dir); rec["배우가림초"] = round(time.time() - t1, 1); rec["부위엔진"] = dict(PART_LOG)
+        Jd = dict(J, 카메라=[c for c in J["카메라"] if c["id"] not in skip])   # 건너뛴 컷은 지난 실행 그림이 남아 있어도 후처리하지 않음
+        rec["장"] = post(Jd, out_dir, used, bool(S["방"].get("야외"))); rec["모음"] = contact(Jd, out_dir)
+        t1 = time.time(); rec["배우가림"] = part_maps(S, Jd, out_dir); rec["배우가림초"] = round(time.time() - t1, 1); rec["부위엔진"] = dict(PART_LOG)
         if any(v.get("엔진") != "블렌더" for v in PART_LOG.values()): rec["경고"] = "배우 부위 지도가 블렌더 아닌 엔진으로 계산됨 — 블렌더 배우 패스 점검 필요"
         rec["부위모음"] = contact(J, out_dir, "부위모음.png", "_부위.png")
     _dump(os.path.join(out_dir, "찍기_기록.json"), rec); return rec
@@ -846,6 +960,21 @@ def self_test():
     pj = _load(os.path.join(d, "찍음", Js["카메라"][0]["id"] + "_부위.json"), {})
     must(pj and pj.get("배우") and all(v["부위"] for v in pj["배우"].values()) and os.path.exists(os.path.join(d, "찍음", Js["카메라"][0]["id"] + "_가림.png")),
          "배우 부위 지도·가림 그림이 각도마다 나옴")
+    # 2026-12-01 카메라 원인 고침(③⑤⑥⑦·덤1·가구 속 카메라) — 가짜 세트로
+    T = {"화": "시험", "장소": "무대", "방": {"가로": 3.0, "세로": 3.0, "높이": 2.6}, "붙박이": [{"종류": "받침대", "자리": [2.0, 1.6], "크기": [0.5, 0.4, 0.5]}], "살림": [],
+         "배우자리": [{"누구": "sae", "자리": [1.5, 1.5], "자세": "서기", "몸방향": 180, "컷": ["a"]}, {"누구": "sin", "자리": [1.5, 1.5], "자세": "서기", "몸방향": 180, "컷": ["b"]},
+                    {"누구": "통장", "자리": [1.85, 1.55], "자세": "서기", "몸방향": 270, "바닥높이": 0.5, "컷": ["c"]}, {"누구": "sae", "자리": [0.5, 0.5], "자세": "서기", "컷": ["d"]}]}
+    st = stood(T); pos = {p["누구"]: p["자리"] for p in st}
+    must(len(st) == 3 and pos["통장"] == [1.85, 1.55] and all(math.dist(pos[a_], pos[b_]) >= STAND_GAP for a_, b_ in (("sae", "sin"), ("sae", "통장"), ("sin", "통장"))),
+         f"다른 컷끼리 겹친 배우는 비킴(받침 위 통장은 그대로): {pos}")
+    ax_ = _anchor(T)[0]; must(abs(ax_[0] - sum(p[0] for p in pos.values()) / 3) < 1e-9, "중심 = 실제 세우는 인형 평균(사람마다 첫 자리)")
+    ca = camera_for(T, "가까이"); must(ca["보는점"][:2] == [float(pos["sae"][0]), float(pos["sae"][1])], "가까이는 기준 배우(sae) 한 명을 겨눔")
+    Ot = dict(T, 방={"가로": 30.0, "세로": 30.0, "높이": 10.0, "야외": True}, 붙박이=[], 배우자리=[{"누구": "sae", "자리": [10, 10], "자세": "서기", "몸방향": 180, "컷": ["a"]}])
+    fo = camera_for(Ot, "전경"); dd = math.dist(fo["자리"][:2], fo["보는점"][:2]); must(4.8 < dd < 5.1, f"야외 전경 거리 {dd:.2f}m(키 1.6m 가 화면 0.40)")
+    It = dict(T, 붙박이=[], 살림=[{"종류": "천 옷장", "자리": [1.5, 0.28], "크기": [0.9, 0.45, 1.6]}], 배우자리=[{"누구": "sae", "자리": [1.5, 2.0], "자세": "서기", "몸방향": 180, "컷": ["a"]}])
+    fj = shoot_order(It, kinds=["전경"])["카메라"][0]
+    fy = _screen_y(fj["자리"], fj["보는점"], fj["세로화각"], [1.5, 1.9, 0.0])
+    must(fj.get("가구비킴") and fj["자리"][1] > 0.505 and abs(fy - 0.90) < 0.01, f"실내 전경: 옷장 속 카메라는 앞으로 뺌({fj.get('가구비킴')}), 발끝이 화면 {fy:.3f}(0.90 목표)")
     print("세트 자체 검사:", "통과" if ok else "실패"); return ok
 
 

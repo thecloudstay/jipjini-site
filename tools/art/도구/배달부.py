@@ -16,7 +16,11 @@ import os, sys, json, time, base64, hashlib, subprocess, shutil
 ART = r"D:\art_train"; REC = os.path.join(ART, "기록"); REQ = os.path.join(ART, "요청")
 REPO = "thecloudstay/jipjini-site"; 가지 = "main"
 # (저장소 폴더, 이 컴퓨터 폴더, 종류) — 종류 「코드」는 이미 이 컴퓨터에 있는 파일만 갱신, 「자료」는 새 파일도 받는다.
-길 = [("tools/art", r"D:\croll\코드", "코드"), ("art/세트", ART + r"\세트", "자료"), ("art/주문", ART + r"\주문", "자료")]
+# 고침 2026-12-01(뼈대 원인 ②): art/입체 가 길에 없어 움직이는소품_예시.json 이 대표 컴퓨터에 없었고, 뼈대시험 --소품 의 경첩 시험이 말없이 빠져 0/8 이 0/7 로 셈 → art/입체 → D:\art_train\입체 추가.
+#   (저장소 art/입체 에는 뼈대맵핑표.json 이 없으므로 D:\art_train\입체\뼈대맵핑표.json 을 덮지 않음)
+길 = [("tools/art", r"D:\croll\코드", "코드"), ("art/세트", ART + r"\세트", "자료"), ("art/주문", ART + r"\주문", "자료"), ("art/입체", ART + r"\입체", "자료")]
+# 낱개(저장소 경로 → 이 컴퓨터 경로): 길 폴더 밖 파일 하나. 고침 2026-12-01: 중간점검.py 는 바로 옆 합격선.json 을 먼저 읽는다 — 저장소 art/점검/합격선.json(판 2)이 배달되지 않으면 대표 컴퓨터는 옛 판으로 잰다
+낱개 = {"art/점검/합격선.json": r"D:\croll\코드\도구\합격선.json"}
 덤 = {"tools/art/도구/gwanje.py": ART + r"\gwanje.py", "tools/art/도구/gwanje.bat": ART + r"\gwanje.bat"}   # 시작 때 쓰는 사본
 관리도구 = {"관제창.py", "관제창시작.bat", "gwanje.py", "gwanje.bat", "자원순찰.py", "배달부.py", "배포대조.py", "곁줄.py"}   # 세트일괄 중에도 바꿔도 되는 것
 감시코드 = ("lanes.py", "art_jobs.py")   # 요청 처리기 본체: lanes.py 를 먼저 놓고, 도는 일이 없거나 상비 일감만 돌 때만 바꿈(바꾸면 감시가 스스로 물러났다 새로 섬)
@@ -68,6 +72,11 @@ def 저장소목록():
             rp = 저 + "/" + e["path"]
             out[os.path.join(컴, *e["path"].split("/"))] = (e["sha"], rp, 종)
             if rp in 덤: out[덤[rp]] = (e["sha"], rp, "코드")
+    for rp, 컴 in 낱개.items():   # 종류 「낱개」: 처음 보는 파일도 받음(코드처럼 문법 검사·백업, 세트일괄 중엔 보류)
+        try:
+            폴더, 이름 = rp.rsplit("/", 1); e = next(x for x in json.loads(gh([f"repos/{REPO}/git/trees/{폴더트리(루트, 폴더)}"]))["tree"] if x["path"] == 이름 and x["type"] == "blob")
+            out[컴] = (e["sha"], rp, "낱개")
+        except StopIteration: pass
     json.dump({"커밋": 커밋, "목록": out}, open(cp, "w", encoding="utf-8"), ensure_ascii=False)
     return 커밋, out
 
@@ -174,6 +183,7 @@ def 자체검사():
     try: 문법("a.py", b"def ("); bad2 = False
     except SyntaxError: bad2 = True
     ok = ok and not bad and bad2 and "gwanje.py" in 관리도구
+    ok = ok and ("art/입체", ART + r"\입체", "자료") in 길 and 낱개.get("art/점검/합격선.json", "").endswith(r"도구\합격선.json")   # 2026-12-01 추가 길
     print("자체검사", "통과" if ok else "실패"); return 0 if ok else 1
 
 

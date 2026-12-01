@@ -15,6 +15,10 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEF_MAP_PATH = os.path.join(HERE, "뼈대맵핑표.json")
+# 고침 2026-12-01(뼈대 원인 ②, 시험 2): 547판 표(손소품표 없음)와 548판 표가 둘 다 「버전 1」이라 D:\art_train\입체 의 옛 사본을 말없이 먼저 읽어 손소품 0/7.
+# 표 모양이 바뀌면 이 수를 올린다. load_map 은 이보다 낮은 표를 거부(자동으로 찾은 사본은 건너뛰고 다음 자리, 직접 준 경로는 멈춤).
+MAP_VERSION = 2
+MAP_REJECTED = []   # 마지막 load_map 이 건너뛴 옛 표 [(경로, 까닭)] — 시험기록에 적음
 
 # 부위 번호 — scene3d.PID 와 같은 순서(앞 9개는 검수의 표와 같음, 바꾸지 말 것)
 PID = {nm: j for j, nm in enumerate(("몸통", "목", "오른팔", "왼팔", "다리", "발", "얼굴", "머리카락", "눈", "코", "가슴표", "발끝"))}
@@ -106,7 +110,7 @@ def default_map():
     return {
         "설명": "집지니 뼈대 인형 맵핑표 — 사람이 고치는 표. 뼈 이름 ↔ 동작 기록(BVH) 관절 이름 ↔ 리지파이 기본 인체 메타리그 이름, 4.5등신 치수, 자세표, 합격선. "
                 "고치면 다음 촬영부터 바로 적용(블렌더를 다시 설치할 필요 없음).",
-        "버전": 1,
+        "버전": MAP_VERSION,
         "치수": {"설명": "머리 높이(머리카락 꼭대기~턱)를 1 로 한 길이. 몸통 = 목 아래~엉덩이 가운데. 다리(윗다리+아랫다리)는 등신에 맞춰 풀림: 다리 = 등신 − (목+머리) − 몸통 − 발반지름.",
                "목": 0.0881, "머리": 1.0, "몸통": 1.3, "어깨폭": 0.4934, "어깨내림": 0.1189, "엉덩이폭": 0.2555, "윗팔": 0.6388, "아랫팔": 0.5859, "손": 0.30,
                "발길이": 0.2555, "발반지름": 0.1322, "윗다리몫": 0.4944, "얼굴중심": 0.5286, "가슴높이비": 0.70},
@@ -154,18 +158,30 @@ def _motion_names():
 
 
 def load_map(path=None):
-    """맵핑표 JSON 읽기 — 인자 경로 → 환경 JJ_RIG_MAP → D:\\art_train\\입체\\뼈대맵핑표.json → 저장소 tools/art/뼈대맵핑표.json → 기본값. (표, 읽은 곳)."""
+    """맵핑표 JSON 읽기 — 인자 경로 → 환경 JJ_RIG_MAP → D:\\art_train\\입체\\뼈대맵핑표.json → 저장소 tools/art/뼈대맵핑표.json → 기본값. (표, 읽은 곳).
+    「버전」이 MAP_VERSION 보다 낮거나 새 칸이 빠진 표: 인자·환경으로 직접 준 것이면 ValueError, 자동으로 찾은 사본이면 경고를 찍고 다음 자리로."""
     art = os.environ.get("JJ_ART") or (r"D:\art_train" if os.name == "nt" else None)
-    for p in (path, os.environ.get("JJ_RIG_MAP"), os.path.join(art, "입체", "뼈대맵핑표.json") if art else None, DEF_MAP_PATH):
+    MAP_REJECTED.clear()
+    for i, p in enumerate((path, os.environ.get("JJ_RIG_MAP"), os.path.join(art, "입체", "뼈대맵핑표.json") if art else None, DEF_MAP_PATH)):
         if p and os.path.exists(p):
             with open(p, encoding="utf-8") as f: mp = json.load(f)
-            check_map(mp); return mp, p
+            try: check_map(mp)
+            except ValueError as e:
+                if i < 2: raise ValueError(f"{p}: {e}")
+                MAP_REJECTED.append((p, str(e)[:200])); print(f"경고: 옛 맵핑표 건너뜀 {p} — {str(e)[:160]}", file=sys.stderr); continue
+            return mp, p
     return default_map(), "(기본값)"
 
 
 def check_map(mp):
     """맵핑표 모양 검사 — 틀리면 어디가 틀렸는지 적어 ValueError."""
     errs = []
+    v = mp.get("버전") if isinstance(mp.get("버전"), (int, float)) else 0
+    if v < MAP_VERSION: errs.append(f"옛 표(버전 {mp.get('버전')} < {MAP_VERSION})")
+    if not ((mp.get("손소품표") or {}).get("물건")): errs.append("손소품표.물건 없음")
+    if "소품" not in (mp.get("부위번호") or {}): errs.append("부위번호 「소품」 없음")
+    for k in ("소품위치오차_m", "경첩끝오차_m"):
+        if k not in (mp.get("합격") or {}): errs.append(f"합격 「{k}」 없음")
     names = [b["이름"] for b in mp["뼈"]]
     if len(set(names)) != len(names): errs.append("뼈 이름 겹침")
     seen = set()
@@ -739,6 +755,22 @@ def self_test():
     bad2 = json.loads(json.dumps(mp)); bad2["살"][0]["부위"] = "없는부위"
     try: check_map(bad2); must(False, "없는 부위 거부")
     except ValueError: must(True, "없는 부위 번호는 거부")
+    # 옛 표(547판: 버전 1·손소품표 없음) 거부 — 직접 준 경로는 멈추고, 자동으로 찾은 사본은 건너뛰어 저장소 표를 읽음
+    old = json.loads(json.dumps(mp)); old["버전"] = 1; old.pop("손소품표", None); old["부위번호"] = {k: v for k, v in old["부위번호"].items() if k != "소품"}
+    try: check_map(old); must(False, "옛 표 거부")
+    except ValueError as e: must("옛 표" in str(e) and "손소품표" in str(e), "옛 표(버전 1·손소품표 없음) 거부: " + str(e)[:60])
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        os.makedirs(os.path.join(td, "입체")); op = os.path.join(td, "입체", "뼈대맵핑표.json")
+        with open(op, "w", encoding="utf-8") as f: json.dump(old, f, ensure_ascii=False)
+        keep = os.environ.get("JJ_ART"); os.environ["JJ_ART"] = td
+        try:
+            m2, src2 = load_map(); must(src2 != op and len(m2["손소품표"]["물건"]) == 7 and bool(MAP_REJECTED) and MAP_REJECTED[0][0] == op, f"D:\\art_train\\입체 의 옛 사본은 건너뛰고 {os.path.basename(str(src2))} 를 읽음(손소품 {len(m2['손소품표']['물건'])}종)")
+            try: load_map(op); must(False, "직접 준 옛 표는 멈춤")
+            except ValueError: must(True, "직접 준 옛 표는 분명한 오류로 멈춤")
+        finally:
+            if keep is None: os.environ.pop("JJ_ART", None)
+            else: os.environ["JJ_ART"] = keep
     # 뼈 이름 대응: 리지파이 이름이 겹치지 않고, BVH 관절 이름이 별칭 포함해 풀림
     rg = [b["리지파이"] for b in mp["뼈"] if b.get("리지파이") and not b["리지파이"].startswith("(")]
     must(len(rg) == len(set(rg)) == 21, f"리지파이 이름 대응 {len(rg)}개 겹침 없음")

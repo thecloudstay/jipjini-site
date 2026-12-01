@@ -194,14 +194,28 @@ def floor_edge(m, step=32):
     pts = [[int(x), (int(top[x]) if has[x] else None)] for x in range(0, W, step)] + [[W - 1, int(top[W - 1]) if has[W - 1] else None]]
     return line, pts, top
 
-def feet_points(scene, cam):
-    """인물별 발 닿는 점(왼·오른 발목 바로 아래 받침면 높이) → 화면 좌표·카메라 깊이·세계 점. 상자 인형은 바닥 가운데 한 점."""
+def feet_points(scene, cam, edges=False):
+    """인물별 발 닿는 점(왼·오른 발목 바로 아래 받침면 높이) → 화면 좌표·카메라 깊이·세계 점. 상자 인형은 바닥 가운데 한 점.
+    edges=True(세트 중간점검용): 발끝·뒤꿈치 바닥 점(발목에서 앞 78·뒤 30 단위)과 상자 인형 밑면 네 귀를 더함.
+    배경카메라.json·그림 고침(qwen_edit) 쪽은 지금처럼 edges=False — 그쪽 「두 발 가운데」 뜻을 바꾸지 않으려고."""
     out = {}
     for p in scene["인물"]:
         if getattr(p, "상자", False) or not hasattr(p, "J") or "rank" not in p.J:
             pts = {"가운데": np.array([p.pos[0], p.pos[1], p.base])}
+            # 고침 2026-12-01(카메라 원인 ②): 상자 인형은 밑면 가운데 한 점이면 앞 모서리가 화면 아래로 더 내려와 바닥차가 생김 → 밑면 네 귀
+            if edges and getattr(p, "상자", False) and hasattr(p, "ex"):
+                bot = p.c - p.ey * p.h / 2
+                for a, nm1 in ((-1, "오른"), (1, "왼")):
+                    for g, nm2 in ((1, "앞귀"), (-1, "뒤귀")):
+                        q = bot + p.ex * a * p.w / 2 + p.ez * g * p.t / 2; pts[nm1 + nm2] = np.array([q[0], q[1], p.base])
         else:
             pts = {nm: p.J[a] * np.array([1, 1, 0]) + S.UP * p.base for nm, a in (("오른발", "rank"), ("왼발", "lank"))}
+            # 고침 2026-12-01(카메라 원인 ②): 발목 아래 한 점만 쓰면 발끝(앞 약 0.1m)이 화면 아래로 더 내려와 정면에서 -0.02~-0.025 가 생김 → 발끝·뒤꿈치 바닥 점 추가
+            if edges and hasattr(p, "bf"):
+                f = np.asarray(p.bf, float); f = f / (np.linalg.norm(f) or 1.0)
+                for nm, a in (("오른", "rank"), ("왼", "lank")):
+                    g0 = p.J[a] * np.array([1, 1, 0]) + S.UP * p.base
+                    for tag, k in (("발끝바닥", 78.0), ("뒤꿈치바닥", -30.0)): pts[nm + tag] = g0 + f * k * p.s
         d = {}
         for nm, q in pts.items():
             u, v, z = cam.proj(q); d[nm] = (float(u), float(v), float(z), q)
