@@ -35,6 +35,8 @@ r"""컷 그리기 요청 — 합격한 3D 뼈대 컷(뼈대·깊이·윤곽 지�
      윤곽·깊이 조건을 0.6·0.7 → 0.8·0.8 로 올려 한 번 다시. 그래도 미달이면 「미달」로 남기고 더 그리지 않음.
      결함(2026-12-01): 선따름 통과 장도 그림결함검사.check_order(메움 흔적·뭉갬·뜯김·세 번째 형체·인형 밖 덩어리)로 잼. 걸림 → 미달(다시 그리기).
      경계 → 눈 검수 요청서(기록\눈검수대기\<id>.json + 비교판)만 쓰고 층은 「눈검수대기」(다시 그리지 않고, 연속 미달에도 안 셈).
+     결함검사 도구·합격선 「결함」이 없으면 선따름만으로 통과시키지 않고 층 「보류」 + 기록\공정_판단필요.json(감독요약 판단필요). 첫 장이면 멈춤.
+     라마(2026-12-01, 합격선 결함.라마): 배경 층이 구멍·테두리 항목으로 걸리면 인형 자리만 라마로 메워(1050 → DML → CPU) 다시 재고, 풀리면 그 그림을 씀.
      요원이 <그림>_눈검수.json 에 답하고 요청서의 「답한뒤」(판정 <묶음> 눈 · 첫 장이면 판정 <묶음> 첫장)를 넣으면 반영. 답이 걸림이면 한 번 다시.
      첫 장은 합격선 결함.눈검수.첫장도 가 참이면 통과여도 눈 검수 한 번(참고, 흐름은 안 막음). 대기 층은 기록\컷그리기\눈검수대기층.json(24시간).
      작업방식 표준 2절: 첫 장(차례 첫 컷의 첫 층)만 먼저 그려 조건 적용·선따름을 잼 → 통과해야 나머지. 첫 장이 0.35 미달이면 0.5 한 번,
@@ -390,6 +392,15 @@ def _df():
         log(f"그림결함검사 못 부름 {type(e).__name__} {e} — 선따름만 씀"); return None
 
 
+def _lama():
+    """라마메우기(합격선 결함.라마 로 켬) — 없거나 못 부르면 None(예전 둘레 색 메우기·다시 그리기 그대로)."""
+    try:
+        import 라마메우기 as LM
+        return LM
+    except Exception as e:
+        log(f"라마메우기 못 부름 {type(e).__name__} {e} — 예전 메우기"); return None
+
+
 def _set_only(pre):
     """뼈대 컷 셀이 인형 없는 세트인가(그림결함검사.base_is_set_only). 못 재면 세트만 거짓 → 기존 메우기 갈래."""
     DF = _df()
@@ -420,10 +431,22 @@ def prep(rig, ep):
         info["밑그림확인"] = chk
         info["걸림"].append(f"셀에 인형이 찍혀 있을 수 있음({chk.get('판정') or chk.get('못잼')}) — 세트찍기 {place} {t} --그리기끔 으로 컷 카메라 지도부터")
         hole = _grow(vis, 3)
-        _save(fill_holes(_img(pre + "_셀.png", "RGB"), hole), os.path.join(out, sb + "_셀.png"))
-        _save(fill_holes(_img(pre + "_깊이8.png", "RGB"), hole), os.path.join(out, sb + "_깊이8.png"))
+        # 2026-12-01 라마 메우기: 셀에 인형이 찍힌 이 갈래에서만 둘레 색 대신 결·선을 이어 메움(1050 → DML → CPU). 꺼져 있거나 실패하면 예전 둘레 색.
+        LM = _lama(); lam = None
+        if LM is not None and LM.enabled("밑그림메우기"):
+            import tempfile
+            td = tempfile.mkdtemp(prefix="컷메움_"); hp = os.path.join(td, "가림.png"); _save((hole * 255).astype(np.uint8), hp)
+            try: lam = LM.fill_file(pre + "_셀.png", hp, os.path.join(out, sb + "_셀.png"), "밑그림메우기", grow_n=0)
+            except Exception as ex: lam = {"됨": False, "까닭": f"{type(ex).__name__} {ex}"[:160]}
+            shutil.rmtree(td, ignore_errors=True)
+            info["라마"] = {k: lam.get(k) for k in ("됨", "장치", "초", "까닭", "물러남") if lam.get(k) is not None}
+        if not (lam and lam.get("됨")):
+            _save(fill_holes(_img(pre + "_셀.png", "RGB"), hole), os.path.join(out, sb + "_셀.png"))
+        _save(fill_holes(_img(pre + "_깊이8.png", "RGB"), hole), os.path.join(out, sb + "_깊이8.png"))   # 깊이는 매끈해도 됨 — 둘레 값
         e = _img(pre + "_윤곽.png", "L").copy(); e[_grow(hole, 2)] = 0; _save(e, os.path.join(out, sb + "_윤곽.png"))
-        info["배경출처"] = "뼈대 컷 지도에서 인형 자리를 지우고 둘레 색으로 메움"; info["지운비율"] = round(float(hole.mean()), 4)
+        info["배경출처"] = ("뼈대 컷 지도에서 인형 자리를 라마로 메움(" + str(lam.get("장치")) + ")") if lam and lam.get("됨") else \
+            "뼈대 컷 지도에서 인형 자리를 지우고 둘레 색으로 메움"
+        info["지운비율"] = round(float(hole.mean()), 4)
         if info["지운비율"] > 0.6: info["걸림"].append(f"인형이 화면의 {round(info['지운비율'] * 100)}% — 배경 밑그림 대부분이 메운 색(배우 층이 덮음)")
     e = _img(os.path.join(out, sb + "_윤곽.png"), "L") > 0; info["배경선비율"] = round(float(e.mean()), 4)
     if info["배경선비율"] > 0.35: info["걸림"].append(f"배경 윤곽 선 화소 {info['배경선비율']} > 0.35(소음 의심)")
@@ -542,9 +565,11 @@ def defects(o, png, r, bid=None, first=False):
     답은 요원이 <그림>_눈검수.json 에 쓰고 요청서의 「답한뒤」 요청을 넣음 → 이 판정이 다시 돌아 eye_answer 로 풀림."""
     if not r.get("그려짐"): return r
     DF = _df()
-    if DF is None: r["결함"] = {"판정": "못 잼", "까닭": "그림결함검사 없음"}; return r
+    if DF is None: return _no_check(r, "그림결함검사 없음", bid)
     try: d = DF.check_order(o, png, P()["art"])
-    except SystemExit as e: r["결함"] = {"판정": "못 잼", "까닭": str(e)}; return r   # 합격선에 「결함」이 없음 → 선따름만(예전 그대로)
+    except SystemExit as e: return _no_check(r, str(e), bid)   # 합격선에 「결함」이 없음 — 선따름만으로 통과시키지 않음
+    if d.get("판정") == "걸림" and o["_컷"]["층"] == "배경":
+        d = lama_fix(o, png, d, r, DF)
     r["결함"] = {k: d.get(k) for k in ("판정", "수치", "걸림", "경계", "사람수", "원지도")}
     L = DF.limits()[0] or {}; eye = L.get("눈검수") or {}
     if d["판정"] == "걸림":
@@ -574,6 +599,61 @@ def defects(o, png, r, bid=None, first=False):
     if ask: r["통과"] = False; r["눈검수"] = "대기"
     else: r["눈검수"] = "참고대기"
     return r
+
+
+def _flag_judge(msg, name):
+    """감독요약 「판단필요」(art_jobs._flag 와 같은 파일·꼴: 기록\공정_판단필요.json). 같은 이름은 한 번만."""
+    p = os.path.join(P()["기록"], "공정_판단필요.json"); d = _load(p, {}) or {}
+    d.setdefault("항목", [])
+    if any(x.get("요청") == name for x in d["항목"]): return
+    d["항목"].append({"때": now(), "요청": name, "글": msg[:160]}); d["항목"] = d["항목"][-30:]; _dump(p, d); log("판단필요: " + msg)
+
+
+def _no_check(r, why, bid=None):
+    r"""2026-12-01 전수 점검: 결함검사 도구나 합격선 「결함」 칸이 없으면 예전엔 말없이 선따름만으로 통과시켰다(03-4·03-5 가 선따름 0.989 로 통과한 그 구멍).
+    이제는 그 층을 「보류」(다시 그리지도 채택하지도 않음, 연속 미달에도 안 셈)로 두고 판단필요에 올린다. 도구·합격선을 되살린 뒤 「판정 <묶음>」을 다시 돌리면 풀림."""
+    r["결함"] = {"판정": "못 잼", "까닭": why}
+    if not r.get("통과"): return r                                  # 선따름 미달은 그대로 미달(다시 그리기)
+    r["통과"] = False; r["보류"] = f"결함검사 못 함({why[:60]})"
+    r["걸림"] = list(r.get("걸림") or []) + [f"결함검사 못 함 — 보류(판단필요): {why[:60]}"]
+    _flag_judge(f"컷그리기 결함검사 못 함 — {why[:80]}. 층 보류(선따름만으로 통과시키지 않음). 그림결함검사.py·합격선 「결함」 확인 뒤 판정 다시",
+                f"컷그리기_결함검사없음_{bid or '묶음없음'}")
+    return r
+
+
+def lama_fix(o, png, d, r, DF):
+    r"""배경 층 결함 고치기(2026-12-01): 구멍·테두리 항목으로 걸린 배경 층의 인형 자리(배우_가림 + 여유)만 라마로 메운 뒤 다시 잰다.
+    걸림이 풀리면 고친 그림을 그 자리에 두고(원본은 기록\라마전\<경로표>_<id>_라마전.png) 선따름도 다시 잰다. 안 풀리면 원본으로 되돌리고 예전처럼 다시 그리기.
+    한 그림에 한 번만(같은 자리 _라마.json 표시). 스위치(결함.라마.켬·배경고치기)가 꺼져 있거나 모델·장치가 안 되면 d 를 그대로 돌려줌."""
+    LM = _lama()
+    if LM is None: return d
+    S = LM.settings()
+    if not LM.enabled("배경고치기", S): return d
+    want = set(S.get("고치기_항목") or [])
+    hit = [x for x in (d.get("걸림") or []) if x.split(" ")[0] in want]
+    if not hit: return d
+    bk = os.path.join(P()["기록"], "라마전", f"{zlib.crc32(os.path.abspath(png).encode('utf-8')):08x}_{os.path.basename(png)[:-4]}")   # 결과 폴더 밖(다른 도구의 그림 모으기에 안 섞임)
+    os.makedirs(os.path.dirname(bk), exist_ok=True); mark = bk + "_라마.json"
+    if os.path.exists(mark): r["라마고침"] = _load(mark, {}); return d
+    g = o["_컷"]; folder = os.path.join(P()["art"], g["폴더"].replace("/", os.sep)); doll = os.path.join(folder, g["각도"].rsplit("_", 1)[0] + "_배우_가림.png")
+    if not os.path.exists(doll): return d
+    keep = bk + "_라마전.png"; shutil.copyfile(png, keep)
+    res = LM.fill_file(keep, doll, png, "배경고치기", S=S, grow_n=int(S.get("고치기_넓힘", 6)))
+    rec = {"때": now(), "까닭": hit, "장치": res.get("장치"), "초": res.get("초"), "물러남": res.get("물러남")}
+    if not res.get("됨"):
+        shutil.copyfile(keep, png); os.remove(keep); rec.update(결과="못 메움", 까닭_실패=res.get("까닭")); _dump(mark, rec); r["라마고침"] = rec; return d
+    try: d2 = DF.check_order(o, png, P()["art"])
+    except Exception as e: d2 = {"판정": "걸림", "걸림": [f"다시 재기 실패 {type(e).__name__}"]}
+    if d2.get("판정") == "걸림":
+        shutil.copyfile(keep, png); os.remove(keep); rec.update(결과="고쳐도 걸림 — 원본으로 되돌림", 고친뒤=d2.get("걸림")); _dump(mark, rec)
+        r["라마고침"] = rec; log(f"라마 고치기 실패 {os.path.basename(png)} {d2.get('걸림')}"); return d
+    try:   # 고친 그림으로 선따름도 다시(인형 자리 선이 바뀌므로)
+        import 같은카메라검사 as C
+        b = C.background(folder, g["각도"], png, DIST, NEED); r.update(선따름=b["세트선따름"], 통과=bool(b["통과"]), 걸림=b["걸림"])
+    except Exception as e: r.update(통과=False, 걸림=[f"선따름 못 잼(라마 뒤) {type(e).__name__} {e}"])
+    rec.update(결과=f"고침 — {d2.get('판정')}", 원본=os.path.basename(keep)); _dump(mark, rec); r["라마고침"] = rec
+    log(f"라마 고치기 {os.path.basename(png)} 걸림 {hit} → {d2.get('판정')} ({res.get('장치')} {res.get('초')}초)")
+    return d2
 
 
 def sane(r):
@@ -622,6 +702,8 @@ def layer_status(st):
         elif rs and all(not r.get("그려짐") for r in rs): L.update(판정="안 그려짐", 채택=None)
         elif any(r.get("눈검수") == "대기" for r in rs):   # 결함 경계 → 눈 검수 답을 기다림: 미달로 세지 않아 다시 그리기·연속 미달에 안 들어감
             L.update(판정="눈검수대기", 채택=None)
+        elif any(r.get("보류") for r in rs):               # 결함검사를 못 함 → 다시 그리지도 채택하지도 않음(판단필요에 올라감)
+            L.update(판정="보류", 채택=None, 보류=next(r["보류"] for r in rs if r.get("보류")))
         elif rs:
             top = max((r for r in rs if r.get("선따름") is not None), key=lambda r: r["선따름"], default=None)
             L.update(판정="미달", 채택=None, 선따름=(top or {}).get("선따름")); bad.append(k)
@@ -645,7 +727,7 @@ def streak(st):
     for layer in ("배경", "배우"):
         n = 0
         for k, L in sorted(st["층"].items(), key=lambda kv: kv[1]["차례"]):
-            if not k.endswith("|" + layer) or L.get("판정") in (None, "눈검수대기"): continue   # 눈 검수 대기는 아직 모름 — 잇지도 끊지도 않음
+            if not k.endswith("|" + layer) or L.get("판정") in (None, "눈검수대기", "보류"): continue   # 눈 검수 대기·보류는 아직 모름 — 잇지도 끊지도 않음
             n = n + 1 if L["판정"] == "미달" else 0
             if n > best[0]: best = (n, layer)
     return best
@@ -805,6 +887,9 @@ def cmd_judge(a):
         if not good and any(x.get("눈검수") == "대기" for x in mine):   # 첫 장이 결함 「경계」 → 눈 검수 답을 기다림(요원이 답을 쓰고 「판정 <묶음> 첫장」을 다시 넣음)
             st["단계"] = "첫그림"; save_state(st); write_summary(st, "첫 장 눈 검수 대기")
             log("첫 장 결함 경계 — 눈 검수 답을 기다림(다시 그리지 않음)"); return 0
+        if not good and any(x.get("보류") for x in mine):   # 결함검사를 못 함 → 다시 그리지 않고 멈춰 판단필요(도구·합격선을 살린 뒤 「판정 <묶음> 첫장」)
+            st["단계"] = "첫그림"; layer_status(st); save_state(st); write_summary(st, "첫 장 결함검사 못 함 — 보류(판단필요)")
+            log("첫 장 결함검사 못 함 — 보류, 판단필요에 올림(다시 그리지 않음)"); return 0
         if not good:
             last = max((x for x in mine if x.get("그려짐")), key=lambda x: x["차수"])
             ok_c, why_c = sane(last)
@@ -1122,6 +1207,58 @@ def selftest():
         bc2 = np.asarray(Image.open(os.path.join(inf2["폴더"], inf2["배경"] + "_셀.png")).convert("RGB"))
         must(not ((bc2[60:110, 90:110] == (250, 30, 200)).all(-1)).any() and inf2["지운비율"] > 0 and any("세트찍기" in w for w in inf2["걸림"]),
              f"인형이 찍힌 셀만 메움 + 걸림(지운 비율 {inf2['지운비율']})")
+        # 결함검사를 못 함(도구·합격선 「결함」 없음) → 선따름 통과여도 보류 + 판단필요, 층은 다시 그리지도 채택하지도 않음
+        r0 = {"그려짐": True, "통과": True, "걸림": [], "id": "보류시험", "세기": 0.35, "선따름": 0.95}; _no_check(r0, "합격선.json 에 「결함」 항목 없음", "시험묶음")
+        jd0 = _load(os.path.join(d, "기록", "공정_판단필요.json"), {}) or {}
+        st0 = {"묶음": "시험묶음", "층": {"k9|배경": {"그림": ["보류시험"], "차례": 0}}, "그림": {"보류시험": r0}}
+        must(not r0["통과"] and r0.get("보류") and any(x["요청"] == "컷그리기_결함검사없음_시험묶음" for x in jd0.get("항목", []))
+             and layer_status(st0) == [] and st0["층"]["k9|배경"]["판정"] == "보류", "결함검사 못 함 → 통과 아님·층 보류·판단필요(말없이 선따름만으로 통과시키지 않음)")
+        r1 = {"그려짐": True, "통과": False, "걸림": ["선따름 0.5"]}; _no_check(r1, "x", "시험묶음")
+        must(not r1.get("보류"), "선따름 미달은 그대로 미달(다시 그리기)")
+        # 라마 메우기(2026-12-01): 스위치를 켜면 인형이 찍힌 셀 갈래만 라마로, 실패하면 예전 둘레 색. 모델·장치 대신 가짜 메우기(자식 흐름은 라마메우기 자체검사·재기 몫)
+        LM = _lama()
+        if LM is not None:
+            real_lm = (LM.enabled, LM.fill_file, LM.settings); calls = []
+            def fake_fill(img, msk, out, use="밑그림메우기", S=None, grow_n=None, rep=1, only=None):
+                calls.append(use)
+                if not mode.get("라마됨", True): return {"됨": False, "까닭": "(시험) 1050·DML·CPU 모두 실패"}
+                a_ = np.asarray(Image.open(img).convert("RGB")); m_ = np.asarray(Image.open(msk).convert("L").resize(a_.shape[1::-1])) > 127
+                o_ = LM.run_lama(LM._FakeSess(), a_, m_); Image.fromarray(o_).save(out); return {"됨": True, "장치": "CPU(시험)", "초": 0.1, "물러남": "CPU 로 물러남 — (시험)"}
+            LM.enabled = lambda use, S=None: True; LM.fill_file = fake_fill; LM.settings = lambda path=None: dict(LM.DEFAULT, 켬=True)
+            try:
+                inf3 = prep({"장소": "부동산앞", "시간": "옛", "폴더": orig, "cid": "부동산앞_컷k03a"}, "s01L")
+                bc3 = np.asarray(Image.open(os.path.join(inf3["폴더"], inf3["배경"] + "_셀.png")).convert("RGB"))
+                must((inf3.get("라마") or {}).get("됨") and "라마로 메움" in inf3["배경출처"] and not ((bc3[60:110, 90:110] == (250, 30, 200)).all(-1)).any()
+                     and any("세트찍기" in w for w in inf3["걸림"]), f"라마 켬: 인형 찍힌 셀은 라마로 메움 ({inf3['배경출처']} · {inf3.get('라마')})")
+                n0 = len(calls); inf4 = prep({"장소": "부동산앞", "시간": "낮", "폴더": full, "cid": "부동산앞_컷k03a"}, "s01L")
+                must(len(calls) == n0 and inf4["지운비율"] == 0.0, "라마 켬이어도 인형 없는 원지도 갈래는 라마를 안 부름(지금 처방 우선)")
+                mode["라마됨"] = False; inf5 = prep({"장소": "부동산앞", "시간": "옛", "폴더": orig, "cid": "부동산앞_컷k03a"}, "s01L")
+                must("둘레 색" in inf5["배경출처"] and not (inf5.get("라마") or {}).get("됨"), f"라마 실패 → 예전 둘레 색으로 물러남 ({inf5.get('라마')})")
+                mode["라마됨"] = True
+                # 배경 층 고치기: 구멍 항목 걸림 → 메우고 다시 잼. 풀리면 고친 그림, 안 풀리면 원본 되돌림
+                pngf = os.path.join(d, "결과", "라마시험", "완성", "s01L-k03a-배경.png"); os.makedirs(os.path.dirname(pngf), exist_ok=True)
+                pa_ = np.asarray(Image.open(os.path.join(inf["폴더"], inf["배경"] + "_셀.png")).convert("RGB")).copy(); pa_[40:130, 80:120] = (90, 90, 90)
+                Image.fromarray(pa_).save(pngf); raw = open(pngf, "rb").read()
+                o_ = {"id": "s01L-k03a-배경", "_컷": {"폴더": os.path.relpath(inf["폴더"], d).replace(os.sep, "/"), "각도": inf["배경"], "층": "배경", "그림": "k03a", "컷": "03-1"}}
+                seq = {"n": 0, "after": "통과"}
+                def chk_seq(o, png, ART=None, L=None):
+                    seq["n"] += 1
+                    return {"판정": "걸림", "걸림": ["구멍_결무늬비 0.1"], "경계": []} if seq["n"] == 1 else {"판정": seq["after"], "걸림": ["구멍_결무늬비 0.2"] if seq["after"] == "걸림" else [], "경계": []}
+                DF.check_order = chk_seq; r_ = {"그려짐": True, "통과": True, "걸림": []}
+                d_ = lama_fix(o_, pngf, chk_seq(o_, pngf), r_, DF)
+                must(d_["판정"] == "통과" and str(r_.get("라마고침", {}).get("결과", "")).startswith("고침") and open(pngf, "rb").read() != raw
+                     and glob.glob(os.path.join(d, "기록", "라마전", "*_라마전.png")), f"배경 고치기: 걸림 → 라마 → 다시 재서 통과면 고친 그림 씀 ({r_.get('라마고침')})")
+                d2_ = lama_fix(o_, pngf, {"판정": "걸림", "걸림": ["구멍_결무늬비 0.1"]}, {}, DF)
+                must(d2_["판정"] == "걸림", "한 그림에 한 번만(표시 파일이 있으면 다시 안 고침)")
+                png2 = pngf.replace("k03a", "k03b"); Image.fromarray(pa_).save(png2); raw2 = open(png2, "rb").read(); seq.update(n=0, after="걸림"); r2_ = {}
+                d3_ = lama_fix(dict(o_, id="s01L-k03b-배경"), png2, chk_seq(o_, png2), r2_, DF)
+                must(d3_["판정"] == "걸림" and open(png2, "rb").read() == raw2 and "되돌림" in r2_["라마고침"]["결과"], "고쳐도 걸림이면 원본 그대로 되돌리고 예전처럼 다시 그리기")
+                seq.update(n=0, after="통과"); png3 = pngf.replace("k03a", "k03c"); Image.fromarray(pa_).save(png3); r3_ = {}
+                d4_ = lama_fix(dict(o_, id="x"), png3, {"판정": "걸림", "걸림": ["뭉갬면적 0.2"]}, r3_, DF)
+                must(d4_["판정"] == "걸림" and "라마고침" not in r3_, "고치기 항목(구멍·테두리)이 아닌 걸림은 손대지 않음")
+                shutil.rmtree(os.path.join(d, "결과", "라마시험"))   # inf3 폴더는 inf2 와 같은 자리 — 아래에서 지움; shutil.rmtree(os.path.join(d, "기록", "라마전"), ignore_errors=True)
+            finally:
+                LM.enabled, LM.fill_file, LM.settings = real_lm; DF.check_order = check_forced; mode.pop("라마됨", None)
         shutil.rmtree(orig); shutil.rmtree(inf2["폴더"])
         must(inf["얼굴상자"].get(0) == [86, 40, 113, 61], f"얼굴 상자(눈입 초안용) {inf['얼굴상자']}")
         # 시작 → 첫 장

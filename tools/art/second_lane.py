@@ -15,8 +15,9 @@ r"""둘째 줄 — 본 줄(RTX 3060 12GB, 그림 그리기)과 동시에 돌면�
           · "최소장수": 그 글롭이 이만큼 모여야 시작 · "한도분": 이 분을 넘기면 끊음(기본은 종류별)
           · "차례": [요청, 요청, …] 여러 작은 일을 한 요청으로 차례대로
 줄 나눔(장치는 실행 때 정함 — 번호를 박지 않음)
-  처리 장치만 : 움직임영상 · 입체배치(3D 세트·각도 시험) · 검사일괄 · 붙임그림 · 영상인코딩 · 인쇄물 · 하늘 · 윤곽 · 모델받기
-  1050       : 채점(꼬리표 모델 wd-vit-tagger-v3) · 깊이(Depth Anything V2 Small) · 확대(Real-ESRGAN 애니 6B) · 얼굴(face_yolov8m)
+  처리 장치만 : 움직임영상 · 입체배치(3D 세트·각도 시험) · 검사일괄 · 붙임그림 · 영상인코딩 · 인쇄물 · 하늘 · 윤곽 · 모델받기 · 라마설치 · 사람결함설치 · 사람결함시험
+  1050       : 채점(꼬리표 모델 wd-vit-tagger-v3) · 깊이(Depth Anything V2 Small) · 확대(Real-ESRGAN 애니 6B) · 얼굴(face_yolov8m) · 라마재기
+               라마 메우기(컷그리기요청 안에서 잠깐)가 <작업폴더>\기록\그래픽1050.lock 을 쥐고 있으면 1050 일도 처리 장치로 돈다(겹치지 않게).
                nvidia-smi 로 이름에 「1050」이 든 카드(없으면 둘 이상일 때 기억 용량이 가장 작은 카드)를 골라 그 카드의 고유번호(UUID)만
                CUDA_VISIBLE_DEVICES 로 보이게 한다. 남은 기억 용량이 일감 필요량 + 여유 300MB 보다 작으면 처리 장치로 내려 돈다.
   본 줄 전용  : 그리기·큐원·학습·인물학습·영상(완 2.2)·움직임판·회차·묶음·첫시험 → 둘째 줄에 오면 불량으로 빼고 「본 줄로」 기록
@@ -122,7 +123,13 @@ def free_ram_mb():
     return None
 
 
-def device_for(kind, need_mb, cards):
+def lama_lock_alive(art=None):
+    r"""라마메우기(컷그리기요청 안에서 1050 을 잠깐 씀)가 쥔 1050 잠금 <작업폴더>\기록\그래픽1050.lock 이 살아 있나(주인 pid 살아 있고 15분 안)."""
+    j = _jload(os.path.join(art or ART, "기록", "그래픽1050.lock"))
+    return bool(isinstance(j, dict) and _alive(j.get("pid")) and time.time() - float(j.get("시각초") or 0) < 900)
+
+
+def device_for(kind, need_mb, cards, art=None):
     """→ (환경 덧붙임, 장치 글, 우선순위 깃발)."""
     th = str(max(1, (os.cpu_count() or 4) - 2))
     env = {"OMP_NUM_THREADS": th, "MKL_NUM_THREADS": th, "OPENBLAS_NUM_THREADS": th, "NUMEXPR_NUM_THREADS": th, "JJ_THREADS": th,
@@ -131,6 +138,7 @@ def device_for(kind, need_mb, cards):
     if kind != "1050": return cpu, "처리 장치", IDLE
     c = pick_small(cards)
     if not c: return cpu, "처리 장치(1050 못 찾음)", IDLE
+    if lama_lock_alive(art): return cpu, "처리 장치(1050 을 라마 메우기가 쓰는 중 — 그래픽1050.lock)", IDLE
     free = c["전체MB"] - c["쓰는MB"]
     if free < need_mb + GPU_MARGIN_MB:
         return cpu, f"처리 장치({c['이름']} 남은 {free}MB < 필요 {need_mb}+{GPU_MARGIN_MB}MB)", IDLE
@@ -223,6 +231,18 @@ def _b_print(j, P):
     if j.get("말"): cmd += ["--말", _name(j["말"])]
     return cmd, os.path.join(root, "art", "인쇄물", rn)
 
+def _b_lama(what):
+    def b(j, P): return _py(_tool("라마메우기"), what), os.path.join(P["art"], "모델", "라마")
+    return b
+
+def _b_hadm(what):
+    def b(j, P):
+        cmd = _py(_tool("사람결함시험"), what)
+        if what == "시험" and j.get("회차"): cmd.append(_name(j["회차"]))
+        if what == "시험" and j.get("장치") in ("자동", "cpu"): cmd += ["--장치", j["장치"]]
+        return cmd, os.path.join(P["art"], "기록", "사람결함시험")
+    return b
+
 def _b_models(j, P):
     return _py(_tool("둘째모델받기")), os.path.join(P["art"], "모델")
 
@@ -242,6 +262,10 @@ JOBS = {
     "하늘": ("처리", 0, 10, _b_sky),
     "인쇄물": ("처리", 0, 30, _b_print),
     "모델받기": ("처리", 0, 60, _b_models),
+    "라마설치": ("처리", 0, 60, _b_lama("설치")),     # 2026-12-01 라마 메우기 모델(약 200MB)·DML 따로 환경 — 그래픽 카드 안 씀
+    "라마재기": ("1050", 1700, 20, _b_lama("재기")),  # 1050·DML·CPU 길마다 한 장 초·기억 → 기록\라마메우기_재기.json
+    "사람결함설치": ("처리", 0, 240, _b_hadm("설치")),   # 물방울 검출(HADM) 시험 환경 — 토치 약 2.4GB·무게 2개
+    "사람결함시험": ("처리", 0, 120, _b_hadm("시험")),   # CPU 로 돎. 3060 은 그림 줄이 쉬고 비었을 때만 자식이 씀(그림 줄 시작하면 즉시 끊음)
 }
 
 
@@ -377,7 +401,7 @@ def tick(P, spawn=None, cards=None, ram=None):
         except (ValueError, KeyError, TypeError) as e:
             _bad(P, name, str(e)); continue
         if cards is None: cards = parse_smi(smi_text())
-        env, dev, prio = device_for(pl["줄"], pl["필요MB"], cards)
+        env, dev, prio = device_for(pl["줄"], pl["필요MB"], cards, P["art"])
         if os.path.exists(dst): os.remove(dst)
         shutil.move(p, dst)
         rec = {"이름": base, "요청": j, "줄": pl["줄"], "장치": dev, "한도분": pl["한도분"], "시작": _now(), "시작초": time.time(),
@@ -499,6 +523,15 @@ def self_test():
     must(e["CUDA_VISIBLE_DEVICES"] == "-1", "1050 을 다른 쪽이 쓰는 중(남은 용량 부족)이면 처리 장치")
     e, dev, pr = device_for("처리", 0, cards)
     must(e["CUDA_VISIBLE_DEVICES"] == "-1" and pr == IDLE and int(e["OMP_NUM_THREADS"]) >= 1, "처리 장치 일: 그래픽 카드 숨김·유휴 우선순위·계산 줄 제한")
+    os.makedirs(os.path.join(d, "기록"), exist_ok=True); lk = os.path.join(d, "기록", "그래픽1050.lock")
+    _jsave(lk, {"pid": os.getpid(), "시각초": time.time(), "누가": "라마메우기"})
+    e, dev, pr = device_for("1050", 900, cards, d)
+    must(e["CUDA_VISIBLE_DEVICES"] == "-1" and "라마" in dev, "라마 메우기가 1050 잠금을 쥐면 1050 일도 처리 장치(겹치지 않음)")
+    _jsave(lk, {"pid": 999999, "시각초": time.time()})
+    must(device_for("1050", 900, cards, d)[0]["CUDA_VISIBLE_DEVICES"] == "GPU-bbbb", "죽은 라마 잠금은 무시")
+    os.remove(lk)
+    must(plan({"작업": "라마재기"}, P)["줄"] == "1050" and plan({"작업": "라마설치"}, P)["줄"] == "처리", "라마설치(처리)·라마재기(1050) 요청")
+    must(plan({"작업": "사람결함시험", "회차": "s01L_컷그리기1201_223558"}, P)["명령"][0][0][-2:] == ["시험", "s01L_컷그리기1201_223558"], "사람결함시험 요청(처리 줄)")
     # 불량: 본 줄 전용·모르는 작업·경로 탈출
     w("a_큐원.json", {"작업": "큐원", "회차": "x"}); w("b_모름.json", {"작업": "지우기"}); w("c_탈출.json", {"작업": "깊이", "입력": "../밖", "출력": "x"})
     spawned = []
