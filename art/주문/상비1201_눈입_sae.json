@@ -1,0 +1,380 @@
+[
+ {
+  "id": "상비1201-눈-sae-1-1눈뜸",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "눈 모양 눈뜸",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, eyes open, looking at viewer, closed mouth",
+  "등신검사": false,
+  "씨앗": 107283249,
+  "단계": "완성",
+  "묶음": "sae-1"
+ },
+ {
+  "id": "상비1201-눈-sae-1-2반감음",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "눈 모양 반감음",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, half-closed eyes, looking at viewer, closed mouth",
+  "등신검사": false,
+  "씨앗": 107283249,
+  "단계": "완성",
+  "묶음": "sae-1"
+ },
+ {
+  "id": "상비1201-눈-sae-1-3감음",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "눈 모양 감음",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, closed eyes, closed mouth",
+  "등신검사": false,
+  "씨앗": 107283249,
+  "단계": "완성",
+  "묶음": "sae-1"
+ },
+ {
+  "id": "상비1201-입-sae-1-1다문입",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 다문입",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, closed mouth, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 107283249,
+  "단계": "완성",
+  "묶음": "sae-1"
+ },
+ {
+  "id": "상비1201-입-sae-1-2살짝벌림",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 살짝벌림",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, parted lips, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 107283249,
+  "단계": "완성",
+  "묶음": "sae-1"
+ },
+ {
+  "id": "상비1201-입-sae-1-3아",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 아",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, open mouth, wide open mouth, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 107283249,
+  "단계": "완성",
+  "묶음": "sae-1"
+ },
+ {
+  "id": "상비1201-입-sae-1-4이",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 이",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, grin, showing teeth, clenched teeth, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 107283249,
+  "단계": "완성",
+  "묶음": "sae-1"
+ },
+ {
+  "id": "상비1201-입-sae-1-5오",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 오",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, open mouth, :o, round mouth, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 107283249,
+  "단계": "완성",
+  "묶음": "sae-1"
+ },
+ {
+  "id": "상비1201-입-sae-1-6우",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 우",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, pursed lips, pouting, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 107283249,
+  "단계": "완성",
+  "묶음": "sae-1"
+ },
+ {
+  "id": "상비1201-눈-sae-2-1눈뜸",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "눈 모양 눈뜸",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, eyes open, looking at viewer, closed mouth",
+  "등신검사": false,
+  "씨앗": 173803915,
+  "단계": "완성",
+  "묶음": "sae-2"
+ },
+ {
+  "id": "상비1201-눈-sae-2-2반감음",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "눈 모양 반감음",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, half-closed eyes, looking at viewer, closed mouth",
+  "등신검사": false,
+  "씨앗": 173803915,
+  "단계": "완성",
+  "묶음": "sae-2"
+ },
+ {
+  "id": "상비1201-눈-sae-2-3감음",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "눈 모양 감음",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, closed eyes, closed mouth",
+  "등신검사": false,
+  "씨앗": 173803915,
+  "단계": "완성",
+  "묶음": "sae-2"
+ },
+ {
+  "id": "상비1201-입-sae-2-1다문입",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 다문입",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, closed mouth, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 173803915,
+  "단계": "완성",
+  "묶음": "sae-2"
+ },
+ {
+  "id": "상비1201-입-sae-2-2살짝벌림",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 살짝벌림",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, parted lips, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 173803915,
+  "단계": "완성",
+  "묶음": "sae-2"
+ },
+ {
+  "id": "상비1201-입-sae-2-3아",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 아",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, open mouth, wide open mouth, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 173803915,
+  "단계": "완성",
+  "묶음": "sae-2"
+ },
+ {
+  "id": "상비1201-입-sae-2-4이",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 이",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, grin, showing teeth, clenched teeth, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 173803915,
+  "단계": "완성",
+  "묶음": "sae-2"
+ },
+ {
+  "id": "상비1201-입-sae-2-5오",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 오",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, open mouth, :o, round mouth, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 173803915,
+  "단계": "완성",
+  "묶음": "sae-2"
+ },
+ {
+  "id": "상비1201-입-sae-2-6우",
+  "종류": "눈입판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "입 모양 우",
+  "구도": "얼굴 크게, 정면",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "portrait, close-up, face focus, facing viewer, centered",
+  "표정_꼬리표": "neutral expression, straight eyebrows, pursed lips, pouting, eyes open, looking at viewer",
+  "등신검사": false,
+  "씨앗": 173803915,
+  "단계": "완성",
+  "묶음": "sae-2"
+ }
+]

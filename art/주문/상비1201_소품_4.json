@@ -1,0 +1,462 @@
+[
+ {
+  "id": "상비1201-소품-paint_can-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 페인트 통과 붓 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "an open paint can with a flat brush resting on top, paint can, paintbrush, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 117537261,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-paint_can-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 페인트 통과 붓 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "an open paint can with a flat brush resting on top, paint can, paintbrush, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 117537261,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-paint_can-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 페인트 통과 붓 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "an open paint can with a flat brush resting on top, paint can, paintbrush, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 117537261,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-paint_roller-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 페인트 롤러 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a paint roller in a paint tray, paint roller, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 149367466,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-paint_roller-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 페인트 롤러 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a paint roller in a paint tray, paint roller, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 149367466,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-paint_roller-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 페인트 롤러 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a paint roller in a paint tray, paint roller, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 149367466,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-stepladder-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 접이식 사다리 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "an aluminum folding stepladder, ladder, stepladder, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 191786952,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-stepladder-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 접이식 사다리 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "an aluminum folding stepladder, ladder, stepladder, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 191786952,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-stepladder-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 접이식 사다리 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "an aluminum folding stepladder, ladder, stepladder, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 191786952,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-toolbox-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 공구함 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a red metal toolbox with a handle, toolbox, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 58889806,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-toolbox-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 공구함 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a red metal toolbox with a handle, toolbox, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 58889806,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-toolbox-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 공구함 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a red metal toolbox with a handle, toolbox, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 58889806,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-kettle-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 주전자 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "an old dented aluminum kettle, kettle, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 134853155,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-kettle-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 주전자 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "an old dented aluminum kettle, kettle, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 134853155,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-kettle-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 주전자 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "an old dented aluminum kettle, kettle, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 134853155,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-pot-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 냄비 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a yellow two-handled cooking pot with a lid, pot, cooking pot, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 34845085,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-pot-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 냄비 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a yellow two-handled cooking pot with a lid, pot, cooking pot, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 34845085,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-pot-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 냄비 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a yellow two-handled cooking pot with a lid, pot, cooking pot, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 34845085,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-frying_pan-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 프라이팬 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a black frying pan with a wooden handle, frying pan, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 209974444,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-frying_pan-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 프라이팬 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a black frying pan with a wooden handle, frying pan, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 209974444,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ }
+]

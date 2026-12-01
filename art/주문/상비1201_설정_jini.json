@@ -1,0 +1,252 @@
+[
+ {
+  "id": "상비1201-설정-jini-01-1",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "기준 앞모습",
+  "구도": "전신, 정면, 눈높이 수평, 화면 가운데",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "두 팔 내려 차렷",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "front view, standing, arms at sides",
+  "씨앗": 237034130,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-설정-jini-02-1",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "기준 옆모습",
+  "구도": "전신, 오른쪽 옆, 눈높이 수평",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "두 팔 내려 차렷",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "from side, profile, standing, full body",
+  "씨앗": 237034130,
+  "단계": "완성",
+  "공통": "solo, full body, standing, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ },
+ {
+  "id": "상비1201-설정-jini-03-1",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "기준 뒷모습",
+  "구도": "전신, 뒤, 눈높이 수평",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "두 팔 내려 차렷",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "from behind, standing, full body",
+  "씨앗": 237034130,
+  "단계": "완성",
+  "공통": "solo, full body, standing, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ },
+ {
+  "id": "상비1201-설정-jini-04-1",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "표정 시험 — 기본",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body",
+  "씨앗": 237034130,
+  "단계": "완성",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ },
+ {
+  "id": "상비1201-설정-jini-05-1",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "표정 시험 — 웃음",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "웃음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body",
+  "씨앗": 237034130,
+  "단계": "완성",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ },
+ {
+  "id": "상비1201-설정-jini-06-1",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "표정 시험 — 놀람",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "놀람",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body",
+  "씨앗": 237034130,
+  "단계": "완성",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ },
+ {
+  "id": "상비1201-설정-jini-07-1",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "표정 시험 — 기본",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body",
+  "씨앗": 237034130,
+  "단계": "완성",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ },
+ {
+  "id": "상비1201-설정-jini-01-2",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "기준 앞모습",
+  "구도": "전신, 정면, 눈높이 수평, 화면 가운데",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "두 팔 내려 차렷",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "front view, standing, arms at sides",
+  "씨앗": 197079357,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-설정-jini-02-2",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "기준 옆모습",
+  "구도": "전신, 오른쪽 옆, 눈높이 수평",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "두 팔 내려 차렷",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "from side, profile, standing, full body",
+  "씨앗": 197079357,
+  "단계": "완성",
+  "공통": "solo, full body, standing, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ },
+ {
+  "id": "상비1201-설정-jini-03-2",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "기준 뒷모습",
+  "구도": "전신, 뒤, 눈높이 수평",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "두 팔 내려 차렷",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "from behind, standing, full body",
+  "씨앗": 197079357,
+  "단계": "완성",
+  "공통": "solo, full body, standing, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ },
+ {
+  "id": "상비1201-설정-jini-04-2",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "표정 시험 — 기본",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body",
+  "씨앗": 197079357,
+  "단계": "완성",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ },
+ {
+  "id": "상비1201-설정-jini-05-2",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "표정 시험 — 웃음",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "웃음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body",
+  "씨앗": 197079357,
+  "단계": "완성",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ },
+ {
+  "id": "상비1201-설정-jini-06-2",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "표정 시험 — 놀람",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "놀람",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body",
+  "씨앗": 197079357,
+  "단계": "완성",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ },
+ {
+  "id": "상비1201-설정-jini-07-2",
+  "종류": "설정표",
+  "인물": [
+   "jini"
+  ],
+  "장면": "표정 시험 — 기본",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body",
+  "씨앗": 197079357,
+  "단계": "완성",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+ }
+]

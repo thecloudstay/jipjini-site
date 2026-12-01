@@ -1,0 +1,458 @@
+[
+ {
+  "id": "상비1201-표정-sae-01-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 기본",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-01-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 기본",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-02-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 웃음",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "웃음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-02-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 웃음",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "웃음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-03-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 크게 웃음",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "크게 웃음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-03-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 크게 웃음",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "크게 웃음",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-04-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 놀람",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "놀람",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-04-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 놀람",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "놀람",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-05-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 충격 흰자 눈",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "충격 흰자 눈",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-05-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 충격 흰자 눈",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "충격 흰자 눈",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-06-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 울상",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "울상",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-06-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 울상",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "울상",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-07-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 화남",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "화남",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-07-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 화남",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "화남",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-08-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 당황 땀",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "당황 땀",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-08-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 당황 땀",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "당황 땀",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-09-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 멍함",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "멍함",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-09-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 멍함",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "멍함",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-10-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 의심",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "의심",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-10-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 의심",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "의심",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-11-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 뿌듯",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "뿌듯",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-11-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 뿌듯",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "뿌듯",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-12-1",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 졸림",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "졸림",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 258601364,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-표정-sae-12-2",
+  "종류": "표정판",
+  "인물": [
+   "sae"
+  ],
+  "장면": "표정 판 졸림",
+  "구도": "상반신, 정면, 눈높이",
+  "자세": "없음",
+  "표정": "졸림",
+  "몸짓": "없음",
+  "배경": "흰 바탕",
+  "그림자": "한단계",
+  "공통": "solo, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes",
+  "구도_꼬리표": "upper body, portrait, facing viewer, centered",
+  "등신검사": false,
+  "씨앗": 70489689,
+  "단계": "완성"
+ }
+]

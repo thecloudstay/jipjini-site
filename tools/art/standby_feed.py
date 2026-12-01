@@ -1,0 +1,317 @@
+# -*- coding: utf-8 -*-
+r"""상비 줄 — 그래픽 카드가 노는 시간을 메운다. 작업 스케줄러가 5분마다 창 없이(pythonw) 부른다.
+
+  pythonw standby_feed.py            ← 한 번 보고 끝남(옮길 때가 되면 상비 요청 하나만 본 줄로)
+  python  standby_feed.py 상태       ← 상비 줄 남은 개수·마지막 기록
+  python  standby_feed.py 자체검사   ← 임시 폴더로 흉내(대표 컴퓨터·그림 프로그램 없이)
+
+규칙(2026-12-01 대표 「컴퓨터 자원을 24시간 365일 꽉 채워 돌릴 것」 — 아침에 그래픽 카드가 몇 시간 논 일 때문)
+  1. 본 작업이 먼저다. 본 줄(D:\art_train\요청\)에 요청 파일이 하나라도 있거나 진행중.json 이 있거나
+     감시 프로그램(art_jobs.py)이 요청을 집는 중(요청\기록\잠금.lock)이면 아무것도 하지 않는다.
+  2. 한 번에 하나만 옮긴다. 상비요청\ 의 *.json 을 이름 차례로 하나 골라 요청\상비_<이름>.json 으로 옮긴다.
+     옮긴 파일의 수정 시각은 7일 뒤로 둔다 — art_jobs 는 수정 시각이 이른 요청부터 집으므로,
+     옮기는 사이에 본 요청이 들어와도 본 요청이 먼저 돈다.
+  3. 감시 프로그램이 죽어 있으면(감시중.json 이 없거나 10분 넘게 안 바뀜) 옮기지 않고 「감시 멈춤」을 기록한다.
+  4. 상비 줄이 20개 아래로 줄면 상비요청\부족.txt 를 쓴다(총괄이 읽고 채움). 다시 20개 이상이면 지운다.
+  5. 옮긴 기록은 상비요청\기록.txt, 실행마다 한 줄은 상비요청\실행기록.txt(2000줄만 남김).
+  6. 이 프로그램이 동시에 두 번 돌지 않게 상비요청\옮기기.lock(10분 지나면 죽은 잠금으로 보고 치움).
+  7. 읽을 수 없는 요청·주문서가 없는 그리기 요청은 상비요청\불량\ 로 빼고 기록(줄이 막히지 않게).
+  8. 본 작업이 「끼어들기」로 상비 작업을 끊었으면(요청\기록\끝난작업.jsonl) 그 요청을 상비 줄 맨 앞에 한 번 되돌린다.
+     그리기는 이미 그린 장을 건너뛰므로 이어서 그린다.
+art_jobs.py 는 고치지 않는다(도는 중). 인증 키·비밀값은 다루지 않는다.
+"""
+import glob, json, os, shutil, sys, time
+
+ART = os.environ.get("JJ_ART", r"D:\art_train")
+WATCH_STALE = 600        # 감시중.json 이 이 초 넘게 안 바뀌면 감시가 멈춘 것
+LOW = 20                 # 상비 줄이 이 개수 아래면 부족 알림
+FUTURE = 7 * 86400       # 옮긴 요청의 수정 시각을 이만큼 뒤로(본 요청이 늘 먼저)
+SETTLE = 20              # 본 줄이 비었는지 두 번 보는 사이(초) — art_jobs 가 요청을 「끝」으로 옮기고 진행중.json 을 쓰는 틈
+LOCK_STALE = 600
+PREFIX = "상비_"
+SKIP = ("진행중.json", "감시중.json")
+
+
+def paths(art=None):
+    a = art or ART
+    req = os.path.join(a, "요청"); sb = os.path.join(a, "상비요청")
+    return {"art": a, "req": req, "sb": sb, "running": os.path.join(req, "진행중.json"), "watch": os.path.join(req, "감시중.json"),
+            "jlock": os.path.join(req, "기록", "잠금.lock"), "done": os.path.join(req, "기록", "끝난작업.jsonl"),
+            "orders": os.path.join(a, "주문"), "log": os.path.join(sb, "기록.txt"), "runlog": os.path.join(sb, "실행기록.txt"),
+            "low": os.path.join(sb, "부족.txt"), "bad": os.path.join(sb, "불량"), "lock": os.path.join(sb, "옮기기.lock"),
+            "state": os.path.join(sb, "상태.json")}
+
+
+def _now(): return time.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _append(p, line):
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "a", encoding="utf-8") as f: f.write(_now() + " " + line + "\n")
+    except Exception: pass
+
+
+def _trim(p, keep=2000):
+    try:
+        if os.path.getsize(p) < 400_000: return
+        lines = open(p, encoding="utf-8", errors="replace").read().splitlines()[-keep:]
+        open(p, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    except Exception: pass
+
+
+def _jload(p, d=None):
+    try: return json.load(open(p, encoding="utf-8-sig"))
+    except Exception: return d
+
+
+def main_queue(P):
+    """본 줄에 있는 요청 파일 이름들(진행중·감시중 표시는 뺌)."""
+    try: return sorted(f for f in os.listdir(P["req"]) if f.endswith(".json") and f not in SKIP)
+    except FileNotFoundError: return []
+
+
+def main_busy(P, now=None):
+    """본 줄이 바쁜가 → (바쁨, 까닭)."""
+    now = time.time() if now is None else now
+    q = main_queue(P)
+    if q: return True, f"본 줄에 요청 {len(q)}개({', '.join(q[:3])})"
+    if os.path.exists(P["running"]): return True, "진행중.json 있음(작업이 도는 중)"
+    try:
+        if now - os.path.getmtime(P["jlock"]) < 120: return True, "감시 프로그램이 요청을 집는 중(잠금)"
+    except OSError: pass
+    return False, ""
+
+
+def watch_age(P, now=None):
+    """감시중.json 이 마지막으로 바뀐 뒤 지난 초(없으면 None)."""
+    try: return (time.time() if now is None else now) - os.path.getmtime(P["watch"])
+    except OSError: return None
+
+
+def standby_list(P):
+    try: return sorted(f for f in os.listdir(P["sb"]) if f.endswith(".json") and f != "상태.json")
+    except FileNotFoundError: return []
+
+
+def _bad(P, name, why):
+    os.makedirs(P["bad"], exist_ok=True)
+    try: shutil.move(os.path.join(P["sb"], name), os.path.join(P["bad"], name))
+    except Exception: pass
+    _append(P["log"], f"불량 빼냄 {name} — {why}")
+
+
+def _check(P, name):
+    """요청이 옮길 만한가 → (요청, 까닭). 요청이 None 이면 불량."""
+    j = _jload(os.path.join(P["sb"], name))
+    if not isinstance(j, dict) or not j.get("작업"): return None, "읽을 수 없음·「작업」 없음"
+    if j.get("끼어들기"): return None, "상비 요청에 「끼어들기」는 쓸 수 없음(본 작업을 끊음)"
+    if j.get("작업") == "그리기":
+        rn = str(j.get("회차") or "")
+        if not os.path.exists(os.path.join(P["orders"], rn + ".json")): return None, f"주문서 없음 주문\\{rn}.json"
+    return j, ""
+
+
+def requeue_cut(P):
+    """본 작업의 「끼어들기」로 끊긴 상비 작업을 상비 줄 맨 앞(이름 앞 0_)으로 한 번 되돌림. → 되돌린 개수."""
+    st = _jload(P["state"], {}) or {}
+    seen = set(st.get("되돌림", []))
+    n = 0
+    try: lines = open(P["done"], encoding="utf-8", errors="replace").read().splitlines()[-200:]
+    except Exception: lines = []
+    for ln in lines:
+        try: r = json.loads(ln)
+        except Exception: continue
+        name = str(r.get("이름") or "")
+        if not name.startswith(PREFIX) or "끼어들기" not in str(r.get("정리") or ""): continue
+        key = name + "|" + str(r.get("끝난때"))
+        if key in seen: continue
+        seen.add(key)
+        req = dict(r.get("요청") or {})
+        if not req.get("작업"): continue
+        req["_되돌림"] = int(req.get("_되돌림", 0)) + 1
+        if req["_되돌림"] > 3: _append(P["log"], f"되돌림 3번 넘어 그만 {name}"); continue
+        dst = os.path.join(P["sb"], "0_" + name[len(PREFIX):] + ".json")
+        json.dump(req, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
+        _append(P["log"], f"되돌림 {name} — 본 작업 끼어들기로 끊겨 상비 줄 맨 앞으로({os.path.basename(dst)})"); n += 1
+    if n or len(seen) != len(st.get("되돌림", [])):
+        st["되돌림"] = sorted(seen)[-300:]
+        try: json.dump(st, open(P["state"], "w", encoding="utf-8"), ensure_ascii=False)
+        except Exception: pass
+    return n
+
+
+def low_alert(P):
+    n = len(standby_list(P))
+    if n < LOW:
+        open(P["low"], "w", encoding="utf-8").write(
+            f"{_now()} 상비 줄 {n}개 남음(기준 {LOW}개). art/상비작업.json 의 우선순위대로 주문·요청을 채워 주세요.\n"
+            f"채우는 도구: python tools/art/도구/상비주문.py 만들기 <날짜표> (저장소) → 상비요청\\ 와 주문\\ 로 옮김\n")
+    elif os.path.exists(P["low"]):
+        try: os.remove(P["low"])
+        except Exception: pass
+    return n
+
+
+def _state_note(P, key, val):
+    """같은 알림을 5분마다 되풀이해 적지 않게, 바뀔 때만 True."""
+    st = _jload(P["state"], {}) or {}
+    if st.get(key) == val: return False
+    st[key] = val
+    try: json.dump(st, open(P["state"], "w", encoding="utf-8"), ensure_ascii=False)
+    except Exception: pass
+    return True
+
+
+def feed_once(P, settle=SETTLE, now=None):
+    """한 번 보고 → 결과 글. 옮길 때가 되면 하나만 옮김."""
+    os.makedirs(P["sb"], exist_ok=True)
+    requeue_cut(P)
+    left = low_alert(P)
+    age = watch_age(P, now)
+    if age is None or age > WATCH_STALE:
+        msg = "감시 멈춤 — 감시중.json " + ("없음" if age is None else f"{age / 60:.0f}분째 안 바뀜") + ", 옮기지 않음"
+        if _state_note(P, "감시", "멈춤"): _append(P["log"], msg)
+        return msg
+    if _state_note(P, "감시", "살아 있음"): _append(P["log"], "감시 다시 살아남")
+    busy, why = main_busy(P, now)
+    if busy: return "본 작업 우선 — " + why
+    if not left: return "상비 줄 비었음"
+    if settle:   # art_jobs 가 요청을 「끝」으로 옮긴 뒤 진행중.json 을 쓰기 전의 틈을 빈 줄로 잘못 보지 않게 한 번 더 봄
+        time.sleep(settle)
+        busy, why = main_busy(P)
+        if busy: return "본 작업 우선 — " + why
+    for name in standby_list(P):
+        j, why = _check(P, name)
+        if j is None: _bad(P, name, why); continue
+        dst = os.path.join(P["req"], PREFIX + name)
+        if os.path.exists(dst): _bad(P, name, "본 줄에 같은 이름이 이미 있음"); continue
+        if main_queue(P) or os.path.exists(P["running"]): return "본 작업 우선 — 옮기기 직전에 본 요청이 들어옴"
+        shutil.move(os.path.join(P["sb"], name), dst)
+        t = time.time() + FUTURE
+        try: os.utime(dst, (t, t))
+        except Exception: pass
+        left = low_alert(P)
+        _append(P["log"], f"옮김 {name} → 요청\\{PREFIX + name} {json.dumps(j, ensure_ascii=False)} (남은 상비 {left}개)")
+        return f"옮김 {name}(남은 상비 {left}개)"
+    return "옮길 만한 상비 요청 없음"
+
+
+def run(art=None, settle=SETTLE):
+    P = paths(art)
+    os.makedirs(P["sb"], exist_ok=True)
+    try:
+        if os.path.exists(P["lock"]) and time.time() - os.path.getmtime(P["lock"]) > LOCK_STALE: os.remove(P["lock"])
+        fd = os.open(P["lock"], os.O_CREAT | os.O_EXCL | os.O_WRONLY); os.write(fd, str(os.getpid()).encode()); os.close(fd)
+    except FileExistsError:
+        _append(P["runlog"], "다른 상비 줄 실행이 도는 중 — 끝냄"); return "다른 실행이 도는 중"
+    try:
+        try: res = feed_once(P, settle)
+        except Exception as e: res = f"오류 {type(e).__name__}: {str(e)[:200]}"; _append(P["log"], res)
+        _append(P["runlog"], res); _trim(P["runlog"])
+        return res
+    finally:
+        try: os.remove(P["lock"])
+        except Exception: pass
+
+
+def status(art=None):
+    P = paths(art); L = standby_list(P)
+    print(f"상비 줄 {len(L)}개" + (" (부족 알림 켜짐)" if os.path.exists(P["low"]) else ""))
+    for n in L[:30]: print("  ", n)
+    try: print("마지막 기록:", open(P["log"], encoding="utf-8").read().splitlines()[-5:])
+    except Exception: pass
+
+
+# ───────────────────────── 자체 검사(임시 폴더로 흉내) ─────────────────────────
+def self_test():
+    import tempfile
+    ok = True
+    def must(c, m):
+        nonlocal ok; print(("  통과 " if c else "  실패 ") + m); ok = ok and bool(c)
+    d = tempfile.mkdtemp(prefix="sb_"); P = paths(d)
+    os.makedirs(os.path.join(P["req"], "기록")); os.makedirs(P["sb"]); os.makedirs(P["orders"])
+    w = lambda p, j: json.dump(j, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+    touch_watch = lambda age=0: (w(P["watch"], {"pid": 1}), os.utime(P["watch"], (time.time() - age,) * 2))
+    for i in range(22):
+        w(os.path.join(P["orders"], f"상비시험_{i:02d}.json"), [{"id": "x"}])
+        w(os.path.join(P["sb"], f"P1_{i:02d}_시험.json"), {"작업": "그리기", "회차": f"상비시험_{i:02d}", "단계": "완성"})
+    feed = lambda: run(d, settle=0)
+
+    # 감시 없음·멈춤
+    r = feed(); must("감시 멈춤" in r and not main_queue(P), "감시중.json 이 없으면 옮기지 않음")
+    touch_watch(11 * 60); r = feed()
+    must("감시 멈춤" in r and not main_queue(P), "감시중.json 이 10분 넘게 안 바뀌면 옮기지 않음")
+    log = open(P["log"], encoding="utf-8").read()
+    must(log.count("감시 멈춤") == 1, "감시 멈춤은 바뀔 때 한 번만 기록(5분마다 되풀이 안 함)")
+
+    # 본 줄에 일이 있으면 끼어들지 않음
+    touch_watch(0); w(os.path.join(P["req"], "본작업.json"), {"작업": "그리기", "회차": "본편4"})
+    r = feed(); must(r.startswith("본 작업 우선") and len(standby_list(P)) == 22, "본 줄에 요청이 있으면 끼어들지 않음")
+    os.remove(os.path.join(P["req"], "본작업.json")); w(P["running"], {"이름": "본작업", "pid": 1})
+    r = feed(); must(r.startswith("본 작업 우선") and len(standby_list(P)) == 22, "진행중.json 이 있으면 끼어들지 않음")
+    os.remove(P["running"]); open(P["jlock"], "w").close()
+    r = feed(); must(r.startswith("본 작업 우선"), "감시 프로그램이 요청을 집는 중(잠금)이면 기다림")
+    os.remove(P["jlock"])
+
+    # 비었으면 하나만, 이름 차례로, 수정 시각은 뒤로
+    r = feed(); q = main_queue(P)
+    must(q == [PREFIX + "P1_00_시험.json"] and len(standby_list(P)) == 21, "본 줄이 비면 이름 차례 첫 요청 하나만 옮김")
+    must(os.path.getmtime(os.path.join(P["req"], q[0])) > time.time() + 86400, "옮긴 요청의 수정 시각을 뒤로(본 요청이 먼저 집힘)")
+    must("옮김 P1_00_시험.json" in open(P["log"], encoding="utf-8").read(), "옮긴 기록을 기록.txt 에")
+    r = feed(); must(r.startswith("본 작업 우선") and len(main_queue(P)) == 1, "옮긴 요청이 아직 줄에 있으면 더 옮기지 않음(한 번에 하나)")
+    os.remove(os.path.join(P["req"], q[0]))
+    must(not os.path.exists(P["low"]), "상비 줄이 20개 이상이면 부족 알림 없음")
+    feed(); os.remove(os.path.join(P["req"], main_queue(P)[0]))
+    must(len(standby_list(P)) == 20 and not os.path.exists(P["low"]), "20개면 아직 알림 없음")
+    feed(); os.remove(os.path.join(P["req"], main_queue(P)[0]))
+    must(os.path.exists(P["low"]) and "19개" in open(P["low"], encoding="utf-8").read(), "20개 아래로 줄면 부족.txt")
+    w(os.path.join(P["sb"], "P9_채움.json"), {"작업": "채점", "회차": "상비시험_00", "단계": "완성"}); feed()
+    must(os.path.exists(P["low"]), "옮기면서 다시 19개 → 알림 유지")
+    for i in range(3): w(os.path.join(P["sb"], f"P9_더채움{i}.json"), {"작업": "채점", "회차": "상비시험_00", "단계": "완성"})
+    os.remove(os.path.join(P["req"], main_queue(P)[0])); low_alert(P)
+    must(not os.path.exists(P["low"]), "다시 20개 이상으로 채우면 부족.txt 지움")
+
+    # 불량 요청은 빼고 다음 것
+    for f in standby_list(P): os.remove(os.path.join(P["sb"], f))
+    open(os.path.join(P["sb"], "A_깨짐.json"), "w").write("{깨짐")
+    w(os.path.join(P["sb"], "B_주문없음.json"), {"작업": "그리기", "회차": "없는회차", "단계": "완성"})
+    w(os.path.join(P["sb"], "C_끼어들기.json"), {"작업": "채점", "끼어들기": True})
+    w(os.path.join(P["sb"], "D_정상.json"), {"작업": "채점", "회차": "상비시험_01", "단계": "완성"})
+    feed()
+    must(main_queue(P) == [PREFIX + "D_정상.json"] and sorted(os.listdir(P["bad"])) == ["A_깨짐.json", "B_주문없음.json", "C_끼어들기.json"],
+         "읽을 수 없음·주문서 없음·끼어들기 요청은 불량으로 빼고 다음 정상 요청을 옮김")
+    os.remove(os.path.join(P["req"], main_queue(P)[0]))
+
+    # 끼어들기로 끊긴 상비 작업 되돌림(한 번만)
+    rec = {"이름": PREFIX + "P1_05_시험", "요청": {"작업": "그리기", "회차": "상비시험_05", "단계": "완성"}, "정리": "끼어들기 요청으로 끝냄", "끝난때": "2026-12-01 10:00:00"}
+    open(P["done"], "a", encoding="utf-8").write(json.dumps(rec, ensure_ascii=False) + "\n")
+    w(os.path.join(P["req"], "본작업.json"), {"작업": "그리기"}); feed(); feed()
+    must(standby_list(P).count("0_P1_05_시험.json") == 1, "끼어들기로 끊긴 상비 작업은 상비 줄 맨 앞에 한 번만 되돌림")
+    os.remove(os.path.join(P["req"], "본작업.json")); feed()
+    must(main_queue(P) == [PREFIX + "0_P1_05_시험.json"], "되돌린 요청이 다음 차례")
+
+    # 잠금: 동시에 두 번 돌지 않음
+    open(P["lock"], "w").close(); r = run(d, settle=0)
+    must(r == "다른 실행이 도는 중", "잠금이 있으면 두 번째 실행은 바로 끝남")
+    os.utime(P["lock"], (time.time() - LOCK_STALE - 5,) * 2); r = run(d, settle=0)
+    must(r != "다른 실행이 도는 중" and not os.path.exists(P["lock"]), "10분 넘은 죽은 잠금은 치우고 돎")
+    must(os.path.exists(P["runlog"]) and len(open(P["runlog"], encoding="utf-8").read().splitlines()) >= 10, "실행마다 실행기록.txt 한 줄")
+
+    # 틈 기다림: 두 번째 볼 때 본 작업이 생기면 물러남
+    for f in main_queue(P): os.remove(os.path.join(P["req"], f))
+    w(os.path.join(P["sb"], "E_틈.json"), {"작업": "채점", "회차": "상비시험_02", "단계": "완성"})
+    import threading
+    threading.Timer(0.3, lambda: w(P["running"], {"이름": "본작업"})).start()
+    r = feed_once(P, settle=1)
+    must(r.startswith("본 작업 우선") and "E_틈.json" in standby_list(P), "art_jobs 가 진행중.json 을 쓰는 틈에도 끼어들지 않음(두 번 봄)")
+    shutil.rmtree(d, ignore_errors=True)
+    print("자체 검사", "통과" if ok else "실패")
+    return ok
+
+
+if __name__ == "__main__":
+    a = sys.argv[1] if len(sys.argv) > 1 else ""
+    if a == "자체검사": sys.exit(0 if self_test() else 1)
+    elif a == "상태": status()
+    else: print(run())

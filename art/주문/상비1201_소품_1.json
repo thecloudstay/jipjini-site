@@ -1,0 +1,462 @@
+[
+ {
+  "id": "상비1201-소품-sofa-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 2인용 소파 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a small two-seat fabric sofa with wooden legs, couch, sofa, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 265760634,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-sofa-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 2인용 소파 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a small two-seat fabric sofa with wooden legs, couch, sofa, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 265760634,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-sofa-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 2인용 소파 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a small two-seat fabric sofa with wooden legs, couch, sofa, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 265760634,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-dining_table-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 원목 식탁 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a plain wooden dining table for four, table, wooden table, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 21624565,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-dining_table-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 원목 식탁 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a plain wooden dining table for four, table, wooden table, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 21624565,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-dining_table-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 원목 식탁 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a plain wooden dining table for four, table, wooden table, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 21624565,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-wood_chair-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 나무 의자 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a simple wooden kitchen chair, chair, wooden chair, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 189807956,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-wood_chair-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 나무 의자 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a simple wooden kitchen chair, chair, wooden chair, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 189807956,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-wood_chair-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 나무 의자 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a simple wooden kitchen chair, chair, wooden chair, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 189807956,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-drawers-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 서랍장 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a wooden chest of four drawers with round knobs, drawer, chest of drawers, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 245198063,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-drawers-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 서랍장 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a wooden chest of four drawers with round knobs, drawer, chest of drawers, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 245198063,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-drawers-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 서랍장 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a wooden chest of four drawers with round knobs, drawer, chest of drawers, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 245198063,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-najeon_wardrobe-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 자개장 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a black lacquered Korean wardrobe with mother-of-pearl inlay of cranes and pine trees, wardrobe, cabinet, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 147332293,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-najeon_wardrobe-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 자개장 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a black lacquered Korean wardrobe with mother-of-pearl inlay of cranes and pine trees, wardrobe, cabinet, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 147332293,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-najeon_wardrobe-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 자개장 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a black lacquered Korean wardrobe with mother-of-pearl inlay of cranes and pine trees, wardrobe, cabinet, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 147332293,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-bookshelf-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 책장 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a wooden bookshelf with books on the shelves, bookshelf, book, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 3689133,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-bookshelf-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 책장 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a wooden bookshelf with books on the shelves, bookshelf, book, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 3689133,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-bookshelf-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 책장 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a wooden bookshelf with books on the shelves, bookshelf, book, side view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 3689133,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-soban-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 좌식 밥상 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a low round Korean folding dining table, table, low table, front view",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 79146274,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ },
+ {
+  "id": "상비1201-소품-soban-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 좌식 밥상 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "a low round Korean folding dining table, table, low table, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 79146274,
+  "그림자": "한단계",
+  "학습파일": [
+   [
+    "공개:90s슬라이더",
+    1.0
+   ]
+  ],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성"
+ }
+]
