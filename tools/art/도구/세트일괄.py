@@ -20,10 +20,12 @@ r"""세트 일괄 — 장소·시간 목록을 한 명령으로 「찍기 → �
      첫 장이 통과하면 나머지 각도도 재고(파이썬만, 수 초), 걸린 각도의 주문만 뺌(넘기기 전 검사).
   3. 그리기: 통과분 주문을 한 회차 「s01L_세트일괄<묶음>」으로 합쳐 painter 가 한 실행에서 차례로 그리게 함.
      작업방식 표준 2절대로 먼저 한 장(첫 장면 첫 각도 세기 0.35)만 그려 선따름·조건 적용을 재고, 통과하면 같은 회차에 나머지를 넣음(이미 그린 장은 painter 가 건너뜀).
+     고침 2026-12-01(그리기 시간 두 배 원인): 세트찍기 주문서에는 각도마다 세기 0.35·0.5(덧붙인 컷은 0.8 도)가 함께 들어 있어 한꺼번에 다 그렸다.
+     이제 각도마다 세기 0.35 한 장만 그리고(FIRST), 0.5 는 선따름 미달 각도만 다시 그릴 때 씀(LADDER). 0.8 비교판은 묶음에서 그리지 않음.
      요청 순서: 9_<회차>(그리기) → 판정 요청 → 속도시험 요청(본 그리기와 다시 그리기 사이의 빈 그래픽 카드 시간).
-  4. 판정: 같은카메라검사.background(선따름, 거리 6화소) ≥ 0.7 이면 통과. 각도마다 그린 장(세기 0.35·0.5) 중 하나라도 통과하면 그 각도 통과,
-     채택은 통과한 것 중 세기가 큰 장(칠 결이 더 살아 있음). 모두 미달인 각도는 다시 그리기: 1차 세기 0.35 → 그래도 미달이면 2차 세기 0.5
-     (차수마다 씨앗을 바꿈, 같은 세트 각도들은 같은 씨앗). 안 그려진 장은 한 번만 다시 넣음. 색 이탈(셀 밑그림 대비 평균 ΔE2000)은 참고로 잼.
+  4. 판정: 같은카메라검사.background(선따름, 거리 6화소) ≥ 0.7 이면 통과. 각도마다 그린 장 중 하나라도 통과하면 그 각도 통과,
+     채택은 통과한 것 중 세기가 큰 장(칠 결이 더 살아 있음). 세기 0.35 가 미달인 각도만 다시 1차 세기 0.5 로 한 번 더 그림
+     (씨앗을 바꿈, 같은 세트 각도들은 같은 씨앗). 그래도 미달이면 「일부」로 남김. 안 그려진 장은 한 번만 다시 넣음. 색 이탈(셀 밑그림 대비 평균 ΔE2000)은 참고로 잼.
   5. 요약표: <기록>\세트일괄\<묶음>.json·.md(장면별 장수·걸린 초·통과/탈락·원인) + 세트일괄_최근.json·.md. 판정 때마다 고쳐 씀(끝나면 「끝」).
      텔레그램: 보내지 않고 <기록>\알림대기\세트일괄_<묶음>.json 에 짧은 글과 「보낼때이후」(아침 8시 전이면 그날 08:00)만 남김.
   속도시험: 그리던 그림 모델·설정은 그대로, 시험 주문(회차 s01L_속도시험<묶음>)만 그림. 같은 세트 주문 몇 장을 4가지로 —
@@ -42,7 +44,8 @@ sys.path.insert(0, HERE); sys.path.insert(1, CODE)
 EP = "s01L"
 WIN = os.name == "nt"
 NOWIN, BELOW = 0x08000000, 0x00004000
-LADDER = (0.35, 0.5)          # 다시 그리기 차수별 세기(대표 지시 순서)
+FIRST = 0.35                  # 첫 그리기 세기 — 각도마다 이 한 장만(고침 2026-12-01: 0.35·0.5 를 한꺼번에 그려 시간이 두 배였음)
+LADDER = (0.5,)               # 다시 그리기 차수별 세기 — 0.35 가 선따름 미달일 때만 0.5
 NEED, DIST = 0.7, 6           # 같은카메라검사 선따름 기준·거리
 LOCK_STALE = 6 * 3600
 SAFE = re.compile(r"^[0-9A-Za-z가-힣_\-]{1,40}$")
@@ -341,6 +344,20 @@ def midcheck(ep, pl, t):
     return out
 
 
+def first_only(ol):
+    """각도마다 첫 그리기 한 장만 — 세기 FIRST(0.35) 주문, 없으면 그 각도의 가장 낮은 세기. 0.5·0.8 은 그리지 않음(0.5 는 다시 그리기 몫)."""
+    by = {}
+    for o in ol:
+        cid = _cid_of(o)
+        if cid is None: continue
+        s = float((o.get("색밑그림") or {}).get("세기") or 0)
+        cur = by.get(cid)
+        key_ = (abs(s - FIRST) > 1e-6, s)
+        if cur is None or key_ < cur[0]: by[cid] = (key_, o)
+    keep = {id(v[1]) for v in by.values()}
+    return [o for o in ol if id(o) in keep]
+
+
 def _cid_of(o):
     g = ((o.get("색밑그림") or {}).get("그림") or "").replace("\\", "/")
     return os.path.basename(g)[:-len("_셀.png")] if g.endswith("_셀.png") else None
@@ -403,7 +420,7 @@ def cmd_start(a):
         sc["점검빠진각도"] = {cid: mc["각도"][cid]["걸림"] for cid in skip}
         tag = f"{ep}_{sc['장소']}_{sc['시간']}"
         n = 0
-        for o in ol:
+        for o in first_only(ol):
             cid = _cid_of(o)
             if cid is None or cid not in ok_ang: continue
             s = float((o.get("색밑그림") or {}).get("세기") or 0)
@@ -598,7 +615,7 @@ def summarize(st):
 def write_summary(st, note=None):
     rows, tot = summarize(st)
     J = {"묶음": st["묶음"], "회차": st["회차"], "단계": st.get("단계"), "시작": st.get("시작"), "끝난때": st.get("끝난때"),
-         "기준": {"선따름": NEED, "거리": DIST, "다시세기": list(LADDER)}, "합계": tot, "장면": rows, "다시": st.get("다시"),
+         "기준": {"선따름": NEED, "거리": DIST, "첫세기": FIRST, "다시세기": list(LADDER)}, "합계": tot, "장면": rows, "다시": st.get("다시"),
          "속도시험": st.get("속도시험"), "알림": note,
          "그림": {i: {k: r.get(k) for k in ("회차", "그림", "세기", "차수", "선따름", "색이탈", "걸린초", "통과")} for i, r in st["그림"].items()}}
     base = os.path.join(P()["일괄"], st["묶음"])
@@ -608,7 +625,7 @@ def write_summary(st, note=None):
     if note: L += [f"알림: {note}", ""]
     L += [f"장면 {tot['장면']} = 통과 {tot['통과']} · 일부 {tot['일부']} · 탈락 {tot['탈락']} · 빠짐 {tot['빠짐']}", "",
           f"그린 장 {tot['그린장수']} · 그리기 {tot['그리기초']}초 · 장당 평균 {tot['장당평균초']}초 · 중앙 {tot['장당중앙초']}초 · 찍기 {tot['찍기초']}초", "",
-          f"선따름 기준 {NEED}(거리 {DIST}화소) · 미달 각도 다시 세기 {' → '.join(map(str, LADDER))}", "",
+          f"선따름 기준 {NEED}(거리 {DIST}화소) · 첫 그리기 세기 {FIRST} 한 장 · 미달 각도만 다시 세기 {' → '.join(map(str, LADDER))}", "",
           "| 장소 | 시간 | 찍기 | 찍기초 | 첫장 | 그릴 각도 | 주문 | 그린 장 | 다시 | 그리기초 | 통과 각도 | 판정 | 원인 |",
           "|---|---|---|---:|---|---:|---:|---:|---:|---:|---:|---|---|"]
     for r in rows:
@@ -689,10 +706,14 @@ def pick_test_orders(full, n):
     for o in full:
         g = o["_일괄"]; k = (g["장면"], g["각도"])
         if k in seen: continue
-        want = LADDER[len(out) % len(LADDER)]
+        steps_ = (FIRST,) + tuple(LADDER)
+        want = steps_[len(out) % len(steps_)]
         if abs(g["세기"] - want) > 1e-6:
             alt = next((x for x in full if x["_일괄"]["장면"] == g["장면"] and x["_일괄"]["각도"] == g["각도"] and abs(x["_일괄"]["세기"] - want) < 1e-6), None)
-            o = alt or o
+            if alt is None:   # 고침 2026-12-01: 전체주문에는 이제 0.35 만 있음 — 같은 주문의 세기만 바꿔 시험
+                alt = dict(o, id=re.sub(r"-칠\d+$", "", o["id"]) + f"-칠{int(round(want * 100)):02d}",
+                           색밑그림=dict(o.get("색밑그림") or {}, 세기=want), _일괄=dict(g, 세기=want))
+            o = alt
         seen.add(k); out.append(o)
         if len(out) >= n: break
     return out
@@ -939,26 +960,30 @@ def selftest():
         must(os.path.exists(os.path.join(d, "보류", "멈춤_다른회차.json")) and os.path.exists(os.path.join(d, "요청", "3_다른일.json")), "다른 요청·멈춤 파일은 그대로")
         must(st["장면"]["현관|낮"]["판정"] == "빠짐" and "첫 장" in st["장면"]["현관|낮"]["원인"], f"현관 첫 장 잘림 → 빠짐 ({st['장면']['현관|낮'].get('원인')})")
         must(len(_orders_of(st, st["회차"])) == 1, "첫 장만 먼저 주문")
+        full0 = (_load(os.path.join(sdir(st["묶음"]), "전체주문.json")) or {})["주문"]
+        must(full0 and all(o["_일괄"]["세기"] == FIRST for o in full0) and len(full0) == len({(o["_일괄"]["장면"], o["_일괄"]["각도"]) for o in full0}),
+             f"전체 주문은 각도마다 세기 0.35 한 장만({len(full0)}장, 0.5 는 안 그림)")
         must(main([]) == 0 and "끝나지 않은 묶음" in open(P()["글"], encoding="utf-8").read(), "끝나지 않은 묶음이 있으면 새로 시작 안 함")
         os.remove(os.path.join(d, "요청", "3_다른일.json"))
         ran = pump()
         st = load_state(st["묶음"])
         must(st["단계"] == "끝", f"요청 흐름 끝까지: {ran}")
-        must(any("다시1" in r for r in ran) and not any("다시2" in r for r in ran), "가까이 각도만 다시 1차(세기 0.35)에서 통과 → 2차 없음")
+        must(any("다시1" in r for r in ran) and not any("다시2" in r for r in ran) and st["다시"]["1"]["세기"] == 0.5, "가까이 각도만 다시 1차(세기 0.5)에서 통과 → 2차 없음")
         rows, tot = summarize(st)
         sik = next(r for r in rows if r["장소"] == "식탁" and r["시간"] == "낮")
         must(sik["판정"] == "통과" and sik["통과각도"] == 3 and sik["다시그린장수"] == 1, f"식탁 낮: 통과 3/3·다시 1장 ({sik})")
         mid = st["장면"]["식탁|낮"]["각도"]["식탁_중간"]
         must(mid["채택세기"] == 0.35, "중간 각도: 0.5 는 미달, 0.35 채택")
         ga = st["장면"]["식탁|낮"]["각도"]["식탁_가까이"]
-        must(ga["채택"].endswith("다시1-칠35"), f"가까이 각도: 다시 1차 그림 채택 {ga.get('채택')}")
+        must(ga["채택"].endswith("다시1-칠50"), f"가까이 각도: 다시 1차(0.5) 그림 채택 {ga.get('채택')}")
+        must(tot["그린장수"] == 12, f"그린 장 = 각도 9 × 0.35 한 장 + 미달 가까이 3장 다시 = 12 (고치기 전에는 0.35·0.5 를 다 그려 21) → {tot['그린장수']}")
         bp = os.path.join(d, "기록", "세트일괄", st["묶음"])
         must(os.path.exists(bp + ".json") and os.path.exists(bp + ".md") and os.path.exists(os.path.join(d, "기록", "세트일괄_최근.md")), "요약표 json·md")
         al = _load(os.path.join(d, "알림대기", f"세트일괄_{st['묶음']}.json")) or _load(os.path.join(d, "기록", "알림대기", f"세트일괄_{st['묶음']}.json"))
         must(al and al["보낼때이후"] >= time.strftime("%Y-%m-%d 08:00:00") and len(al["글"].splitlines()) <= 7, "알림 대기 글(8시 이후·7줄 이내)")
         must(not_before(time.mktime(time.strptime("2026-12-02 03:10", "%Y-%m-%d %H:%M"))) == "2026-12-02 08:00:00"
              and not_before(time.mktime(time.strptime("2026-12-02 09:10", "%Y-%m-%d %H:%M"))) == "2026-12-02 09:10:00", "새벽 3시 → 08:00, 9시 → 그대로")
-        # 다시 2차까지: 가까이가 다시 1차에서도 미달이면 0.5 로 2차, 그래도 미달이면 「일부」
+        # 가까이가 0.35 도 0.5(다시 1차)도 미달이면 더 그리지 않고 「일부」
         def fake_painter2(rn):
             od = _load(os.path.join(d, "주문", rn + ".json"), {}); out = os.path.join(d, "결과", rn, "완성"); os.makedirs(out, exist_ok=True)
             for o in od.get("주문", []):
@@ -978,8 +1003,8 @@ def selftest():
         root = os.path.join(d, "기록", "세트일괄")
         st2 = max((load_state(b) for b in os.listdir(root) if os.path.isdir(os.path.join(root, b))), key=lambda s: s["시작초"])
         r2 = summarize(st2)[0][0]
-        must(any("다시2" in r for r in ran) and st2["다시"]["2"]["세기"] == 0.5 and r2["판정"] == "일부" and "가까이 선따름" in r2["원인"],
-             f"다시 0.35 → 0.5 차례, 그래도 미달이면 「일부」+원인 ({r2['판정']} · {r2['원인']})")
+        must(any("다시1" in r for r in ran) and not any("다시2" in r for r in ran) and st2["다시"]["1"]["세기"] == 0.5 and r2["판정"] == "일부" and "가까이 선따름" in r2["원인"],
+             f"0.35 미달 → 0.5 한 번, 그래도 미달이면 「일부」+원인 ({r2['판정']} · {r2['원인']})")
         # 잠금
         with Lock():
             try:

@@ -1,0 +1,908 @@
+# -*- coding: utf-8 -*-
+r"""컷 그리기 요청 — 합격한 3D 뼈대 컷(뼈대·깊이·윤곽 지도)을 1화 컷표 순서대로 「그리기 요청」으로 바꿔 요청 줄에 넣는다(2026-12-01 기술 감독).
+
+요청(미술팀 요청 처리기 「실행」이 창 없이 부름 — 인자는 글자·숫자·「-」·「_」만, 8개까지)
+  {"작업": "실행", "파일": "컷그리기요청", "인자": []}                              ← 컷표 차례 첫 컷(03-1)부터 끝까지, 뼈대가 합격한 컷만
+  {"작업": "실행", "파일": "컷그리기요청", "인자": ["--컷", "03-1", "--끝컷", "04-1"]}  ← 범위(컷표 차례 기준, 양 끝 포함)
+  {"작업": "실행", "파일": "컷그리기요청", "인자": ["계획"]}                         ← 요청 없이 컷별 계획표만(칸단위·층·뼈대·건너뛴 까닭)
+  {"작업": "실행", "파일": "컷그리기요청", "인자": ["상태"]}
+  선택: --화 s01L · --조정도(등급 「조정」 컷도 다시 그림) · --참고끔(세트일괄 각도 그림을 칠 결 참고로 걸지 않음) · --새로
+  아래는 이 프로그램이 스스로 요청\ 에 넣는다(사람이 넣지 않음)
+  {"작업": "실행", "파일": "컷그리기요청", "인자": ["판정", "<묶음>", "첫장|1|2"]}
+  python 컷그리기요청.py 자체검사                                                   ← 임시 폴더에서 가짜 뼈대 컷·가짜 그리기로 전 과정을 흉내(대표 폴더 안 건드림)
+
+읽는 것(모두 대표 컴퓨터 D:\art_train 기준, 저장소 코드에서 확인한 자리)
+  컷표   : 시사\s01L_시사_컷표.json (없으면 저장소 art\편집\ 같은 이름) — 차례는 공정우선순위.cut_order 와 똑같이(03-1 이 0번, 갈고리·오프닝은 맨 뒤)
+  구성   : 도구\공정우선순위_구성.json — 그림(k03a…)마다 장소·배치 인물·얼굴·검수 대상
+  검수표 : 점검\검수_s01L_컷별.json (있으면 구성 안 검수보다 우선) — 등급·대상(바꿀 층: 배경만·인물만·둘 다)
+  뼈대 컷: 입체\뼈대시험\<장소>_<시간>\시험기록.json 의 「전체」.「컷」(뼈대시험 --전체 결과, 컷 id = <장소>_컷<그림>) 중 통과한 것,
+           지도는 같은 폴더 전체\<컷id>_{셀,깊이8,윤곽,배우A,배우B,배우깊이8,배우윤곽}.png (set_build.post·rig_controls 가 씀)
+  배경만 지도(있으면 먼저): 입체\세트\s01L_<장소>_<시간>\<컷id>_{셀,깊이8,윤곽}.png — 세트찍기의 덧붙인 컷 카메라(배우 인형 없이 찍힘)
+  칠 결 참고: 기록\세트일괄\<묶음>\상태.json 의 채택 그림(없으면 결과\s01L_세트일괄*\완성\s01L_세트<장소><시간>-<장소>_<각도>-칠35.png)
+
+규칙
+  ① 그리기 3단계(옛 TV 애니 칸 단위): 기본 3칸에 한 장 · 눈에 띄는 움직임 2칸 · 번쩍임·충격·빠른 카메라 1칸.
+     판정은 시사조립.decide_unit 을 그대로 부름(편집목록 효과 부품·카메라 속도·갈래). 컷마다 칸단위·까닭·층이 바뀌는 칸 수를 계획표와 주문에 적음.
+  ② 배우 움직임은 그림 한 장을 층으로 나눠 움직임(눈입합성): 컷마다 새로 그리는 그림은 「배경 층 한 장」과(필요하면) 「배우 층 한 장」뿐.
+     카메라 이동은 시사조립이 한 장 위에서, 눈·입은 눈입합성이 층을 바꿔 끼워 만든다. 칸단위만큼 그림을 더 그리지 않는다.
+     배경 층: 배우 인형이 찍히지 않은 지도를 씀(세트찍기 컷 카메라 지도 → 없으면 뼈대 컷 지도에서 인형 자리를 지우고 둘레 색으로 메움).
+     배우 층: 인형 깊이·인형 윤곽을 조건으로 흰 바탕에 그리고, 인형이 보이는 자리(배우A)로 오려 투명 층(<id>_층.png)을 만듦.
+     두 층이 모두 이 도구에서 합격하면 합성 그림과 눈입합성 설정 초안(눈입\<그림>_설정.json, 없을 때만)을 씀.
+     어느 층을 다시 그릴지는 검수 「대상」을 따름(배경만 → 배경 층만, 인물만 → 배우 층만, 둘 다·모름 → 둘 다).
+  ③ 판정은 세트일괄과 같음: 같은카메라검사.background(선따름, 거리 6화소) ≥ 0.7(세트일괄.NEED·DIST 를 그대로 가져옴).
+     첫 그리기는 배경 층 세기 0.35 한 장만, 미달일 때만 세기 0.5 로 한 번 다시(씨앗 바꿈). 배우 층은 색 밑그림이 없어 세기 대신
+     윤곽·깊이 조건을 0.6·0.7 → 0.8·0.8 로 올려 한 번 다시. 그래도 미달이면 「미달」로 남기고 더 그리지 않음.
+     작업방식 표준 2절: 첫 장(차례 첫 컷의 첫 층)만 먼저 그려 조건 적용·선따름을 잼 → 통과해야 나머지. 첫 장이 0.35 미달이면 0.5 한 번,
+     그래도 미달이면 전체 보류. 판정 때 컷 차례로 같은 층 미달이 3장 이어지면 다시 그리기를 하지 않고 멈춤(원인부터 짚을 것).
+  ④ 컷표 차례(03-1 → 03-4 → … → 04-1 …). 주문서 안 차례도 같음(painter 는 주문서 차례대로 그림).
+  ⑤ 이미 합격한 그림은 건너뜀: 컷 등급 「통과」·「조정」(공정우선순위와 같은 기준 — 다시 그리기·교체 예정만 그림),
+     이 도구의 합격 장부(기록\컷그리기\합격장부.json)에 있는 층, 결과 파일이 이미 있는 주문(painter 가 건너뜀).
+  ⑥ 공정 우선순위표와 충돌 없게: 차례·「다시 그릴 컷」 기준을 공정우선순위.py 에서 가져와 씀. 상비요청\ 에는 아무것도 넣지 않고,
+     요청 이름에 「상비_」·「0_」을 쓰지 않음(상비 줄 옮기기는 요청\ 이 비어야 움직이므로 1화 컷 그리기가 늘 먼저).
+     판정 요청은 「줄」을 선언하지 않아 그림 줄에서 그리기 뒤에 차례로 돎(그리기가 끝나기 전에 판정하지 않게).
+기록: <기록>\컷그리기\<묶음>\상태.json·계획.json · <기록>\컷그리기\<묶음>.json·.md · 컷그리기_최근.md · 실행 기록 <기록>\컷그리기.txt(2000줄)
+      텔레그램은 보내지 않고 <기록>\알림대기\컷그리기_<묶음>.json 에 짧은 글과 「보낼때이후」(아침 8시 전이면 그날 08:00)만 남김.
+창 없음: 자식 프로세스를 띄우지 않는다(파이썬 안에서만 계산). 잠금 <기록>\컷그리기.lock(띄운 프로세스가 죽었으면 죽은 잠금).
+인증 키·비밀값은 다루지 않는다. 작가·작품·캐릭터 이름을 지시어에 쓰지 않는다.
+"""
+import glob, json, os, re, shutil, sys, time, zlib
+
+HERE = os.path.dirname(os.path.abspath(__file__)); CODE = os.path.dirname(HERE)
+sys.path.insert(0, HERE); sys.path.insert(1, CODE)
+
+import 세트일괄 as SI          # 같은 판정 기준·잠금·알림 시각 규칙을 그대로 씀
+
+EP = "s01L"
+NEED, DIST = SI.NEED, SI.DIST  # 선따름 0.7 · 거리 6화소(세트일괄과 같은 값)
+FIRST, RETRY = 0.35, 0.5        # 배경 층: 첫 그리기 세기 · 미달일 때만 다시 세기
+ACT_CTRL = ((0.6, 0.7), (0.8, 0.8))   # 배우 층: (윤곽, 깊이) 조건 세기 — 첫 · 다시
+SEED_BG, SEED_ACT, SEED_STEP = 52001, 53001, 7919   # 배경은 세트 주문과 같은 씨앗(같은 세트 칠 결), 다시는 씨앗을 바꿈
+STREAK_STOP = 3                 # 같은 층 미달이 이만큼 이어지면 멈춤(작업방식 표준 2절)
+LOCK_STALE = 6 * 3600
+REDRAW_DEFAULT = ("다시 그리기", "교체 예정")
+RIG_FILES = ("_셀.png", "_깊이8.png", "_윤곽.png", "_배우A.png", "_배우B.png", "_배우깊이8.png", "_배우윤곽.png")
+FACE_PART = 6                   # set_rig_core.PID["얼굴"]
+# 컷 카메라 크기 → 세트일괄 여섯 각도 중 칠 결 참고로 가장 가까운 것
+SIZE_TO_ANGLE = {"원경": "대원경", "대원경": "대원경", "전신": "전경", "끼워 넣기": "가까이", "무릎": "중간", "허리": "중간", "가슴": "가까이", "얼굴": "가까이"}
+TILT_TO_ANGLE = {"내려보기": "부감", "올려보기": "낮은앙각"}
+BG_WORDS = "Keep every object exactly where it is in the base image; only repaint it as hand-painted poster color with brush texture."
+ACT_STYLE = "white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+
+try:
+    import 공정우선순위 as PR
+    cut_order, REDRAW = PR.cut_order, tuple(PR.REDRAW)
+except Exception:   # 우선순위 도구가 없을 때도 같은 규칙(공정우선순위.cut_order 사본)
+    PR = None; REDRAW = REDRAW_DEFAULT
+
+    def cut_order(cuts):
+        cs = [c for c in cuts if c.get("그림")]
+        last_op = max([i for i, c in enumerate(cs) if c.get("갈래") == "오프닝"], default=-1)
+        return cs[last_op + 1:] + cs[:last_op + 1]
+
+
+# ───────────────────────── 바탕 ─────────────────────────
+_load, _dump, _arg, now = SI._load, SI._dump, SI._arg, SI.now
+
+
+def art(): return SI.art()
+
+
+def P():
+    a = art(); rec = os.path.join(a, "기록")
+    return {"art": a, "요청": os.path.join(a, "요청"), "보류": os.path.join(a, "보류"), "결과": os.path.join(a, "결과"),
+            "주문": os.path.join(a, "주문"), "입체": os.path.join(a, "입체"), "뼈대": os.path.join(a, "입체", "뼈대시험"),
+            "판": os.path.join(a, "입체", "컷그리기"), "세트": os.path.join(a, "세트"), "눈입": os.path.join(a, "눈입"),
+            "기록": rec, "일": os.path.join(rec, "컷그리기"), "글": os.path.join(rec, "컷그리기.txt"),
+            "잠금": os.path.join(rec, "컷그리기.lock"), "지금": os.path.join(rec, "컷그리기", "지금.json"),
+            "장부": os.path.join(rec, "컷그리기", "합격장부.json"), "알림": os.path.join(rec, "알림대기")}
+
+
+def log(msg):
+    p = P()["글"]
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "a", encoding="utf-8") as f: f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+        if os.path.getsize(p) > 400_000:
+            with open(p, encoding="utf-8") as f: ls = f.readlines()
+            with open(p, "w", encoding="utf-8") as f: f.writelines(ls[-2000:])
+    except Exception: pass
+    try: print(msg, flush=True)
+    except Exception: pass
+
+
+def rel(p):
+    """대표 폴더 안 경로 → painter 가 읽는 「/」 상대 경로."""
+    return os.path.relpath(p, P()["art"]).replace(os.sep, "/")
+
+
+class Lock(SI.Lock):
+    def __init__(self): self.p = P()["잠금"]
+
+
+Busy = SI.Busy
+
+
+def put_requests(items):
+    r"""요청\ 에 차례대로(수정 시각을 1초씩 벌림 · 임시 이름 → 바꿔 달기). 이름에 「상비_」·「0_」 금지(상비 줄과 섞이지 않게)."""
+    rq = P()["요청"]; os.makedirs(rq, exist_ok=True); t = time.time(); out = []
+    for i, (name, body) in enumerate(items):
+        assert not name.startswith(("상비_", "0_")), name
+        p = os.path.join(rq, name + ".json"); tmp = p + ".쓰는중"
+        with open(tmp, "w", encoding="utf-8") as f: json.dump(body, f, ensure_ascii=False)
+        os.replace(tmp, p); os.utime(p, (t + i, t + i)); out.append(name)
+    log("요청 넣음: " + ", ".join(out))
+    return out
+
+
+# ───────────────────────── 읽기 ─────────────────────────
+def cuts_path(ep):
+    a = art(); p = os.path.join(a, "시사", f"{ep}_시사_컷표.json")
+    if os.path.exists(p): return p
+    if PR is not None:
+        q = PR.default_cuts(a)
+        if os.path.exists(q): return q
+    for q in (os.path.join(HERE, "..", "..", "..", "art", "편집", f"{ep}_시사_컷표.json"), os.path.join(HERE, f"{ep}_시사_컷표.json")):
+        if os.path.exists(q): return os.path.abspath(q)
+    return p
+
+
+def guseong():
+    p = os.environ.get("JJ_컷그리기_구성") or (PR.GUSEONG if PR is not None else os.path.join(HERE, "공정우선순위_구성.json"))
+    return _load(p, {}) or {}, p
+
+
+def review(ep):
+    r"""검수표 → {그림: {"등급", "대상"}} (대표 폴더 점검\ 우선, 없으면 빈 것)."""
+    d = _load(os.path.join(art(), "점검", f"검수_{ep}_컷별.json"), {}) or {}
+    return {k: {"등급": v.get("등급"), "대상": v.get("대상")} for k, v in (d.get("컷") or {}).items()}
+
+
+def place_of(pic, G, ep):
+    g = (G.get("그림") or {}).get(pic) or {}
+    if g.get("장소"): return g["장소"]
+    for p in sorted(glob.glob(os.path.join(P()["세트"], f"{ep}_*.json"))):
+        S = _load(p, {}) or {}
+        if pic in (S.get("컷카메라") or {}): return os.path.basename(p)[len(ep) + 1:-5]
+    return None
+
+
+def cam_of(place, pic, ep):
+    S = _load(os.path.join(P()["세트"], f"{ep}_{place}.json"), {}) or {}
+    return (S.get("컷카메라") or {}).get(pic) or {}
+
+
+def find_rig(place, pic):
+    """합격한 뼈대 컷 → ({장소, 시간, 폴더, cid}, None) 또는 (None, 까닭)."""
+    cid = f"{place}_컷{pic}"; cands = []
+    for d in sorted(glob.glob(os.path.join(P()["뼈대"], f"{place}_*"))):
+        rp = os.path.join(d, "시험기록.json"); rec = _load(rp, {}) or {}
+        row = next((r for r in ((rec.get("전체") or {}).get("컷") or []) if r.get("컷") == cid), None)
+        if row is None: continue
+        cands.append((bool(row.get("통과")), os.path.getmtime(rp), os.path.basename(d)[len(place) + 1:], d, row))
+    if not cands: return None, "뼈대 컷 없음(뼈대시험 --전체 기록에 이 컷이 없음)"
+    ok = [c for c in cands if c[0]]
+    if not ok:
+        r = max(cands, key=lambda c: c[1])[4]
+        return None, "뼈대 컷 불합격: " + "; ".join(str(x) for x in (r.get("실패") or [])[:2])
+    _, _, t, d, _ = max(ok, key=lambda c: c[1]); folder = os.path.join(d, "전체")
+    miss = [s for s in RIG_FILES if not os.path.exists(os.path.join(folder, cid + s))]
+    if miss: return None, "뼈대 컷 지도 없음: " + " ".join(miss)
+    return {"장소": place, "시간": t, "폴더": folder, "cid": cid}, None
+
+
+def load_fx():
+    try:
+        import 시사조립 as SJ
+        if hasattr(SJ, "set_art"): SJ.ART = art()
+        return SJ.load_edit(), SJ.decide_unit
+    except Exception as e:
+        log(f"시사조립을 못 불러옴 — 칸단위를 갈래·카메라로만 정함 ({type(e).__name__} {str(e)[:80]})"); return None, _decide_unit_copy
+
+
+def _decide_unit_copy(c, fx, force=None):
+    """시사조립.decide_unit 사본(시사조립을 못 불러올 때만)."""
+    cam = c.get("카메라") or {"종류": "고정"}; k = cam.get("종류", "고정")
+    sp = 0.0
+    if k == "밀기": sp = abs(cam.get("s1", 1.0) - cam.get("s0", 1.0))
+    elif k == "훑기": p0, p1 = cam["path"]; sp = abs(p1[0] - p0[0]) + abs(p1[1] - p0[1])
+    sp /= max(0.5, c["길이초"])
+    if fx is None and c.get("갈래") == "개그터짐": return 1, "갈래 개그터짐(편집목록 없음)"
+    if k != "고정" and (cam.get("kind") == "단계" or sp >= 0.08): return 1, f"빠른 카메라 {cam.get('kind') or k} 속도 {sp:.3f}"
+    if k != "고정": return 2, f"카메라 {k} 속도 {sp:.3f}"
+    if c.get("갈래") in ("감정", "반응"): return 2, f"갈래 {c['갈래']}(표정)"
+    return 3, "정지·일반"
+
+
+# ───────────────────────── 계획 ─────────────────────────
+def plan(ep, a):
+    """컷표 차례 → 컷별 계획 [{컷, 그림, …, 층: [배경|배우], 건너뜀}]."""
+    cp = cuts_path(ep); ct = _load(cp)
+    if not isinstance(ct, dict) or not ct.get("컷"): raise RuntimeError(f"컷표를 읽을 수 없음: {cp}")
+    G, gp = guseong(); RV = review(ep); fx_all, decide = load_fx()
+    order = cut_order(ct["컷"]); ids = [c["컷"] for c in order]
+    s0, s1 = _arg(a, "--컷"), _arg(a, "--끝컷")
+    i0 = ids.index(s0) if s0 in ids else 0
+    i1 = ids.index(s1) if s1 in ids else len(ids) - 1
+    if s0 and s0 not in ids: log(f"--컷 {s0} 이 컷표에 없음 — 첫 컷부터")
+    redo = REDRAW + (("조정",) if "--조정도" in a else ())
+    book = _load(P()["장부"], {}) or {}
+    rows = []
+    for i, c in enumerate(order[i0:i1 + 1], start=i0):
+        pic = c["그림"]; g = (G.get("그림") or {}).get(pic) or {}
+        rv = RV.get(pic) or g.get("검수") or {}
+        grade = rv.get("등급") or c.get("등급"); tgt = rv.get("대상") or "모름"
+        fx = fx_all.get(c["컷"]) if fx_all is not None else None
+        unit, why = decide(c, fx)
+        frames = int(round(float(c["길이초"]) * 24))
+        r = {"차례": i, "컷": c["컷"], "그림": pic, "갈래": c.get("갈래"), "등급": grade, "대상": tgt, "길이초": c["길이초"],
+             "카메라": (c.get("카메라") or {}).get("종류", "고정"), "칸단위": unit, "칸단위까닭": why, "영상칸": frames,
+             "층바뀜칸": -(-frames // unit), "그릴장수": 0, "층": [], "건너뜀": None, "얼굴": g.get("얼굴") or [], "배치인물": g.get("배치인물") or []}
+        rows.append(r)
+        if grade not in redo:
+            r["건너뜀"] = f"이미 합격·조정(등급 {grade}) — 다시 그릴 컷 아님"; continue
+        want = (["배경"] if tgt in ("배경만", "둘 다", "모름") else []) + (["배우"] if tgt in ("인물만", "둘 다", "모름") else [])
+        if not want: r["건너뜀"] = f"검수 대상 「{tgt}」 — 그릴 층 없음"; continue
+        done = [L for L in want if f"{pic}|{L}" in book and os.path.exists(book[f"{pic}|{L}"].get("그림", ""))]
+        want = [L for L in want if L not in done]
+        r["이미합격층"] = done
+        if not want: r["건너뜀"] = "이미 합격(이 도구의 합격 장부: " + "·".join(done) + ")"; continue
+        place = place_of(pic, G, ep); r["장소"] = place
+        if not place: r["건너뜀"] = "장소 모름(구성·세트 컷카메라에 없음)"; continue
+        rig, err = find_rig(place, pic)
+        if err: r["건너뜀"] = err; r["앞공정"] = f"뼈대시험 {place} <시간> 첫 장 → --전체"; continue
+        r.update(시간=rig["시간"], 뼈대=rig["폴더"], cid=rig["cid"], 층=want, 그릴장수=len(want))
+        if tgt == "배경만": r["합성"] = "기존 인물 층 + 새 배경 층(합성은 시사조립·조정 몫)"
+        elif tgt == "인물만": r["합성"] = "새 배우 층 + 기존 배경(합성은 시사조립·조정 몫)"
+    return rows, {"컷표": cp, "구성": gp, "편집목록": fx_all is not None}
+
+
+def write_plan(rows, meta, path_base):
+    _dump(path_base + ".json", {"만든때": now(), **meta, "컷": rows})
+    L = ["# 컷 그리기 계획", "", f"컷표 {meta['컷표']}", "",
+         "칸단위 = 그림 3단계 규칙(3칸 기본 · 2칸 눈에 띄는 움직임 · 1칸 번쩍임·충격·빠른 카메라). 새로 그리는 그림은 층마다 한 장, 움직임은 층으로.", "",
+         "| 차례 | 컷 | 그림 | 갈래 | 등급 | 대상 | 칸단위 | 층 바뀜 칸 | 그릴 층 | 건너뜀·까닭 |", "|---:|---|---|---|---|---|---:|---:|---|---|"]
+    for r in rows:
+        L.append(f"| {r['차례']} | {r['컷']} | {r['그림']} | {r['갈래']} | {r['등급']} | {r['대상']} | {r['칸단위']} | {r['층바뀜칸']} | "
+                 f"{'·'.join(r['층']) or '-'} | {(r['건너뜀'] or r['칸단위까닭']).replace('|', '/')} |")
+    with open(path_base + ".md", "w", encoding="utf-8") as f: f.write("\n".join(L) + "\n")
+
+
+# ───────────────────────── 지도 준비(넘기기 전 검사) ─────────────────────────
+def _img(p, mode=None):
+    import numpy as np
+    from PIL import Image
+    im = Image.open(p); return np.asarray(im.convert(mode) if mode else im)
+
+
+def _save(a, p):
+    from PIL import Image
+    os.makedirs(os.path.dirname(p), exist_ok=True); Image.fromarray(a).save(p)
+
+
+def _grow(m, n):
+    m = m.copy()
+    for _ in range(n):
+        g = m.copy(); g[1:, :] |= m[:-1, :]; g[:-1, :] |= m[1:, :]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]; m = g
+    return m
+
+
+def fill_holes(arr, mask, k=4):
+    """mask 자리를 둘레 색으로 메움(작게 줄여 바깥에서 안으로 번지게 채운 뒤 키워서 붙임). 배우 인형 뒤 배경 밑그림용."""
+    import numpy as np
+    from PIL import Image
+    a = arr.astype(np.float32); two = a.ndim == 2
+    if two: a = a[..., None]
+    if not mask.any(): return arr
+    H, W = mask.shape; h, w = max(1, H // k), max(1, W // k)
+    sm = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).resize((w, h), Image.BOX)) > 0
+    sa = np.stack([np.asarray(Image.fromarray(a[..., c].astype(np.uint8)).resize((w, h), Image.BOX)).astype(np.float32) for c in range(a.shape[2])], -1)
+    known = ~sm
+    if not known.any(): return arr
+    for _ in range(h + w):
+        if known.all(): break
+        acc = np.zeros_like(sa); cnt = np.zeros((h, w), np.float32)
+        for sl_dst, sl_src in (((slice(1, None), slice(None)), (slice(None, -1), slice(None))), ((slice(None, -1), slice(None)), (slice(1, None), slice(None))),
+                               ((slice(None), slice(1, None)), (slice(None), slice(None, -1))), ((slice(None), slice(None, -1)), (slice(None), slice(1, None)))):
+            kk = known[sl_src].astype(np.float32); acc[sl_dst] += sa[sl_src] * kk[..., None]; cnt[sl_dst] += kk
+        new = (~known) & (cnt > 0)
+        sa[new] = acc[new] / cnt[new][:, None]; known |= new
+    big = np.stack([np.asarray(Image.fromarray(np.clip(sa[..., c], 0, 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)) for c in range(sa.shape[2])], -1).astype(np.float32)
+    out = np.where(mask[..., None], big, a)
+    out = np.clip(out, 0, 255).astype(np.uint8)
+    return out[..., 0] if two else out
+
+
+def prep(rig, ep):
+    r"""뼈대 컷 → 배경 층·배우 층 조건 지도(입체\컷그리기\<화>_<장소>_<시간>\). 반환 정보 + 걸림."""
+    import numpy as np
+    place, t, src, cid = rig["장소"], rig["시간"], rig["폴더"], rig["cid"]
+    out = os.path.join(P()["판"], f"{ep}_{place}_{t}"); os.makedirs(out, exist_ok=True)
+    pre = os.path.join(src, cid); sb, sa = f"{cid}_배경", f"{cid}_배우"
+    A = _img(pre + "_배우A.png", "RGB"); vis = (A[..., 0].astype(int) - 1) >= 0
+    H, W = vis.shape; info = {"폴더": out, "배경": sb, "배우": sa, "크기": [W, H], "걸림": []}
+    # 배경 층: 배우 없는 세트 컷 지도가 있으면 그것, 없으면 인형 자리를 지움
+    sd = os.path.join(P()["입체"], "세트", f"{ep}_{place}_{t}", cid)
+    if all(os.path.exists(sd + s) for s in ("_셀.png", "_깊이8.png", "_윤곽.png")):
+        for s in ("_셀.png", "_깊이8.png", "_윤곽.png"): shutil.copyfile(sd + s, os.path.join(out, sb + s))
+        info["배경출처"] = "세트찍기 컷 카메라(배우 없음)"; info["지운비율"] = 0.0
+    else:
+        hole = _grow(vis, 3)
+        _save(fill_holes(_img(pre + "_셀.png", "RGB"), hole), os.path.join(out, sb + "_셀.png"))
+        _save(fill_holes(_img(pre + "_깊이8.png", "RGB"), hole), os.path.join(out, sb + "_깊이8.png"))
+        e = _img(pre + "_윤곽.png", "L").copy(); e[_grow(hole, 2)] = 0; _save(e, os.path.join(out, sb + "_윤곽.png"))
+        info["배경출처"] = "뼈대 컷 지도에서 인형 자리를 지우고 둘레 색으로 메움"; info["지운비율"] = round(float(hole.mean()), 4)
+        if info["지운비율"] > 0.6: info["걸림"].append(f"인형이 화면의 {round(info['지운비율'] * 100)}% — 배경 밑그림 대부분이 메운 색(배우 층이 덮음)")
+    e = _img(os.path.join(out, sb + "_윤곽.png"), "L") > 0; info["배경선비율"] = round(float(e.mean()), 4)
+    if info["배경선비율"] > 0.35: info["걸림"].append(f"배경 윤곽 선 화소 {info['배경선비율']} > 0.35(소음 의심)")
+    if info["배경선비율"] < 0.002: info["걸림"].append("배경 윤곽 선이 거의 없음 — 선따름을 잴 수 없음")
+    # 배우 층
+    shutil.copyfile(pre + "_배우윤곽.png", os.path.join(out, sa + "_윤곽.png"))
+    shutil.copyfile(pre + "_배우깊이8.png", os.path.join(out, sa + "_깊이8.png"))
+    _save((_grow(vis, 4) * 255).astype(np.uint8), os.path.join(out, sa + "_가림.png"))
+    info["인형비율"] = round(float(vis.mean()), 4)
+    # 얼굴 상자(사람마다) — 눈입합성 설정 초안용
+    who, part = A[..., 0].astype(int) - 1, A[..., 1].astype(int) - 1; faces = {}
+    for pn in sorted(set(np.unique(who[who >= 0]).tolist())):
+        ys, xs = np.nonzero((who == pn) & (part == FACE_PART))
+        if len(ys) > 30: faces[int(pn)] = [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]
+    info["얼굴상자"] = faces
+    mj = _load(pre + "_배우뼈대.json", {}) or {}
+    info["사람"] = [str(m.get("누구")) for m in (mj.get("사람") or [])]
+    return info
+
+
+# ───────────────────────── 주문 ─────────────────────────
+def _style():
+    try:
+        import set_build as B
+        return B.STYLE, B.NEG
+    except Exception: return None, None
+
+
+def ref_painting(ep, place, t, cam):
+    """같은 세트를 세트일괄이 칠한 그림 중 이 컷 카메라와 가장 가까운 각도(칠 결 참고)."""
+    ang = TILT_TO_ANGLE.get(cam.get("각도")) or SIZE_TO_ANGLE.get(cam.get("크기")) or "중간"
+    cid = f"{place}_{ang}"; root = os.path.join(P()["기록"], "세트일괄"); best = None
+    for sp in glob.glob(os.path.join(root, "*", "상태.json")):
+        st = _load(sp, {}) or {}
+        a = (((st.get("장면") or {}).get(f"{place}|{t}") or {}).get("각도") or {}).get(cid) or {}
+        if a.get("판정") == "통과" and a.get("채택"):
+            png = os.path.join(P()["결과"], st.get("회차", ""), "완성", a["채택"] + ".png")
+            if os.path.exists(png) and (best is None or os.path.getmtime(png) > os.path.getmtime(best)): best = png
+    if best: return best, ang
+    c = sorted(glob.glob(os.path.join(P()["결과"], f"{ep}_세트일괄*", "완성", f"{ep}_세트{place}{t}-{cid}-칠35.png")), key=os.path.getmtime)
+    return (c[-1], ang) if c else (None, ang)
+
+
+def make_orders(R, rows, info_by, a, ep):
+    STYLE, NEG = _style(); out = []
+    G, _ = guseong(); WHO = getattr(PR, "WHO", {}) if PR is not None else {}
+    for r in rows:
+        if r.get("건너뜀") or not r["층"]: continue
+        inf = info_by[r["컷"]]; base = f"{R}-{r['컷']}-{r['그림']}"; cam = cam_of(r["장소"], r["그림"], ep)
+        meta = {"컷": r["컷"], "그림": r["그림"], "차례": r["차례"], "칸단위": r["칸단위"], "장소": r["장소"], "시간": r["시간"], "폴더": rel(inf["폴더"]), "차수": 0}
+        if "배경" in r["층"]:
+            f = os.path.join(inf["폴더"], inf["배경"])
+            o = {"id": f"{base}-배경-칠{int(FIRST * 100):02d}", "종류": "배경", "단계": "완성", "씨앗": SEED_BG, "배경": "꽉 채움", "인물": [],
+                 "장면": f"{r['컷']} {r['그림']} 배경 층 — 뼈대 컷 카메라, 칠 얹기(세기 {FIRST})", "학습파일": [], "크기": inf["크기"],
+                 "지시어_추가": BG_WORDS, "색밑그림": {"그림": rel(f + "_셀.png"), "세기": FIRST},
+                 "깊이": {"그림": rel(f + "_깊이8.png"), "세기": 0.7, "끝": 0.8}, "윤곽": {"그림": rel(f + "_윤곽.png"), "세기": 0.5, "끝": 0.6},
+                 "먼저": False, "쓰는곳": "1화 컷 그리기(뼈대 컷 → 배경 층)", "_컷": dict(meta, 층="배경", 각도=inf["배경"], 세기=FIRST)}
+            if STYLE: o["공통"], o["빼는말_통째"] = STYLE, NEG
+            if "--참고끔" not in a:
+                rp, ang = ref_painting(ep, r["장소"], r["시간"], cam)
+                if rp: o["참고들"] = [{"그림": rp, "방식": "전신", "세기": 0.3, "끝": 0.6}]; o["_컷"]["참고"] = f"세트일괄 {ang} 채택 그림"
+            out.append(o)
+        if "배우" in r["층"]:
+            if inf["인형비율"] < 0.002:
+                r.setdefault("빠진층", []).append("배우(인형이 화면에 거의 없음)"); continue
+            f = os.path.join(inf["폴더"], inf["배우"]); e, d = ACT_CTRL[0]
+            people = [WHO.get(x, x) for x in inf.get("사람") or []] or list(r.get("배치인물") or [])
+            people = [p for i, p in enumerate(people) if p and p not in people[:i]]
+            o = {"id": f"{base}-배우-1차", "종류": "인물층", "단계": "완성", "씨앗": SEED_ACT, "인물": people, "자세": "없음",
+                 "배경": "흰 바탕", "공통": ("solo, " if len(people) == 1 else "") + ACT_STYLE, "등신검사": False, "크기": inf["크기"],
+                 "장면": f"{r['컷']} {r['그림']} 배우 층 — 뼈대 인형 깊이·윤곽(흰 바탕, 인형 자리로 오려 층으로)",
+                 "깊이": {"그림": rel(f + "_깊이8.png"), "세기": d, "끝": 0.8}, "윤곽": {"그림": rel(f + "_윤곽.png"), "세기": e, "끝": 0.7},
+                 "먼저": False, "쓰는곳": "1화 컷 그리기(뼈대 컷 → 배우 층)", "_컷": dict(meta, 층="배우", 각도=inf["배우"], 세기=e)}
+            out.append(o)
+    return out
+
+
+def retry_order(o):
+    """미달 층의 다시 그리기 주문 한 장(배경: 세기 0.5 · 배우: 조건 0.8·0.8). 씨앗을 바꿈."""
+    g = o["_컷"]; x = dict(o); x["씨앗"] = int(o.get("씨앗") or 0) + SEED_STEP
+    if g["층"] == "배경":
+        x["id"] = re.sub(r"-칠\d+$", "", o["id"]) + f"-다시-칠{int(RETRY * 100):02d}"
+        x["색밑그림"] = dict(o["색밑그림"], 세기=RETRY); x["_컷"] = dict(g, 세기=RETRY, 차수=1)
+        x["장면"] = o["장면"].replace(f"세기 {FIRST}", f"세기 {RETRY}") + " · 선따름 미달 다시"
+    else:
+        e, d = ACT_CTRL[1]
+        x["id"] = re.sub(r"-1차$", "", o["id"]) + "-2차"
+        x["윤곽"] = dict(o["윤곽"], 세기=e); x["깊이"] = dict(o["깊이"], 세기=d); x["_컷"] = dict(g, 세기=e, 차수=1)
+        x["장면"] = o["장면"] + " · 선따름 미달 다시(조건 0.8)"
+    return x
+
+
+# ───────────────────────── 판정 ─────────────────────────
+def judge_one(o, png):
+    import 같은카메라검사 as C
+    g = o["_컷"]; folder = os.path.join(P()["art"], g["폴더"].replace("/", os.sep))
+    r = {"id": o["id"], "그림": png, "컷": g["컷"], "그림번호": g["그림"], "층": g["층"], "세기": g["세기"], "차수": g["차수"], "차례": g["차례"]}
+    if not os.path.exists(png): r.update(그려짐=False, 통과=False, 걸림=["안 그려짐"]); return r
+    try:
+        b = C.background(folder, g["각도"], png, DIST, NEED)
+        r.update(그려짐=True, 선따름=b["세트선따름"], 통과=bool(b["통과"]), 걸림=b["걸림"])
+    except Exception as e: r.update(그려짐=True, 통과=False, 걸림=[f"선따름 못 잼 {type(e).__name__} {e}"])
+    if g["층"] == "배경":
+        try: r["색이탈"] = SI.color_drift(png, os.path.join(folder, g["각도"] + "_셀.png"))
+        except Exception: r["색이탈"] = None
+    side = _load(png[:-4] + ".json", {}) or {}
+    r["걸린초"] = side.get("걸린초"); r["배경조건"] = side.get("배경조건"); r["색밑그림적용"] = side.get("색밑그림")
+    return r
+
+
+def sane(r):
+    """조건이 실제로 걸렸나(세트일괄 첫 장 점검과 같은 뜻): 윤곽 조건 + 배경 층은 색 밑그림."""
+    cond = r.get("배경조건") or []
+    ok = "윤곽" in cond and (r["층"] != "배경" or r.get("색밑그림적용") is not None)
+    return ok, ([] if ok else [f"조건이 안 걸림(배경조건 {cond}, 색밑그림 {r.get('색밑그림적용')})"])
+
+
+def sdir(bid): return os.path.join(P()["일"], bid)
+def spath(bid): return os.path.join(sdir(bid), "상태.json")
+def load_state(bid): return _load(spath(bid))
+def save_state(st): st["고친때"] = now(); _dump(spath(st["묶음"]), st)
+def lkey(o): return f"{o['_컷']['그림']}|{o['_컷']['층']}"
+
+
+def _round(st, k): return st["회차"] if k <= 1 else f"{st['회차']}_다시{k - 1}"
+
+
+def _orders(rn):
+    d = _load(os.path.join(P()["주문"], rn + ".json"), {}) or {}
+    return d.get("주문", []) if isinstance(d, dict) else d
+
+
+def judge_round(st, rn):
+    out = os.path.join(P()["결과"], rn, "완성"); res = []
+    for o in _orders(rn):
+        if "_컷" not in o: continue
+        r = judge_one(o, os.path.join(out, o["id"] + ".png")); r["회차"] = rn; res.append(r)
+        st["그림"][o["id"]] = r
+        L = st["층"].setdefault(lkey(o), {"그림": [], "판정": None, "차례": o["_컷"]["차례"], "컷": o["_컷"]["컷"]})
+        if o["id"] not in L["그림"]: L["그림"].append(o["id"])
+    return res
+
+
+def layer_status(st):
+    """층마다 통과·채택 갱신 → 미달 층 열쇠 목록(차례 순)."""
+    bad = []
+    for k, L in sorted(st["층"].items(), key=lambda kv: kv[1]["차례"]):
+        rs = [st["그림"][i] for i in L["그림"] if i in st["그림"]]
+        ok = [r for r in rs if r.get("통과")]
+        if ok:
+            best = max(ok, key=lambda r: (r["세기"], r.get("선따름") or 0))   # 세트일괄과 같음: 통과한 것 중 세기가 큰 장
+            L.update(판정="통과", 채택=best["id"], 선따름=best.get("선따름"), 채택세기=best["세기"])
+        elif rs and all(not r.get("그려짐") for r in rs): L.update(판정="안 그려짐", 채택=None)
+        elif rs:
+            top = max((r for r in rs if r.get("선따름") is not None), key=lambda r: r["선따름"], default=None)
+            L.update(판정="미달", 채택=None, 선따름=(top or {}).get("선따름")); bad.append(k)
+    return bad
+
+
+def streak(st):
+    """차례 순으로 같은 층 미달이 이어진 가장 긴 길이와 그 층."""
+    best = (0, None)
+    for layer in ("배경", "배우"):
+        n = 0
+        for k, L in sorted(st["층"].items(), key=lambda kv: kv[1]["차례"]):
+            if not k.endswith("|" + layer) or L.get("판정") is None: continue
+            n = n + 1 if L["판정"] == "미달" else 0
+            if n > best[0]: best = (n, layer)
+    return best
+
+
+def _halted(rn): return os.path.exists(os.path.join(P()["보류"], f"멈춤_{rn}.json"))
+
+
+def after_pass(st):
+    """합격 층 → 장부 · 배우 층 오리기 · 두 층 합성 · 눈입 설정 초안."""
+    import numpy as np
+    from PIL import Image
+    book = _load(P()["장부"], {}) or {}; full = {o["id"]: o for o in (_load(os.path.join(sdir(st["묶음"]), "전체주문.json"), {}) or {}).get("주문", [])}
+    for k, L in st["층"].items():
+        if L.get("판정") != "통과" or not L.get("채택"): continue
+        r = st["그림"][L["채택"]]; o = full.get(L["채택"]) or next((x for x in _orders(r["회차"]) if x["id"] == L["채택"]), None)
+        if o is None: continue
+        g = o["_컷"]; png = r["그림"]
+        if g["층"] == "배우":
+            mk = os.path.join(P()["art"], g["폴더"].replace("/", os.sep), g["각도"] + "_가림.png")
+            im = Image.open(png).convert("RGB"); m = Image.open(mk).convert("L").resize(im.size, Image.NEAREST)
+            lay = png[:-4] + "_층.png"; rgba = im.copy(); rgba.putalpha(m); rgba.save(lay); L["층그림"] = lay; png = lay
+        book[k] = {"그림": png, "선따름": r.get("선따름"), "세기": r.get("세기"), "묶음": st["묶음"], "컷": g["컷"], "때": now()}
+    _dump(P()["장부"], book)
+    for pic, cut in {(v["그림번호"], v["컷"]) for v in st["그림"].values()}:
+        b, a = book.get(f"{pic}|배경"), book.get(f"{pic}|배우")
+        if not (b and a) or st["묶음"] not in (b.get("묶음"), a.get("묶음")): continue   # 두 층 모두 이 도구가 합격시킨 것 · 적어도 하나는 이번 묶음
+        if not (os.path.exists(b["그림"]) and os.path.exists(a["그림"])): continue
+        bg = Image.open(b["그림"]).convert("RGBA"); fg = Image.open(a["그림"]).convert("RGBA").resize(bg.size)
+        comp = os.path.join(P()["결과"], st["회차"], "합성", pic + ".png"); os.makedirs(os.path.dirname(comp), exist_ok=True)
+        Image.alpha_composite(bg, fg).convert("RGB").save(comp); st.setdefault("합성", {})[pic] = comp
+        eyes_draft(st, pic, cut, comp)
+
+
+def eyes_draft(st, pic, cut, comp):
+    r"""눈입합성 설정 초안(눈입\<그림>_설정.json) — 없을 때만. 얼굴 상자는 인형 얼굴 부위에서 어림(그림을 보고 고칠 것)."""
+    p = os.path.join(P()["눈입"], pic + "_설정.json")
+    if os.path.exists(p): return
+    info = (st.get("지도") or {}).get(cut) or {}; faces = info.get("얼굴상자") or {}
+    if not faces: return
+    pn, (x0, y0, x1, y1) = max(faces.items(), key=lambda kv: (kv[1][2] - kv[1][0]) * (kv[1][3] - kv[1][1]))
+    w, h = x1 - x0, y1 - y0
+    row = next((r for r in st["계획"] if r["컷"] == cut), {})
+    kind = {"대사": "대사", "감정": "감정", "반응": "감정"}.get(row.get("갈래"), "보통")
+    _dump(p, {"초안": True, "근거": f"컷그리기요청 {st['묶음']} — 인형 얼굴 부위 상자(사람 {pn})에서 어림. 그림을 보고 고칠 것",
+              "그림": comp, "길이초": row.get("길이초"), "씨앗": zlib.crc32(pic.encode()) % 1000, "성격": kind, "입칸": max(2, int(row.get("칸단위") or 2)),
+              "눈마스크": {"박스": [int(x0 + 0.1 * w), int(y0 + 0.4 * h), max(4, int(0.8 * w)), max(4, int(0.25 * h))]},
+              "입위치": {"중심": [int((x0 + x1) / 2), int(y0 + 0.8 * h)], "배율": round(max(0.2, w / 300.0), 2)}})
+    st.setdefault("눈입초안", []).append(p)
+
+
+# ───────────────────────── 시작 ─────────────────────────
+def cmd_plan(a):
+    ep = _arg(a, "--화", EP); rows, meta = plan(ep, a)
+    base = os.path.join(P()["일"], "계획_최근"); os.makedirs(P()["일"], exist_ok=True); write_plan(rows, meta, base)
+    n = sum(1 for r in rows if not r["건너뜀"])
+    log(f"계획: 컷 {len(rows)} · 그릴 컷 {n} · 층 {sum(len(r['층']) for r in rows)} — {base}.md"); return 0
+
+
+def cmd_start(a):
+    ep = _arg(a, "--화", EP)
+    cur = _load(P()["지금"])
+    if cur and "--새로" not in a:
+        st0 = load_state(cur.get("묶음", ""))
+        if st0 and st0.get("단계") != "끝":
+            log(f"끝나지 않은 묶음 {cur['묶음']}(단계 {st0.get('단계')}) — 새로 시작하지 않음(「--새로」로만)"); return 0
+    rows, meta = plan(ep, a)
+    bid = time.strftime("%m%d_%H%M%S")
+    for i in range(1, 30):
+        if not os.path.exists(sdir(bid)): break
+        bid = time.strftime("%m%d_%H%M%S") + f"_{i}"
+    R = f"{ep}_컷그리기{bid}"; os.makedirs(sdir(bid), exist_ok=True)
+    info_by = {}
+    for r in rows:   # 넘기기 전 검사: 지도를 만들고 잼 — 걸리면 그 컷은 뺌
+        if r["건너뜀"] or not r["층"]: continue
+        try: inf = prep({"장소": r["장소"], "시간": r["시간"], "폴더": r["뼈대"], "cid": r["cid"]}, ep)
+        except Exception as e: r["건너뜀"] = f"지도 준비 실패 {type(e).__name__} {str(e)[:80]}"; continue
+        hard = [w for w in inf["걸림"] if "잴 수 없음" in w or "소음" in w]
+        if hard and "배경" in r["층"]:
+            r["층"].remove("배경"); r.setdefault("빠진층", []).append("배경(" + "; ".join(hard) + ")")
+        info_by[r["컷"]] = {k: v for k, v in inf.items()}; r["지도"] = {k: inf[k] for k in ("배경출처", "지운비율", "배경선비율", "인형비율", "걸림")}
+        if not r["층"]: r["건너뜀"] = "지도 검사에서 모든 층이 빠짐"
+    write_plan(rows, meta, os.path.join(sdir(bid), "계획"))
+    orders = make_orders(R, rows, info_by, a, ep)
+    st = {"묶음": bid, "화": ep, "회차": R, "시작": now(), "시작초": time.time(), "단계": "준비", "계획": rows, "지도": info_by,
+          "그림": {}, "층": {}, "요청": [], "다시": None, "그리기재시도": {}, "첫장차수": 0, "옵션": [x for x in a if x.startswith("--")]}
+    if not orders:
+        st["단계"] = "끝"; st["끝난때"] = now(); save_state(st); finish(st, "그릴 것 없음(모두 건너뜀 — 계획.md 의 까닭)"); return 1
+    _dump(os.path.join(sdir(bid), "전체주문.json"), {"회차": R, "주문": orders})
+    first = orders[0]; st["첫그림"] = first["id"]; st["주문수"] = len(orders)
+    _dump(os.path.join(P()["주문"], R + ".json"), {"회차": R, "설명": f"컷 그리기 {bid} — 첫 장만(통과하면 나머지를 같은 회차에)", "주문": [first]})
+    st["요청"] += put_requests([(f"9_{R}", {"작업": "그리기", "회차": R, "단계": "완성"}),
+                               (f"9_컷그리기판정_{bid}_첫장", {"작업": "실행", "파일": "컷그리기요청", "인자": ["판정", bid, "첫장"]})])
+    st["단계"] = "첫그림"; _dump(P()["지금"], {"묶음": bid, "회차": R, "시작": st["시작"]}); save_state(st); write_summary(st)
+    log(f"묶음 {bid}: 그릴 컷 {len({o['_컷']['컷'] for o in orders})} · 주문 {len(orders)}장 · 첫 장 {first['id']} 그리기 요청")
+    return 0
+
+
+# ───────────────────────── 판정 고리 ─────────────────────────
+def cmd_judge(a):
+    bid, which = a[1], (a[2] if len(a) > 2 else "1")
+    st = load_state(bid)
+    if not st: log(f"묶음 {bid} 상태 없음"); return 2
+    if st.get("단계") == "끝": log(f"묶음 {bid} 이미 끝"); return 0
+    R = st["회차"]; full = (_load(os.path.join(sdir(bid), "전체주문.json"), {}) or {}).get("주문", [])
+    if which == "첫장":
+        judge_round(st, R); r = st["그림"].get(st["첫그림"]) or {}
+        mine = [st["그림"][o["id"]] for o in _orders(R) if o["id"] in st["그림"]]
+        if not any(x.get("그려짐") for x in mine):
+            n = st["그리기재시도"].get("첫장", 0)
+            if n < 1 and not _halted(R):
+                st["그리기재시도"]["첫장"] = n + 1
+                st["요청"] += put_requests([(f"9_{R}_첫장다시", {"작업": "그리기", "회차": R, "단계": "완성"}),
+                                           (f"9_컷그리기판정_{bid}_첫장다시", {"작업": "실행", "파일": "컷그리기요청", "인자": ["판정", bid, "첫장"]})])
+                save_state(st); log("첫 그림이 안 그려짐 — 한 번 다시 넣음"); return 0
+            st["단계"] = "끝"; st["끝난때"] = now(); save_state(st); finish(st, "첫 그림이 안 그려짐(그림 프로그램·painter 기록을 볼 것)"); return 1
+        good = [x for x in mine if x.get("그려짐") and sane(x)[0] and x.get("통과")]
+        if not good:
+            last = max((x for x in mine if x.get("그려짐")), key=lambda x: x["차수"])
+            ok_c, why_c = sane(last)
+            if ok_c and st["첫장차수"] < 1:   # 조건은 걸렸고 선따름만 미달 → 0.5(배우는 조건 0.8) 로 한 번
+                st["첫장차수"] = 1; x = retry_order(next(o for o in full if o["id"] == st["첫그림"]))
+                full.append(x); _dump(os.path.join(sdir(bid), "전체주문.json"), {"회차": R, "주문": full})
+                _dump(os.path.join(P()["주문"], R + ".json"), {"회차": R, "설명": f"컷 그리기 {bid} — 첫 장 다시(세기 {RETRY})", "주문": _orders(R) + [x]})
+                st["요청"] += put_requests([(f"9_{R}_첫장0{int(RETRY * 10)}", {"작업": "그리기", "회차": R, "단계": "완성"}),
+                                           (f"9_컷그리기판정_{bid}_첫장2", {"작업": "실행", "파일": "컷그리기요청", "인자": ["판정", bid, "첫장"]})])
+                save_state(st); log(f"첫 장 선따름 {last.get('선따름')} < {NEED} — 한 장만 다시({x['id']})"); return 0
+            why = why_c + ([] if last.get("통과") else [f"선따름 {last.get('선따름')} < {NEED}"])
+            st["단계"] = "끝"; st["끝난때"] = now(); layer_status(st); save_state(st)
+            finish(st, "첫 장 탈락 — 전체 보류: " + "; ".join(why)); return 1
+        _dump(os.path.join(P()["주문"], R + ".json"), {"회차": R, "설명": f"컷 그리기 {bid} — 컷표 차례 전부(첫 장은 이미 그려 건너뜀)", "주문": full})
+        st["요청"] += put_requests([(f"9_{R}_전체", {"작업": "그리기", "회차": R, "단계": "완성"}),
+                                   (f"9_컷그리기판정_{bid}_1", {"작업": "실행", "파일": "컷그리기요청", "인자": ["판정", bid, "1"]})])
+        st["단계"] = "그리기"; save_state(st); write_summary(st)
+        log(f"첫 장 통과(선따름 {good[0].get('선따름')}) — 나머지 {len(full) - len(mine)}장 그리기 요청"); return 0
+    k = int(which); rn = _round(st, k)
+    res = judge_round(st, rn); miss = [r for r in res if not r.get("그려짐")]
+    if miss and not _halted(rn) and st["그리기재시도"].get(rn, 0) < 1:
+        st["그리기재시도"][rn] = st["그리기재시도"].get(rn, 0) + 1
+        st["요청"] += put_requests([(f"9_{rn}_빠진장", {"작업": "그리기", "회차": rn, "단계": "완성"}),
+                                   (f"9_컷그리기판정_{bid}_{k}_빠진장", {"작업": "실행", "파일": "컷그리기요청", "인자": ["판정", bid, str(k)]})])
+        save_state(st); write_summary(st); log(f"판정 {k}: 안 그려진 {len(miss)}장 — 한 번 다시 넣음"); return 0
+    bad = layer_status(st); after_pass(st)
+    log(f"판정 {k}({rn}): {len(res)}장 · 통과 {sum(1 for r in res if r.get('통과'))} · 안 그려짐 {len(miss)} · 미달 층 {len(bad)}")
+    n, lay = streak(st)
+    if k == 1 and n >= STREAK_STOP:
+        st["단계"] = "끝"; st["끝난때"] = now(); save_state(st)
+        finish(st, f"{lay} 층 미달이 컷 차례로 {n}장 이어짐 — 다시 그리기 멈춤(원인부터: 조건 지도·세기·지시어)"); return 1
+    if bad and k == 1:
+        src = {lkey(o): o for o in full if o["_컷"]["차수"] == 0}
+        new = [retry_order(src[b]) for b in bad if b in src and not any(st["그림"].get(i, {}).get("차수") == 1 for i in st["층"][b]["그림"])]
+        if new:
+            nrn = _round(st, 2)
+            _dump(os.path.join(P()["주문"], nrn + ".json"), {"회차": nrn, "설명": f"컷 그리기 {bid} 다시 — 선따름 {NEED} 미달 층(배경 세기 {RETRY} · 배우 조건 0.8)", "주문": new})
+            st["다시"] = {"회차": nrn, "장수": len(new), "층": bad}
+            st["요청"] += put_requests([(f"9_{nrn}", {"작업": "그리기", "회차": nrn, "단계": "완성"}),
+                                       (f"9_컷그리기판정_{bid}_2", {"작업": "실행", "파일": "컷그리기요청", "인자": ["판정", bid, "2"]})])
+            st["단계"] = "다시"; save_state(st); write_summary(st); return 0
+    st["단계"] = "끝"; st["끝난때"] = now(); save_state(st); finish(st); return 0
+
+
+# ───────────────────────── 요약 ─────────────────────────
+def summarize(st):
+    rows = []
+    for r in st["계획"]:
+        Ls = {L: st["층"].get(f"{r['그림']}|{L}") for L in r["층"]}
+        rows.append({"차례": r["차례"], "컷": r["컷"], "그림": r["그림"], "칸단위": r["칸단위"], "층": r["층"],
+                     "판정": {L: (v or {}).get("판정") or "대기" for L, v in Ls.items()},
+                     "선따름": {L: (v or {}).get("선따름") for L, v in Ls.items()},
+                     "채택": {L: (v or {}).get("채택") for L, v in Ls.items() if v and v.get("채택")},
+                     "건너뜀": r["건너뜀"], "빠진층": r.get("빠진층")})
+    drawn = [x for x in st["그림"].values() if x.get("그려짐")]
+    secs = [float(x["걸린초"]) for x in drawn if x.get("걸린초")]
+    lay = list(st["층"].values())
+    tot = {"컷": len(rows), "그릴컷": sum(1 for r in rows if r["층"] and not r["건너뜀"]), "건너뜀": sum(1 for r in rows if r["건너뜀"]),
+           "층": len(lay), "통과층": sum(1 for v in lay if v.get("판정") == "통과"), "미달층": sum(1 for v in lay if v.get("판정") == "미달"),
+           "그린장수": len(drawn), "다시그린장수": sum(1 for x in drawn if x.get("차수")), "그리기초": round(sum(secs), 1)}
+    return rows, tot
+
+
+def write_summary(st, note=None):
+    rows, tot = summarize(st); base = os.path.join(P()["일"], st["묶음"])
+    J = {"묶음": st["묶음"], "회차": st["회차"], "단계": st.get("단계"), "시작": st.get("시작"), "끝난때": st.get("끝난때"), "알림": note,
+         "기준": {"선따름": NEED, "거리": DIST, "배경첫세기": FIRST, "배경다시세기": RETRY, "배우조건": ACT_CTRL, "연속미달멈춤": STREAK_STOP},
+         "합계": tot, "컷": rows, "다시": st.get("다시"), "합성": st.get("합성"), "눈입초안": st.get("눈입초안")}
+    _dump(base + ".json", J)
+    L = [f"# 컷 그리기 {st['묶음']} — {st.get('단계')}", "", f"회차 {st['회차']} · 시작 {st.get('시작')} · 끝 {st.get('끝난때') or '-'}", ""]
+    if note: L += [f"알림: {note}", ""]
+    L += [f"컷 {tot['컷']} = 그릴 컷 {tot['그릴컷']} · 건너뜀 {tot['건너뜀']} · 층 {tot['층']}(통과 {tot['통과층']} · 미달 {tot['미달층']})", "",
+          f"그린 장 {tot['그린장수']}(다시 {tot['다시그린장수']}) · 그리기 {tot['그리기초']}초", "",
+          f"선따름 기준 {NEED}(거리 {DIST}화소) · 배경 세기 {FIRST} 한 장 → 미달만 {RETRY} · 배우 조건 0.6 → 미달만 0.8", "",
+          "| 차례 | 컷 | 그림 | 칸단위 | 층 | 판정 | 선따름 | 건너뜀·빠짐 |", "|---:|---|---|---:|---|---|---|---|"]
+    for r in rows:
+        L.append(f"| {r['차례']} | {r['컷']} | {r['그림']} | {r['칸단위']} | {'·'.join(r['층']) or '-'} | "
+                 f"{' '.join(f'{k} {v}' for k, v in r['판정'].items()) or '-'} | {' '.join(f'{k} {v}' for k, v in r['선따름'].items()) or '-'} | "
+                 f"{(r['건너뜀'] or '; '.join(r['빠진층'] or []) or '-').replace('|', '/')} |")
+    L += ["", f"계획: {os.path.join(sdir(st['묶음']), '계획.md')}", f"자세한 값: {base}.json"]
+    with open(base + ".md", "w", encoding="utf-8") as f: f.write("\n".join(L) + "\n")
+    shutil.copyfile(base + ".md", os.path.join(P()["기록"], "컷그리기_최근.md"))
+    return J
+
+
+def finish(st, note=None):
+    J = write_summary(st, note); tot = J["합계"]
+    lines = [f"컷 그리기 {st['묶음']} 끝", f"그릴 컷 {tot['그릴컷']} · 층 통과 {tot['통과층']}/{tot['층']} · 미달 {tot['미달층']}",
+             f"그림 {tot['그린장수']}장(다시 {tot['다시그린장수']}) · {round((tot['그리기초'] or 0) / 60)}분"]
+    if note: lines.append(note[:80])
+    lines.append(f"표: {os.path.join(P()['일'], st['묶음'])}.md")
+    _dump(os.path.join(P()["알림"], f"컷그리기_{st['묶음']}.json"), {"종류": "컷그리기", "보낼때이후": SI.not_before(), "만든때": now(), "글": "\n".join(lines)})
+    cur = _load(P()["지금"], {}) or {}
+    if cur.get("묶음") == st["묶음"]:
+        try: os.remove(P()["지금"])
+        except OSError: pass
+    log(f"묶음 {st['묶음']} 끝 — " + " · ".join(lines[1:3]))
+
+
+def cmd_status(a):
+    cur = _load(P()["지금"], {}) or {}; bid = (a[1] if len(a) > 1 else None) or cur.get("묶음")
+    if not bid:
+        p = os.path.join(P()["기록"], "컷그리기_최근.md")
+        print(open(p, encoding="utf-8").read() if os.path.exists(p) else "묶음 없음"); return 0
+    st = load_state(bid)
+    if not st: print("상태 없음", bid); return 2
+    rows, tot = summarize(st); print(f"묶음 {bid} 단계 {st.get('단계')} · 그린 {tot['그린장수']}장 · 층 통과 {tot['통과층']}/{tot['층']}")
+    for r in rows: print(f"  {r['컷']} {r['그림']}: {r['판정'] or r['건너뜀']}")
+    return 0
+
+
+# ───────────────────────── 자체 검사 ─────────────────────────
+def selftest():
+    import ast, tempfile
+    import numpy as np
+    from PIL import Image
+    bad = []
+    def must(c, m): print(("통과 " if c else "실패 ") + m, flush=True); c or bad.append(m)
+    d = tempfile.mkdtemp(prefix="컷그리기_"); old = dict(os.environ)
+    os.environ.update(JJ_ART=d)
+    W, H = 192, 144
+    try:
+        # 컷표(저장소 컷표의 앞부분 꼴 그대로 — 02-4 오프닝, 03-1 정경 훑기 …)
+        def cut(c, g, kind, grade, t0, ln, cam=None): return {"컷": c, "갈래": kind, "그림": g, "등급": grade, "시작초": t0, "길이초": ln, "카메라": cam or {"종류": "고정"}}
+        cuts = [cut("02-4", "k02d", "오프닝", "조정", 21.79, 3.59),
+                cut("03-1", "k03a", "정경", "다시 그리기", 25.38, 9.38, {"종류": "훑기", "path": [[0.5, 0.0], [0.5, 1.0]], "s": 1.06, "step": 2, "ease": "양쪽"}),
+                cut("03-4", "k03d", "감정", "다시 그리기", 34.75, 9.79), cut("03-5", "k03e", "대사", "다시 그리기", 44.54, 3.38),
+                cut("03-6", "k03f", "해설", "다시 그리기", 47.92, 4.92), cut("03-7", "k03h", "감정", "다시 그리기", 52.83, 4.12),
+                cut("03-8", "k03i", "해설", "다시 그리기", 56.96, 5.58, {"종류": "밀기", "to": [0.5, 0.5], "s0": 1.0, "s1": 1.04, "kind": "천천히"}),
+                cut("04-1", "k04a", "정경", "조정", 62.54, 5.0)]
+        _dump(os.path.join(d, "시사", "s01L_시사_컷표.json"), {"화": "s01L", "총초": 70, "컷": cuts, "자막": [], "효과음": []})
+        _dump(os.path.join(d, "시사", "s01L_편집목록.json"), {"컷": [{"컷": c["컷"], "효과": [{"부품": "번쩍"}] if c["컷"] == "03-5" else []} for c in cuts]})
+        pics = {c["그림"]: {"장소": "아파트앞" if c["그림"] == "k04a" else "부동산앞", "배치인물": ["sae", "rang"], "얼굴": ["sae"]} for c in cuts}
+        gp = os.path.join(d, "구성.json"); _dump(gp, {"그림": pics}); os.environ["JJ_컷그리기_구성"] = gp
+        rv = {"k03a": "배경만", "k03d": "배경만", "k03e": "배경만", "k03f": "인물만", "k03h": "배경만"}   # k03i 는 대상 없음 → 모름(둘 다)
+        _dump(os.path.join(d, "점검", "검수_s01L_컷별.json"), {"컷": {k: {"등급": "다시 그리기", "대상": v} for k, v in rv.items()}})
+        _dump(os.path.join(d, "세트", "s01L_부동산앞.json"), {"방": {}, "시간대": ["낮"], "컷카메라": {k: {"크기": "원경" if k == "k03a" else "허리", "각도": "눈높이"} for k in rv}})
+        # 가짜 뼈대 컷(뼈대시험 --전체 꼴): k03a·k03d·k03f·k03i 통과, k03e 불합격, k03h 없음
+        root = os.path.join(d, "입체", "뼈대시험", "부동산앞_낮"); full = os.path.join(root, "전체"); os.makedirs(full)
+        rows_ = []
+        for pic in ("k03a", "k03d", "k03e", "k03f", "k03i"):
+            cid = f"부동산앞_컷{pic}"; pre = os.path.join(full, cid)
+            e = np.zeros((H, W), np.uint8); e[::12, :] = 255; e[:, ::16] = 255
+            cel = np.full((H, W, 3), 200, np.uint8); cel[e > 0] = (30, 30, 30)
+            A = np.zeros((H, W, 3), np.uint8); A[40:130, 80:120, 0] = 1; A[40:130, 80:120, 1] = 1; A[40:62, 86:114, 1] = FACE_PART + 1   # 사람 0, 얼굴 부위
+            cel[40:130, 80:120] = (250, 30, 200)   # 인형 색(분홍) — 배경 층에서 지워져야 함
+            ae = np.zeros((H, W), np.uint8); ae[40, 80:120] = ae[129, 80:120] = 255; ae[40:130, 80] = ae[40:130, 119] = 255
+            dep = np.zeros((H, W, 3), np.uint8); dep[40:130, 80:120] = 180
+            for s, im in (("_셀.png", cel), ("_깊이8.png", np.full((H, W, 3), 90, np.uint8)), ("_윤곽.png", e), ("_배우A.png", A), ("_배우B.png", A),
+                          ("_배우깊이8.png", dep), ("_배우윤곽.png", ae)):
+                Image.fromarray(im).save(pre + s)
+            _dump(pre + "_배우뼈대.json", {"사람": [{"누구": "sae"}]})
+            rows_.append({"컷": cid, "통과": pic != "k03e", "실패": [] if pic != "k03e" else ["sae: 발바닥 닿음"]})
+        _dump(os.path.join(root, "시험기록.json"), {"전체": {"컷": rows_}})
+        # 세트일괄이 칠한 부동산앞 각도 그림(칠 결 참고)
+        ref = os.path.join(d, "결과", "s01L_세트일괄1201_211127", "완성", "s01L_세트부동산앞낮-부동산앞_대원경-칠35.png"); os.makedirs(os.path.dirname(ref))
+        Image.new("RGB", (W, H), (120, 160, 200)).save(ref)
+        os.makedirs(os.path.join(d, "요청", "끝"), exist_ok=True); os.makedirs(os.path.join(d, "상비요청"), exist_ok=True)
+        mode = {"배경실패": set(), "배우실패": set(), "첫장실패": False}
+
+        def fake_painter(rn):
+            od = _load(os.path.join(d, "주문", rn + ".json"), {}); out = os.path.join(d, "결과", rn, "완성"); os.makedirs(out, exist_ok=True)
+            for o in od.get("주문", []):
+                dst = os.path.join(out, o["id"] + ".png")
+                if os.path.exists(dst): continue
+                g = o["_컷"]; f = os.path.join(d, g["폴더"].replace("/", os.sep), g["각도"])
+                lose = (g["그림"] in mode[g["층"] + "실패"] and (g["차수"] == 0 or mode.get("다시도실패"))) or (mode["첫장실패"] and g["그림"] == "k03a" and g["차수"] == 0)
+                if lose: Image.new("RGB", (W, H), (180, 180, 180)).save(dst)
+                elif g["층"] == "배경": shutil.copyfile(f + "_셀.png", dst)
+                else:
+                    a_ = np.full((H, W, 3), 255, np.uint8); a_[np.asarray(Image.open(f + "_윤곽.png").convert("L")) > 0] = 0; a_[45:125, 85:115] = (230, 180, 150)
+                    Image.fromarray(a_).save(dst)
+                _dump(dst[:-4] + ".json", {"걸린초": 30.0, "배경조건": ["깊이", "윤곽"], "색밑그림": g["세기"] if g["층"] == "배경" else None})
+
+        def pump(limit=40):
+            ran = []
+            for _ in range(limit):
+                q = sorted(glob.glob(os.path.join(d, "요청", "*.json")), key=os.path.getmtime)
+                if not q: break
+                p = q[0]; j = _load(p); shutil.move(p, os.path.join(d, "요청", "끝", os.path.basename(p))); ran.append(os.path.basename(p)[:-5])
+                if j.get("작업") == "그리기": fake_painter(j["회차"])
+                elif j.get("파일") == "컷그리기요청": main(j["인자"])
+            return ran
+
+        # 계획
+        rows, meta = plan("s01L", [])
+        must([r["컷"] for r in rows] == ["03-1", "03-4", "03-5", "03-6", "03-7", "03-8", "04-1", "02-4"], f"컷표 차례 03-1 → … → 04-1, 오프닝은 맨 뒤 {[r['컷'] for r in rows]}")
+        R_ = {r["컷"]: r for r in rows}
+        must(R_["03-1"]["칸단위"] == 1 and "빠른 카메라" in R_["03-1"]["칸단위까닭"] and R_["03-1"]["층"] == ["배경"], f"03-1 정경 훑기: 1칸(빠른 카메라)·배경 층만 ({R_['03-1']['칸단위까닭']})")
+        must(R_["03-4"]["칸단위"] == 2 and R_["03-6"]["칸단위"] == 3 and R_["03-8"]["칸단위"] == 2, "칸단위: 감정 2 · 정지 해설 3 · 천천히 밀기 2")
+        must(R_["03-5"]["건너뜀"].startswith("뼈대 컷 불합격") and R_["03-7"]["건너뜀"].startswith("뼈대 컷 없음"), "뼈대 불합격·없음 컷은 건너뜀(까닭)")
+        must(R_["04-1"]["건너뜀"].startswith("이미 합격·조정") and R_["02-4"]["건너뜀"].startswith("이미 합격·조정"), "등급 조정 컷은 건너뜀(공정우선순위와 같은 기준)")
+        must(R_["03-6"]["층"] == ["배우"] and R_["03-8"]["층"] == ["배경", "배우"], "검수 대상 → 층(인물만 → 배우 · 대상 모름 → 둘 다)")
+        must(all(r["그릴장수"] <= 2 for r in rows), "새로 그리는 그림은 컷마다 층당 한 장(칸단위만큼 더 그리지 않음)")
+        # 지도 준비: 인형 자리를 지움
+        inf = prep({"장소": "부동산앞", "시간": "낮", "폴더": full, "cid": "부동산앞_컷k03a"}, "s01L")
+        bc = np.asarray(Image.open(os.path.join(inf["폴더"], inf["배경"] + "_셀.png")).convert("RGB"))
+        must(not ((bc[60:110, 90:110] == (250, 30, 200)).all(-1)).any() and inf["지운비율"] > 0, f"배경 층 밑그림에서 인형 색이 지워짐(지운 비율 {inf['지운비율']})")
+        must(inf["얼굴상자"].get(0) == [86, 40, 113, 61], f"얼굴 상자(눈입 초안용) {inf['얼굴상자']}")
+        # 시작 → 첫 장
+        must(main([]) == 0, "시작")
+        st = load_state((_load(P()["지금"]) or {}).get("묶음"))
+        o1 = _orders(st["회차"])
+        must(st["단계"] == "첫그림" and len(o1) == 1 and o1[0]["_컷"]["컷"] == "03-1" and o1[0]["색밑그림"]["세기"] == 0.35, "첫 장: 03-1 배경 층 세기 0.35 한 장만")
+        must(o1[0].get("참고들") and o1[0]["참고들"][0]["그림"] == ref, "03-1(원경): 세트일괄 대원경 그림을 칠 결 참고로")
+        fullo = (_load(os.path.join(sdir(st["묶음"]), "전체주문.json")) or {})["주문"]
+        must([o["_컷"]["컷"] for o in fullo] == ["03-1", "03-4", "03-6", "03-8", "03-8"] and all(o["_컷"]["세기"] in (0.35, 0.6) for o in fullo),
+             f"전체 주문: 컷표 차례·층마다 한 장·0.5 없음 {[o['id'][-14:] for o in fullo]}")
+        must(not os.listdir(os.path.join(d, "상비요청")) and not any(os.path.basename(p).startswith(("상비_", "0_")) for p in glob.glob(os.path.join(d, "요청", "*.json"))),
+             "상비요청 안 건드림 · 요청 이름에 상비_·0_ 없음")
+        must(not any(_load(p).get("줄") for p in glob.glob(os.path.join(d, "요청", "*.json"))), "판정 요청은 줄 선언 없음(그림 줄에서 그리기 뒤)")
+        must(main([]) == 0 and "끝나지 않은 묶음" in open(P()["글"], encoding="utf-8").read(), "끝나지 않은 묶음이 있으면 새로 시작 안 함")
+        mode["배경실패"] = {"k03d"}
+        ran = pump(); st = load_state(st["묶음"])
+        must(st["단계"] == "끝", f"요청 흐름 끝까지: {ran}")
+        must(any(r.endswith("_다시1") for r in ran), "미달 층만 다시 한 번")
+        Ld = st["층"]["k03d|배경"]
+        must(Ld["판정"] == "통과" and Ld["채택"].endswith("다시-칠50"), f"03-4 배경: 0.35 미달 → 0.5 다시에서 통과 ({Ld.get('채택')})")
+        must(st["층"]["k03a|배경"]["채택세기"] == 0.35 and not any("k03a" in i and "다시" in i for i in st["그림"]), "03-1: 0.35 통과 → 0.5 안 그림")
+        lay = st["층"]["k03f|배우"].get("층그림")
+        must(lay and Image.open(lay).mode == "RGBA" and Image.open(lay).getchannel("A").getextrema() == (0, 255), "배우 층: 인형 자리로 오린 투명 층")
+        comp = (st.get("합성") or {}).get("k03i")
+        must(comp and os.path.exists(comp) and not (st.get("합성") or {}).get("k03f"), "두 층 모두 이 묶음에서 합격한 컷(03-8)만 합성")
+        ed = _load(os.path.join(d, "눈입", "k03i_설정.json"))
+        must(ed and ed["초안"] and ed["눈마스크"]["박스"][2] > 0 and ed["입칸"] == 2, f"눈입 설정 초안(없을 때만) {ed and ed['눈마스크']}")
+        book = _load(P()["장부"]); must({"k03a|배경", "k03d|배경", "k03f|배우", "k03i|배경", "k03i|배우"} <= set(book), "합격 장부")
+        al = _load(os.path.join(d, "기록", "알림대기", f"컷그리기_{st['묶음']}.json"))
+        must(al and al["보낼때이후"] >= time.strftime("%Y-%m-%d 08:00:00") and len(al["글"].splitlines()) <= 6, "알림 대기 글(8시 이후·6줄 이내)")
+        must(os.path.exists(os.path.join(d, "기록", "컷그리기_최근.md")) and os.path.exists(os.path.join(sdir(st["묶음"]), "계획.md")), "요약표·계획표")
+        # 이미 합격 → 건너뜀
+        must(main([]) == 1 and "그릴 것 없음" in (_load(os.path.join(P()["일"], max(b for b in os.listdir(P()["일"]) if os.path.isdir(os.path.join(P()["일"], b))) + ".json")) or {}).get("알림", ""),
+             "다시 돌리면 이미 합격한 층은 모두 건너뜀")
+        # 연속 미달 3장 → 다시 그리기 멈춤
+        os.remove(P()["장부"]); mode.update(배경실패={"k03a", "k03d", "k03i"}, 첫장실패=False)
+        mode["배경실패"] = {"k03d", "k03i"}; _dump(os.path.join(d, "점검", "검수_s01L_컷별.json"), {"컷": {k: {"등급": "다시 그리기", "대상": "배경만"} for k in ("k03a", "k03d", "k03f", "k03i")}})
+        mode["배경실패"] = {"k03d", "k03f", "k03i"}
+        main(["--새로"]); ran = pump()
+        bids = sorted(b for b in os.listdir(P()["일"]) if os.path.isdir(os.path.join(P()["일"], b))); st3 = load_state(bids[-1])
+        must(not any("_다시1" in r for r in ran) and "이어짐" in ((_load(os.path.join(P()["일"], bids[-1] + ".json")) or {}).get("알림") or ""),
+             f"배경 층 미달 3장 연속 → 다시 그리기 없이 멈춤({ran[-1]})")
+        # 첫 장 0.35 미달 → 0.5 한 장 → 통과하면 나머지
+        os.remove(P()["장부"]); mode.update(배경실패=set(), 첫장실패=True)
+        main(["--새로", "--끝컷", "03-4"]); ran = pump()
+        bids = sorted(b for b in os.listdir(P()["일"]) if os.path.isdir(os.path.join(P()["일"], b))); st4 = load_state(bids[-1])
+        must(st4["층"]["k03a|배경"]["채택"].endswith("다시-칠50") and st4["층"]["k03d|배경"]["판정"] == "통과" and any(r.endswith("_전체") for r in ran),
+             f"첫 장 0.35 미달 → 0.5 한 장 통과 → 나머지 진행 ({st4['층']['k03a|배경'].get('채택')})")
+        # 첫 장이 0.5 도 미달 → 전체 보류
+        os.remove(P()["장부"]); mode.update(첫장실패=False, 배경실패={"k03a"}, 다시도실패=True)
+        main(["--새로", "--끝컷", "03-4"]); ran = pump()
+        bids = sorted(b for b in os.listdir(P()["일"]) if os.path.isdir(os.path.join(P()["일"], b)))
+        must("전체 보류" in ((_load(os.path.join(P()["일"], bids[-1] + ".json")) or {}).get("알림") or "") and not any(r.endswith("_전체") for r in ran), "첫 장이 0.5 도 미달 → 전체 보류")
+        # 잠금
+        with Lock():
+            try:
+                with Lock(): must(False, "잠금 두 번")
+            except Busy: must(True, "같은 때 두 번 못 돎(잠금)")
+        open(P()["잠금"], "w").write(json.dumps({"pid": 999999, "때": time.time()}))
+        with Lock(): must(True, "죽은 프로세스의 잠금은 치우고 잡음")
+        # 창 없음: 자식 프로세스를 띄우지 않음
+        tree = ast.parse(open(os.path.abspath(__file__), encoding="utf-8").read())
+        names = {n.names[0].name for n in ast.walk(tree) if isinstance(n, ast.Import)} | {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+        calls = {f"{n.func.value.id}.{n.func.attr}" for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name)}
+        must("subprocess" not in names and not ({"os.system", "os.startfile", "os.popen"} & calls), "자식 프로세스·창을 띄우지 않음")
+    finally:
+        os.environ.clear(); os.environ.update(old)
+        print("임시 폴더", d); shutil.rmtree(d, ignore_errors=True)
+    print("시험", "전부 통과" if not bad else f"실패 {len(bad)}: {bad}"); return 1 if bad else 0
+
+
+# ───────────────────────── 입구 ─────────────────────────
+def main(a):
+    a = list(a)
+    c = a[0] if a and not a[0].startswith("--") else "시작"
+    if c == "자체검사": return selftest()
+    if c == "상태": return cmd_status(a)
+    if c not in ("시작", "판정", "계획"): print(__doc__); return 2
+    try:
+        with Lock():
+            if c == "판정": return cmd_judge(a)
+            if c == "계획": return cmd_plan(a[1:])
+            return cmd_start(a[1:] if a and a[0] == "시작" else a)
+    except Busy as e:
+        if c == "판정" and len(a) > 1:   # 고리가 끊기지 않게 같은 요청을 다시 넣음
+            put_requests([(f"9_컷그리기판정_{a[1]}_다시넣음_{int(time.time()) % 100000}", {"작업": "실행", "파일": "컷그리기요청", "인자": a})])
+        log(f"{c}: {e} — 건너뜀"); return 0
+    except Exception as e:
+        import traceback
+        log(f"{c} 실패: {type(e).__name__} {e}"); traceback.print_exc(); return 4
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
