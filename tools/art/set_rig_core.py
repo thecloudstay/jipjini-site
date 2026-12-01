@@ -110,20 +110,39 @@ def default_map():
         "치수": {"설명": "머리 높이(머리카락 꼭대기~턱)를 1 로 한 길이. 몸통 = 목 아래~엉덩이 가운데. 다리(윗다리+아랫다리)는 등신에 맞춰 풀림: 다리 = 등신 − (목+머리) − 몸통 − 발반지름.",
                "목": 0.0881, "머리": 1.0, "몸통": 1.3, "어깨폭": 0.4934, "어깨내림": 0.1189, "엉덩이폭": 0.2555, "윗팔": 0.6388, "아랫팔": 0.5859, "손": 0.30,
                "발길이": 0.2555, "발반지름": 0.1322, "윗다리몫": 0.4944, "얼굴중심": 0.5286, "가슴높이비": 0.70},
-        "등신": {"설명": "머리 대 키. 기본 4.5(규격서 2절). 인물별로 다르게 하려면 인물별에 적음(예: sae 4.3 — 인물/sae.md). 비워 두면 모두 4.5.",
-               "기본": 4.5, "인물별": {}, "허용": [4.0, 5.2]},
+        "등신": {"설명": "머리 대 키 = 규격서 4.5 고정(총감독 결정 2026-12-01). 인물별 값은 쓰지 않음.", "기본": 4.5, "허용": [4.0, 5.2]},
         "키": {"설명": "미터. 배치 파일에 「키」가 없으면 인물별 → 성별 → 기본 순서.", "인물별": dict(KEYS), "성별": {"남": 1.70, "여": 1.58, "아이": 1.15}, "기본": 1.6},
         "관절별칭": dict(ALIAS),
         "몸기준": {"설명": "몸이 보는 쪽을 정하는 관절 쌍(오른 → 왼). 앞 = 오른어깨→왼어깨 방향 × 위. 없으면 엉덩이 쌍.",
                  "어깨": [["RightArm"], ["LeftArm"]], "엉덩이": [["RightUpLeg"], ["LeftUpLeg"]]},
         "뼈": B,
         "살": S,
-        "부위번호": dict(PID),
+        "부위번호": dict(PID, 소품=12),
+        "손소품표": default_hand_props(),
+        "경첩": {"설명": "세트 명세 「움직이는소품」 항목의 틀. 값은 열림 각도 하나(도). 아래는 이름 붙은 종류의 기본 범위.", "종류": {"노트북뚜껑": [0, 135], "문": [0, 120], "난간기울임": [-30, 30]}},
         "자세표": {"설명": "이름 → 몸 기준 방향(왼쪽, 위, 앞). 키 뜻은 파이썬 파일 머리말 참고. 새 이름을 더하면 배치 파일 「자세」에 그 이름을 쓸 수 있음.",
                  "기본": {k: list(v) for k, v in STAND_TABLE.items()}, "자세": {k: {a: list(b) for a, b in v.items()} for k, v in POSE_TABLE.items()}, "앉음": sorted(SITTING)},
         "동작이름표": _motion_names(),
-        "합격": {"뼈수": 22, "발바닥오차_m": 0.01, "뼈위치오차_m": 0.005, "등신허용오차": 0.1, "가림비율차": 0.15, "가림_작은부위_화소": 40, "가림_어긋남_허용_부위수": 1},
+        "합격": {"뼈수": 22, "소품위치오차_m": 0.005, "경첩끝오차_m": 0.005, "발바닥오차_m": 0.01, "뼈위치오차_m": 0.005, "등신허용오차": 0.1, "가림비율차": 0.15, "가림_작은부위_화소": 40, "가림_어긋남_허용_부위수": 1},
     }
+
+
+def default_hand_props():
+    """손에 드는 소품 — 손 틀(옆 s, 앞뒤 n, 길이 a)로 적은 조각. 미터. 원점 = 손 뼈 머리(손목).
+    손 틀: 길이 a = 손 뼈가 쉬는 자세에서 가리키는 쪽(손끝), 앞뒤 n = 몸 앞(+y)을 손 뼈에 수직으로 편 쪽(손바닥이 마주 보는 쪽), 옆 s = n × a 의 반대(엄지 쪽).
+    왼손은 옆 s 값의 부호만 뒤집어 거울처럼 놓음. 회전은 조각 자기 축 둘레(옆·앞뒤·길이 차례, 도). 값은 사람이 고침."""
+    box = lambda size, c, col, rot=None: dict({"모양": "상자", "크기": size, "중심": c, "색": col}, **({"회전": rot} if rot else {}))
+    cap = lambda axis, L, r, c, col: {"모양": "캡슐", "축": axis, "길이": L, "반지름": r, "중심": c, "색": col}
+    return {"설명": "소품 이름 → 조각 목록. 손(오른·왼)은 배치 파일 인물의 「손소품」 항목에서 정함. 손 틀 정의는 파이썬 default_hand_props 머리말.",
+            "물건": {
+                "휴대폰": {"조각": [box([0.07, 0.009, 0.145], [0.0, 0.03, 0.075], [30, 32, 38]), box([0.062, 0.001, 0.132], [0.0, 0.0345, 0.075], [120, 170, 210])]},
+                "견적서": {"조각": [box([0.21, 0.003, 0.297], [0.02, 0.04, 0.12], [248, 246, 238], [0, 0, 0])]},
+                "서류": {"조각": [box([0.21, 0.006, 0.297], [0.02, 0.04, 0.12], [244, 240, 228])]},
+                "안경": {"조각": [box([0.14, 0.004, 0.045], [0.0, 0.035, 0.07], [60, 50, 44])]},
+                "형광펜": {"조각": [cap("길이", 0.12, 0.0085, [0.0, 0.025, 0.06], [250, 230, 60]), box([0.018, 0.018, 0.02], [0.0, 0.025, 0.125], [250, 250, 250])]},
+                "줄자": {"조각": [box([0.07, 0.05, 0.07], [0.0, 0.035, 0.06], [230, 180, 40]), box([0.02, 0.006, 0.04], [0.0, 0.035, 0.115], [190, 190, 195])]},
+                "열쇠": {"조각": [box([0.022, 0.003, 0.055], [0.0, 0.03, 0.06], [200, 190, 120]), cap("앞뒤", 0.01, 0.014, [0.0, 0.03, 0.095], [200, 190, 120])]},
+            }}
 
 
 def _motion_names():
@@ -179,9 +198,9 @@ def dims(mp, dungsin, h):
     return o
 
 
-def dungsin_of(mp, who, 등신=None):
-    if 등신: return float(등신)
-    t = mp["등신"]; return float((t.get("인물별") or {}).get(who) or t["기본"])
+def dungsin_of(mp, who=None, 등신=None):
+    """등신은 규격서 4.5 고정(총감독 결정 2026-12-01: 그림 쪽이 4.5 기준이라 지도가 다르면 그림이 뒤틀림). 인물별·배치 파일의 값은 읽지 않음."""
+    return float(mp["등신"]["기본"])
 
 
 def height_of(mp, who, spec=None):
@@ -485,11 +504,87 @@ def capsule(a, b, r, seg=24, ring=6):
 
 def mesh_arrays(mp, rest):
     """뼈대 인형 살 전체 → (점 n×3, 면 m×4, 점마다 부위 번호, 점마다 뼈 번호, 부분 목록)."""
-    pid = mp.get("부위번호") or PID; Vs, Fs, Ps, Bs, parts = [], [], [], [], []; off = 0
+    return mesh_arrays_ex(mp, rest, None)[:5]
+
+
+def hand_frame(rest, hand_bone):
+    """손 틀(옆 s, 앞뒤 n, 길이 a) — 열(列)로 쌓은 3×3. 쉬는 자세 기준(뼈대 안 좌표). 길이 a = 손 뼈 방향, 앞뒤 n = 몸 앞(+y)에서 a 성분을 뺀 쪽, 옆 s = n × a."""
+    a = unit(rest["표"][hand_bone]["쉬는방향"]); y = np.array([0, 1.0, 0]); n = y - (y @ a) * a
+    n = unit(n) if np.linalg.norm(n) > 1e-6 else unit(np.array([1.0, 0, 0]) - (a[0]) * a)
+    return np.stack([unit(np.cross(n, a)), n, a], axis=1)
+
+
+def box_mesh(c, R, half):
+    """상자(중심 c, 틀 R 열=축, 반치수 half) → (점 8×3, 면 6×4)."""
+    c = np.asarray(c, float); V = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1): V.append(c + R @ (np.array([sx, sy, sz]) * np.asarray(half, float)))
+    F = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return np.array(V), np.array(F, np.int64)
+
+
+def prop_pieces(mp, rest, name, hand):
+    """손소품 하나 → [(뼈, 점 V, 면 F)] 쉬는 자세 좌표. hand = 「오른」|「왼」(또는 R·L). 모르는 이름은 ValueError."""
+    tab = (mp.get("손소품표") or {}).get("물건") or {}
+    if name not in tab: raise ValueError(f"손소품 「{name}」 없음(손소품표: {sorted(tab)})")
+    left = str(hand).startswith(("왼", "L")); bone = "hand.L" if left else "hand.R"; Fr = hand_frame(rest, bone); o = rest["표"][bone]["머리"]; sg = -1.0 if left else 1.0; out = []
+    for pc in tab[name]["조각"]:
+        c = np.array(pc["중심"], float) * np.array([sg, 1, 1]); cw = o + Fr @ c
+        if pc["모양"] == "상자":
+            rot = np.eye(3)
+            for ax, deg in zip(range(3), pc.get("회전") or [0, 0, 0]):
+                if deg: rot = rot @ axis_rot(np.eye(3)[ax], math.radians(float(deg)))
+            V, F = box_mesh(cw, Fr @ rot, np.array(pc["크기"], float) / 2)
+        else:
+            axv = {"옆": Fr[:, 0], "앞뒤": Fr[:, 1], "길이": Fr[:, 2]}[pc["축"]]; h2 = float(pc["길이"]) / 2
+            V, F = capsule(cw - axv * h2, cw + axv * h2, float(pc["반지름"]))
+        out.append((bone, V, F, pc.get("색")))
+    return out
+
+
+def mesh_arrays_ex(mp, rest, props=None):
+    """살 + 손소품 → (점, 면, 부위 번호, 뼈 번호, 부분 목록, 소품 구간 [{이름, 손, 점범위[a,b)}]). props = [{"이름","손"}]."""
+    pid = mp.get("부위번호") or PID; Vs, Fs, Ps, Bs, parts, ranges = [], [], [], [], [], []; off = 0
     for bone, part, kd, a, b, r in part_shapes(mp, rest):
         V, F = capsule(a, b if kd == 1 else a, r); Vs.append(V); Fs.append(F + off); off += len(V)
         Ps.append(np.full(len(V), pid[part], np.int64)); Bs.append(np.full(len(V), rest["표"][bone]["번호"], np.int64)); parts.append((bone, part))
-    return np.concatenate(Vs), np.concatenate(Fs), np.concatenate(Ps), np.concatenate(Bs), parts
+    for pr in props or []:
+        o0 = off
+        for bone, V, F, col in prop_pieces(mp, rest, pr["이름"], pr.get("손", "오른")):
+            Vs.append(V); Fs.append(F + off); off += len(V); Ps.append(np.full(len(V), pid["소품"], np.int64)); Bs.append(np.full(len(V), rest["표"][bone]["번호"], np.int64)); parts.append((bone, "소품"))
+        ranges.append({"이름": pr["이름"], "손": pr.get("손", "오른"), "점범위": [o0, off]})
+    return np.concatenate(Vs), np.concatenate(Fs), np.concatenate(Ps), np.concatenate(Bs), parts, ranges
+
+
+# ───────────────────────── 움직이는 세트 소품(경첩) ─────────────────────────
+def hinge_geom(sp):
+    """경첩 소품 사양 → (피벗, 축 단위, 뻗음 단위, 판 중심(닫힘), 판 틀 열=(축,법선,뻗음), 반치수). 사양(세트 명세 「움직이는소품」 한 항목):
+    {"이름","경첩":[x,y,z] 피벗(세트 좌표), "축":[..] 회전축(오른손 법칙), "뻗음":[..] 닫힌 판이 피벗에서 뻗는 쪽, "판":{"폭": 축 방향, "두께", "길이": 뻗음 방향},
+     "중심옮김":[축 쪽, 법선 쪽](기본 0), "열림": 도(기본 0), "범위": [최소, 최대], "색"}"""
+    P = np.array(sp["경첩"], float); ax = unit(sp["축"]); e = np.array(sp["뻗음"], float); e = unit(e - (e @ ax) * ax)
+    if np.linalg.norm(e) < 1e-6: raise ValueError(f"{sp.get('이름')}: 뻗음이 축과 같은 방향")
+    n = np.cross(ax, e); w = sp["판"]; off = sp.get("중심옮김") or [0, 0]
+    ctr = P + e * float(w["길이"]) / 2 + ax * float(off[0]) + n * float(off[1]); R = np.stack([ax, n, e], axis=1)
+    return P, ax, e, ctr, R, np.array([float(w["폭"]), float(w["두께"]), float(w["길이"])]) / 2
+
+
+def hinge_angle(sp, value=None):
+    """열림 값(도)을 범위 안으로. 값이 없으면 사양의 「열림」."""
+    v = float(sp.get("열림", 0.0) if value is None else value); lo, hi = (sp.get("범위") or [-360, 360]); return max(float(lo), min(float(hi), v))
+
+
+def hinge_pose(sp, value=None):
+    """열림 각도 → 판의 (중심, 틀, 모서리 8점) 세트 좌표. 피벗·축 둘레 오른손 회전."""
+    P, ax, e, ctr, R, half = hinge_geom(sp); th = math.radians(hinge_angle(sp, value)); Rt = axis_rot(ax, th)
+    c2 = P + Rt @ (ctr - P); R2 = Rt @ R; V, _ = box_mesh(c2, R2, half); return c2, R2, V
+
+
+def apply_open(specs, values):
+    """{이름: 각도} → {이름: 범위 안 각도}. 모르는 이름은 ValueError(오타가 조용히 무시되지 않게)."""
+    names = {sp["이름"] for sp in specs}; bad = sorted(set(values or {}) - names)
+    if bad: raise ValueError(f"움직이는소품에 없는 이름: {bad} (있는 것: {sorted(names)})")
+    return {sp["이름"]: hinge_angle(sp, (values or {}).get(sp["이름"])) for sp in specs}
 
 
 def pose_points(rest, pose, pts, bone_idx):
@@ -591,8 +686,13 @@ def rig_pack(shots, mp, act=None, act_path=None, pose_pack=None, bvh_dir=None, l
                 d = math.degrees(math.atan2(tg["자리"][0] - sp["자리"][0], tg["자리"][1] - sp["자리"][1])) % 360 if tg else 0.0
             base = float(sp.get("바닥높이") or 0.0) - (lift if not cut else 0.0)
             pose = _resolve_pose(sp.get("자세"), mp, bvh_dir, warn, who)
+            props = []
+            for it in sp.get("손소품") or []:
+                it = {"이름": it, "손": "오른"} if isinstance(it, str) else {"이름": it["이름"], "손": it.get("손", "오른")}
+                if it["이름"] in ((mp.get("손소품표") or {}).get("물건") or {}): props.append(it)
+                else: warn.append(f"{who}: 손소품 「{it['이름']}」 표에 없음 → 뺌")
             ppl.append({"번호": i, "누구": who, "뼈대": True, "자리": [float(sp["자리"][0]), float(sp["자리"][1])], "몸방향": float(d), "바닥높이": base,
-                        "키": height_of(mp, who, sp), "등신": dungsin_of(mp, who, sp.get("등신")), "자세": pose})
+                        "키": height_of(mp, who, sp), "등신": dungsin_of(mp), "자세": pose, "손소품": props})
         out["각도"][sh["id"]] = {"사람": ppl, "경고": warn}; out["경고"] += warn
     return out
 
@@ -714,6 +814,43 @@ def self_test():
         must(any("자세 「없는자세」" in w for w in pk["각도"]["식탁_컷k99"]["경고"]), "모르는 자세는 서기로 두고 경고")
         m = pk["각도"]["식탁_중간"]["사람"][0]; must(abs(m["바닥높이"]) < 1e-9, "올림(14m) 뺀 바닥높이 0")
         json.dumps(pk, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
+    # 등신 고정(총감독 결정): 인물별·배치 값을 줘도 4.5
+    m2 = json.loads(json.dumps(mp)); m2["등신"]["인물별"] = {"sae": 4.3}
+    must(dungsin_of(m2, "sae", 5.0) == 4.5 and dungsin_of(mp) == 4.5, "등신은 인물별·배치 값을 줘도 4.5 고정")
+    # 손 소품: 7종이 손 뼈에 붙고 자세를 따라 움직임(손과의 거리 불변)
+    tabp = mp["손소품표"]["물건"]
+    must({"휴대폰", "견적서", "서류", "안경", "형광펜", "줄자", "열쇠"} <= set(tabp), "손소품표에 휴대폰·견적서·서류·안경·형광펜·줄자·열쇠")
+    sols = {nm: solve_person({"키": 1.58, "등신": 4.5, "자세": {"종류": "표", "이름": nm, "방향": mp["자세표"]["자세"][nm]}}, mp) for nm in ("서기", "두팔들기", "앉기")}
+    for pn in ("휴대폰", "견적서", "서류", "안경", "형광펜", "줄자", "열쇠"):
+        for hand, hb in (("오른", "hand.R"), ("왼", "hand.L")):
+            dist = []
+            for nm, sl in sols.items():
+                rest = sl["rest"]; V, F, P_, B_, parts, rg = mesh_arrays_ex(mp, rest, [{"이름": pn, "손": hand}]); a, b = rg[0]["점범위"]
+                Q = pose_points(rest, sl["pose"], V, B_); dist.append(float(np.linalg.norm(Q[a:b].mean(0) - sl["pose"][hb]["머리"])))
+                assert (B_[a:b] == rest["표"][hb]["번호"]).all() and (P_[a:b] == 12).all() and F.max() < len(V)
+            must(max(dist) - min(dist) < 1e-9 and 0.02 < dist[0] < 0.25, f"손소품 {pn}({hand}손): 자세가 바뀌어도 손목에서 {dist[0] * 100:.1f}cm 그대로(손 뼈에 붙음)") if pn in ("휴대폰", "열쇠") else None
+            ok = ok and (max(dist) - min(dist) < 1e-9 and 0.02 < dist[0] < 0.25)
+    sl = sols["두팔들기"]; rest = sl["rest"]; V, F, P_, B_, parts, rg = mesh_arrays_ex(mp, rest, [{"이름": "휴대폰", "손": "오른"}]); Q = pose_points(rest, sl["pose"], V, B_)
+    must(Q[rg[0]["점범위"][0]:rg[0]["점범위"][1], 2].mean() > Q[:, 2].mean(), "두 팔을 들면 휴대폰이 몸 평균 높이보다 위로 올라감")
+    try: prop_pieces(mp, sols["서기"]["rest"], "없는물건", "오른"); must(False, "없는 소품 거부")
+    except ValueError: must(True, "손소품표에 없는 이름은 거부")
+    # 움직이는 세트 소품(경첩): 노트북 뚜껑·문·기울어진 난간
+    lid = {"이름": "노트북뚜껑", "경첩": [2.5, 2.83, 0.77], "축": [-1, 0, 0], "뻗음": [0, -1, 0], "판": {"폭": 0.32, "두께": 0.012, "길이": 0.22}, "열림": 100, "범위": [0, 135]}
+    door = {"이름": "방문", "경첩": [0.0, 1.0, 0.0], "축": [0, 0, 1], "뻗음": [0, 1, 0], "판": {"폭": 2.0, "두께": 0.04, "길이": 0.9}, "중심옮김": [1.0, 0], "열림": 0, "범위": [0, 120]}
+    rail = {"이름": "난간", "경첩": [4.0, 1.0, 1.0], "축": [0, 1, 0], "뻗음": [0, 0, 1], "판": {"폭": 0.05, "두께": 0.05, "길이": 1.0}, "열림": 0, "범위": [-30, 30]}
+    c0, R0, V0 = hinge_pose(lid, 0); c1, R1, V1 = hinge_pose(lid, 100)
+    must(abs(c0[2] - 0.77) < 0.01 and c0[1] < 2.83, f"뚜껑 닫힘(0도): 본체 위에 눕고 앞쪽(−y)으로 뻗음, 중심 {np.round(c0, 3).tolist()}")
+    must(V1[:, 2].max() > 0.77 + 0.2 * math.sin(math.radians(100)) - 0.02 and c1[2] > 0.77 + 0.09, f"뚜껑 100도: 판이 위로 섬, 윗끝 높이 {V1[:, 2].max():.3f}m")
+    dv = lambda V: sorted(float(np.linalg.norm(np.cross(v - np.array(lid['경첩']), np.array([1.0, 0, 0])))) for v in V)
+    must(np.allclose(dv(V0), dv(V1), atol=1e-9), "열림을 바꿔도 모서리와 경첩 축 사이 거리가 그대로(판이 휘거나 늘지 않음)")
+    must(abs(hinge_angle(lid, 200) - 135) < 1e-9 and abs(hinge_angle(lid, -5) - 0) < 1e-9 and abs(hinge_angle(lid) - 100) < 1e-9, "열림 각도는 범위 안으로 잘리고 값이 없으면 사양값")
+    cd, Rd, Vd = hinge_pose(door, 90); c00, _, V00 = hinge_pose(door, 0)
+    must(c00[1] > 1.4 and abs(c00[0]) < 0.1 and abs(cd[0] + 0.45) < 0.01 and abs(cd[1] - 1.0) < 0.01 and abs(c00[2] - 1.0) < 1e-9, f"문 0도는 +y 쪽 닫힘, 90도는 −x 쪽(경첩 둘레 오른손 회전), 높이 1m 가운데 — {np.round(cd, 2).tolist()}")
+    cr, _, Vr = hinge_pose(rail, 20); cr0, _, _ = hinge_pose(rail, 0)
+    must(abs(cr0[0] - 4.0) < 1e-9 and cr[0] != cr0[0] and abs(math.degrees(math.atan2(cr[0] - 4.0, cr[2] - 1.0)) - 20) < 1e-6 or abs(math.degrees(math.atan2(-(cr[0] - 4.0), cr[2] - 1.0)) - 20) < 1e-6, "난간 20도: 세로 판이 경첩에서 20도 기운 위치")
+    must(apply_open([lid, door], {"노트북뚜껑": 50})["노트북뚜껑"] == 50 and apply_open([lid, door], None)["방문"] == 0, "열림 값 한 개로 조절·없으면 사양값")
+    try: apply_open([lid], {"뚜겅": 10}); must(False, "오타 이름 거부")
+    except ValueError: must(True, "열림 값의 이름 오타는 조용히 넘기지 않고 거부")
     # 진짜 동작 기록(있으면): 걷기·앉았다일어나기
     bd = os.environ.get("JJ_BVH_DIR") or next((d for d in ("/mnt/attach/outputs/bvh", r"D:\art_train\자세\동작_원본") if os.path.isdir(d)), None)
     if bd:

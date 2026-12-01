@@ -67,8 +67,15 @@ def evaluate(rig_dir, blob_dir, cid, mp):
             add(f"{w}: 등신 실측", m["등신_실측"] and abs(m["등신_실측"] - m["등신_설정"]) <= crit["등신허용오차"], f"{m['등신_실측']} (설정 {m['등신_설정']}, 허용 ±{crit['등신허용오차']})")
         else: add(f"{w}: 키 실측(앉은 자세는 키 아닌 머리 높이만)", m["머리높이_m"] and abs(m["키_설정"] / m["등신_설정"] - m["머리높이_m"]) <= 0.1 * m["키_설정"] / m["등신_설정"], f"머리 높이 {m['머리높이_m']}m (설정 {m['키_설정'] / m['등신_설정']:.3f}m)")
         add(f"{w}: 관절 못 찾음 없음", not m["기록"], str(m["기록"]) or "없음")
-    for nm in ("배우A", "배우B", "배우뼈"):
+        for pr in m.get("소품") or []:
+            add(f"{w}: 손소품 {pr['이름']}({pr['손']}손) 위치 오차", pr["오차_m"] <= crit.get("소품위치오차_m", 0.005), f"{pr['오차_m'] * 1000:.2f}mm — 블렌더 변형 메시 ↔ 계산(손 뼈에 붙어 자세를 따라옴)")
+    bj = os.path.join(rig_dir, "블렌더_기록.json"); br = json.load(open(bj, encoding="utf-8")) if os.path.exists(bj) else {}
+    for h in br.get("점검", {}).get("경첩측정", []) if isinstance(br.get("점검", {}).get("경첩측정"), list) else []:
+        add(f"경첩 {h['이름']}(열림 {h['열림']}도) 끝 오차", h["끝오차_m"] <= crit.get("경첩끝오차_m", 0.005), f"{h['끝오차_m'] * 1000:.2f}mm — 변형 메시 꼭짓점 ↔ 계산")
+    for nm in ("배우A", "배우B", "배우뼈", "배우깊이"):
         add(f"그림 {nm}.png", os.path.exists(os.path.join(rig_dir, f"{cid}_{nm}.png")), "있음" if os.path.exists(os.path.join(rig_dir, f"{cid}_{nm}.png")) else "없음")
+    for fn in (f"{cid}_배우윤곽.png", f"{cid}_배우깊이8.png", f"{cid}_배우제어.json"):
+        add(f"조종 세트 {fn[len(cid) + 1:]}", os.path.exists(os.path.join(rig_dir, fn)), "있음" if os.path.exists(os.path.join(rig_dir, fn)) else "없음(set_build.post 의 rig_controls 가 안 돎)")
     try:
         sb = stats(decode(os.path.join(rig_dir, f"{cid}_배우A.png")), decode(os.path.join(rig_dir, f"{cid}_배우B.png")))
         sa = stats(decode(os.path.join(blob_dir, f"{cid}_배우A.png")), decode(os.path.join(blob_dir, f"{cid}_배우B.png"))) if blob_dir else None
@@ -145,6 +152,12 @@ def self_test():
         bp = np.full((H, W), -1); bg = np.full((H, W), -1)
         for i in range(12): bp[i * 6:(i + 1) * 6, 10:50] = 0; bg[i * 6:(i + 1) * 6, 10:50] = i
         save(os.path.join(rd, "c_배우뼈.png"), (bp, bg))
+        # 조종 세트 묶기: 가짜 B·뼈색·깊이 → 윤곽·깊이8·제어.json
+        import set_build as SB
+        dd = np.zeros((H, W), np.uint16); dd[10:70, 10:50] = 30000; Image.fromarray(dd).save(os.path.join(rd, "c_배우깊이.png"))
+        man = SB.rig_controls("c", rd)
+        must(man and all(os.path.exists(os.path.join(rd, f)) for f in ("c_배우윤곽.png", "c_배우깊이8.png", "c_배우제어.json")) and 0.01 < man["선화소비율"] < 0.35 and man["그림"]["뼈색(C)"] == "c_배우뼈.png", f"조종 세트(뼈색·깊이·윤곽) 한 묶음: 선 {man and man['선화소비율']}, 인형 {man and man['인형화소비율']}")
+        must(SB.rig_controls("없는컷", rd) is None, "재료 그림이 없으면 조종 세트를 만들지 않음")
         meas = {"사람": [{"번호": 0, "누구": "sae", "뼈수": 22, "뼈위치오차_m": 0.0001, "발바닥오차_m": 0.002, "받침면_m": 0.0, "등신_실측": 4.49, "등신_설정": 4.5, "자세": "서기", "머리높이_m": 0.35, "키_m": 1.58, "키_설정": 1.58, "기록": {}}]}
         json.dump(meas, open(os.path.join(rd, "c_배우뼈대.json"), "w", encoding="utf-8"))
         res = evaluate(rd, bd, "c", RC.default_map()); must(res["통과"], "정상 자료는 합격: " + ",".join(res["실패"]))

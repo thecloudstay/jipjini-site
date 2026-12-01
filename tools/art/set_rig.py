@@ -66,7 +66,7 @@ def build_person(p, mp, mats, solve_dir=None):
     for pb in ao.pose.bones:
         pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = Quaternion(tuple(float(x) for x in q[pb.name]))
     # 메시(쉬는 자세 좌표) — 뼈 하나에 100%
-    V, F, P, Bi, parts = RC.mesh_arrays(mp, rest)
+    V, F, P, Bi, parts, pranges = RC.mesh_arrays_ex(mp, rest, p.get("손소품"))
     me = bpy.data.meshes.new(f"배우_{pi}"); me.from_pydata(V.tolist(), [], F.tolist()); me.update()
     n = len(V)
     gl = np.array([lin1(g + 1) for g in range(256)], np.float32); r = lin1(pi + 1)
@@ -91,10 +91,16 @@ def build_person(p, mp, mats, solve_dir=None):
     W = np.array(ao.matrix_world); Zw = (W[:3, :3] @ Z.T).T + W[:3, 3]; ev.to_mesh_clear()
     pid = mp.get("부위번호") or RC.PID
     foot = np.isin(P, [pid["발"], pid["발끝"]]); head = np.isin(P, [pid["얼굴"], pid["머리카락"]])
+    perr = []
+    if pranges:   # 손소품: 변형된 메시의 소품 점 평균 ↔ 계산 위치(손 뼈에 붙어 자세를 따라오는지)
+        Qe = RC.pose_points(rest, pose, V, Bi)
+        Rz = np.array(ao.matrix_world)[:3, :3]; t0 = np.array(ao.matrix_world)[:3, 3]
+        for r_ in pranges:
+            a_, b_ = r_["점범위"]; want = Rz @ Qe[a_:b_].mean(0) + t0; got = Zw[a_:b_].mean(0); perr.append({"이름": r_["이름"], "손": r_["손"], "오차_m": round(float(np.linalg.norm(want - got)), 6)})
     sole = float(Zw[foot, 2].min()); H = float(Zw[:, 2].max() - Zw[foot, 2].min()); hh = float(Zw[head, 2].max() - Zw[head, 2].min())
     meas = {"번호": pi, "누구": p["누구"], "뼈수": len(ao.data.bones), "뼈이름": [b.name for b in ao.data.bones], "정점수": int(n), "뼈위치오차_m": round(err, 6), "쉬는틀_차이": round(d_rest, 6),
             "발바닥높이_m": round(sole, 5), "받침면_m": float(p["바닥높이"]), "발바닥오차_m": round(sole - float(p["바닥높이"]), 5), "키_m": round(H, 4), "머리높이_m": round(hh, 4),
-            "등신_실측": round(H / hh, 3) if hh > 1e-6 else None, "등신_설정": p["등신"], "키_설정": p["키"], "자세": (p.get("자세") or {}).get("이름"), "기록": sol["기록"]}
+            "등신_실측": round(H / hh, 3) if hh > 1e-6 else None, "등신_설정": p["등신"], "키_설정": p["키"], "자세": (p.get("자세") or {}).get("이름"), "기록": sol["기록"], "소품": perr}
     return ao, mo, meas, (rest, pose, restR, p)
 
 
@@ -135,3 +141,70 @@ def compare_import(path, frame, mp):
     ja, jb = RC.apply_alias(dict(J), mp), RC.apply_alias(dict(mine), mp)
     rest = RC.build_rest(mp, 1.58, 4.5); da, _ = RC.dirs_from_joints(ja, mp, rest); db, _ = RC.dirs_from_joints(jb, mp, rest)
     return {k: round(float(1 - da[k] @ db[k]), 6) for k in da}
+
+
+# ───────────────────────── 움직이는 세트 소품(경첩) ─────────────────────────
+HINGES = {}   # 이름 → (armature 물체, 사양)
+
+
+def build_hinges(S, cel_mat, register):
+    """세트 명세 「움직이는소품」을 지음: 뼈 둘(고정·경첩) + 판 상자 하나(경첩 뼈에 100%). 경첩 뼈는 회전축을 뼈의 y 축으로 세워 pose_bone.rotation_euler[1] 이 곧 열림 각도(라디안).
+    열림 한 값: armature 물체의 사용자 속성 「열림」(도)을 드라이버로 연결(실패하면 set_open 이 직접 넣음). cel_mat(색)·register(물체, 이름, 종류, 묶음)는 set_blender 의 것."""
+    HINGES.clear(); n = 0
+    for sp in S.get("움직이는소품") or []:
+        P, ax, e, ctr, R, half = RC.hinge_geom(sp); V, F = RC.box_mesh(ctr, R, half)
+        arm = bpy.data.armatures.new("경첩_" + sp["이름"]); ao = bpy.data.objects.new("경첩_" + sp["이름"], arm); bpy.context.collection.objects.link(ao)
+        bpy.context.view_layer.objects.active = ao
+        for o in bpy.context.selected_objects: o.select_set(False)
+        ao.select_set(True); bpy.ops.object.mode_set(mode="EDIT")
+        try:
+            b0 = arm.edit_bones.new("고정"); b0.head = Vector(tuple(P)); b0.tail = Vector(tuple(P + e * 0.05)); b0.roll = 0
+            b1 = arm.edit_bones.new("경첩"); b1.head = Vector(tuple(P - ax * 0.05)); b1.tail = Vector(tuple(P + ax * 0.05)); b1.roll = 0; b1.parent = b0; b1.use_connect = False
+        finally: bpy.ops.object.mode_set(mode="OBJECT")
+        me = bpy.data.meshes.new("판_" + sp["이름"]); me.from_pydata(V.tolist(), [], F.tolist()); me.update()
+        mo = bpy.data.objects.new(sp["이름"], me); bpy.context.collection.objects.link(mo)
+        mo.vertex_groups.new(name="경첩").add(list(range(len(V))), 1.0, "REPLACE"); md = mo.modifiers.new("뼈대", "ARMATURE"); md.object = ao; mo.parent = ao
+        col = sp.get("색") or (200, 190, 170); mo.data.materials.append(cel_mat(tuple(col))); register(mo, sp["이름"], sp.get("종류_표시") or "가구", "세트")
+        ao["열림"] = float(sp.get("열림", 0.0)); ao["이름"] = sp["이름"]
+        pb = ao.pose.bones["경첩"]; pb.rotation_mode = "XYZ"
+        try:   # 드라이버: 간단한 식(도 → 라디안 곱)이라 자동 실행을 꺼도 돎
+            fc = pb.driver_add("rotation_euler", 1); dr = fc.driver; dr.type = "SCRIPTED"; v = dr.variables.new(); v.name = "v"; v.type = "SINGLE_PROP"
+            v.targets[0].id = ao; v.targets[0].data_path = '["열림"]'; dr.expression = "v * 0.017453292519943295"
+        except Exception as ex: print("[세트] 열림 드라이버 못 검:", ex, flush=True)
+        HINGES[sp["이름"]] = (ao, sp); n += 1
+    set_open({})
+    return n
+
+
+def set_open(values):
+    """열림 값({이름: 도}) 적용: 범위 안으로 자르고 속성에 넣은 뒤, 드라이버가 안 먹는 경우를 대비해 회전도 직접 넣음. 반환 {이름: 적용한 도}."""
+    out = {}; specs = [sp for _, sp in HINGES.values()]
+    ang = RC.apply_open(specs, values)
+    for name, deg in ang.items():
+        ao, sp = HINGES[name]; ao["열림"] = float(deg); pb = ao.pose.bones["경첩"]; pb.rotation_mode = "XYZ"
+        has_drv = bool(ao.animation_data and ao.animation_data.drivers)
+        if not has_drv: pb.rotation_euler = (0.0, math.radians(deg), 0.0)
+        out[name] = deg
+    bpy.context.view_layer.update(); return out
+
+
+def measure_hinges():
+    """잰 값: 열림마다 판 꼭짓점(변형 메시) ↔ 계산(hinge_pose) 최대 거리."""
+    rows = []; dg = bpy.context.evaluated_depsgraph_get()
+    for name, (ao, sp) in HINGES.items():
+        mo = next(c for c in ao.children if c.name == name); ev = mo.evaluated_get(dg); em = ev.to_mesh()
+        Z = np.empty(len(em.vertices) * 3, np.float32); em.vertices.foreach_get("co", Z); Z = Z.reshape(-1, 3); ev.to_mesh_clear()
+        _, _, want = RC.hinge_pose(sp, float(ao["열림"])); mw = np.array(mo.matrix_world); got = (mw[:3, :3] @ Z.T).T + mw[:3, 3]
+        rows.append({"이름": name, "열림": float(ao["열림"]), "끝오차_m": round(float(np.abs(np.sort(want, axis=0) - np.sort(got, axis=0)).max()), 6)})
+    return rows
+
+
+def depth_pass_material():
+    """인형만의 깊이: 발광 = min(1, 0.5 / 카메라까지 거리) — set_blender.depth_mat 와 같은 식(16비트 PNG)."""
+    m = bpy.data.materials.new("배우깊이"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); cam = nt.nodes.new("ShaderNodeCameraData")
+    div = nt.nodes.new("ShaderNodeMath"); div.operation = "DIVIDE"; div.inputs[0].default_value = 0.5
+    mn = nt.nodes.new("ShaderNodeMath"); mn.operation = "MINIMUM"; mn.inputs[1].default_value = 1.0
+    emi = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(cam.outputs["View Distance"], div.inputs[1]); nt.links.new(div.outputs[0], mn.inputs[0]); nt.links.new(mn.outputs[0], emi.inputs["Color"]); nt.links.new(emi.outputs["Emission"], out.inputs["Surface"])
+    return m

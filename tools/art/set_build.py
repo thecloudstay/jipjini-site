@@ -455,6 +455,10 @@ def rig_plan(S, J, rig):
     pp = _load(rig["자세모음"]) if rig.get("자세모음") else None
     bd = os.environ.get("JJ_BVH_DIR") or os.path.join(ART, "자세", "동작_원본")
     pack = RC.rig_pack(scene3d_list(S, J), mp, act, rig.get("배치"), pp, bd); pack["맵핑표"] = src; pack["bvh폴더"] = bd
+    for who, its in (rig.get("손소품덮기") or {}).items():   # 시험용: {"sae": [{"이름":"휴대폰","손":"오른"}]} — 배치 파일에 「손소품」이 없어도 그 사람에게 들려 봄
+        for ang in pack["각도"].values():
+            for p in ang["사람"]:
+                if p.get("누구") == who and p.get("뼈대"): p["손소품"] = [dict(x) for x in its]
     for who, sp in (rig.get("자세덮기") or {}).items():   # 시험용: {"sae": {"동작":"앉았다일어나기","칸":60}} 처럼 사람 하나의 자세만 바꿈
         for ang in pack["각도"].values():
             for p in ang["사람"]:
@@ -677,6 +681,21 @@ def cel_lines(color, edge):
     return (c * (1 - m) + np.array(LINE_COL, np.float32) * m).astype(np.uint8)
 
 
+def rig_controls(cid, out_dir, jump=0.10, thick=2):
+    """뼈대 인형을 찍은 컷의 그림 조종 세트(2026-12-01 3D 감독): 같은 카메라에서 한 번에 나온 뼈 색 모음(<id>_배우뼈.png) · 인형 깊이(<id>_배우깊이.png → 8비트 _배우깊이8.png) ·
+    윤곽(<id>_배우윤곽.png = 부위 색 경계 + 깊이 급변, 검은 바탕 흰 선)을 묶어 <id>_배우제어.json 에 적음. 이름은 A(_배우A)·B(_배우B)·C(_배우뼈) 규칙 그대로 뒤에 붙임. 없으면 None."""
+    import numpy as np
+    from PIL import Image
+    pre = os.path.join(out_dir, cid); need = [pre + sfx for sfx in ("_배우B.png", "_배우뼈.png", "_배우깊이.png")]
+    if not all(os.path.exists(f) for f in need): return None
+    raw = np.asarray(Image.open(pre + "_배우깊이.png")); dep = depth8(raw)
+    Image.fromarray(np.stack([dep] * 3, -1)).save(pre + "_배우깊이8.png")
+    edge = edges_from(Image.open(pre + "_배우B.png").convert("RGB"), raw, jump, thick); Image.fromarray(edge).save(pre + "_배우윤곽.png")
+    man = {"컷": cid, "카메라": cid + "_카메라.json", "그림": {"부위(B)": cid + "_배우B.png", "세트와함께(A)": cid + "_배우A.png", "뼈색(C)": cid + "_배우뼈.png", "깊이": cid + "_배우깊이8.png", "깊이원본16": cid + "_배우깊이.png", "윤곽": cid + "_배우윤곽.png"},
+           "세트그림": {"깊이": cid + "_깊이8.png", "윤곽": cid + "_윤곽.png", "셀": cid + "_셀.png"}, "잰값": cid + "_배우뼈대.json", "선화소비율": round(float((edge > 0).mean()), 4), "인형화소비율": round(float((dep > 0).mean()), 4)}
+    _dump(pre + "_배우제어.json", man); return man
+
+
 def post(J, out_dir, engine, outdoor):
     import numpy as np
     from PIL import Image
@@ -697,6 +716,10 @@ def post(J, out_dir, engine, outdoor):
         r = {"id": c["id"], "각도": c.get("각도"), "엔진": engine, "선비율": ratio}
         if ratio > 0.35: r["경고"] = "선 화소 35% 넘음 — 식별·깊이 패스 이상(소음) 의심, 셀 그림 쓰지 말 것"
         if engine == "블렌더" and os.path.getsize(pre + "_식별.png") == os.path.getsize(pre + "_색.png") and open(pre + "_식별.png", "rb").read() == open(pre + "_색.png", "rb").read(): r["경고"] = "식별 그림이 색 그림과 같음 — 식별 패스 미적용"
+        try:
+            rc = rig_controls(c["id"], out_dir)
+            if rc: r["배우제어"] = {"선화소비율": rc["선화소비율"], "인형화소비율": rc["인형화소비율"]}
+        except Exception as e: r["배우제어오류"] = str(e)[:120]
         rec.append(r)
     return rec
 
@@ -725,7 +748,7 @@ def shoot(set_path, job_path, out_dir, engine="자동", ledger=None, rig=None):
     S = _load(set_path); J = _load(job_path); os.makedirs(out_dir, exist_ok=True)
     used = None; t0 = time.time()
     for f in os.listdir(out_dir):   # 지난번 배우 패스 그림이 남아 이번 것으로 잘못 읽히지 않게
-        if f.endswith(("_배우A.png", "_배우B.png", "_배우뼈.png", "_배우뼈대.json")) or f in ("배우_모양.json", "배우_뼈대.json"):
+        if f.endswith(("_배우A.png", "_배우B.png", "_배우뼈.png", "_배우뼈대.json", "_배우깊이.png", "_배우깊이8.png", "_배우윤곽.png", "_배우제어.json")) or f in ("배우_모양.json", "배우_뼈대.json"):
             try: os.remove(os.path.join(out_dir, f))
             except OSError: pass
     if engine in ("자동", "블렌더") and blender_exe():
