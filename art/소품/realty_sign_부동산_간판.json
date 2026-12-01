@@ -1,0 +1,28 @@
+{
+ "id": "realty_sign",
+ "이름": "부동산 간판",
+ "상태": "초안",
+ "종류": "소품(배경 부속)",
+ "그림id": "부동산간판",
+ "나오는컷": ["3장면 03-1"],
+ "만지는인물": [],
+ "크기_cm": {"폭": 160, "높이": 55, "두께": 8},
+ "크기_손기준": "새댁 키 1.58미터와 비슷한 폭",
+ "색": {
+  "판": ["#5298A0", "#3E7A82"],
+  "테": ["#F4F2EC", "#D8D4C8"],
+  "집모양마크": ["#F4F2EC", "#D8D4C8"],
+  "오후보정뒤목표": "#5E9C96"
+ },
+ "화면글자": [{"합성": "부동산", "색": "#F4F2EC", "비고": "업체 이름·전화번호 없음"}],
+ "그림고정": "a long horizontal blank shop signboard in teal green with a thick white round frame and one small white house mark at the right end, no letters, no numbers, no phone number",
+ "지시어": "object focus, shop signboard, long horizontal blank sign, teal green board, thick white round frame, small white house mark at the right end, no letters",
+ "필수꼬리표": ["no humans", "sign"],
+ "금지꼬리표": ["human", "1girl", "1boy", "text", "letters", "numbers", "logo", "neon", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["text", "letters", "numbers", "logo", "neon", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["실제 업체 이름·상표·전화번호", "네온"],
+ "주문": "art/주문/소품_부동산간판.json",
+ "겹치는기존주문": "없음",
+ "걸리는점": ["건물과 한 장으로 그리면 참고용"],
+ "판": 1
+}

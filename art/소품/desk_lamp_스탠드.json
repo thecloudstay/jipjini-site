@@ -1,0 +1,28 @@
+{
+ "id": "desk_lamp",
+ "이름": "스탠드",
+ "상태": "초안",
+ "종류": "소품",
+ "그림id": "스탠드",
+ "나오는컷": ["1장면 01-1·01-3", "6장면 06-1~06-9"],
+ "만지는인물": [],
+ "크기_cm": {"높이": 42, "갓지름": 16, "받침지름": 14},
+ "크기_손기준": "새댁 손 길이 17센티미터의 약 2.5배(높이). 통장(30센티미터)보다 조금 큼",
+ "색": {
+  "갓": ["#E8C070", "#C09A48"],
+  "기둥받침": ["#5E6B66", "#46514D"],
+  "갓안쪽": ["#3A3A33", "#3A3A33"],
+  "빛웅덩이_합성": ["#F6C97A", "#E0A850"]
+ },
+ "화면글자": [],
+ "그림고정": "a desk lamp with a round base, a thin stand, a bent arm and a bell shaped yellow lampshade, turned off, thick rounded shapes, no letters, no logo",
+ "지시어": "object focus, desk lamp, round base, thin stand, bent arm, bell shaped lampshade, yellow lampshade, lamp turned off, thick rounded shapes",
+ "필수꼬리표": ["no humans", "lamp"],
+ "금지꼬리표": ["human", "1girl", "1boy", "light rays", "glowing", "lens flare", "text", "logo", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["light rays", "glowing", "lens flare", "text", "logo", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["켜진 빛·번짐·그라데이션(그림 주문은 꺼진 상태)", "상표", "긴 전선"],
+ "주문": "art/주문/소품_스탠드.json",
+ "겹치는기존주문": "없음",
+ "걸리는점": ["빛웅덩이는 합성 몫"],
+ "판": 1
+}

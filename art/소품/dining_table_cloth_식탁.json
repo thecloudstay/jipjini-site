@@ -1,0 +1,28 @@
+{
+ "id": "dining_table_cloth",
+ "이름": "식탁(식탁보 덮은 판)",
+ "상태": "초안",
+ "종류": "소품(가구)",
+ "그림id": "식탁보식탁",
+ "나오는컷": ["8장면 08-1~08-5", "9장면 09-1~09-6", "11장면 11-1·11-3·11-4", "12장면 12-1·12-3·12-4", "13장면 엔딩 5~15초"],
+ "만지는인물": ["새댁", "새신랑"],
+ "크기_cm": {"폭": 120, "깊이": 75, "높이": 73},
+ "크기_손기준": "새댁 손 길이 17센티미터의 약 7배(폭)",
+ "색": {
+  "식탁보": ["#F4F2EC", "#D8D4C8"],
+  "나무다리옆면": ["#B8844E", "#8E6238"],
+  "식탁밤_보정뒤_계산": "#97A0CA",
+  "색대본_목표": "#A9ABB4"
+ },
+ "화면글자": [],
+ "그림고정": "a rectangular dining table covered with a plain white tablecloth hanging over the edges, thick rounded corners, wooden legs showing at the bottom, no pattern, no letters",
+ "지시어": "object focus, rectangular dining table covered with a plain white tablecloth, tablecloth hanging over the edges, thick rounded corners, wooden legs showing at the bottom, no pattern",
+ "필수꼬리표": ["no humans", "table"],
+ "금지꼬리표": ["human", "1girl", "1boy", "pattern", "checkered", "floral", "food", "dishes", "text", "logo", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["pattern", "checkered", "floral", "food", "dishes", "text", "logo", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["식탁보 무늬·상표", "비닐 광택", "식탁 위 음식·그릇"],
+ "주문": "art/주문/소품_식탁보식탁.json",
+ "겹치는기존주문": "상비1201 소품_1 의 원목 식탁(dining_table-1~3)은 맨 나무판이라 식탁보가 없음. 같은 식탁이지만 덮개만 다름",
+ "걸리는점": ["식탁-밤 식탁보 목표 #A9ABB4 는 색대본 보정식으로 도달 불가(R 최대 약 158). 색 담당 결정 필요", "냉장고도 같은 문제"],
+ "판": 1
+}

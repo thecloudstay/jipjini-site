@@ -1,0 +1,28 @@
+{
+ "id": "tape_measure",
+ "이름": "줄자",
+ "상태": "초안",
+ "종류": "소품(공구)",
+ "그림id": "줄자",
+ "나오는컷": ["13장면 엔딩 5~10초"],
+ "만지는인물": ["새신랑"],
+ "크기_cm": {"케이스": [7, 7, 4], "빼낸줄길이": 20, "줄폭": 2.5},
+ "크기_손기준": "새신랑 손 길이 19센티미터의 약 0.37배(케이스)",
+ "색": {
+  "케이스": ["#E0A040", "#B8802C"],
+  "줄": ["#F4F2EC", "#D8D4C8"],
+  "눈금줄": ["#1C1F1B", "#1C1F1B"],
+  "끝고리": ["#B9BCC4", "#9498A2"]
+ },
+ "화면글자": [],
+ "그림고정": "a tape measure with an orange yellow case and a little white tape pulled out, short tick marks without numbers, a small hook at the end, thick rounded shapes, no letters",
+ "지시어": "a tape measure with a little tape pulled out, orange yellow case, white tape with short tick marks and no numbers",
+ "필수꼬리표": ["no humans", "tape measure"],
+ "금지꼬리표": ["human", "1girl", "1boy", "numbers", "text", "letters", "logo", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["numbers", "text", "letters", "logo", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["눈금 숫자·상표", "금속 광택"],
+ "주문": "없음(기존 사용)",
+ "겹치는기존주문": "art/주문/상비1201_소품_3.json 의 상비1201-소품-tape_measure-1~3(씨앗 75870320)",
+ "걸리는점": ["기존 3장에 눈금 숫자가 있으면 같은 씨앗으로 다시 뽑기"],
+ "판": 1
+}

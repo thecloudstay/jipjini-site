@@ -1,0 +1,27 @@
+{
+ "id": "key",
+ "이름": "열쇠",
+ "상태": "초안",
+ "종류": "소품",
+ "그림id": "열쇠",
+ "나오는컷": ["5장면 05-1·05-2·05-3(열쇠를 막 돌린 자리, 컷 번호 확인 못 함)"],
+ "만지는인물": ["새신랑"],
+ "크기_cm": {"열쇠길이": 6.5, "고리지름": 3, "꼬리표": [3, 2]},
+ "크기_손기준": "새신랑 손 길이 19센티미터의 0.35배",
+ "색": {
+  "열쇠": ["#D8B64E", "#A88A32"],
+  "고리": ["#B9BCC4", "#9498A2"],
+  "꼬리표": ["#E8923C", "#C4722A"]
+ },
+ "화면글자": [],
+ "그림고정": "two chubby brass house keys on a round key ring with one small orange tag, round key heads, simple teeth, thick rounded shapes, no letters, no numbers, no logo",
+ "지시어": "object focus, two house keys on a round key ring, brass keys, round key heads, simple teeth, small orange tag, thick rounded shapes, no letters",
+ "필수꼬리표": ["no humans", "key"],
+ "금지꼬리표": ["human", "1girl", "1boy", "hand", "door", "text", "letters", "numbers", "logo", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["text", "letters", "numbers", "logo", "hand", "door", "glossy", "shiny", "face"],
+ "금지": ["상표·번호 새김", "정밀한 복제용 홈 모양", "문을 같이 그림"],
+ "주문": "art/주문/소품_열쇠.json",
+ "겹치는기존주문": "없음",
+ "걸리는점": ["문과 합성은 배경·컷 담당", "컷 번호 확인 못 함"],
+ "판": 1
+}

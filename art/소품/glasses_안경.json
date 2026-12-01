@@ -1,0 +1,27 @@
+{
+ "id": "glasses",
+ "이름": "안경(새신랑 둥근 테)",
+ "상태": "초안",
+ "종류": "소품(인물 부속)",
+ "그림id": "안경",
+ "나오는컷": ["2장면 오프닝 3~6초", "9장면 09-1·09-3·09-5·09-6", "12장면 12-1"],
+ "만지는인물": ["새신랑"],
+ "크기_cm": {"폭": 14, "렌즈지름": 4.5},
+ "크기_손기준": "새신랑 손 길이 19센티미터의 0.75배(폭)",
+ "색": {
+  "테": ["#2E2E2E", "#2E2E2E"],
+  "렌즈": "투명, 흰 하이라이트 조각",
+  "번쩍렌즈": ["#FFFFFF", null]
+ },
+ "화면글자": [],
+ "그림고정": "a pair of thin round wire-frame glasses with two round lenses, nose pads and temple arms, a small white highlight on the lenses, no letters, no logo",
+ "지시어": "object focus, round glasses, thin round wire frame, two round lenses, small highlight on lenses, nose pads, temple arms",
+ "필수꼬리표": ["no humans", "glasses"],
+ "금지꼬리표": ["human", "1girl", "1boy", "face", "eyes", "square glasses", "horn-rimmed glasses", "thick frame", "text", "logo", "watermark"],
+ "빼는말_그림": ["square glasses", "horn-rimmed glasses", "thick frame", "face", "eyes", "text", "logo", "1girl", "1boy"],
+ "금지": ["사각·뿔테·굵은 테·색 테", "상표", "안경 단독 그림에 얼굴"],
+ "주문": "art/주문/소품_안경.json",
+ "겹치는기존주문": "없음",
+ "걸리는점": ["인물 설정표(rang.md)가 우선, 이 소품은 번쩍 합성 참고용"],
+ "판": 1
+}

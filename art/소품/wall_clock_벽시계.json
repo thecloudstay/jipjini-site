@@ -1,0 +1,28 @@
+{
+ "id": "wall_clock",
+ "이름": "벽시계(새벽 3시)",
+ "상태": "초안(예비 소품, 화면 등장 여부 확인 못 함)",
+ "종류": "소품",
+ "그림id": "벽시계",
+ "나오는컷": ["11장면 11-1(후보)"],
+ "만지는인물": [],
+ "크기_cm": {"지름": 30, "두께": 5},
+ "크기_손기준": "새댁 손 길이 17센티미터의 약 1.8배(지름)",
+ "색": {
+  "판": ["#F4F2EC", "#D8D4C8"],
+  "테": ["#6A5A4A", "#4C4034"],
+  "바늘과눈금": ["#1C1F1B", "#1C1F1B"],
+  "초침": ["#D23C32", "#A92C25"]
+ },
+ "화면글자": [],
+ "그림고정": "a round wall clock with a white face, a thick round frame and dot markers instead of numbers, hour hand pointing at three, minute hand pointing at twelve, one thin red second hand, no letters, no numbers, no logo",
+ "지시어": "object focus, round wall clock, white clock face, thick round frame, dot markers instead of numbers, hour hand pointing at three, minute hand pointing at twelve, thin red second hand, no letters, no numbers",
+ "필수꼬리표": ["no humans", "clock"],
+ "금지꼬리표": ["human", "1girl", "1boy", "numbers", "text", "letters", "logo", "watermark", "face", "anthropomorphic"],
+ "빼는말_그림": ["numbers", "text", "letters", "logo", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["상표", "숫자 글자", "3시 아닌 시각"],
+ "주문": "art/주문/소품_벽시계.json",
+ "겹치는기존주문": "없음",
+ "걸리는점": ["화면 등장 여부 확인 못 함(효과음만 있음)"],
+ "판": 1
+}

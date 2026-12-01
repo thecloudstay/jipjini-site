@@ -1,0 +1,28 @@
+{
+ "id": "sofa",
+ "이름": "소파(2인용)",
+ "상태": "초안",
+ "종류": "소품(가구)",
+ "그림id": "소파",
+ "나오는컷": ["10장면 10-1~10-7"],
+ "만지는인물": ["새댁"],
+ "크기_cm": {"폭": 150, "깊이": 80, "앉는높이": 42, "등받이끝": 80},
+ "크기_손기준": "새댁 손 길이 17센티미터의 약 9배(폭)",
+ "색": {
+  "천": ["#B86A4E", "#8E4E3A"],
+  "나무다리": ["#965C46", "#74462F"],
+  "쿠션": ["#E8C070", "#C09A48"],
+  "아침보정뒤목표": "#B86A50"
+ },
+ "화면글자": [],
+ "그림고정": "a small two-seat fabric sofa with thick wooden legs, terracotta brown fabric, rounded puffy backrest and armrests, one mustard cushion, no pattern",
+ "지시어": "a small two-seat fabric sofa with wooden legs, terracotta brown fabric, one mustard cushion",
+ "필수꼬리표": ["no humans", "couch"],
+ "금지꼬리표": ["human", "1girl", "1boy", "leather", "pattern", "text", "logo", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["leather", "pattern", "text", "logo", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["가죽 광택", "무늬 천", "상표"],
+ "주문": "없음(기존 사용)",
+ "겹치는기존주문": "art/주문/상비1201_소품_1.json 의 상비1201-소품-sofa-1~3(씨앗 265760634)",
+ "걸리는점": ["기존 3장은 색 지시가 없어 색맞춤 또는 색 낱말을 더한 재생성 필요"],
+ "판": 1
+}

@@ -1,0 +1,29 @@
+{
+ "id": "fridge",
+ "이름": "냉장고",
+ "상태": "초안",
+ "종류": "소품(가전)",
+ "그림id": "냉장고",
+ "나오는컷": ["8장면 08-1~08-5", "9장면 09-1~09-6", "11장면 11-1·11-3·11-4"],
+ "만지는인물": [],
+ "크기_cm": {"높이": 170, "폭": 60, "깊이": 65},
+ "크기_손기준": "새댁 키 158센티미터보다 12센티미터 큼",
+ "색": {
+  "몸체": ["#EDE6D2", "#CFC6AE"],
+  "손잡이": ["#A8A8AE", "#86868E"],
+  "문사이홈": ["#B8AE96", "#B8AE96"],
+  "식탁밤_보정뒤_계산": "#9298B9",
+  "색대본_목표": "#A2A8B8"
+ },
+ "화면글자": [],
+ "그림고정": "a two-door 1990s refrigerator in pale ivory with two vertical bar handles, thick rounded corners, no letters, no logo, no magnets",
+ "지시어": "a two-door 1990s refrigerator in pale ivory, two vertical bar handles, no letters",
+ "필수꼬리표": ["no humans", "refrigerator"],
+ "금지꼬리표": ["human", "1girl", "1boy", "text", "letters", "logo", "magnets", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["text", "letters", "logo", "magnets", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["상표·온도 표시", "금속 광택", "마그넷 장식"],
+ "주문": "없음(기존 사용)",
+ "겹치는기존주문": "art/주문/상비1201_소품_2.json 의 상비1201-소품-fridge-1~3(씨앗 215537269)",
+ "걸리는점": ["식탁-밤 냉장고 목표 #A2A8B8 은 보정식으로 도달 불가(R 최대 약 151). 색 담당 결정 필요"],
+ "판": 1
+}

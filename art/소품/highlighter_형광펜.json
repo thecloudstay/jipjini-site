@@ -1,0 +1,28 @@
+{
+ "id": "highlighter",
+ "이름": "형광펜",
+ "상태": "초안",
+ "종류": "소품",
+ "그림id": "형광펜",
+ "나오는컷": ["2장면 오프닝 0~3초(새댁 소개)", "8장면 08-3·08-5 화면 끼워넣기(선 효과, 컷 번호 확인 못 함)", "13장면 엔딩 5~10초(닳은 한 자루)"],
+ "만지는인물": ["새댁"],
+ "크기_cm": {"새것_길이": 13, "닳은것_길이": 9.5, "굵기": 1.6},
+ "크기_손기준": "새댁 손 길이 17센티미터의 0.8배(새것), 0.55배(닳은 것)",
+ "색": {
+  "몸통": ["#F2E15C", "#CDBE3E"],
+  "뚜껑": ["#F4F2EC", "#D8D4C8"],
+  "촉": ["#E8D44A", "#B8A62E"],
+  "선효과_8장면": ["#F2E15C", null]
+ },
+ "화면글자": [],
+ "그림고정": "a fat round highlighter pen with a yellow body, a white cap and a chisel tip, no letters, no brand, no logo, thin outlines",
+ "지시어": "object focus, highlighter pen, yellow highlighter, white cap, chisel tip, fat round body, thin outlines",
+ "필수꼬리표": ["no humans", "highlighter"],
+ "금지꼬리표": ["human", "1girl", "1boy", "text", "letters", "numbers", "logo", "brand name", "watermark", "face", "anthropomorphic"],
+ "빼는말_그림": ["text", "letters", "logo", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["상표·글자·눈금", "금속 광택", "새댁 외 인물이 쥠"],
+ "주문": "art/주문/소품_형광펜.json",
+ "겹치는기존주문": "없음",
+ "걸리는점": ["닳은 판은 새것 3장 고른 뒤 같은 씨앗으로 따로", "컷 번호 확인 못 함(콘티 파일 없음)"],
+ "판": 1
+}

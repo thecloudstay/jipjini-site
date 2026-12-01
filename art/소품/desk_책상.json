@@ -1,0 +1,28 @@
+{
+ "id": "desk",
+ "이름": "책상",
+ "상태": "초안",
+ "종류": "소품(가구)",
+ "그림id": "책상",
+ "나오는컷": ["1장면 01-1·01-3", "6장면 06-1~06-9", "13장면 엔딩 배경 일부(확인 못 함)"],
+ "만지는인물": [],
+ "크기_cm": {"폭": 120, "깊이": 60, "높이": 73},
+ "크기_손기준": "새댁 손 길이 17센티미터의 약 7배(폭). 통장(30센티미터)은 윗판 폭의 4분의 1",
+ "색": {
+  "윗판옆판": ["#B0745C", "#8C5A46"],
+  "서랍손잡이": ["#D8B64E", "#A88A32"],
+  "방밤_보정뒤_목표": "#6A5260"
+ },
+ "색_메모": "낮 기준 색으로 그린 뒤 색대본 방-밤 배경보정(채도 0.75, 곱 0.70·0.74·0.92, 섞음 #28326E 0.15)에 맡김. 계산 결과 #685360",
+ "화면글자": [],
+ "그림고정": "a plain wooden desk with one drawer on the right and open legs on the left, a thick tabletop, rounded corners, brown wood, nothing on top",
+ "지시어": "object focus, plain wooden desk, one drawer on the right, open legs on the left, thick tabletop, rounded corners, brown wood",
+ "필수꼬리표": ["no humans", "desk"],
+ "금지꼬리표": ["human", "1girl", "1boy", "text", "letters", "logo", "watermark", "books", "lamp", "cup", "anthropomorphic"],
+ "빼는말_그림": ["text", "logo", "books", "lamp", "cup", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["윗판 위 물건", "상표", "광택·그라데이션"],
+ "주문": "art/주문/소품_책상.json",
+ "겹치는기존주문": "없음(서랍장·화장대는 다른 물건)",
+ "걸리는점": ["07-1 이 방-밤에 묶였으나 단색 바탕으로 보임", "엔딩 배경 재사용 확인 못 함"],
+ "판": 1
+}

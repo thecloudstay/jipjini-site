@@ -1,0 +1,26 @@
+{
+ "id": "wood_chair",
+ "이름": "나무 의자",
+ "상태": "초안",
+ "종류": "소품(가구)",
+ "그림id": "나무의자",
+ "나오는컷": ["8장면 08-1·08-2·08-4", "9장면 09-1~09-6", "11장면 11-1~11-4", "13장면 엔딩 10~15초"],
+ "만지는인물": ["새댁", "새신랑"],
+ "크기_cm": {"좌판높이": 45, "좌판폭": 40, "전체높이": 85},
+ "크기_손기준": "새댁 키 158센티미터의 약 54%(전체 높이)",
+ "색": {
+  "나무": ["#C4905A", "#9A6E40"],
+  "방석(선택)": ["#E8C070", "#C09A48"]
+ },
+ "화면글자": [],
+ "그림고정": "a simple wooden kitchen chair with a low backrest, light brown wood, thick round legs, two horizontal back bars, rounded corners, no cushion pattern",
+ "지시어": "a simple wooden kitchen chair, light brown wood, thick round legs, two horizontal back bars",
+ "필수꼬리표": ["no humans", "chair"],
+ "금지꼬리표": ["human", "1girl", "1boy", "pattern", "text", "logo", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["pattern", "text", "logo", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["방석 무늬·상표", "옹이가 얼굴처럼 보이는 것"],
+ "주문": "없음(기존 사용)",
+ "겹치는기존주문": "art/주문/상비1201_소품_1.json 의 상비1201-소품-wood_chair-1~3(씨앗 189807956)",
+ "걸리는점": ["방석은 컷 담당이 결정"],
+ "판": 1
+}

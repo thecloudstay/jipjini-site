@@ -1,0 +1,33 @@
+{
+ "id": "smartphone",
+ "이름": "휴대전화",
+ "상태": "초안",
+ "종류": "소품",
+ "그림id": "휴대전화",
+ "나오는컷": ["2장면 오프닝 3~6초(계산기)", "12장면 12-1·12-3(높이 듦)", "14장면 예고 14-1 옆 작은 그림"],
+ "만지는인물": ["새신랑"],
+ "크기_cm": {"세로": 15, "가로": 7, "두께": 0.8},
+ "크기_손기준": "새신랑 손 길이 19센티미터의 0.8배(세로)",
+ "색": {
+  "몸체": ["#3A4A78", "#2A3658"],
+  "테두리": ["#2E2E2E", "#2E2E2E"],
+  "화면_꺼짐": ["#1C1F1B", "#1C1F1B"],
+  "계산기_바탕": ["#F4F2EC", "#D8D4C8"],
+  "화면_켜짐": "스스로 빛나는 면, 보정 안 함"
+ },
+ "화면글자": [
+  {"장면": 2, "내용": "계산기 윗줄 「10,000,000」, 버튼 4×5 격자", "표기": "이야기용 예시"},
+  {"장면": 12, "내용": "「셀인 카페」 한 줄 + 가는 줄 막대 5줄", "표기": "이야기용 이름"},
+  {"장면": 14, "내용": "글자 없음(빛 면)"}
+ ],
+ "그림고정": "a plain smartphone as a rounded rectangle slab with a dark navy blue case, blank screen, thick rounded corners, one camera hole on the back, no logo, no app icons, no letters",
+ "지시어": "object focus, smartphone, rounded rectangle, dark navy blue phone case, thick rounded corners, blank screen, no logo, simple camera hole on the back",
+ "필수꼬리표": ["no humans", "smartphone"],
+ "금지꼬리표": ["human", "1girl", "1boy", "text", "letters", "numbers", "logo", "brand name", "app icon", "apple logo", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["text", "letters", "numbers", "logo", "app icon", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["제조사 로고·실제 제품 상징", "앱 아이콘", "실제 사이트·앱 이름"],
+ "주문": "art/주문/소품_휴대전화.json",
+ "겹치는기존주문": "없음(유선 전화기·계산기는 다른 물건)",
+ "걸리는점": ["화면 글자는 합성으로", "셀인 카페 이름 확인 필요(각본 담당)"],
+ "판": 1
+}

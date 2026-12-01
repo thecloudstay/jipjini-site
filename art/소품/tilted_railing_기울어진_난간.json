@@ -1,0 +1,27 @@
+{
+ "id": "tilted_railing",
+ "이름": "기울어진 난간",
+ "상태": "초안",
+ "종류": "소품(배경 부속)",
+ "그림id": "난간",
+ "나오는컷": ["4장면 04-1~04-7 중 속말 컷(컷 번호 확인 못 함)"],
+ "만지는인물": [],
+ "크기_cm": {"높이": 105, "한칸폭": 180, "기울기도": 12},
+ "크기_손기준": "새댁 키 1.58미터의 약 1.1배(한 칸 폭)",
+ "색": {
+  "난간": ["#838EA2", "#6A7488"],
+  "벗겨진칠얼룩": ["#B89670", "#967550"],
+  "오후보정뒤목표": "#8E9298"
+ },
+ "화면글자": [],
+ "그림고정": "one section of an old metal balcony railing with vertical bars, one end post tilted outward about twelve degrees, one bent bar, peeling paint patches, gray blue metal, no letters, no numbers",
+ "지시어": "object focus, apartment balcony railing, one section of metal railing, vertical bars, tilted post leaning outward, one bent bar, peeling paint patches, gray blue metal",
+ "필수꼬리표": ["no humans", "railing"],
+ "금지꼬리표": ["human", "1girl", "1boy", "text", "letters", "numbers", "logo", "blood", "broken pieces", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["text", "numbers", "logo", "blood", "broken pieces", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["무너지는 파편", "피처럼 보이는 빨강 녹물", "실제 건물 베낌"],
+ "주문": "art/주문/소품_난간.json",
+ "겹치는기존주문": "없음",
+ "걸리는점": ["기울기 12도는 웃음용 과장(감독 판단 필요)", "컷 번호 확인 못 함"],
+ "판": 1
+}

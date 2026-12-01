@@ -1,0 +1,26 @@
+{
+ "id": "coffee_table",
+ "이름": "거실 탁자",
+ "상태": "초안",
+ "종류": "소품(가구)",
+ "그림id": "거실탁자",
+ "나오는컷": ["10장면 10-1~10-7"],
+ "만지는인물": [],
+ "크기_cm": {"폭": 100, "깊이": 50, "높이": 42},
+ "크기_손기준": "새댁 손 길이 17센티미터의 약 6배(폭)",
+ "색": {
+  "탁자": ["#A8784E", "#84583A"],
+  "아침보정뒤목표": "#A87850"
+ },
+ "화면글자": [],
+ "그림고정": "a low rectangular wooden coffee table with a thick tabletop, four thick round legs, rounded corners, medium brown wood, nothing on top",
+ "지시어": "object focus, low rectangular wooden coffee table, thick tabletop, four thick round legs, rounded corners, medium brown wood, nothing on top",
+ "필수꼬리표": ["no humans", "table"],
+ "금지꼬리표": ["human", "1girl", "1boy", "glass top", "text", "logo", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["glass top", "text", "logo", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["유리 윗판", "상표", "윗판 위 물건"],
+ "주문": "art/주문/소품_거실탁자.json",
+ "겹치는기존주문": "좌식 밥상(soban, 소품_1·2)과 다른 물건",
+ "걸리는점": [],
+ "판": 1
+}

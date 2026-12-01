@@ -1,0 +1,28 @@
+{
+ "id": "contract",
+ "이름": "계약서",
+ "상태": "초안",
+ "종류": "소품",
+ "그림id": "계약서",
+ "나오는컷": ["3장면 03-1", "3장면 03-4~03-8", "10장면(말로만)"],
+ "만지는인물": ["새신랑"],
+ "크기_cm": {"세로": 29.7, "가로": 21, "두께": 0.3},
+ "크기_손기준": "새신랑 손 길이 19센티미터의 1.6배(세로)",
+ "색": {
+  "종이": ["#F8F6F0", "#DCD8CC"],
+  "글줄막대": ["#6B7067", "#6B7067"],
+  "제목줄": ["#1C1F1B", "#1C1F1B"],
+  "도장": ["#D23C32", "#A92C25"]
+ },
+ "화면글자": [],
+ "그림고정": "three sheets of white paper stapled at the top corner, a thick title bar and thin horizontal bars instead of text, one red round seal stamp at the bottom right, one folded corner, no readable letters, no numbers",
+ "지시어": "object focus, stapled paper documents, three sheets of paper, contract papers, thick horizontal bars instead of text, one red seal stamp at the bottom right, folded corner, white paper",
+ "필수꼬리표": ["no humans", "paper"],
+ "금지꼬리표": ["human", "1girl", "1boy", "hand", "text", "letters", "numbers", "logo", "signature", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["text", "letters", "numbers", "signature", "hand", "logo", "face", "1girl", "1boy"],
+ "금지": ["실제 계약 조건·직인·주소", "글자처럼 뭉개진 선", "사람 손이 같이 그려짐"],
+ "주문": "art/주문/소품_계약서.json",
+ "겹치는기존주문": "상비1201 소품_6 의 서류 봉투(envelope)와 다른 물건",
+ "걸리는점": ["글줄은 막대로 지시(글자 깨짐 방지)", "컷 번호는 색대본 기준"],
+ "판": 1
+}

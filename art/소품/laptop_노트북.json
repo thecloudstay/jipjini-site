@@ -1,0 +1,28 @@
+{
+ "id": "laptop",
+ "이름": "노트북",
+ "상태": "초안",
+ "종류": "소품",
+ "그림id": "노트북",
+ "나오는컷": ["8장면 08-1~08-5", "11장면 11-1·11-3·11-4", "13장면 엔딩 5~10초"],
+ "만지는인물": ["새댁"],
+ "크기_cm": {"열린폭": 32, "화면높이": 21, "닫은두께": 2},
+ "크기_손기준": "새댁 손 길이 17센티미터의 1.9배(폭)",
+ "색": {
+  "몸체": ["#B9BCC4", "#9498A2"],
+  "자판면": ["#8E929C", "#6E727C"],
+  "화면테두리": ["#2E3038", "#2E3038"],
+  "화면빛_밤": ["#BFD8FF", null]
+ },
+ "화면글자": "집지니_화면 설정표 참조(합성으로 얹음)",
+ "그림고정": "an open laptop computer with a silver gray body, thick rounded corners, thick screen bezel, blank screen, flat keyboard area without letters, no logo",
+ "지시어": "object focus, laptop computer, open laptop, silver gray body, thick rounded corners, thick screen bezel, blank screen, no logo, flat keyboard area",
+ "필수꼬리표": ["no humans", "laptop"],
+ "금지꼬리표": ["human", "1girl", "1boy", "text", "letters", "numbers", "logo", "brand name", "apple logo", "watermark", "anthropomorphic"],
+ "빼는말_그림": ["text", "letters", "logo", "glossy", "shiny", "face", "1girl", "1boy"],
+ "금지": ["제조사 로고·실제 제품 상징", "금속 광택"],
+ "주문": "art/주문/소품_노트북.json",
+ "겹치는기존주문": "없음",
+ "걸리는점": ["배경 그림에 이미 노트북이 있는 컷은 확인 못 함", "화면 면은 보정 안 함"],
+ "판": 1
+}

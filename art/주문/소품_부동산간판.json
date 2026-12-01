@@ -1,0 +1,50 @@
+[
+ {
+  "id": "s01L-소품-realty_sign-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 부동산 간판 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "object focus, shop signboard, long horizontal blank sign, teal green board, thick white round frame, small white house mark at the right end, front view",
+  "크기": [1024, 1024],
+  "씨앗": 169374820,
+  "그림자": "한단계",
+  "학습파일": [["공개:90s슬라이더", 1.0]],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, letters, numbers",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/realty_sign_부동산_간판.md · 판 낮 기준 #5298A0/#3E7A82 (오후 보정 뒤 #5E9C96) · 글자 「부동산」은 합성"
+ },
+ {
+  "id": "s01L-소품-realty_sign-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 부동산 간판 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "object focus, shop signboard, long horizontal blank sign, teal green board, thick white round frame, small white house mark at the right end, three-quarter view, seen from slightly below",
+  "크기": [1024, 1024],
+  "씨앗": 169374820,
+  "그림자": "한단계",
+  "학습파일": [["공개:90s슬라이더", 1.0]],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, letters, numbers",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/realty_sign_부동산_간판.md · 올려다본 각(카메라가 간판에서 내려오는 컷 참고)"
+ },
+ {
+  "id": "s01L-소품-realty_sign-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 부동산 간판 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "object focus, shop signboard, long horizontal blank sign, teal green board, thick white round frame, small white house mark at the right end, side view",
+  "크기": [1024, 1024],
+  "씨앗": 169374820,
+  "그림자": "한단계",
+  "학습파일": [["공개:90s슬라이더", 1.0]],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, letters, numbers",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/realty_sign_부동산_간판.md"
+ }
+]
