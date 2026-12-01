@@ -5,7 +5,7 @@
  "그림id": "통장",
  "_그림id_까닭": "각본(s01L_각본.json 「누가」)·입체 배치(scene3d.py KEY)가 모두 「통장」이라는 이름을 쓴다. 엄마와 같은 방식으로 주문의 「통장」이 이 파일을 가리키게 한다.",
  "인형색": [150, 205, 150],
- "_인형색_까닭": "scene3d.py KEY 의 통장 인형 색(연두)·키 0.30미터 그대로. 표지 색(색채 설계 안 파랑)과 다르다 — 배치 구별용.",
+ "_인형색_까닭": "scene3d.py KEY 의 통장 인형 색(연두)·키 0.30미터 그대로. 표지 색(연두, 대표 확정 2026-12-01)과 같다.",
  "그림고정": "a small living bankbook with no human body: one thick rectangular booklet with rounded corners is the whole body, its face is drawn on the front cover (big round eyes, short thick drooping eyebrows, small mouth), short stubby arms and legs come out of the booklet, no hair, no head on top, no clothes, the cover is plain with one thin white horizontal stripe and a darker spine on the left, no letters, no numbers, no logo anywhere, tears are always blue",
  "등신": null,
  "_등신": "물건 인물이라 등신 없음. 비율은 표지 세로 1 : 다리 0.35. 규격서 8절 등신 검사(4.0~5.2)에서 빼야 함 — 규격서 개정 제안.",
