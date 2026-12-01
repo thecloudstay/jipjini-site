@@ -8,7 +8,9 @@ r"""상비 줄 — 그래픽 카드가 노는 시간을 메운다. 작업 스케
 규칙(2026-12-01 대표 「컴퓨터 자원을 24시간 365일 꽉 채워 돌릴 것」 — 아침에 그래픽 카드가 몇 시간 논 일 때문)
   1. 본 작업이 먼저다. 본 줄(D:\art_train\요청\)에 요청 파일이 하나라도 있거나 진행중.json 이 있거나
      감시 프로그램(art_jobs.py)이 요청을 집는 중(요청\기록\잠금.lock)이면 아무것도 하지 않는다.
-  2. 한 번에 하나만 옮긴다. 상비요청\ 의 *.json 을 이름 차례로 하나 골라 요청\상비_<이름>.json 으로 옮긴다.
+  2. 한 번에 하나만 옮긴다. 상비요청\ 의 *.json 을 「공정 우선순위표」(상비요청\우선순위.json) 점수가 낮은 것부터 하나 골라
+     요청\상비_<이름>.json 으로 옮긴다. 표에 없는 요청은 맨 뒤, 점수가 같으면 끊겼다 되돌아온 것(0_) → 이름 차례.
+     표가 없거나 읽을 수 없으면 예전처럼 이름 차례(그 사실을 기록.txt 에 한 번 적음).
      옮긴 파일의 수정 시각은 7일 뒤로 둔다 — art_jobs 는 수정 시각이 이른 요청부터 집으므로,
      옮기는 사이에 본 요청이 들어와도 본 요청이 먼저 돈다.
   3. 감시 프로그램이 죽어 있으면(감시중.json 이 없거나 10분 넘게 안 바뀜) 옮기지 않고 「감시 멈춤」을 기록한다.
@@ -16,11 +18,16 @@ r"""상비 줄 — 그래픽 카드가 노는 시간을 메운다. 작업 스케
   5. 옮긴 기록은 상비요청\기록.txt, 실행마다 한 줄은 상비요청\실행기록.txt(2000줄만 남김).
   6. 이 프로그램이 동시에 두 번 돌지 않게 상비요청\옮기기.lock(10분 지나면 죽은 잠금으로 보고 치움).
   7. 읽을 수 없는 요청·주문서가 없는 그리기 요청은 상비요청\불량\ 로 빼고 기록(줄이 막히지 않게).
-  8. 본 작업이 「끼어들기」로 상비 작업을 끊었으면(요청\기록\끝난작업.jsonl) 그 요청을 상비 줄 맨 앞에 한 번 되돌린다.
-     그리기는 이미 그린 장을 건너뛰므로 이어서 그린다.
+  8. 본 작업이 「끼어들기」로 상비 작업을 끊었으면(요청\기록\끝난작업.jsonl) 그 요청을 상비 줄에 0_ 을 붙여 한 번 되돌린다.
+     그리기는 이미 그린 장을 건너뛰므로 이어서 그린다. 차례는 우선순위표 점수를 따르고, 같은 점수 안에서만 맨 앞.
+  9. 우선순위표는 도구\공정우선순위.py 가 1화 컷표(D:\art_train\시사\s01L_시사_컷표.json)와 구성(도구\공정우선순위_구성.json)으로
+     계산한다. 컷표나 구성이 표를 만들 때와 달라지면(지문 비교) 옮기기 전에 저절로 다시 계산한다(2026-12-01 대표
+     「자원에 여유가 있을 때 일감을 마구잡이로 주지 말고, 1화 목표 공정에 필요한 것을 우선순위 순서로」).
 art_jobs.py 는 고치지 않는다(도는 중). 인증 키·비밀값은 다루지 않는다.
 """
-import glob, json, os, shutil, sys, time
+import glob, json, os, re, shutil, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 ART = os.environ.get("JJ_ART", r"D:\art_train")
 WATCH_STALE = 600        # 감시중.json 이 이 초 넘게 안 바뀌면 감시가 멈춘 것
@@ -30,6 +37,8 @@ SETTLE = 20              # 본 줄이 비었는지 두 번 보는 사이(초) �
 LOCK_STALE = 600
 PREFIX = "상비_"
 SKIP = ("진행중.json", "감시중.json")
+SB_SKIP = ("상태.json", "우선순위.json")   # 상비요청\ 안에 있지만 요청이 아닌 파일
+NOSCORE = 10 ** 9                          # 우선순위표에 없는 요청(맨 뒤)
 
 
 def paths(art=None):
@@ -39,7 +48,7 @@ def paths(art=None):
             "jlock": os.path.join(req, "기록", "잠금.lock"), "done": os.path.join(req, "기록", "끝난작업.jsonl"),
             "orders": os.path.join(a, "주문"), "log": os.path.join(sb, "기록.txt"), "runlog": os.path.join(sb, "실행기록.txt"),
             "low": os.path.join(sb, "부족.txt"), "bad": os.path.join(sb, "불량"), "lock": os.path.join(sb, "옮기기.lock"),
-            "state": os.path.join(sb, "상태.json")}
+            "state": os.path.join(sb, "상태.json"), "prio": os.path.join(sb, "우선순위.json")}
 
 
 def _now(): return time.strftime("%Y-%m-%d %H:%M:%S")
@@ -90,8 +99,76 @@ def watch_age(P, now=None):
 
 
 def standby_list(P):
-    try: return sorted(f for f in os.listdir(P["sb"]) if f.endswith(".json") and f != "상태.json")
+    try: return sorted(f for f in os.listdir(P["sb"]) if f.endswith(".json") and f not in SB_SKIP)
     except FileNotFoundError: return []
+
+
+def _gs():
+    """도구\공정우선순위.py 를 불러옴(없으면 None)."""
+    try:
+        d = os.path.join(HERE, "도구")
+        if d not in sys.path: sys.path.insert(0, d)
+        import 공정우선순위 as GS
+        return GS
+    except Exception: return None
+
+
+def refresh_priority(P, guseong=None):
+    """컷표·구성이 바뀌었으면 우선순위표를 다시 계산. → 한 일(글, 없으면 빈 글)."""
+    GS = _gs()
+    if GS is None:
+        if _state_note(P, "우선순위", "계산 도구 없음"): _append(P["log"], "공정우선순위.py 를 못 불러옴 — 있는 표 또는 이름 차례로 옮김")
+        return ""
+    g = guseong or GS.GUSEONG
+    try:
+        why = GS.stale(P["prio"], art=P["art"], guseong=g)
+        if not why: return ""
+        GS.compute(art=P["art"], guseong=g, sbdir=P["sb"], out=P["prio"])
+        _state_note(P, "우선순위", "정상")
+        msg = f"우선순위표 다시 계산 — {why}"; _append(P["log"], msg); return msg
+    except Exception as e:
+        msg = f"우선순위표 계산 실패({type(e).__name__}: {str(e)[:150]}) — 있는 표 또는 이름 차례로 옮김"
+        if _state_note(P, "우선순위", msg): _append(P["log"], msg)
+        return ""
+
+
+def _core(name):
+    s = name[:-5] if name.endswith(".json") else name
+    while s.startswith("0_") or s.startswith(PREFIX): s = s[2:] if s.startswith("0_") else s[len(PREFIX):]
+    return re.sub(r"^P\d+_\d+_", "", s)
+
+
+def lookup(table, name, req=None):
+    """우선순위표에서 요청 하나의 (점수, 근거). 공정우선순위.lookup 과 같은 규칙(그 파일이 없어도 돌게 여기 따로 둠)."""
+    if not isinstance(table, dict): return None, ""
+    names = [_core(name)]
+    rn = str((req or {}).get("회차") or "")
+    if rn: names.append(re.sub(r"^상비[0-9A-Za-z]*_", "", rn))
+    rules = table.get("점수") or []
+    for n in names:
+        for r in rules:
+            if r.get("이름") == n: return r.get("점수"), r.get("근거", "")
+    for n in names:
+        best = None
+        for r in rules:
+            p = r.get("접두")
+            if p and n.startswith(p) and (best is None or len(p) > len(best["접두"])): best = r
+        if best: return best.get("점수"), best.get("근거", "")
+    return None, ""
+
+
+def ordered(P):
+    """상비 요청을 옮길 차례로 → [(이름, 점수 또는 None, 근거)]."""
+    t = _jload(P["prio"])
+    ok = isinstance(t, dict) and isinstance(t.get("점수"), list)
+    if not ok and _state_note(P, "우선순위표", "없음"): _append(P["log"], "우선순위표 없음·읽을 수 없음 — 이름 차례로 옮김")
+    if ok: _state_note(P, "우선순위표", "있음")
+    rows = []
+    for f in standby_list(P):
+        sc, why = lookup(t, f, _jload(os.path.join(P["sb"], f), {}) or {}) if ok else (None, "")
+        rows.append((f, sc, why))
+    rows.sort(key=lambda r: (r[1] if isinstance(r[1], (int, float)) else NOSCORE, 0 if r[0].startswith("0_") else 1, r[0]))
+    return rows
 
 
 def _bad(P, name, why):
@@ -163,10 +240,11 @@ def _state_note(P, key, val):
     return True
 
 
-def feed_once(P, settle=SETTLE, now=None):
-    """한 번 보고 → 결과 글. 옮길 때가 되면 하나만 옮김."""
+def feed_once(P, settle=SETTLE, now=None, auto_prio=True):
+    """한 번 보고 → 결과 글. 옮길 때가 되면 하나만 옮김(우선순위표 점수가 낮은 것부터)."""
     os.makedirs(P["sb"], exist_ok=True)
     requeue_cut(P)
+    if auto_prio: refresh_priority(P)
     left = low_alert(P)
     age = watch_age(P, now)
     if age is None or age > WATCH_STALE:
@@ -181,7 +259,7 @@ def feed_once(P, settle=SETTLE, now=None):
         time.sleep(settle)
         busy, why = main_busy(P)
         if busy: return "본 작업 우선 — " + why
-    for name in standby_list(P):
+    for name, sc, swhy in ordered(P):
         j, why = _check(P, name)
         if j is None: _bad(P, name, why); continue
         dst = os.path.join(P["req"], PREFIX + name)
@@ -192,12 +270,13 @@ def feed_once(P, settle=SETTLE, now=None):
         try: os.utime(dst, (t, t))
         except Exception: pass
         left = low_alert(P)
-        _append(P["log"], f"옮김 {name} → 요청\\{PREFIX + name} {json.dumps(j, ensure_ascii=False)} (남은 상비 {left}개)")
-        return f"옮김 {name}(남은 상비 {left}개)"
+        pr = f"점수 {sc} — {swhy}" if sc is not None else "우선순위표에 없음(맨 뒤 차례)"
+        _append(P["log"], f"옮김 {name} → 요청\\{PREFIX + name} {json.dumps(j, ensure_ascii=False)} (남은 상비 {left}개 · {pr})")
+        return f"옮김 {name}(남은 상비 {left}개 · {pr[:60]})"
     return "옮길 만한 상비 요청 없음"
 
 
-def run(art=None, settle=SETTLE):
+def run(art=None, settle=SETTLE, auto_prio=True):
     P = paths(art)
     os.makedirs(P["sb"], exist_ok=True)
     try:
@@ -206,7 +285,7 @@ def run(art=None, settle=SETTLE):
     except FileExistsError:
         _append(P["runlog"], "다른 상비 줄 실행이 도는 중 — 끝냄"); return "다른 실행이 도는 중"
     try:
-        try: res = feed_once(P, settle)
+        try: res = feed_once(P, settle, auto_prio=auto_prio)
         except Exception as e: res = f"오류 {type(e).__name__}: {str(e)[:200]}"; _append(P["log"], res)
         _append(P["runlog"], res); _trim(P["runlog"])
         return res
@@ -216,9 +295,9 @@ def run(art=None, settle=SETTLE):
 
 
 def status(art=None):
-    P = paths(art); L = standby_list(P)
-    print(f"상비 줄 {len(L)}개" + (" (부족 알림 켜짐)" if os.path.exists(P["low"]) else ""))
-    for n in L[:30]: print("  ", n)
+    P = paths(art); L = ordered(P)
+    print(f"상비 줄 {len(L)}개 — 나갈 차례" + (" (부족 알림 켜짐)" if os.path.exists(P["low"]) else ""))
+    for n, sc, why in L[:30]: print(f"  {sc if sc is not None else '표에 없음':>10}  {n:34s} {why[:70]}")
     try: print("마지막 기록:", open(P["log"], encoding="utf-8").read().splitlines()[-5:])
     except Exception: pass
 
@@ -236,7 +315,7 @@ def self_test():
     for i in range(22):
         w(os.path.join(P["orders"], f"상비시험_{i:02d}.json"), [{"id": "x"}])
         w(os.path.join(P["sb"], f"P1_{i:02d}_시험.json"), {"작업": "그리기", "회차": f"상비시험_{i:02d}", "단계": "완성"})
-    feed = lambda: run(d, settle=0)
+    feed = lambda: run(d, settle=0, auto_prio=False)
 
     # 감시 없음·멈춤
     r = feed(); must("감시 멈춤" in r and not main_queue(P), "감시중.json 이 없으면 옮기지 않음")
@@ -292,9 +371,9 @@ def self_test():
     must(main_queue(P) == [PREFIX + "0_P1_05_시험.json"], "되돌린 요청이 다음 차례")
 
     # 잠금: 동시에 두 번 돌지 않음
-    open(P["lock"], "w").close(); r = run(d, settle=0)
+    open(P["lock"], "w").close(); r = run(d, settle=0, auto_prio=False)
     must(r == "다른 실행이 도는 중", "잠금이 있으면 두 번째 실행은 바로 끝남")
-    os.utime(P["lock"], (time.time() - LOCK_STALE - 5,) * 2); r = run(d, settle=0)
+    os.utime(P["lock"], (time.time() - LOCK_STALE - 5,) * 2); r = run(d, settle=0, auto_prio=False)
     must(r != "다른 실행이 도는 중" and not os.path.exists(P["lock"]), "10분 넘은 죽은 잠금은 치우고 돎")
     must(os.path.exists(P["runlog"]) and len(open(P["runlog"], encoding="utf-8").read().splitlines()) >= 10, "실행마다 실행기록.txt 한 줄")
 
@@ -303,9 +382,61 @@ def self_test():
     w(os.path.join(P["sb"], "E_틈.json"), {"작업": "채점", "회차": "상비시험_02", "단계": "완성"})
     import threading
     threading.Timer(0.3, lambda: w(P["running"], {"이름": "본작업"})).start()
-    r = feed_once(P, settle=1)
+    r = feed_once(P, settle=1, auto_prio=False)
     must(r.startswith("본 작업 우선") and "E_틈.json" in standby_list(P), "art_jobs 가 진행중.json 을 쓰는 틈에도 끼어들지 않음(두 번 봄)")
     shutil.rmtree(d, ignore_errors=True)
+
+    # 공정 우선순위표(2026-12-01): 이름 차례가 아니라 1화 컷 순서 점수로
+    d = tempfile.mkdtemp(prefix="sbp_"); P = paths(d)
+    os.makedirs(os.path.join(P["req"], "기록")); os.makedirs(P["sb"]); os.makedirs(P["orders"]); touch_watch(0)
+    q = lambda: [f for f in main_queue(P)]
+    clear = lambda: [os.remove(os.path.join(P["req"], f)) for f in main_queue(P)]
+    for n in ("P1_01_표정_sae", "P2_01_설정_mil", "P3_01_소품_4", "P1_02_눈입_rang", "모르는일"):
+        w(os.path.join(P["orders"], f"상비시험_{n}.json"), [{"id": "x"}])
+        w(os.path.join(P["sb"], n + ".json"), {"작업": "그리기", "회차": f"상비시험_{n}", "단계": "완성"})
+    feed()
+    must(q() == [PREFIX + "P1_01_표정_sae.json"], "우선순위표가 없으면 예전처럼 이름 차례")
+    must("우선순위표 없음" in open(P["log"], encoding="utf-8").read(), "표가 없다는 사실을 기록.txt 에 적음")
+    clear()
+    w(P["prio"], {"형식": "상비 우선순위표 1", "점수": [{"이름": "눈입_rang", "점수": 1230, "근거": "03-5 대사"},
+                                                    {"이름": "설정_mil", "점수": 90990, "근거": "곁가지"}, {"이름": "소품_4", "점수": 98004, "근거": "곁가지"}]})
+    feed(); must(q() == [PREFIX + "P1_02_눈입_rang.json"], "표가 있으면 점수가 가장 낮은 요청(눈입_rang)을 이름 차례보다 먼저")
+    must("점수 1230" in open(P["log"], encoding="utf-8").read(), "옮긴 기록에 점수와 근거를 남김")
+    clear(); feed(); must(q() == [PREFIX + "P2_01_설정_mil.json"], "다음은 곁가지 중 점수 낮은 것(90990 < 98004)")
+    clear(); feed(); must(q() == [PREFIX + "P3_01_소품_4.json"], "그다음 98004")
+    clear(); feed(); must(q() == [PREFIX + "모르는일.json"], "표에 없는 요청은 맨 뒤")
+    must("우선순위.json" not in os.listdir(P["bad"]) if os.path.isdir(P["bad"]) else True, "우선순위.json 은 요청으로 보지 않음(불량으로 빼지 않음)")
+    must(os.path.exists(P["prio"]) and "우선순위.json" not in standby_list(P), "우선순위.json 은 상비 줄 개수에 안 셈")
+    clear()
+    # 끊겨 되돌아온 0_ 요청도 점수를 따름(곁가지가 1화 일을 앞지르지 않음), 같은 점수면 0_ 먼저
+    w(os.path.join(P["sb"], "0_설정_mil.json"), {"작업": "채점", "회차": "상비시험_P2_01_설정_mil"})
+    w(os.path.join(P["sb"], "P1_09_눈입_rang.json"), {"작업": "채점", "회차": "상비시험_P1_02_눈입_rang"})
+    w(os.path.join(P["sb"], "0_눈입_rang.json"), {"작업": "채점", "회차": "상비시험_P1_02_눈입_rang"})
+    feed(); must(q() == [PREFIX + "0_눈입_rang.json"], "같은 점수면 끊겼던 0_ 요청이 먼저, 0_ 곁가지는 1화 일 뒤")
+    clear(); shutil.rmtree(d, ignore_errors=True)
+
+    # 컷표가 바뀌면 표를 저절로 다시 계산(공정우선순위.py 가 있을 때)
+    GS = _gs()
+    if GS is None: must(True, "공정우선순위.py 없음 — 자동 다시 계산 시험은 건너뜀")
+    else:
+        d = tempfile.mkdtemp(prefix="sbq_"); P = paths(d)
+        os.makedirs(os.path.join(P["req"], "기록")); os.makedirs(P["sb"]); os.makedirs(P["orders"]); touch_watch(0)
+        g = os.path.join(d, "구성.json")
+        w(g, {"형식": "공정우선순위 구성 1", "그림": {"k1": {"장소": "거리", "배치인물": ["sae"], "얼굴": ["sae"], "소품": [], "검수": {"등급": "다시 그리기", "대상": "인물만"}}},
+              "물건": {}, "대사": {}, "소품주문": {}, "배역화": {}, "인물설정": ["sae", "mil"]})
+        cp = os.path.join(d, "시사", "s01L_시사_컷표.json"); os.makedirs(os.path.dirname(cp))
+        cuts = {"컷": [{"컷": "03-1", "갈래": "감정", "그림": "k1", "등급": "다시 그리기", "시작초": 0, "길이초": 3}], "자막": []}
+        w(cp, cuts)
+        for n in ("P1_01_설정_mil", "P1_02_표정_sae"):
+            w(os.path.join(P["orders"], f"상비시험_{n}.json"), [{"id": "x"}])
+            w(os.path.join(P["sb"], n + ".json"), {"작업": "그리기", "회차": f"상비시험_{n}", "단계": "완성"})
+        r1 = refresh_priority(P, guseong=g)
+        must("다시 계산" in r1 and [x[0] for x in ordered(P)][0] == "P1_02_표정_sae.json", "표가 없으면 계산 → 1화 컷에 필요한 표정_sae 가 곁가지 설정_mil 보다 먼저")
+        must(refresh_priority(P, guseong=g) == "", "컷표가 그대로면 다시 계산하지 않음")
+        cuts["컷"][0]["등급"] = "통과"; w(cp, cuts)
+        r2 = refresh_priority(P, guseong=g)
+        must("컷표가 바뀜" in r2 and [x[0] for x in ordered(P)][0] == "P1_01_설정_mil.json", "컷표가 바뀌면(컷이 통과) 다시 계산해 순서가 바뀜")
+        shutil.rmtree(d, ignore_errors=True)
     print("자체 검사", "통과" if ok else "실패")
     return ok
 
