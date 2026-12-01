@@ -170,11 +170,16 @@ def _그림줄대기():
     if CODE not in sys.path: sys.path.insert(0, CODE)
     try: import lanes as LN
     except Exception: LN = None
-    for p in glob.glob(os.path.join(REQ, "*.json")):
-        if os.path.basename(p) in ("진행중.json", "감시중.json"): continue
+    ps = [p for p in glob.glob(os.path.join(REQ, "*.json")) if os.path.basename(p) not in ("진행중.json", "감시중.json")]
+    names = {os.path.basename(p)[:-5] for p in ps}
+    for p in ps:
         j = _jl(p, {}) or {}
         lane = LN.lane_of(j)[0] if LN else ("그림" if j.get("작업") != "실행" else "계산")
-        if lane == "그림": return os.path.basename(p)[:-5]
+        if lane != "그림": continue
+        # 2026-12-02 효4: 「준비됨」을 기다리는 공정표 요청·「뒤에」로 기다리는 요청은 지금 그림 줄에 못 올라옴 → 곁줄을 막지 않음
+        # (예전엔 공정표가 미리 세운 요청이 늘 있어 공정표가 서 있는 동안 곁줄이 한 번도 안 돎)
+        if LN and isinstance(j, dict) and (not LN.prereq(j, ART)[0] or LN.deps_waiting(j, names - {os.path.basename(p)[:-5]}, set())): continue
+        return os.path.basename(p)[:-5]
     return None
 
 
@@ -292,6 +297,9 @@ def 자체검사():
     put(os.path.join(REQ, "대기그림.json"), {"작업": "그리기", "회차": "x"})
     chk("기다리는 요청" in 한번(T), "그림 줄에 기다리는 그리기가 있으면 안 함")
     os.remove(os.path.join(REQ, "대기그림.json"))
+    put(os.path.join(REQ, "5_공정03_3그리기.json"), {"작업": "실행", "파일": "컷그리기요청", "준비됨": [{"파일": "입체/없음.json", "칸": "전체"}]})
+    chk(_그림줄대기() is None, "효4: 준비 안 된 공정표 요청은 곁줄을 막지 않음")
+    os.remove(os.path.join(REQ, "5_공정03_3그리기.json"))
     # 표본: 하나·둘로는 안 띄움, 하나라도 문턱 넘으면 안 띄움(순간값 하나로 뚫리던 옛 결함)
     if os.path.exists(SMP): os.remove(SMP)
     chk("표본 모으는 중" in 한번(T), "표본 1개로는 안 띄움")

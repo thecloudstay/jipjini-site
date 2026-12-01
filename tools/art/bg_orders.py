@@ -19,6 +19,8 @@ r"""배경판 공유 규칙 · 본편 주문 틀 만들기 · 공유 판 비틀�
   python bg_orders.py 자체검사
 """
 import glob, json, math, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import 걸음표   # 세트·배경 걸음 수 한 자리(2026-12-02 정9)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = r"D:\art_train"
@@ -372,6 +374,7 @@ def lora_off(v):
 def plate_fix(o, cam=None):
     """배경판 주문 한 건 + 3D 배경카메라(json 사전) → 고친 주문(원래 것은 그대로). build 와 본편 3차 도구가 같이 씀."""
     o = dict(o); cam = cam or {}
+    o.setdefault("걸음", 걸음표.세트배경)   # 2026-12-02 정9: 배경판도 세트·배경 걸음(20) — painter 는 인물이 든 주문에는 안 씀
     o["학습파일"] = lora_off(o.get("학습파일"))
     if not o["학습파일"]:
         o["_허가"] = "학습 파일 없음 — 공개:셀채색(허가대장 13번 확인 필요)은 배경판 기본에서 뺌(2026-12-01)"

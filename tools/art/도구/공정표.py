@@ -13,6 +13,7 @@ r"""1화 전체 공정표 — 컷표의 조각(장면) 순서대로 모든 단�
   ③ 그리기(그리기·판정·다시 그리기)   컷그리기요청 시작 --컷 <첫> --끝컷 <끝> --이음       준비됨: 장소마다 시험기록.json 「전체」
      (판정·다시 그리기는 컷그리기가 「새치기 주공정」 요청으로 스스로 넣음 — 공정 도중 새로 생긴 주공정 일)
   ④ 조립·검사                          시사조립 조각 <조각>(계산 줄)                       준비됨: 기록\컷그리기\조각끝_<조각>.json(세운 뒤)
+     상태 「끝」은 조각끝의 「남음」이 0 일 때만(미달·눈검수대기·보류·못 그린 컷이 남으면 「남음」 — 조립은 그대로 하되 끝으로 안 셈, 2026-12-02).
      검사 = 조립이 잰 크기·초당칸·길이(컷목록 「걸림」 없음).
   같은 장소의 뼈대는 처음 쓰는 조각에서 한 번만 세움. 요청 이름은 5_공정<조각>_<차례><단계>, 수정 시각을 1초씩 벌려 컷표 순서를 지킴.
   실패·멈춤: 앞 단계 요청이 끝났는데 결과 파일이 한도(예상 시간×2+30분) 넘게 안 생기면 처리기가 앞 요청을 한 번 다시 넣고,
@@ -150,9 +151,15 @@ def step_done(s, T0):
     if s["단계"] == "뼈대전체":
         p = os.path.join(a, "입체", "뼈대시험", s["장소"], "시험기록.json")
         return os.path.exists(p) and os.path.getmtime(p) >= T0 - 1 and bool((CG._load(p, {}) or {}).get("전체"))
-    if s["단계"] == "그리기":
+    if s["단계"] == "그리기":   # 고침 2026-12-02(정6): 조각끝 파일이 생겼어도 미달·눈검수대기·보류·못 그린 컷이 남으면 「끝」이 아니라 「남음」
         p = os.path.join(a, "기록", "컷그리기", f"조각끝_{s['이름'].split('_')[1][2:]}.json")
-        return os.path.exists(p) and os.path.getmtime(p) >= T0 - 1
+        if not (os.path.exists(p) and os.path.getmtime(p) >= T0 - 1): return False
+        e = CG._load(p, {}) or {}
+        if "남음" not in e: return "남음"   # 옛 판 컷그리기가 쓴 표시(층 셈 없음) — 모두 통과인지 알 수 없으니 끝으로 치지 않음
+        if int(e.get("남음") or 0) > 0:
+            s["남은것"] = {k: e.get(k) for k in ("미달층", "눈검수대기층", "보류층", "안그려짐층", "못그린컷") if e.get(k)}
+            return "남음"
+        return True
     if s["단계"] == "조립":
         p = os.path.join(a, "결과", "s01L_조각", f"s01L_조각{s['이름'].split('_')[1][2:]}_컷목록.json")
         if not (os.path.exists(p) and os.path.getmtime(p) >= T0 - 1): return False
@@ -168,23 +175,27 @@ def refresh(J, now=None):
     lane_t = {"계산": now, "그림": now}; ends = {}; nxt = None
     for row in J["조각"]:
         for s in row["단계"]:
-            d = step_done(s, T0)
+            s.pop("남은것", None); d = step_done(s, T0)
             if d == "걸림": s["상태"] = "검사 걸림"
+            elif d == "남음": s["상태"] = "남음(" + (" · ".join(f"{k} {v if not isinstance(v, list) else '·'.join(v)}" for k, v in (s.get("남은것") or {}).items()) or "층 셈 없음") + ")"
             elif d: s["상태"] = "끝"
             elif s["이름"] in waiting: s["상태"] = "줄 섬"
             elif s["이름"] in run: s["상태"] = "도는 중"
             else: s["상태"] = "요청 없음(끝났는데 결과 없음 — 처리기가 재시도·판단필요)"
-            if s["상태"] in ("끝", "검사 걸림"): s["예상끝"] = None; continue
+            if s["상태"] in ("끝", "검사 걸림") or s["상태"].startswith("남음"): s["예상끝"] = None; continue
             if nxt is None: nxt = f"{row['조각']} {s['단계']}"
             dep = max([ends.get(x, now) for x in ([y["이름"] for y in row["단계"] if y is not s and row["단계"].index(y) < row["단계"].index(s)])] or [now])
             start = max(lane_t[s["줄"]], dep); fin = start + float(s["예상초"]); lane_t[s["줄"]] = fin
             ends[s["이름"]] = fin; s["예상끝"] = now_s(fin)
         row["예상끝"] = max([ends.get(s["이름"], 0) for s in row["단계"]] or [0])
-        row["예상끝"] = now_s(row["예상끝"]) if row["예상끝"] else "끝"
-    left = [r for r in J["조각"] if r["예상끝"] != "끝"]
+        rest = any(s["상태"].startswith("남음") or s["상태"] == "검사 걸림" for s in row["단계"])
+        row["예상끝"] = now_s(row["예상끝"]) if row["예상끝"] else ("남음" if rest else "끝")   # 남음: 조립은 되지만 미달·대기 층이 남은 조각(끝으로 안 셈)
+    left = [r for r in J["조각"] if r["예상끝"] not in ("끝", "남음")]
+    rest_n = sum(1 for r in J["조각"] if any(x.get("상태", "").startswith("남음") for x in r["단계"])); done_n = sum(1 for r in J["조각"] if r["예상끝"] == "끝")
     J["갱신"] = now_s(now)
-    J["한줄"] = (f"공정표 {J['표']}: 조각 {len(J['조각'])}개 중 {len(J['조각']) - len(left)}개 끝 · 다음 {nxt} · 마지막 조각 {left[-1]['조각']} 끝 예상 {left[-1]['예상끝'][5:16]}"
-                if left else f"공정표 {J['표']}: 조각 {len(J['조각'])}개 모두 끝")
+    tail = f" · 남음 {rest_n}개(미달·대기 층)" if rest_n else ""
+    J["한줄"] = (f"공정표 {J['표']}: 조각 {len(J['조각'])}개 중 {done_n}개 끝{tail} · 다음 {nxt} · 마지막 조각 {left[-1]['조각']} 끝 예상 {left[-1]['예상끝'][5:16]}"
+                if left else (f"공정표 {J['표']}: 조각 {len(J['조각'])}개 중 {done_n}개 끝{tail} — 도는 단계 없음" if rest_n else f"공정표 {J['표']}: 조각 {len(J['조각'])}개 모두 끝"))
     return J
 
 
@@ -271,6 +282,17 @@ def selftest():
         must([s["상태"] for s in J1["조각"][0]["단계"]][:3] == ["끝", "끝", "줄 섬"], f"상태 갱신 {[s['상태'] for s in J1['조각'][0]['단계']]}")
         must(cmd_set([]) == 0 and len(glob.glob(os.path.join(rq, "*.json"))) == 7, "다시 세워도 이미 선 요청은 겹쳐 넣지 않음")
         must(os.path.exists(os.path.join(d, "기록", "공정표.md")) and one_line().startswith("공정표"), "공정표.md · 감독요약 한 줄")
+        # 정6(2026-12-02): 조각끝이 생겨도 미달·대기 층이 남으면 「남음」, 모두 통과여야 「끝」
+        ce = os.path.join(d, "기록", "컷그리기", "조각끝_03.json")
+        CG._dump(ce, {"묶음": "x", "통과층": 2, "미달층": 1, "눈검수대기층": 0, "보류층": 0, "안그려짐층": 0, "못그린컷": [], "남음": 1})
+        cmd_status(); J2 = json.load(open(os.path.join(d, "기록", "공정표.json"), encoding="utf-8")); g2 = next(x for x in J2["조각"][0]["단계"] if x["단계"] == "그리기")
+        must(g2["상태"].startswith("남음") and "미달층 1" in g2["상태"] and "남음" in J2["한줄"] and "0개 끝" in J2["한줄"], f"미달 층이 남으면 그리기 「남음」·끝으로 안 셈 ({g2['상태']} / {J2['한줄']})")
+        CG._dump(ce, {"묶음": "x", "통과층": 3, "남음": 0})
+        cmd_status(); J3 = json.load(open(os.path.join(d, "기록", "공정표.json"), encoding="utf-8"))
+        must(next(x for x in J3["조각"][0]["단계"] if x["단계"] == "그리기")["상태"] == "끝", "모든 층 통과(남음 0)일 때만 그리기 「끝」")
+        CG._dump(ce, {"묶음": "x", "통과층": 3})
+        cmd_status(); J4 = json.load(open(os.path.join(d, "기록", "공정표.json"), encoding="utf-8"))
+        must(next(x for x in J4["조각"][0]["단계"] if x["단계"] == "그리기")["상태"].startswith("남음"), "층 셈이 없는 옛 표시는 끝으로 안 셈")
     except Exception:
         import traceback; traceback.print_exc(); bad.append("오류")
     finally:

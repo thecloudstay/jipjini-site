@@ -11,6 +11,9 @@ r"""작화원 — 주문서를 그림생성 프로그램에 넣어 그린다(초
 import json, os, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import comfy
+try: import 걸음표   # 그림 종류별 걸음 한 자리(2026-12-02 정9)
+except Exception: 걸음표 = None
+STEPS_PERSON = getattr(걸음표, "인물표정", 28)
 
 ART = r"D:\art_train"
 
@@ -207,7 +210,7 @@ def lora_list(o, default, R):
 STEPS_MIN, STEPS_MAX = 8, 60
 
 def order_steps(o):
-    """주문 「걸음」(2026-12-01 세트·배경 속도 채택 — 값은 도구\세트일괄.py SET_STEPS 한 곳) → 그리기 걸음 수 또는 None(단계 값 그대로).
+    """주문 「걸음」(2026-12-01 세트·배경 속도 채택 — 값은 걸음표.py 한 자리, 2026-12-02) → 그리기 걸음 수 또는 None(단계 값 그대로).
     인물이 있는 주문(얼굴 고침이 붙는 인물·얼굴·표정판)에는 쓰지 않는다: 그 그림은 속도시험(사람 없는 세트 4장)으로 확인하지 않았고,
     얼굴 고침(42)도 단계 걸음을 그대로 쓴다. 값은 8~60 으로 묶음."""
     v = o.get("걸음")
@@ -218,7 +221,7 @@ def order_steps(o):
     return max(STEPS_MIN, min(STEPS_MAX, v))
 
 def workflow(o, stage, R, lora):
-    S = (R.get("단계") or {}).get(stage) or {"w": 832, "h": 1216, "steps": 28, "cfg": 5.0}
+    S = (R.get("단계") or {}).get(stage) or {"w": 832, "h": 1216, "steps": STEPS_PERSON, "cfg": 5.0}
     if o.get("크기"):   # 2026-11-30 크레딧 스티커(동물·소품 768×768): 주문 한 건만 그림 크기를 바꿈(32 배수로 맞춤). 걸음·안내 세기는 단계 값 그대로
         w, h = (list(o["크기"]) + [None])[:2]; S = dict(S, w=max(256, round(int(w) / 32) * 32), h=max(256, round(int(h or w) / 32) * 32))
     pos, neg = prompt_of(o, R)
@@ -783,7 +786,12 @@ def paint(round_name, stage="초안", only=None):
         except Exception as e: print("  학습 파일 준비 실패", o["id"], str(e)[:200]); continue
         wf, pos, neg = workflow(o, stage, R, use)
         fv = fast_conf(R, stage, o); slow_why = None; fval = None   # 2026-12-01 빠른판(채택됐을 때만) — 걸리면 그 장만 느린판으로 다시
-        if fv: apply_fast(wf, fv)
+        over = None
+        if fv:
+            ost = order_steps(o)
+            if ost and int(fv.get("steps") or 0) != ost:   # 2026-12-02 정9: 빠른판이 주문 걸음을 덮으면 말없이 넘기지 않고 기록(우선순위 빠른판 > 주문 > 단계 — 걸음표.py)
+                over = f"주문 걸음 {ost} → 빠른판 {fv['이름']} {fv.get('steps')}걸음"; print(f"  {o['id']}: {over}", flush=True)
+            apply_fast(wf, fv)
         # 2026-12-01 선점 안전: 그리는 한 장은 결과\<회차>\<단계>\_그리는중\<id>.png 에서 받고·마무리·검사하고, 끝나면 한 번에 완성 자리로 옮김.
         # 예전에는 완성 자리(dst)에 먼저 놓고 색 보정·하늘을 덮어써서, 도중에 끝나면(선점·강제 종료) 덜 된 그림이 완성으로 남아 다시 돌 때 건너뛰었음.
         work = os.path.join(out, "_그리는중", o["id"] + ".png"); os.makedirs(os.path.dirname(work), exist_ok=True)
@@ -836,7 +844,7 @@ def paint(round_name, stage="초안", only=None):
                    "색밑그림": (wf["5"]["inputs"]["denoise"] if "19" in wf else None), "마무리": fin,
                    "색맞춤": cm, "얼굴크기_기준대비": (round(ratio, 3) if ratio else None), "다시그림": tries,
                    "빠른판": (fv["이름"] if fv and not slow_why else None), "느린판되돌림": slow_why, "빠른판점검": fval,
-                   "걸음": wf["5"]["inputs"]["steps"], "실행초": comfy.LAST.get("실행초")},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
+                   "걸음": wf["5"]["inputs"]["steps"], "걸음덮음": (over if fv and not slow_why else None), "실행초": comfy.LAST.get("실행초")},   # 무엇이 실제로 걸렸는지 남김(원인 추적용)
                   open(dst[:-4] + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         done += 1
         print(f"  {done}. {o['id']} ({stage}) {time.time() - t:.0f}초" + (f" · 빠른판 {fv['이름']}" if fv and not slow_why else (" · 느린판 되돌림" if slow_why else "")))
@@ -1057,6 +1065,7 @@ def self_test():
                "62": {"class_type": "IPAdapterAdvanced", "inputs": {"model": ["8", 0]}}, "5": {"class_type": "KSampler", "inputs": {"model": ["62", 0], "steps": 28, "cfg": 5.0}},
                "42": {"class_type": "FaceDetailer", "inputs": {"model": ["1", 0], "steps": 28, "cfg": 5.0}}}
         apply_fast(wfx, fv)
+        must(STEPS_PERSON == 28 and (걸음표 is None or 걸음표.세트배경 == 20), "정9: 걸음 한 자리(걸음표.py) — 세트·배경 20 · 인물·표정 28")
         must(wfx["90"]["inputs"]["model"] == ["1", 0] and wfx["8"]["inputs"]["model"] == ["90", 0] and wfx["8"]["inputs"]["clip"] == ["1", 1] and wfx["42"]["inputs"]["model"] == ["90", 0],
              "걸음 줄이기 학습 파일은 그림 모델 바로 뒤(모델만), 글 해석기는 그대로")
         must(wfx["5"]["inputs"]["steps"] == 8 and wfx["42"]["inputs"]["steps"] == 8 and wfx["5"]["inputs"]["sampler_name"] == "ddim" and wfx["5"]["inputs"]["scheduler"] == "sgm_uniform" and wfx["5"]["inputs"]["cfg"] == 5.0,

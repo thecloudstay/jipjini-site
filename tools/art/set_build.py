@@ -15,6 +15,8 @@ r"""세트 방식 — 장소마다 3D 세트를 한 번 짓고, 카메라를 어
   python set_build.py --자체검사
 """
 import json, math, os, re, subprocess, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import 걸음표   # 세트·배경 걸음 수 한 자리(2026-12-02 정9)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -907,7 +909,7 @@ def paint_order(J, shot_dir_rel, rn, strengths=(0.35, 0.5), seed=52001, words=""
                         "장면": f"{c['id']} 세트 촬영 칠 얹기(세기 {s})", "공통": STYLE, "빼는말_통째": NEG, "학습파일": [], "크기": c.get("화면") or [W0, H0],
                         "지시어_추가": (words + " Keep every object exactly where it is in the base image; only repaint it as hand-painted poster color with brush texture.").strip(),
                         "색밑그림": {"그림": base + "_셀.png", "세기": s}, "깊이": {"그림": base + "_깊이8.png", "세기": 0.7, "끝": 0.8},
-                        "윤곽": {"그림": base + "_윤곽.png", "세기": 0.5, "끝": 0.6}, "먼저": False, "쓰는곳": "세트 방식 시험(나 ②)",
+                        "윤곽": {"그림": base + "_윤곽.png", "세기": 0.5, "끝": 0.6}, "먼저": False, "쓰는곳": "세트 방식 시험(나 ②)", "걸음": 걸음표.세트배경,
                         "_판정": "같은 세트 다른 각도끼리 가구·벽·창 자리가 바뀌지 않는지 — 세기 0.35 와 0.5 비교, 0.9(지금 본편)는 비교용으로 따로"})
     return {"회차": rn, "설명": "세트 방식 시험 — 3D 세트에서 찍은 셀 그림에 칠만 얹기(형태는 3D). 각도 6 × 세기 2.", "주문": out}
 

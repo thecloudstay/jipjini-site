@@ -16,7 +16,10 @@ r"""자원 순찰 — 그래픽 카드·CPU·메모리를 재고, 놀고 있으�
   CPU: 25% 미만 → 놀고 있음(예전 그대로).
   표본 한 번이면 바로 기록(놀고있음.json 「지금」·남는자리에 원인과 함께), 두 번(약 10분) 이어지면 「보고」·감독요약 판단필요로 올린다.
 남는 자리(2026-12-01 대표 지시): 일하는 중이어도 그래픽 메모리·CPU·메모리가 남으면 「더 얹을 수 있음」으로 올린다(예: 12기가 중 6기가만 씀 → 6기가 남음).
-줄 막힘: 대기 요청이 있는데 도는 일이 없거나 감시 기록에 같은 오류가 이어지면 「줄 막힘」으로 올린다.
+줄 막힘: 지금 돌 수 있는 대기 요청이 있는데 세 줄(그림·계산·가벼운) 어디에도 도는 일이 없거나 감시 기록에 같은 오류가 이어지면 「줄 막힘」으로 올린다.
+  (2026-12-02 정15: 「준비됨」을 기다리는 공정표 요청·「뒤에」로 기다리는 요청은 대기로 안 셈, 계산·가벼운 줄도 도는 일로 셈 — 헛알림 막기)
+살아있음(2026-12-02 효2): 감시로 돌 때 30초마다 기록\자원순찰_살아있음.txt(번호)를 고친다 → 요청 처리기의 10분 대기 처리가 15분 넘게 안 바뀌면 다시 세움.
+빠른 공급(효3): 30초마다 상비 공급을 부르는 조건 = 상비 공급의 「본 줄 바쁨」(main_busy)과 같음 — 준비 안 된 공정표 요청만 있으면 빈틈으로 봄.
 상비 줄 먹이기(2026-12-01): 감시로 돌 때 한 바퀴마다 standby_feed.py 를 한 번 부른다 — 본 줄이 비면 상비 일감 하나를 본 줄로 옮김(규칙은 그쪽 것 그대로, 본 작업이 먼저).
   까닭: 상비 줄에 36건이 있었는데 5분마다 부르는 쪽이 없어 13:03 뒤로 한 건도 안 옮겨졌고, 그동안 그래픽 카드가 놀았다.
 다른 작업을 멈추거나 지우지 않는다. 인증 키 등은 다루지 않음.
@@ -79,6 +82,24 @@ def 줄막힘(대기수, 돌고있음, 기록줄):
     오 = [x for x in 기록줄 if ("오류" in x or "Error" in x) and _새(x)]
     if len(오) >= 3: 까닭.append("감시 기록에 오류 반복: " + 오[-1][-60:])
     return 까닭
+
+
+def 돌수있는대기(q):
+    """정15(2026-12-02): 지금 돌 수 있는 대기 요청 이름들 — 「준비됨」 미충족(공정표가 미리 세운 요청)·「뒤에」 칸의 앞 요청이 아직 줄에 있는 것은 뺌."""
+    if not os.path.isdir(q): return []
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import lanes as LN
+    except Exception: LN = None
+    names = {f[:-5]: f for f in os.listdir(q) if f.endswith(".json") and f not in ("감시중.json", "진행중.json")}
+    out = []
+    for n, f in names.items():
+        try: j = json.load(open(os.path.join(q, f), encoding="utf-8")) or {}
+        except Exception: j = {}
+        if LN is not None and isinstance(j, dict):
+            if not LN.prereq(j, os.path.dirname(q))[0]: continue
+            if LN.deps_waiting(j, set(names) - {n}, set()): continue
+        out.append(f)
+    return out
 
 
 def 카드별(표본):
@@ -156,12 +177,23 @@ def 판정(표본, 대기수, 돌고있음, 본줄작업=None):
     return 놀
 
 
+def 본줄바쁨():
+    """효3(2026-12-02): 빠른 공급(30초) 조건을 상비 공급의 main_busy 와 같게 — 예전엔 요청 폴더가 완전히 비어야 해서
+    공정표가 미리 세운(준비 안 된) 요청이 늘 있으면 사실상 5분에 한 건만 옮겼다. 상비 공급을 못 불러오면 예전 조건."""
+    q = os.path.join(ART, "요청")
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import standby_feed as SF
+        return SF.main_busy(SF.paths(ART))[0]
+    except Exception:
+        return os.path.exists(os.path.join(q, "진행중.json")) or bool([f for f in os.listdir(q) if f.endswith(".json") and f != "감시중.json"])
+
+
 def 한바퀴():
     표본 = []
     for _ in range(4):
         g = gpu(); c, m = cpu_mem(); 표본.append({"gpu": [x["사용률"] for x in g], "cpu": c, "mem": m, "g": g}); time.sleep(5)
-    q = os.path.join(ART, "요청"); 대기 = [f for f in os.listdir(q) if f.endswith(".json") and f != "감시중.json" and f != "진행중.json"] if os.path.isdir(q) else []
-    돌 = os.path.exists(os.path.join(q, "진행중.json"))
+    q = os.path.join(ART, "요청"); 대기 = 돌수있는대기(q)
+    돌 = any(os.path.exists(os.path.join(q, *x)) for x in (("진행중.json",), ("줄", "계산.json"), ("줄", "가벼운.json")))   # 정15: 세 줄 모두
     try: 본줄작업 = ((json.load(open(os.path.join(q, "진행중.json"), encoding="utf-8")) or {}).get("요청") or {}).get("작업") if 돌 else None
     except Exception: 본줄작업 = None
     주 = 주카드판정(표본, 본줄작업)
@@ -312,6 +344,18 @@ def 판정시험():
         봐("두 번 올림", any(x.startswith("3060 덜 쓰는 중 2회") and "메모리만 찬" in x and "곁줄" in x for x in p))
     finally:
         ART, REC = 옛; shutil.rmtree(t, ignore_errors=True)
+    # 9) 정15·효3: 준비 안 된 공정표 요청은 대기로 안 셈(줄 막힘 헛알림 없음) · 빠른 공급은 그런 요청만 있으면 「안 바쁨」
+    t = tempfile.mkdtemp(); 옛 = (ART, REC)
+    try:
+        ART = t; REC = os.path.join(t, "기록"); q = os.path.join(t, "요청"); os.makedirs(q)
+        json.dump({"작업": "실행", "파일": "컷그리기요청", "준비됨": [{"파일": "입체/없음.json", "칸": "전체"}]}, open(os.path.join(q, "5_공정03_3그리기.json"), "w", encoding="utf-8"))
+        json.dump({"작업": "실행", "파일": "시사조립", "뒤에": ["5_공정03_3그리기"]}, open(os.path.join(q, "5_공정03_4조립.json"), "w", encoding="utf-8"))
+        봐("준비 안 된 요청은 대기 아님", 돌수있는대기(q) == [] and 줄막힘(len(돌수있는대기(q)), False, []) == [])
+        봐("빠른 공급: 준비 안 된 요청만 있으면 안 바쁨", 본줄바쁨() is False)
+        json.dump({"작업": "그리기", "회차": "x"}, open(os.path.join(q, "b.json"), "w", encoding="utf-8"))
+        봐("돌 수 있는 요청은 대기", 돌수있는대기(q) == ["b.json"] and 본줄바쁨() is True)
+    finally:
+        ART, REC = 옛; shutil.rmtree(t, ignore_errors=True)
     if 실패: print("  실패 항목:", ", ".join(실패))
     return not 실패
 
@@ -327,8 +371,11 @@ if __name__ == "__main__":
             try: _run(["taskkill", "/F", "/PID", str(int(open(pf).read().strip()))])   # 옛 순찰(이 프로그램이 적어 둔 번호)만 끝냄
             except Exception: pass
         feed = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "standby_feed.py")
+        def 살아있음():
+            try: open(pf, "w").write(str(os.getpid()))
+            except Exception: pass
         while True:
-            open(pf, "w").write(str(os.getpid()))
+            살아있음()
             if os.path.exists(feed): _run([sys.executable, feed], 60)
             hd = os.path.dirname(os.path.abspath(__file__))
             bd = os.path.join(hd, "배달부.py"); dz = os.path.join(hd, "배포대조.py")
@@ -337,14 +384,13 @@ if __name__ == "__main__":
             try: 한바퀴()
             except Exception as e: print("순찰 오류", e, flush=True)
             for _ in range(9):   # 5분 표본 사이에도 30초마다 줄을 본다 — 줄이 비면 상비 일감을 바로 올림(그래픽 카드가 몇 분씩 노는 틈 제거)
-                time.sleep(30)
+                time.sleep(30); 살아있음()   # 효2: 30초마다 살아있음 표시(바깥 한 바퀴가 400초를 넘겨 「이미 하나 돎」 검사가 틀리던 자리도 막음)
                 try:
                     sd = os.path.join(hd, "곁줄.py")   # 블렌더 계산이 도는 동안 노는 3060 에 상비 그리기를 곁들임
                     if os.path.exists(sd): _run([sys.executable, sd], 40)
                 except Exception: pass
                 try:
-                    q = os.path.join(ART, "요청")
-                    if os.path.exists(feed) and not os.path.exists(os.path.join(q, "진행중.json")) and not [f for f in os.listdir(q) if f.endswith(".json") and f != "감시중.json"]:
+                    if os.path.exists(feed) and not 본줄바쁨():
                         _run([sys.executable, feed], 60)
                 except Exception: pass
     print(json.dumps(한바퀴(), ensure_ascii=False))
