@@ -276,6 +276,24 @@ def find_rig(place, pic, want=None, ep=None):
     return {"장소": place, "시간": t, "폴더": folder, "cid": cid, "행": row}, None
 
 
+def must_people(SB, must_see, cast=(), names=None):
+    """카메라 「보는대상」 중 사람만(한 이름으로 맞춰, 차례대로·겹침 없이). 고침 2026-12-02(긴급 A1_03 부동산앞 k03c):
+    「보는대상」에는 사람 말고 소품(계약서·휴대폰)·좌표([x, y, z])도 온다 — set_build.cast_census 는 그것까지 「안 보이는 사람」으로 세어
+    끼워 넣기 컷이 「인형 수 2 ≠ 콘티 2 — 안 보이는 보는대상: 계약서」로 불합격했다(그리기 쪽은 「배우걸림」으로 배우 층을 뺌).
+    사람 = 그 컷 콘티 인물 · 찍힌 인형 이름 · set_build.SAME 의 이름 · 뼈대 맵핑표 「키」.「인물별」. 「누구.부위」는 「누구」. (도구\뼈대시험.py 에 같은 함수)"""
+    known = {SB.same_who(x) for x in cast or []} | {SB.same_who(x) for x in (names or {}).values() if x} | set(SB.SAME) | set(SB.SAME.values())
+    try:
+        import set_rig_core as _RC
+        known |= {SB.same_who(x) for x in ((_RC.load_map()[0].get("키") or {}).get("인물별") or {})}
+    except Exception: pass
+    out = []
+    for x in must_see or []:
+        if not isinstance(x, str): continue
+        w = SB.same_who(x.split(".")[0])
+        if w in known and w not in out: out.append(w)
+    return out
+
+
 def cut_cast(ep, place, pic, row=None, fallback=None):
     r"""고침 2026-12-02(03-6): 컷의 콘티 인물 — 배치_동작\<화>_<장소>.json 그 컷 → 뼈대 기록 행 「콘티인물」 → 구성 「배치인물」 차례.
     → {"이름": [...], "자세": {이름: 자세}, "보는대상": [...], "출처": …} 또는 None(콘티를 모름 — 대조 없이 예전대로)."""
@@ -586,7 +604,7 @@ def act_layers(pre, out, sa, A, cast, info):
     allv = sorted(set(np.unique(RB[RB >= 1]).tolist()) | set(np.unique(RA[RA >= 1]).tolist()))
     near, far, drop, cen = list(allv), [], [], None
     if cast and cast.get("이름"):
-        try: cen = SB.cast_census(pre, cast["이름"], cast.get("보는대상") or [], _far_ratio())
+        try: cen = SB.cast_census(pre, cast["이름"], must_people(SB, cast.get("보는대상"), cast["이름"], SB.doll_names(pre)), _far_ratio())
         except Exception as e: cen = {"못잼": f"{type(e).__name__} {e}"[:160]}
     if cen and not cen.get("못잼"):
         near, far, drop = [], [], []
@@ -1374,6 +1392,9 @@ def cast_selftest(d, must):
     info3 = {"폴더": out, "크기": [W, H], "걸림": []}
     act_layers(pre, out, "부동산앞_컷k03f_배우", A, dict(cast, 보는대상=["sin", "eomma"]), info3)
     must(str(info3.get("배우걸림", "")).startswith("보는대상이 뼈대 컷에 안 보임"), f"보는대상 안 보임 → 배우걸림 ({info3.get('배우걸림')})")
+    info4 = {"폴더": out, "크기": [W, H], "걸림": []}   # 긴급 A1_03(k03c): 소품·좌표 보는대상은 사람이 아님 — 배우걸림 없음
+    act_layers(pre, out, "부동산앞_컷k03f_배우", A, dict(cast, 보는대상=["계약서", [2.6, 3.1, 0.9], "sae.손가락"]), info4)
+    must(not info4.get("배우걸림") and info4["인형대조"]["빠짐"] == [], f"소품·좌표 보는대상 → 배우걸림 없음 ({info4.get('배우걸림')} · {info4.get('인형대조')})")
 
 
 def selftest():

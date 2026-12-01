@@ -51,9 +51,29 @@ def put_request(art, name, body):
     os.replace(tmp, p); print("요청 넣음", name, flush=True); return name
 
 
+def must_people(must_see, cast=(), names=None):
+    """카메라 「보는대상」 중 사람만(한 이름으로 맞춰, 차례대로·겹침 없이). 고침 2026-12-02(긴급 A1_03 부동산앞 k03c):
+    「보는대상」에는 사람 말고 소품(계약서·휴대폰)·좌표([x, y, z])도 온다 — set_build.cast_census 는 그것까지 「안 보이는 사람」으로 세어
+    끼워 넣기 컷이 「인형 수 2 ≠ 콘티 2 — 안 보이는 보는대상: 계약서」로 불합격했다(그리기 쪽은 「배우걸림」으로 배우 층을 뺌).
+    사람 = 그 컷 콘티 인물 · 찍힌 인형 이름 · set_build.SAME 의 이름 · 뼈대 맵핑표 「키」.「인물별」. 「누구.부위」는 「누구」. (도구\컷그리기요청.py 에 같은 함수)"""
+    known = {B.same_who(x) for x in cast or []} | {B.same_who(x) for x in (names or {}).values() if x} | set(B.SAME) | set(B.SAME.values())
+    try:
+        import set_rig_core as _RC
+        known |= {B.same_who(x) for x in ((_RC.load_map()[0].get("키") or {}).get("인물별") or {})}
+    except Exception: pass
+    out = []
+    for x in must_see or []:
+        if not isinstance(x, str): continue
+        w = B.same_who(x.split(".")[0])
+        if w in known and w not in out: out.append(w)
+    return out
+
+
 def cast_gate(pre, cam):
     """뼈대 컷 한 장의 인형 ↔ 콘티 인물 대조(set_build.cast_census). 콘티 밖 인형이 보이거나 보는대상이 안 보이면 「일치」 거짓."""
-    try: return B.cast_census(pre, [p.get("누구") for p in cam.get("배치인물") or []], cam.get("보는대상") or [])
+    try:
+        cast = [p.get("누구") for p in cam.get("배치인물") or []]
+        return B.cast_census(pre, cast, must_people(cam.get("보는대상"), cast, B.doll_names(pre)))
     except Exception as e: return {"못잼": f"{type(e).__name__} {e}"[:160], "일치": None}
 
 
@@ -81,6 +101,9 @@ def cast_selftest():
         A[60:72, 64:68, 0] = 0; Image.fromarray(A).save(pre + "_배우A.png"); Image.fromarray(A).save(pre + "_배우B.png")
         c2 = cast_gate(pre, cam); ok &= c2["일치"] is True and c2["보인인형수"] == 2 and not c2["먼"]
         c3 = cast_gate(pre, dict(cam, 보는대상=["sin", "eomma"])); ok &= c3["일치"] is False and c3["빠짐"] == ["엄마"]
+        c4 = cast_gate(pre, dict(cam, 보는대상=["계약서", [2.6, 3.1, 0.9], "sae.손가락"])); ok &= c4["일치"] is True and c4["빠짐"] == []   # 소품·좌표는 사람이 아님(긴급 A1_03 k03c)
+        A[10:110, 100:120, 0] = 0; Image.fromarray(A).save(pre + "_배우A.png"); Image.fromarray(A).save(pre + "_배우B.png")
+        c5 = cast_gate(pre, dict(cam, 보는대상=["계약서", "sin.손가락"])); ok &= c5["일치"] is False and c5["빠짐"] == ["sin"]   # 사람인 보는대상이 안 보이면 여전히 걸림
         S = {"방": {"가로": 12, "세로": 14, "높이": 8, "야외": True}, "배우자리": [{"누구": "sae", "자리": [5, 6], "자세": "서기", "몸방향": 90, "컷": ["k03f"]}],
              "행인자리": [{"누구": "broker", "자리": [3.0, 11.6], "자세": "서기", "방향": 180}, {"누구": "seller", "자리": [11.3, 11.3], "자세": "앉기", "방향": 180, "컷": ["k03a"]}]}
         cams = [{"id": "부동산앞_컷k03f", "자리": [6.4, 3.6, 1.5], "보는점": [6, 6, 0.9], "세로화각": 46, "컷": "k03f", "배치인물": [{"누구": "sae", "자리": [5, 6], "자세": "서기"}, {"누구": "sin", "자리": [6, 6], "자세": "두팔들기"}]},
