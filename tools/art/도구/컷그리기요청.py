@@ -352,6 +352,10 @@ def plan(ep, a):
         place = place_of(pic, G, ep); r["장소"] = place
         if not place: r["건너뜀"] = "장소 모름(구성·세트 컷카메라에 없음)"; continue
         rig, err = find_rig(place, pic, want, ep)
+        if err and "배우" in want and "배경" in want and not r["배치인물"] and not r["얼굴"]:
+            # 고침 2026-12-02(13-2): 구성에 인물이 없는 컷(소품·정경)은 배우 층이 없다 — 대상이 「둘 다·모름」이어도 배경만 그림(배우 뼈대 불합격에 막히지 않게)
+            rig2, err2 = find_rig(place, pic, ["배경"], ep)
+            if not err2 or err2.startswith(WAIT_RIG): rig, err, want = rig2, err2, ["배경"]; r["배우층뺌"] = "구성에 인물 없음"
         if err:
             r["건너뜀"] = err; r["앞공정"] = f"뼈대시험 {place} <시간> 첫 장 → --전체"
             if err.startswith(WAIT_RIG): r["뼈대대기"] = True
