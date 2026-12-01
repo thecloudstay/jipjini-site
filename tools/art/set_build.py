@@ -523,7 +523,8 @@ def part_maps(S, J, out_dir):
                 f = feet.get(pr.id) or {}
                 people[pr.id] = {"부위": parts, "관절": pts, "앉음": bool(getattr(pr, "sitting", False)),
                                  "발닿는점": {k: [round(v[0], 1), round(v[1], 1)] for k, v in f.items() if not k.startswith("_") and np.isfinite(v[0])},
-                                 "전체가림비율": round(1 - mine.sum() / max(1, mine0.sum()), 3)}
+                                 "전체가림비율": round(1 - mine.sum() / max(1, mine0.sum()), 3),
+                                 "화면밖": not bool(mine0.any())}   # 1.0 이 「가구에 가림」인지 「화면 밖(가려질 화소조차 없음)」인지 가름
             pre = os.path.join(out_dir, sh["id"])
             Image.fromarray(img).save(pre + "_부위.png"); Image.fromarray(np.where(hid, 255, 0).astype(np.uint8)).save(pre + "_가림.png")
             d = {"id": sh["id"], "화면": [W, H], "부위색": {k: list(v) for k, v in PART_COL.items()}, "배우": people,
@@ -560,7 +561,7 @@ def edges_from(idimg, depth=None, jump=0.10, thick=2):
     e = np.zeros(key.shape, bool); e[:, 1:] |= key[:, 1:] != key[:, :-1]; e[1:, :] |= key[1:, :] != key[:-1, :]
     if depth is not None:
         d = np.asarray(depth).astype(np.float64); d = d / (d.max() or 1.0)
-        rel = lambda x, y: np.abs(x - y) / np.maximum(np.maximum(x, y), 1e-6)
+        rel = lambda x, y: np.abs(x - y) / np.maximum(np.maximum(x, y), 0.02)   # 바닥 0.02: 아주 먼 곳·하늘 근처의 한두 단계 차이가 선이 되지 않게
         e[:, 1:] |= rel(d[:, 1:], d[:, :-1]) > jump; e[1:, :] |= rel(d[1:, :], d[:-1, :]) > jump
     for _ in range(max(0, thick - 1)):
         e2 = e.copy(); e2[:, 1:] |= e[:, :-1]; e2[1:, :] |= e[:-1, :]; e = e2
@@ -600,7 +601,11 @@ def post(J, out_dir, engine, outdoor):
             edge = np.asarray(Image.open(pre + "_배경윤곽.png").convert("L"))
         Image.fromarray(edge).save(pre + "_윤곽.png")
         Image.fromarray(cel_lines(col, edge)).save(pre + "_셀.png")
-        rec.append({"id": c["id"], "각도": c.get("각도"), "엔진": engine, "선비율": round(float((edge > 0).mean()), 4)})
+        ratio = round(float((edge > 0).mean()), 4)
+        r = {"id": c["id"], "각도": c.get("각도"), "엔진": engine, "선비율": ratio}
+        if ratio > 0.35: r["경고"] = "선 화소 35% 넘음 — 식별·깊이 패스 이상(소음) 의심, 셀 그림 쓰지 말 것"
+        if engine == "블렌더" and os.path.getsize(pre + "_식별.png") == os.path.getsize(pre + "_색.png") and open(pre + "_식별.png", "rb").read() == open(pre + "_색.png", "rb").read(): r["경고"] = "식별 그림이 색 그림과 같음 — 식별 패스 미적용"
+        rec.append(r)
     return rec
 
 

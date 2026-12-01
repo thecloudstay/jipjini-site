@@ -260,6 +260,8 @@ def setup_world(S, light):
     try: sc.eevee.taa_render_samples = 1
     except Exception: pass
     sc.render.filter_size = 0.0
+    sc.render.dither_intensity = 0.0   # 기본 1.0 — 8비트 출력에 소음을 얹고, 깊이(값이 작은 16비트 그림)에선 윤곽이 온 화면에 터짐
+    sc.render.use_compositing = False; sc.render.use_sequencer = False
     sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "None"
     sc.render.film_transparent = False
     w = sc.world or bpy.data.worlds.new("세계"); sc.world = w; w.use_nodes = True
@@ -312,6 +314,44 @@ def render(path, depth16=False):
     bpy.ops.render.render(write_still=True)
 
 
+def swap_all(mat):
+    """모든 물체의 재질 칸을 mat 하나로 바꿈(재질 없는 물체는 칸을 더함). 되돌릴 표를 돌려줌.
+    material_override 는 4.2 에서 식별 그림이 색 그림과 같게 나온 사례가 있어(원인 미확정) 쓰지 않고, 재질을 직접 갈아 끼운다."""
+    saved, added = [], []
+    for o in bpy.data.objects:
+        if o.type not in ("MESH", "CURVE", "SURFACE", "FONT", "META") or getattr(o, "data", None) is None: continue
+        if not o.material_slots:
+            try: o.data.materials.append(mat); added.append(o)
+            except Exception: pass
+            continue
+        for sl in o.material_slots:
+            saved.append((sl, sl.material)); sl.material = mat
+    bpy.context.view_layer.update()
+    return saved, added
+
+
+def swap_back(tab):
+    saved, added = tab
+    for sl, m in reversed(saved): sl.material = m
+    for o in added:
+        try: o.data.materials.clear()
+        except Exception: pass
+    bpy.context.view_layer.update()
+
+
+def read_png(path):
+    """검사용: 그림을 비색(그대로) 값으로 읽어 (너비, 높이, 값 배열[0~1, 한 채널]) — 블렌더 안 numpy 사용."""
+    import numpy as np
+    im = bpy.data.images.load(path); im.colorspace_settings.name = "Non-Color"
+    w, h = im.size; px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px)
+    bpy.data.images.remove(im); return w, h, px.reshape(-1, 4)[:, 0]
+
+
+def file_hash(path):
+    import hashlib
+    return hashlib.md5(open(path, "rb").read()).hexdigest()
+
+
 def main():
     if len(ARGV) < 3: log("인자: <세트.json> <촬영.json> <출력 폴더> [<자산 대장.json>]"); return 2
     S = json.load(open(ARGV[0], encoding="utf-8")); J = json.load(open(ARGV[1], encoding="utf-8")); out = ARGV[2]
@@ -326,18 +366,29 @@ def main():
     for i, (o, name, kind, grp) in enumerate(OBJS, 1):
         c = id_color(i); o.color = (c[0] / 255, c[1] / 255, c[2] / 255, 1.0); table.append({"색": list(c), "이름": name, "종류": kind, "묶음": grp})
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "세트.blend"))
-    dm, im = depth_mat(), id_mat(); vl = bpy.context.view_layer
-    rec = []
+    dm, im = depth_mat(), id_mat(); vl = bpy.context.view_layer; vl.material_override = None
+    rec, checks = [], {}
     for c in J["카메라"]:
         cid = c["id"]; place_camera(c); cut_walls(S, c["자리"])
-        vl.material_override = None; render(os.path.join(out, f"{cid}_색.png"))
-        vl.material_override = dm; render(os.path.join(out, f"{cid}_깊이.png"), depth16=True)
-        vl.material_override = im; render(os.path.join(out, f"{cid}_식별.png"))
-        vl.material_override = None
+        pc, pd, pi = (os.path.join(out, f"{cid}_{k}.png") for k in ("색", "깊이", "식별"))
+        render(pc)
+        bg = bpy.context.scene.world.node_tree.nodes.get("Background"); st = bg.inputs["Strength"].default_value; bg.inputs["Strength"].default_value = 0.0   # 하늘은 깊이 0·식별 검정
+        tab = swap_all(dm); render(pd, depth16=True); swap_back(tab)
+        tab = swap_all(im); render(pi); swap_back(tab)
+        bg.inputs["Strength"].default_value = st
+        # 제작 중 점검: 식별이 색과 같으면(패스 미적용) · 깊이가 한 값이거나 소음이면 바로 멈춤
+        w, h, dv = read_png(pd)
+        import numpy as np
+        nz = dv[dv > 0.0005]; uniq = int(len(np.unique(np.round(dv, 4))))
+        jag = float((np.abs(np.diff(dv.reshape(h, w), axis=1)) > 0.1 * np.maximum(dv.reshape(h, w)[:, 1:], 0.02)).mean())   # 이웃 화소가 10% 넘게 튀는 비율
+        ck = {"식별_색과_같음": file_hash(pi) == file_hash(pc), "깊이_값종류": uniq, "깊이_튀는비율": round(jag, 4), "깊이_최대": round(float(dv.max()), 4), "깊이_맞은화소비": round(float((dv > 0.0005).mean()), 3)}
+        checks[cid] = ck; log("점검", cid, ck)
+        if ck["식별_색과_같음"] or uniq < 30 or jag > 0.25:
+            log("실패: 식별·깊이 패스가 안 먹었다 →", cid); json.dump({"점검": checks}, open(os.path.join(out, "블렌더_기록.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1); return 3
         json.dump(table, open(os.path.join(out, f"{cid}_식별표.json"), "w", encoding="utf-8"), ensure_ascii=False)
         json.dump(dict(c, 엔진="블렌더"), open(os.path.join(out, f"{cid}_카메라.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         rec.append(cid); log("찍음", cid)
-    json.dump({"찍은것": rec, "물체수": len(OBJS), "자산모형": n_asset}, open(os.path.join(out, "블렌더_기록.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump({"점검": checks, "찍은것": rec, "물체수": len(OBJS), "자산모형": n_asset}, open(os.path.join(out, "블렌더_기록.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     log("끝", len(rec), "장")
     return 0
 
