@@ -123,6 +123,7 @@ def score(round_name, stage="초안"):
         rows.append([oid, os.path.basename(png)] + [("" if sc[k] is None else round(sc[k], 2)) for k in W] +
                     [round(total, 3), verdict, " / ".join(w for w in why if w), " ".join(list(tg)[:40])])
     out = os.path.join(ART, "결과", round_name, f"{stage}_채점.csv")
+    os.makedirs(os.path.dirname(out), exist_ok=True)  # 2026-12-02: 결과\<회차> 폴더가 아직 없는 새 회차(그림이 하나도 안 쌓인 채점만 있는 경우)에서 FileNotFoundError 나던 것 — 쓰기 전에 폴더부터 만든다
     with open(out, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f); w.writerow(["id", "파일"] + list(W) + ["합계", "판정", "탈락사유", "꼬리표"]); w.writerows(rows)
     n = {v: sum(1 for r in rows if r[-3] == v) for v in ("통과", "경계", "탈락")}
