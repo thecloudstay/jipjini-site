@@ -307,6 +307,8 @@ def evaluate(P, now=None):
             if g is None: r.update(상태="막힘", 까닭="구성에 없는 그림(장소·인물 모름) — 저장소에서 공정우선순위.py 구성 다시")
             else:
                 want = layers_of(tgt)
+                if "배우" in want and "배치인물" in g and not (g.get("배치인물") or g.get("얼굴")):
+                    want = [L for L in want if L != "배우"]   # 고침 2026-12-02(13-2): 구성에 인물이 없는 컷엔 배우 층이 없다 — 컷그리기요청.plan 과 같은 기준(어긋나면 재작업을 헛되이 되풀이)
                 left = [L for L in want if not (f"{pic}|{L}" in D["장부"] and os.path.exists(_book_file(P, D["장부"][f"{pic}|{L}"])))]
                 ew = [L for L in left if f"{pic}|{L}" in D["눈"]]
                 left = [L for L in left if L not in ew]
