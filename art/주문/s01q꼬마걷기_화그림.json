@@ -1,0 +1,189 @@
+{
+ "화": "s01",
+ "기준만": false,
+ "기준다시": [],
+ "변형끔": true,
+ "레트로끔": true,
+ "읽기크기": 0,
+ "인물축소": 512,
+ "걸음": 4,
+ "비고": "s01q꼬마걷기: 엔딩 크레딧 작은 액자용 2등신 꼬마 걷기 반복 4인물 × 4자세 = 16장(1024×1024). 흰캔버스 방식 — 첫째 그림은 빈 흰 1024 캔버스(그림 크기만 정함), 둘째 그림은 인물 기준 그림(512 로 줄임). 4자세 모두 같은 씨앗·같은 기준. 배치검수 없음(따름 검사 안 함). 기준 그림이 없는 인물은 건너뜀(기준 후보를 뽑지 않음).",
+ "그림": [
+  {
+   "id": "sae_w1",
+   "인물": "sae",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: contact — the right leg is stretched forward with its heel just touching the ground, the left leg is stretched back on its toes, legs wide apart; the left arm swings forward and the right arm swings back. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 새댁 2등신 꼬마 옆모습 오른쪽 제자리 걷기 1번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "sae_w2",
+   "인물": "sae",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: passing — the right leg is straight under the body carrying the weight, the left leg is bent and lifted, passing under the body; both arms hang close to the body; the body is at its highest point. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 새댁 2등신 꼬마 옆모습 오른쪽 제자리 걷기 2번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "sae_w3",
+   "인물": "sae",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: contact — the left leg is stretched forward with its heel just touching the ground, the right leg is stretched back on its toes, legs wide apart; the right arm swings forward and the left arm swings back. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 새댁 2등신 꼬마 옆모습 오른쪽 제자리 걷기 3번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "sae_w4",
+   "인물": "sae",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: passing — the left leg is straight under the body carrying the weight, the right leg is bent and lifted, passing under the body; both arms hang close to the body; the body is at its highest point. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 새댁 2등신 꼬마 옆모습 오른쪽 제자리 걷기 4번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "sin_w1",
+   "인물": "sin",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: contact — the right leg is stretched forward with its heel just touching the ground, the left leg is stretched back on its toes, legs wide apart; the left arm swings forward and the right arm swings back. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 새신랑 2등신 꼬마 옆모습 오른쪽 제자리 걷기 1번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "sin_w2",
+   "인물": "sin",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: passing — the right leg is straight under the body carrying the weight, the left leg is bent and lifted, passing under the body; both arms hang close to the body; the body is at its highest point. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 새신랑 2등신 꼬마 옆모습 오른쪽 제자리 걷기 2번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "sin_w3",
+   "인물": "sin",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: contact — the left leg is stretched forward with its heel just touching the ground, the right leg is stretched back on its toes, legs wide apart; the right arm swings forward and the left arm swings back. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 새신랑 2등신 꼬마 옆모습 오른쪽 제자리 걷기 3번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "sin_w4",
+   "인물": "sin",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: passing — the left leg is straight under the body carrying the weight, the right leg is bent and lifted, passing under the body; both arms hang close to the body; the body is at its highest point. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 새신랑 2등신 꼬마 옆모습 오른쪽 제자리 걷기 4번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "엄마_w1",
+   "인물": "엄마",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: contact — the right leg is stretched forward with its heel just touching the ground, the left leg is stretched back on its toes, legs wide apart; the left arm swings forward and the right arm swings back. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 엄마 2등신 꼬마 옆모습 오른쪽 제자리 걷기 1번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "엄마_w2",
+   "인물": "엄마",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: passing — the right leg is straight under the body carrying the weight, the left leg is bent and lifted, passing under the body; both arms hang close to the body; the body is at its highest point. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 엄마 2등신 꼬마 옆모습 오른쪽 제자리 걷기 2번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "엄마_w3",
+   "인물": "엄마",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: contact — the left leg is stretched forward with its heel just touching the ground, the right leg is stretched back on its toes, legs wide apart; the right arm swings forward and the left arm swings back. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 엄마 2등신 꼬마 옆모습 오른쪽 제자리 걷기 3번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "엄마_w4",
+   "인물": "엄마",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny super-deformed chibi, about 2 heads tall: a very large head that is as tall as the whole rest of the body, a small soft rounded body, short stubby arms and short stubby legs, small round hands and feet. Keep the same face, hairstyle and hair color, the same clothes and the same colors as <image2>, only shrunk into the cute chibi shape. Exact side view in profile, the whole body facing right, walking in place (a walk cycle frame, not moving across the picture). Pose: passing — the left leg is straight under the body carrying the weight, the right leg is bent and lifted, passing under the body; both arms hang close to the body; the body is at its highest point. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 엄마 2등신 꼬마 옆모습 오른쪽 제자리 걷기 4번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "통장_w1",
+   "인물": "통장",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny cute chibi version: keep its same passbook body shape, the same pale green cover and dark green header band, the same eyes and the same little arms as <image2>, made rounder and softer; if <image2> has no legs, give it two short stubby legs drawn in the same line style. Side view, the body turned to face right, walking in place (a walk cycle frame, not moving across the picture). Pose: contact — the right leg is stretched forward with its heel just touching the ground, the left leg is stretched back on its toes, legs wide apart; the left arm swings forward and the right arm swings back. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 통장 2등신 꼬마 옆모습 오른쪽 제자리 걷기 1번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "통장_w2",
+   "인물": "통장",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny cute chibi version: keep its same passbook body shape, the same pale green cover and dark green header band, the same eyes and the same little arms as <image2>, made rounder and softer; if <image2> has no legs, give it two short stubby legs drawn in the same line style. Side view, the body turned to face right, walking in place (a walk cycle frame, not moving across the picture). Pose: passing — the right leg is straight under the body carrying the weight, the left leg is bent and lifted, passing under the body; both arms hang close to the body; the body is at its highest point. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 통장 2등신 꼬마 옆모습 오른쪽 제자리 걷기 2번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "통장_w3",
+   "인물": "통장",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny cute chibi version: keep its same passbook body shape, the same pale green cover and dark green header band, the same eyes and the same little arms as <image2>, made rounder and softer; if <image2> has no legs, give it two short stubby legs drawn in the same line style. Side view, the body turned to face right, walking in place (a walk cycle frame, not moving across the picture). Pose: contact — the left leg is stretched forward with its heel just touching the ground, the right leg is stretched back on its toes, legs wide apart; the right arm swings forward and the left arm swings back. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 통장 2등신 꼬마 옆모습 오른쪽 제자리 걷기 3번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  },
+  {
+   "id": "통장_w4",
+   "인물": "통장",
+   "흰캔버스": [
+    1024,
+    1024
+   ],
+   "씨앗": 20003,
+   "지시문": "Draw the character from <image2> as a tiny cute chibi version: keep its same passbook body shape, the same pale green cover and dark green header band, the same eyes and the same little arms as <image2>, made rounder and softer; if <image2> has no legs, give it two short stubby legs drawn in the same line style. Side view, the body turned to face right, walking in place (a walk cycle frame, not moving across the picture). Pose: passing — the left leg is straight under the body carrying the weight, the right leg is bent and lifted, passing under the body; both arms hang close to the body; the body is at its highest point. Same size and place in every frame: the figure is centered horizontally, its feet rest on an invisible ground line at about 85% of the picture height, and the figure fills about 60% of the picture height. One single character only, nothing else in the picture. Draw it as a hand-drawn 1990s TV cel animation drawing: thick bold black hand-inked outlines that are slightly uneven, flat cel colors with a single hard-edged shadow tone, pale slightly faded pastel colors and light skin tones, no gradients, no airbrushed shading, no glossy digital shine except small white eye highlights. Plain pure white background.",
+   "비고": "엔딩 크레딧 작은 액자 — 통장 2등신 꼬마 옆모습 오른쪽 제자리 걷기 4번째 자세(1 오른발 앞 닿음 · 2 지나감 · 3 왼발 앞 닿음 · 4 지나감). 흰 바탕, 나중에 오려 냄"
+  }
+ ]
+}

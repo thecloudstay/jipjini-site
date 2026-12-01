@@ -1,0 +1,17 @@
+{
+ "그림": [
+  "D:\\art_train\\결과\\s01_화그림_평가용\\기준후보\\엄마_바꿈후보1.png"
+ ],
+ "세기": [
+  0.7
+ ],
+ "지시어": "full body, standing, front view, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, pastel colors, muted color, anime coloring, masterpiece, high score, great score, absurdres",
+ "빼는말": "",
+ "추가": {
+  "엄마": "1girl, solo, mature female, middle-aged woman, grey hair, single hair bun, black-framed glasses, round eyewear, thin eyebrows, grey eyebrows, purple fur jacket, fur trim, turtleneck sweater, aran sweater, long skirt, black skirt, flats, light wrinkles"
+ },
+ "선잡기": {
+  "세기": 0.65,
+  "끝": 0.75
+ }
+}

@@ -1,0 +1,438 @@
+{
+ "화": "s01",
+ "프레임율": 30,
+ "그림": [
+  {
+   "id": "sae_cry_joy",
+   "인물": "sae",
+   "지시문": "Keep the same character as the reference image. Make her cry tears of joy: happy smiling eyes with tears running down, trembling smile, both hands pressed together near her chest, slightly bouncing. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": "기쁨",
+   "구도": "전신",
+   "입벌림변형": true,
+   "비고": "1컷 새댁 감격 울음. 두 사람 컷이라 새신랑과 따로 그림"
+  },
+  {
+   "id": "sae_worry",
+   "인물": "sae",
+   "지시문": "Keep the same character as the reference image. Make her worried: eyebrows tilted down, small wavy frown, a sweatdrop on the forehead, eyes looking slightly to the side, both hands held together in front of her stomach. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": "당황",
+   "구도": "상반신",
+   "입벌림변형": true,
+   "비고": "3컷, 7컷 걱정 표정(원본 Concerned)"
+  },
+  {
+   "id": "sae_suspicious",
+   "인물": "sae",
+   "지시문": "Keep the same character as the reference image. Make her suspicious: narrowed eyes glancing sideways, one eyebrow raised, crooked closed mouth, arms crossed. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": "서기",
+   "구도": "상반신",
+   "입벌림변형": false,
+   "비고": "4컷 의심(원본 Suspicious). 이 컷에서는 말하지 않음"
+  },
+  {
+   "id": "sae_fear",
+   "인물": "sae",
+   "지시문": "Keep the same character as the reference image. Make her scared and shocked: wide eyes with small pupils, pale face, a big sweatdrop, mouth open in a wobbly shape, both hands raised near her cheeks, leaning back a little. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": "놀람",
+   "구도": "상반신",
+   "입벌림변형": true,
+   "비고": "8컷 4,001만 원 말하며 겁먹음(원본 ConcernedFear)"
+  },
+  {
+   "id": "sae_tired",
+   "인물": "sae",
+   "지시문": "Keep the same character as the reference image. Make her tired and fed up: half-closed flat eyes, mouth in a flat line, shoulders slumped, both arms hanging down, head tilted slightly down. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": "슬픔",
+   "구도": "상반신",
+   "입벌림변형": false,
+   "비고": "10컷 엄마 잔소리 듣는 지친 얼굴(원본 Tired). 말하지 않음"
+  },
+  {
+   "id": "sae_solemn",
+   "인물": "sae",
+   "지시문": "Keep the same character as the reference image. Make her solemn and serious: calm steady eyes looking at the viewer, straight eyebrows, mouth closed in a firm line, standing straight with both hands in front of her. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": "서기",
+   "구도": "상반신",
+   "입벌림변형": true,
+   "비고": "11컷 복선 독백(원본 Solemn)"
+  },
+  {
+   "id": "sin_joy_big",
+   "인물": "sin",
+   "지시문": "Draw a young Korean man, short voluminous black hair, round glasses, light green hoodie, dark gray pants, white sneakers, about 4.5 heads tall, same style as the other characters. Make him very happy: big wide smile with eyes curved up, both fists raised to chest level, bouncing. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": "기쁨",
+   "구도": "전신",
+   "입벌림변형": true,
+   "비고": "1컷(입 다묾)·4컷(말함). 새신랑 기준 그림이 먼저 필요(저장소에 설정 없음)",
+   "기준지시문": "Draw a young Korean man in his early thirties: short voluminous black hair, round glasses, friendly calm face with a small closed-mouth smile, light green hoodie, dark gray pants, white sneakers, broader shoulders and a slightly bigger build than the girl in <image1>, with a head at least as large as hers, about 4.5 heads tall, soft pastel colors, no text"
+  },
+  {
+   "id": "sin_cheer",
+   "인물": "sin",
+   "지시문": "Keep the same character as the reference image. Make him burst out laughing with joy: eyes closed in happy arcs, mouth wide open, both arms thrown up in the air, jumping slightly off the ground. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": "기쁨",
+   "구도": "전신",
+   "입벌림변형": true,
+   "비고": "2컷 「우리 이제 집주인이야!」 폴짝(원본 SmileLol, 위아래 튐은 영상쪽에서 움직임)"
+  },
+  {
+   "id": "sin_calm",
+   "인물": "sin",
+   "지시문": "Keep the same character as the reference image. Make him calm and relaxed: gentle small smile, closed mouth, relaxed eyes looking at the viewer, standing straight with arms down. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": "서기",
+   "구도": "상반신",
+   "입벌림변형": false,
+   "비고": "7컷·8컷 증거 화면 아래 띠에서 가만히 있는 새신랑(원본 Smile·Calm 합침)"
+  },
+  {
+   "id": "sin_shock",
+   "인물": "sin",
+   "지시문": "Keep the same character as the reference image. Make him shocked: very wide eyes with tiny pupils, jaw dropped with a huge open mouth, pale face with sweatdrops, both hands pressed against his cheeks, body leaning back. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": "놀람",
+   "구도": "상반신",
+   "입벌림변형": true,
+   "비고": "9컷 「사천?!」 경악(원본 ConcernedFear)"
+  },
+  {
+   "id": "sin_excited",
+   "인물": "sin",
+   "지시문": "Keep the same character as the reference image. Make him excited and eager: wide open grin showing teeth, sparkling eyes, one arm raised with the index finger pointing up, the other hand waving forward, leaning forward. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": null,
+   "구도": "상반신",
+   "입벌림변형": true,
+   "비고": "12컷 「셀인 카페라는 데가 있대!」(원본 SmileTeeth). 손가락 가리키기는 뼈대에 없어 지시문으로 자세 지정"
+  },
+  {
+   "id": "mom_serious",
+   "인물": "엄마",
+   "지시문": "Draw a middle-aged Korean mother, gray hair in a bun, butterfly-shaped glasses, lilac fluffy fur jacket, about 4.5 heads tall, same style as the other characters. Make her stern and scolding: furrowed eyebrows, frowning mouth, one hand on her hip, the other hand pointing forward with the index finger, leaning forward. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": "화남",
+   "구도": "상반신",
+   "입벌림변형": true,
+   "비고": "10컷 친정엄마. 인물 값 sae/sin/통장 밖의 인물이라 「엄마」로 적음. 기준 그림이 먼저 필요",
+   "기준지시문": "Draw a middle-aged Korean mother in her late fifties: gray hair tied up in a bun, butterfly-shaped glasses, calm face with a small closed mouth, lilac fluffy fur jacket, dark long skirt, beige flat shoes, about 4.5 heads tall, soft pastel colors, no text"
+  },
+  {
+   "id": "bank_scream",
+   "인물": "통장",
+   "지시문": "Draw a cute bankbook character, a pale green rectangular passbook with a dark green header band and no text, tilted slightly, with a face: two round black dot eyes, angry slanted eyebrows, a huge open screaming mouth in dark red, blue tears streaming from both sides. Hands raised in panic. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": null,
+   "구도": "전신",
+   "입벌림변형": false,
+   "비고": "5컷 비명. 통장 글씨(「우리 통장」)는 그림에 넣지 않고 영상에서 글자로 얹음. 기준 그림이 먼저 필요",
+   "기준지시문": "Draw a cute bankbook mascot: a pale green rectangular passbook standing upright with a dark green header band and no text, two small black dot eyes, a small calm closed mouth, tiny simple arms and legs, soft pastel colors"
+  },
+  {
+   "id": "bank_weak",
+   "인물": "통장",
+   "지시문": "Keep the same character as the reference image. Make the bankbook sad and weak: eyebrows tilted worried, eyes drooping, small wobbly mouth, blue tears sliding down, the whole body slightly sagging and shrunk. Single character, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": null,
+   "구도": "전신",
+   "입벌림변형": true,
+   "비고": "6컷 「저… 잔고가…」 기죽은 통장(말함)"
+  },
+  {
+   "id": "prop_contract_key",
+   "인물": "소품",
+   "지시문": "Draw a small flat illustration of a signed house contract paper with a red stamp and a gold key lying on top of it. Single object, plain white background, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": null,
+   "구도": "전신",
+   "입벌림변형": false,
+   "비고": "1컷 감격 분위기용 소품(원본에는 없던 추가). 위험하면 빼도 됨"
+  },
+  {
+   "id": "bg_old_apartment",
+   "인물": "배경",
+   "지시문": "Draw an old gray apartment building seen from the front, four floors by three windows, faded beige and blue-gray walls, small cracks and stains, a worn rooftop edge, flat cheerful sky color behind it. Background only, no people, cel-shaded, clean thin outlines, soft pastel colors, no text.",
+   "자세": null,
+   "구도": "전신",
+   "입벌림변형": false,
+   "비고": "3컷 스물일곱 살 낡은 아파트. 이 배경만 흰 바탕이 아니라 꽉 채워 그림"
+  }
+ ],
+ "컷": [
+  {
+   "번호": 1,
+   "화자": "새댁",
+   "대사": "드디어 우리 집 계약한 날,\n저 그날 울었잖아요",
+   "프레임": 115,
+   "여유프레임": 4,
+   "나오는그림": [
+    {
+     "id": "sae_cry_joy",
+     "자리": "왼쪽",
+     "크기": "보통"
+    },
+    {
+     "id": "sin_joy_big",
+     "자리": "오른쪽",
+     "크기": "보통",
+     "반전": true
+    }
+   ],
+   "배경": "단색 #FBEBD0 + 집중선(코드)",
+   "소품": [
+    "prop_contract_key"
+   ],
+   "카메라": "고정(두 사람 위아래로 살짝 흔들림)",
+   "화면글": "내 집 마련!",
+   "비고": "중간 크기 두 사람. 박수 소리. 웃음: 울면서 웃는 새댁 옆에서 새신랑은 입만 크게 웃음"
+  },
+  {
+   "번호": 2,
+   "화자": "새신랑",
+   "대사": "여보, 우리 이제 집주인이야!",
+   "프레임": 65,
+   "여유프레임": 6,
+   "나오는그림": [
+    {
+     "id": "sin_cheer",
+     "자리": "가운데",
+     "크기": "크게"
+    }
+   ],
+   "배경": "단색 #FFE1C4",
+   "소품": [],
+   "카메라": "살짝 다가감",
+   "화면글": "",
+   "비고": "크게 한 명. 폴짝폴짝 뛰는 움직임. 웃음: 혼자 신남"
+  },
+  {
+   "번호": 3,
+   "화자": "새댁",
+   "대사": "근데 이 집이 스물일곱 살이에요.\n저랑 몇 살 차이도 안 나요",
+   "프레임": 116,
+   "여유프레임": 5,
+   "나오는그림": [
+    {
+     "id": "sae_worry",
+     "자리": "오른쪽",
+     "크기": "보통",
+     "반전": true
+    }
+   ],
+   "배경": "bg_old_apartment",
+   "소품": [],
+   "카메라": "천천히 다가감",
+   "화면글": "1999년생 / (27살)",
+   "비고": "중간. 낡은 집 옆에서 걱정하는 새댁. 웃음: 집 옆에 「1999년생」 도장이 쾅 찍힘. 슬픈 소리 효과"
+  },
+  {
+   "번호": 4,
+   "화자": "새신랑",
+   "대사": "괜찮아, 인테리어 하면 되지!\n한 천만 원이면 되겠지?",
+   "프레임": 120,
+   "여유프레임": 5,
+   "나오는그림": [
+    {
+     "id": "sae_suspicious",
+     "자리": "왼쪽",
+     "크기": "보통"
+    },
+    {
+     "id": "sin_joy_big",
+     "자리": "오른쪽",
+     "크기": "보통",
+     "반전": true
+    }
+   ],
+   "배경": "단색 #FFE1C4",
+   "소품": [],
+   "카메라": "고정",
+   "화면글": "(희망 사항)",
+   "비고": "1컷과 같은 두 사람 구도라 새댁은 흘겨보는 눈, 새신랑은 입 열린 그림으로 차이를 둠. 웃음: 해맑은 남편 대 의심하는 아내"
+  },
+  {
+   "번호": 5,
+   "화자": "새댁",
+   "대사": "그 말을 들은 우리 통장이\n비명을 질렀어요",
+   "프레임": 88,
+   "여유프레임": 3,
+   "나오는그림": [
+    {
+     "id": "bank_scream",
+     "자리": "가운데",
+     "크기": "크게"
+    }
+   ],
+   "배경": "단색 #1B2238",
+   "소품": [],
+   "카메라": "흔들림(쿵 소리에 맞춰)",
+   "화면글": "끼야아아악",
+   "비고": "어두운 밤색 배경에 통장이 통통 떨림. 웃음: 통장 비명, 효과글자"
+  },
+  {
+   "번호": 6,
+   "화자": "통장",
+   "대사": "저… 잔고가…\n얼마 안 남았는데요…",
+   "프레임": 154,
+   "여유프레임": 6,
+   "나오는그림": [
+    {
+     "id": "bank_weak",
+     "자리": "가운데",
+     "크기": "보통"
+    }
+   ],
+   "배경": "단색 #1B2238",
+   "소품": [],
+   "카메라": "천천히 다가감",
+   "화면글": "잔고: 눈물",
+   "비고": "5컷과 같은 배경이므로 통장 크기를 크게에서 보통으로 줄이고 천천히 다가가 변화를 줌. 웃음: 기죽은 통장"
+  },
+  {
+   "번호": 7,
+   "화자": "새댁",
+   "대사": "혹시 몰라서 집지니에\n우리 아파트 이름을 쳐 봤거든요",
+   "프레임": 104,
+   "여유프레임": 4,
+   "나오는그림": [
+    {
+     "id": "sae_worry",
+     "자리": "왼쪽",
+     "크기": "작게"
+    },
+    {
+     "id": "sin_calm",
+     "자리": "오른쪽",
+     "크기": "작게",
+     "반전": true
+    }
+   ],
+   "배경": "실제화면 tut/cost/05.jpg (그리지 않음, 위쪽 6할)",
+   "소품": [],
+   "카메라": "천천히 다가감(화면 속 표시 칸으로)",
+   "화면글": "집지니 실제 화면 · 래미안위브 111A 예시 · 턴키 금액은 추정",
+   "비고": "멀리 구도: 위는 실제 화면, 아래 띠에 부부가 작게. 화면 글자를 가리지 않게 인물은 아래 띠에만. 열쇠 소리 효과"
+  },
+  {
+   "번호": 8,
+   "화자": "새댁",
+   "대사": "턴키로 맡기면\n추정 4,001만 원이래요",
+   "프레임": 80,
+   "여유프레임": 6,
+   "나오는그림": [
+    {
+     "id": "sae_fear",
+     "자리": "왼쪽",
+     "크기": "작게"
+    },
+    {
+     "id": "sin_calm",
+     "자리": "오른쪽",
+     "크기": "작게",
+     "반전": true
+    }
+   ],
+   "배경": "실제화면 tut/cost/09.jpg (그리지 않음)",
+   "소품": [],
+   "카메라": "위로 밀어 올려 금액 칸 강조",
+   "화면글": "집지니 실제 화면 · 래미안위브 111A 예시 · 턴키 금액은 추정",
+   "비고": "7컷과 같은 틀이라 새댁만 놀란 얼굴로 바꾸고 화면을 아래로 밀어 금액에 강조선. 웃음: 새댁은 질렸는데 새신랑은 아직 평온"
+  },
+  {
+   "번호": 9,
+   "화자": "새신랑",
+   "대사": "사… 사천?!\n천만 원 아니었어?!",
+   "프레임": 83,
+   "여유프레임": 5,
+   "나오는그림": [
+    {
+     "id": "sin_shock",
+     "자리": "가운데",
+     "크기": "크게"
+    }
+   ],
+   "배경": "단색 #FFD8D8",
+   "소품": [],
+   "카메라": "확 다가감(쿵)",
+   "화면글": "사천?! / (천만 원 어디 갔어)",
+   "비고": "크게 한 명, 입 크게 벌린 경악. 웃음: 「천만 원 어디 갔어」 작은 글씨"
+  },
+  {
+   "번호": 10,
+   "화자": "엄마",
+   "대사": "그러게 엄마가 뭐랬니,\n아는 사람한테 맡기라니까!",
+   "프레임": 105,
+   "여유프레임": 5,
+   "나오는그림": [
+    {
+     "id": "mom_serious",
+     "자리": "왼쪽",
+     "크기": "크게"
+    },
+    {
+     "id": "sae_tired",
+     "자리": "오른쪽",
+     "크기": "작게",
+     "반전": true
+    }
+   ],
+   "배경": "단색 #E3DDF2",
+   "소품": [],
+   "카메라": "고정",
+   "화면글": "엄마 등판",
+   "비고": "엄마는 크게, 새댁은 작게 구석에서 지친 얼굴(크기 차이로 힘 관계 표현). 띵 소리. 두 사람이 따로 그린 그림이라 서로 겹치지 않게 자리 간격을 둠"
+  },
+  {
+   "번호": 11,
+   "화자": "새댁",
+   "대사": "아는 사람이 제일 무섭다는 걸\n그때는 몰랐어요",
+   "프레임": 101,
+   "여유프레임": 6,
+   "나오는그림": [
+    {
+     "id": "sae_solemn",
+     "자리": "가운데",
+     "크기": "보통"
+    }
+   ],
+   "배경": "단색 #243353",
+   "소품": [],
+   "카메라": "아주 천천히 다가감",
+   "화면글": "(복선)",
+   "비고": "어두운 배경에 정면을 보는 새댁. 웃음: 진지한 얼굴과 (복선) 글자의 낙차. 쿵 소리"
+  },
+  {
+   "번호": 12,
+   "화자": "새신랑",
+   "대사": "여보! 셀인 카페라는 데가 있대!",
+   "프레임": 66,
+   "여유프레임": 10,
+   "나오는그림": [
+    {
+     "id": "sin_excited",
+     "자리": "가운데",
+     "크기": "크게"
+    }
+   ],
+   "배경": "단색 #FFE1C4 + 집중선(코드)",
+   "소품": [],
+   "카메라": "다가갔다 멈춤",
+   "화면글": "",
+   "비고": "크게 한 명. 다음 화로 이어지는 갈고리"
+  }
+ ],
+ "기준만": false,
+ "장수": 3,
+ "기준다시": [],
+ "덧칠": {
+  "세기": 0.7,
+  "지시어": "white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes, pastel colors, muted color, anime coloring, masterpiece, high score, great score, absurdres",
+  "빼는말": "",
+  "추가": {
+   "엄마": "1girl, solo, mature female, middle-aged woman, grey hair, single hair bun, black-framed glasses, round eyewear, thin eyebrows, grey eyebrows, purple fur jacket, fur trim, turtleneck sweater, aran sweater, long skirt, black skirt, flats, light wrinkles",
+   "mom": "1girl, solo, mature female, middle-aged woman, grey hair, single hair bun, black-framed glasses, round eyewear, thin eyebrows, grey eyebrows, purple fur jacket, fur trim, turtleneck sweater, aran sweater, long skirt, black skirt, flats, light wrinkles",
+   "sin": "1boy, solo, adult man, black hair, short hair, black-framed glasses, round eyewear, thick eyebrows, black eyebrows, brown eyes, green hoodie, dark grey pants, white sneakers",
+   "sae": "1girl, solo, adult woman, brown hair, bob cut, blunt bangs, thick eyebrows, cream cable-knit sweater, mint green pants, pink slippers",
+   "bank": "no humans, green passbook mascot, dot eyes"
+  },
+  "선잡기": {
+   "세기": 0.65,
+   "끝": 0.75
+  },
+  "제외": [
+   "sae"
+  ]
+ }
+}
