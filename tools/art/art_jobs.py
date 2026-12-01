@@ -18,6 +18,9 @@ r"""미술팀 작업 요청 처리 — 10분마다 도는 대기 처리(plan_que
 처리한 요청은 요청\끝\ 으로 옮기고, 기록은 D:\art_train\요청\기록\<이름>.txt.
 2026-12-01 줄 나눔: 줄(그림·계산·가벼운)마다 한 번에 하나, 줄끼리는 동시에(lanes.py). 그림 줄 진행 표시는 예전 그대로 진행중.json,
   계산·가벼운 줄은 요청\줄\계산.json·가벼운.json. 공통 칸 "뒤에": ["요청이름"] — 그 요청이 줄에 있거나 도는 동안 기다림.
+2026-12-01 곁줄 인지: 곁줄(도구\곁줄.py)이 3060 으로 상비 그리기를 돌리는 동안(상비요청\곁줄.json, lanes.side_lane)은 그림 줄이 3060 을 쓰는 중으로 본다.
+  그림 줄에 새 일을 띄우지 않고(겹쳐 그리면 둘 다 장당 114초 — 22:05 사고), 계산 줄 예산에는 그림 줄 그리기 하나로 넣는다.
+  곁줄 표시가 120초 넘게 갱신이 없거나 painter 가 끝났으면 무시(곁줄이 죽어도 그림 줄이 갇히지 않음).
 """
 import glob, json, os, re, shutil, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -28,6 +31,7 @@ REQ = os.path.join(ART, "요청")
 CODE = os.path.dirname(os.path.abspath(__file__))
 EPY = r"C:\comfy\ComfyUI_windows_portable\python_embeded\python.exe"
 RUNNING = os.path.join(REQ, "진행중.json")
+SIDE = os.path.join(ART, "상비요청", LN.SIDE_NAME)   # 곁줄 표시(도구\곁줄.py 가 씀) — 판정은 lanes.side_lane
 FLAGS = (0x00000008 | 0x00000200 | 0x08000000) if os.name == "nt" else 0
 SAFE = re.compile(r"^[0-9A-Za-z가-힣_\-]{1,40}$")
 
@@ -361,6 +365,8 @@ def _run_locked(now=None):
     live = {l: _settle(l, cut[l]) for l in LN.LANES}
     pending = {n for _, n, _, _ in lane_req}
     blocked_3060 = False; said = []
+    side, side_why = LN.side_lane(SIDE, now, _alive)   # 곁줄이 3060 으로 그리는 중이면 그림 줄이 3060 을 쓰는 중으로 봄
+    if not side and "갱신 없음" in side_why: said.append("곁줄:" + side_why)   # 죽은 곁줄 표시를 무시한 사실은 기록에 남김
     for lane in LN.LANES:
         if live[lane]: said.append(f"{lane}:진행 중"); continue
         waiting = _others_waiting(lane)
@@ -371,7 +377,9 @@ def _run_locked(now=None):
             if not _ready(j): continue   # 다시 세운 요청: 그림 프로그램이 뜰 때까지(최대 10분) 기다림
             running_names = {r.get("이름") for r in live.values() if r}
             if LN.deps_waiting(j, pending - {name}, running_names): continue
-            others = [_budget(l, r) for l, r in live.items() if r]
+            if side and lane == "그림" and need[2]:
+                result = f"기다림({name}: {side_why})"; break   # 줄 안 순서를 지킴 — 곁줄이 끝나면(또는 120초 갱신 없음) 바로 시작
+            others = [_budget(l, r) for l, r in live.items() if r] + ([LN.side_budget(side, now)] if side else [])
             ok, why = LN.fits(lane, need, others, now, blocked_3060=blocked_3060)
             if not ok:
                 if lane == "그림" and need[2]: blocked_3060 = blocked_3060 or "3060" in why
@@ -433,12 +441,13 @@ def _ready(j, now=None, up=None):
 def self_test():
     """그림 프로그램·윈도 없이: 다시 세우기·기다림 판단·멈춘 감시 다시 세우기 판단·tasklist 한도."""
     import tempfile
-    global REQ, RUNNING, WATCH, WLOG
+    global REQ, RUNNING, WATCH, WLOG, SIDE
     ok = True
     def must(c, m):
         nonlocal ok; print(("  통과 " if c else "  실패 ") + m); ok = ok and bool(c)
-    d = tempfile.mkdtemp(prefix="aj_"); old = (REQ, RUNNING, WATCH, WLOG)
+    d = tempfile.mkdtemp(prefix="aj_"); old = (REQ, RUNNING, WATCH, WLOG, SIDE)
     REQ = d; RUNNING = os.path.join(d, "진행중.json"); WATCH = os.path.join(d, "감시중.json"); WLOG = os.path.join(d, "기록", "감시_기록.txt")
+    SIDE = os.path.join(d, "_상비요청", LN.SIDE_NAME)
     try:
         os.makedirs(os.path.join(d, "기록"))
         open(os.path.join(d, "기록", "s01L확인.txt"), "w", encoding="utf-8").write("=== 시작\n  그림생성 프로그램이 켜지지 않았습니다. 기록: x\n")
@@ -483,7 +492,7 @@ def self_test():
         src_ = inspect.getsource(run)
         must(src_.index("_low_guard()") < src_.index("game_check"), "멈춤 요청은 게임 검사보다 먼저 봄(학습 중에도 그리기 요청을 놓치지 않음)")
         ok = lane_test(must, d) and ok
-    finally: REQ, RUNNING, WATCH, WLOG = old
+    finally: REQ, RUNNING, WATCH, WLOG, SIDE = old
     print("자체 검사", "통과" if ok else "실패")
     return ok
 
@@ -585,6 +594,24 @@ def lane_test(must, d):
         json.dump({"이름": "옛학습", "요청": {"작업": "학습"}, "pid": 4242}, open(RUNNING, "w", encoding="utf-8"), ensure_ascii=False); st["산"].add(4242)
         put("b세트", SET); out = _run_locked()
         chk(running("계산") is None and running("그림") == "옛학습", f"옛 처리기가 쓴 진행 표시(예산 칸 없음)도 표로 예산을 메워 지킴({out})")
+
+        # 2026-12-01 곁줄 인지: 곁줄이 3060 으로 그리는 동안 그림 줄에 새 일을 안 띄움 · 죽은 표시(120초 갱신 없음·pid 끝)는 무시
+        reset(); os.makedirs(os.path.dirname(SIDE), exist_ok=True)
+        json.dump({"이름": "상비_표정", "pid": 7777, "시작초": time.time()}, open(SIDE, "w", encoding="utf-8"), ensure_ascii=False); st["산"].add(7777)
+        put("a그리기", {"작업": "그리기"}); out = _run_locked()
+        chk(running("그림") is None and os.path.exists(os.path.join(REQ, "a그리기.json")) and "곁줄" in out, f"곁줄이 그리는 중이면 그림 줄에 새 그리기를 안 띄움({out})")
+        put("b세트", SET); st["3060"] = 1200; out = _run_locked()
+        chk(running("계산") is None and "실제 남음" in out, f"곁줄은 계산 줄 예산에 그림 줄 그리기로 들어감(3060 실제 남은 양 검사)({out})")
+        st["3060"] = 11000
+        os.utime(SIDE, (time.time() - LN.SIDE_STALE - 5,) * 2); out = _run_locked()
+        chk(running("그림") == "a그리기" and "갱신 없음" in out, f"곁줄 표시가 120초 넘게 갱신 없으면 죽은 것으로 보고 그림 줄 시작 — 갇히지 않음({out})")
+        reset(); json.dump({"이름": "상비_표정", "pid": 7777}, open(SIDE, "w", encoding="utf-8"), ensure_ascii=False)
+        put("a그리기", {"작업": "그리기"}); out = _run_locked()
+        chk(running("그림") == "a그리기", f"곁줄 표시가 새것이어도 painter 가 끝났으면(pid 없음) 무시({out})")
+        reset(); json.dump({"이름": "상비_표정", "pid": 7777}, open(SIDE, "w", encoding="utf-8"), ensure_ascii=False); st["산"].add(7777)
+        put("a받기", {"작업": "본즈시드받기"}); out = _run_locked()
+        chk(running("가벼운") == "a받기", f"곁줄이 돌아도 3060 을 안 쓰는 받기 줄은 그대로 시작({out})")
+        os.remove(SIDE)
 
         chk(LN.lane_of({"작업": "실행", "파일": "모르는도구"})[0] == "그림" and LN.lane_of({"작업": "큐원"})[0] == "그림"
             and LN.lane_of({"작업": "실행", "파일": "x", "줄": "계산", "3060MB": 99999})[2] == 4000,

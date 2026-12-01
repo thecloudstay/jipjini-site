@@ -204,11 +204,26 @@ def lora_list(o, default, R):
     n = lora_name(v) if v else default
     return [(n, float(o.get("학습파일세기") or R.get("학습파일세기", 0.8)))] if n else []
 
+STEPS_MIN, STEPS_MAX = 8, 60
+
+def order_steps(o):
+    """주문 「걸음」(2026-12-01 세트·배경 속도 채택 — 값은 도구\세트일괄.py SET_STEPS 한 곳) → 그리기 걸음 수 또는 None(단계 값 그대로).
+    인물이 있는 주문(얼굴 고침이 붙는 인물·얼굴·표정판)에는 쓰지 않는다: 그 그림은 속도시험(사람 없는 세트 4장)으로 확인하지 않았고,
+    얼굴 고침(42)도 단계 걸음을 그대로 쓴다. 값은 8~60 으로 묶음."""
+    v = o.get("걸음")
+    if v is None or isinstance(v, bool): return None
+    if o.get("인물") or o.get("_얼굴학습") or o.get("종류") == "인물층": return None
+    try: v = int(v)
+    except Exception: return None
+    return max(STEPS_MIN, min(STEPS_MAX, v))
+
 def workflow(o, stage, R, lora):
     S = (R.get("단계") or {}).get(stage) or {"w": 832, "h": 1216, "steps": 28, "cfg": 5.0}
     if o.get("크기"):   # 2026-11-30 크레딧 스티커(동물·소품 768×768): 주문 한 건만 그림 크기를 바꿈(32 배수로 맞춤). 걸음·안내 세기는 단계 값 그대로
         w, h = (list(o["크기"]) + [None])[:2]; S = dict(S, w=max(256, round(int(w) / 32) * 32), h=max(256, round(int(h or w) / 32) * 32))
     pos, neg = prompt_of(o, R)
+    st_ = order_steps(o)
+    if st_: S = dict(S, steps=st_)   # 그리기(5)만 — 얼굴 고침은 인물 주문에만 붙고, 인물 주문은 order_steps 가 None
     lora = lora or []
     if lora:   # 학습 파일을 쓸 때는 학습 때 붙인 부름말을 맨 앞에(공개 판은 그 판의 부름말)
         pre = ", ".join(t for t in dict.fromkeys(trig_of(n) for n, _ in lora) if t)
@@ -932,6 +947,14 @@ def self_test():
         oc = {k: v for k, v in o.items() if k not in ("깊이", "윤곽")}
         wf, pos, neg = workflow(oc, "완성", R, [])
         must(wf["4"]["inputs"]["width"] == 1152 and wf["4"]["inputs"]["height"] == 864, "배경판 크기 1152×864")
+        # 2026-12-01 세트·배경 걸음 20(속도시험 채택): 주문 「걸음」은 인물 없는 그림에만, 인물·얼굴·표정판은 단계 걸음(28) 그대로
+        must(wf["5"]["inputs"]["steps"] == 28, "주문에 걸음이 없으면 단계 걸음(28)")
+        wf20, _p, _n = workflow(dict(oc, 걸음=20), "완성", R, [])
+        must(wf20["5"]["inputs"]["steps"] == 20 and wf20["4"]["inputs"]["width"] == 1152, "세트·배경 주문 걸음 20 이 그리기에 걸림(크기는 그대로)")
+        must(order_steps({"걸음": 20, "인물": ["sae"]}) is None and order_steps({"걸음": 20, "종류": "인물층"}) is None
+             and order_steps({"걸음": 20, "_얼굴학습": [("x", 1.0)]}) is None, "인물·인물층·표정 학습 주문에는 걸음을 안 씀(28 유지)")
+        must(order_steps({"걸음": 3}) == STEPS_MIN and order_steps({"걸음": "x"}) is None and order_steps({"걸음": True}) is None and order_steps({}) is None,
+             "걸음 값 검사(8~60, 글자·참거짓 무시)")
         got = add_controls(wf, o, R, exists=lambda p: True, union_ok=True)
         must(got == ["깊이", "윤곽"], f"깊이·윤곽 둘 다 붙음 {got}")
         must(wf["81"]["inputs"]["type"] == "depth" and wf["85"]["inputs"]["type"] == "canny/lineart/anime_lineart/mlsd", "유니온 종류 이름")
