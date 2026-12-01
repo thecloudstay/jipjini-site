@@ -61,5 +61,12 @@ if __name__ == "__main__":
     try: sys.stdout.reconfigure(encoding="utf-8")
     except Exception: pass
     if len(sys.argv) > 1 and sys.argv[1] == "한번": print(화면()); sys.exit(0)
+    try:   # 창을 눌러도 멈추지 않게(빠른 편집 끔) + 깜빡임 없이 덮어쓰기(글자 제어 켬). 2026-12-01: 창을 누르면 「선택」 상태가 되어 지운 뒤 검은 화면에서 멈췄음
+        import ctypes
+        k = ctypes.windll.kernel32; hi = k.GetStdHandle(-10); ho = k.GetStdHandle(-11); m = ctypes.c_uint()
+        k.GetConsoleMode(hi, ctypes.byref(m)); k.SetConsoleMode(hi, (m.value & ~0x0040) | 0x0080)
+        k.GetConsoleMode(ho, ctypes.byref(m)); k.SetConsoleMode(ho, m.value | 0x0004)
+    except Exception: pass
+    os.system("cls")
     while True:
-        os.system("cls"); print(화면(), flush=True); time.sleep(5)
+        t = 화면(); sys.stdout.write("\x1b[H" + "\n".join(x + "\x1b[K" for x in t.split("\n")) + "\x1b[J"); sys.stdout.flush(); time.sleep(5)
