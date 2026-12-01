@@ -51,6 +51,48 @@ def put_request(art, name, body):
     os.replace(tmp, p); print("요청 넣음", name, flush=True); return name
 
 
+def cast_gate(pre, cam):
+    """뼈대 컷 한 장의 인형 ↔ 콘티 인물 대조(set_build.cast_census). 콘티 밖 인형이 보이거나 보는대상이 안 보이면 「일치」 거짓."""
+    try: return B.cast_census(pre, [p.get("누구") for p in cam.get("배치인물") or []], cam.get("보는대상") or [])
+    except Exception as e: return {"못잼": f"{type(e).__name__} {e}"[:160], "일치": None}
+
+
+def cen_msg(cen):
+    s = f"뼈대 인형 수 {cen.get('보인인형수')} ≠ 콘티 인물 수 {cen.get('콘티수')}"
+    if cen.get("더"): s += " — 콘티 밖 인형: " + "·".join(cen["더"])
+    if cen.get("빠짐"): s += " — 안 보이는 보는대상: " + "·".join(cen["빠짐"])
+    return s
+
+
+def cast_selftest():
+    """블렌더 없이: 가짜 배우A·B·뼈대 잰값으로 인형 대조(세 번째 인형이면 걸림, 콘티대로면 통과)."""
+    import tempfile, shutil
+    import numpy as np
+    from PIL import Image
+    d = tempfile.mkdtemp(prefix="인형대조_"); ok = True
+    try:
+        pre = os.path.join(d, "부동산앞_컷k03f"); H, W = 120, 160
+        A = np.zeros((H, W, 3), np.uint8); A[20:110, 20:40, 0] = 1; A[10:110, 100:120, 0] = 2; A[60:72, 64:68, 0] = 4   # sae · sin · 멀리 작은 broker(덩어리 3번)
+        Image.fromarray(A).save(pre + "_배우A.png"); Image.fromarray(A).save(pre + "_배우B.png")
+        B._dump(pre + "_배우뼈대.json", {"사람": [{"번호": 0, "누구": "sae"}, {"번호": 1, "누구": "sin"}]})
+        B._dump(os.path.join(d, "배우_모양.json"), {"각도": {"부동산앞_컷k03f": {"사람": [{"번호": i, "누구": n} for i, n in enumerate(["sae", "delivery", "seller", "broker"])]}}})
+        cam = {"배치인물": [{"누구": "sae"}, {"누구": "sin"}], "보는대상": ["sin"]}
+        c1 = cast_gate(pre, cam); ok &= c1["일치"] is False and c1["더"] == ["broker"] and c1["보인인형수"] == 3
+        A[60:72, 64:68, 0] = 0; Image.fromarray(A).save(pre + "_배우A.png"); Image.fromarray(A).save(pre + "_배우B.png")
+        c2 = cast_gate(pre, cam); ok &= c2["일치"] is True and c2["보인인형수"] == 2 and not c2["먼"]
+        c3 = cast_gate(pre, dict(cam, 보는대상=["sin", "eomma"])); ok &= c3["일치"] is False and c3["빠짐"] == ["엄마"]
+        S = {"방": {"가로": 12, "세로": 14, "높이": 8, "야외": True}, "배우자리": [{"누구": "sae", "자리": [5, 6], "자세": "서기", "몸방향": 90, "컷": ["k03f"]}],
+             "행인자리": [{"누구": "broker", "자리": [3.0, 11.6], "자세": "서기", "방향": 180}, {"누구": "seller", "자리": [11.3, 11.3], "자세": "앉기", "방향": 180, "컷": ["k03a"]}]}
+        cams = [{"id": "부동산앞_컷k03f", "자리": [6.4, 3.6, 1.5], "보는점": [6, 6, 0.9], "세로화각": 46, "컷": "k03f", "배치인물": [{"누구": "sae", "자리": [5, 6], "자세": "서기"}, {"누구": "sin", "자리": [6, 6], "자세": "두팔들기"}]},
+                {"id": "부동산앞_컷k03a", "자리": [5.5, 0.8, 1.4], "보는점": [5.5, 6, 1.7], "세로화각": 50},
+                {"id": "부동산앞_전경", "자리": [5.5, 0.8, 1.4], "보는점": [5.5, 6, 1.7], "세로화각": 50}]
+        sh = {x["id"]: [p["누구"] for p in x["인물"]] for x in B.scene3d_list(S, {"카메라": cams})}
+        ok &= sh["부동산앞_컷k03f"] == ["sae", "sin"] and sh["부동산앞_컷k03a"] == ["sae", "seller"] and sh["부동산앞_전경"] == ["sae", "broker", "seller"]
+        print("  인형 대조:", c1.get("더"), c2.get("일치"), c3.get("빠짐"), sh)
+    finally: shutil.rmtree(d, ignore_errors=True)
+    print("인형 수 ↔ 콘티 자체검사:", "통과" if ok else "실패"); return bool(ok)
+
+
 def chain_selftest():
     import tempfile, shutil
     d = tempfile.mkdtemp(prefix="뼈대이음_"); ok = True
@@ -65,7 +107,7 @@ def chain_selftest():
 
 
 def main(a):
-    if a and a[0] == "자체검사": return 0 if (RC.self_test() and CK.self_test() and chain_selftest()) else 1
+    if a and a[0] == "자체검사": return 0 if (RC.self_test() and CK.self_test() and chain_selftest() and cast_selftest()) else 1
     chain = "--이음끔" not in a; a = [x for x in a if x != "--이음끔"]
     flags = [x for x in a if x.startswith("--")]; pos = [x for x in a if not x.startswith("--")]
     place, t, who, ang = (pos + ["식탁", "밤", "sae", "중간"][len(pos):])[:4]
@@ -130,7 +172,9 @@ def main(a):
         for s in act["장"]:
             c = (S.get("컷카메라") or {}).get(s["id"])
             if not (c and "자리" in c): nocam.append(f"{place}_컷{s['id']}"); continue
-            if c and "자리" in c: cams.append({"자리": c["자리"], "보는점": c["보는점"], "세로화각": c["세로화각"], "기울기": c.get("기울기") or 0.0, "화면": [B.W0, B.H0], "id": f"{place}_컷{s['id']}", "각도": f"컷 {s['id']}"})
+            if c and "자리" in c: cams.append({"자리": c["자리"], "보는점": c["보는점"], "세로화각": c["세로화각"], "기울기": c.get("기울기") or 0.0, "화면": [B.W0, B.H0], "id": f"{place}_컷{s['id']}", "각도": f"컷 {s['id']}",
+                                               "컷": s["id"], "배치인물": [dict(p) for p in s.get("인물") or []], "보는대상": list((s.get("카메라") or {}).get("보는대상") or [])})
+            # 고침 2026-12-02(03-6): 카메라에 그 컷 콘티 인물을 실어 보냄 — set_build.cut_people 이 이 사람만 세움(행인 인형이 모든 컷에 서던 것)
         if not cams:   # 찍을 컷이 0 이면 블렌더를 안 띄우고 실패로 끝냄(예전엔 종료 값 0·이음 없음으로 조용히 끝남)
             rec["전체"] = {"컷": [{"컷": x, "통과": False, "실패": ["카메라 없음(세트 컷카메라에 이 컷이 없거나 「자리」 없음)"]} for x in nocam],
                           "통과": f"0/{len(nocam)}", "건너뜀": 0, "카메라없음": len(nocam)}
@@ -140,7 +184,13 @@ def main(a):
         skip = {x["컷"]: x["까닭"] for x in (rr.get("건너뛴컷") or [])}   # 고침 2026-12-01(뼈대 원인 ①): 깊이 포화로 건너뛴 컷은 까닭을 그대로 적음
         for c in cams:
             if c["id"] in skip: rows.append({"컷": c["id"], "통과": False, "실패": ["건너뜀: " + skip[c["id"]]]}); continue
-            res = CK.evaluate(os.path.join(root, "전체"), None, c["id"], mp); rows.append({"컷": c["id"], "통과": res["통과"], "실패": res["실패"]})
+            res = CK.evaluate(os.path.join(root, "전체"), None, c["id"], mp)
+            row = {"컷": c["id"], "통과": res["통과"], "실패": list(res["실패"]), "콘티인물": [p.get("누구") for p in c["배치인물"]]}
+            cen = cast_gate(os.path.join(root, "전체", c["id"]), c)   # 그리기 전에: 인형 수 ≠ 콘티 인물 수면 이 컷은 불합격(컷그리기가 안 씀)
+            row["인형"] = cen
+            if cen.get("일치") is False:
+                row["통과"] = False; row["실패"].append(cen_msg(cen))
+            rows.append(row)
         rec["전체"] = {"컷": rows, "통과": f"{sum(r['통과'] for r in rows)}/{len(rows)}", "건너뜀": len(skip), "카메라없음": len(nocam), "블렌더끝코드": rr.get("블렌더끝코드"), "초": tr}; print("배치 전체", rec["전체"]["통과"], "· 건너뜀", len(skip))
         code = code or (0 if all(r["통과"] for r in rows) else 1)
         B._dump(rec_p, rec)   # 기록을 먼저 써야 컷그리기가 뼈대 컷을 읽음

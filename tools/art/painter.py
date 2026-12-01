@@ -60,7 +60,11 @@ def prompt_of(o, R):
     com = o.get("공통") or R.get("공통", "")
     if o.get("자세") and "서기" not in o["자세"]:   # 앉기·걷기 뼈대인데 공통의 「서 있음·정면」이 남아 자세와 싸우던 것
         com = ", ".join(t for t in com.split(", ") if t.strip() not in ("standing", "front view"))
-    parts = [person(pid).get("지시어", "") for pid in o.get("인물") or []] + [com]   # 사람이 아닌 그림(동물·식물·소품)은 주문서의 「공통」으로 바꿔 씀
+    drop = {x.strip().lower() for x in o.get("인물지시어_뺌") or []}   # 고침 2026-12-02(03-6): 뼈대 자세와 싸우는 인물 기본 낱말(예: 팔 든 컷의 「hands in pockets」)을 이 주문에서만 뺌
+    def _pw(pid):
+        t = person(pid).get("지시어", "")
+        return ", ".join(x for x in t.split(", ") if x.strip().lower() not in drop) if drop else t
+    parts = [_pw(pid) for pid in o.get("인물") or []] + [com]   # 사람이 아닌 그림(동물·식물·소품)은 주문서의 「공통」으로 바꿔 씀
     for pid in o.get("인물") or []:
         p = person(pid)
         for fld, dic in (("표정", "표정"), ("자세", "자세"), ("몸짓", "자세")):
@@ -91,6 +95,7 @@ def prompt_of(o, R):
     neg = [R.get("빼는말", "")]
     for pid in o.get("인물") or []:
         P = person(pid); neg += P["빼는말_그림"] if "빼는말_그림" in P else P.get("금지꼬리표", [])   # 판11: 긴 금지 목록이 눈썹·머리색을 바꿔, 그릴 때는 짧은 목록만
+    if o.get("빼는말_추가"): neg.append(o["빼는말_추가"])   # 고침 2026-12-02(03-6): 배우 층 인원 밖 사람 막기(기본 빼는 말 뒤에 덧붙임)
     # 원인 가르기용: 주문서가 지시어·빼는 말을 통째로 정하면 그대로 씀(옛 판을 글자 그대로 되살려 한 가지씩만 바꿔 보기)
     return (o.get("지시어_통째") or ", ".join(x.strip(" ,") for x in parts if x),
             o.get("빼는말_통째") or ", ".join(x.strip(" ,") for x in neg if x))
@@ -1083,6 +1088,15 @@ def self_test():
         must("shutil.move(comfy.out_path(imgs[0]), work)" in ps and "dst" not in lp and ps.index("os.replace(work, dst)") < ps.index('open(dst[:-4] + ".json"')
              and "if os.path.exists(dst): continue" in ps, "그리는 중 파일은 임시 자리, 끝난 뒤 이름 바꾸기 · 완성 자리에 있으면 건너뜀(선점 뒤 이어 그리기 손실 없음)")
     finally: comfy.has_node, comfy.to_input = h0, t0
+    p0 = globals()["person"]   # 2026-12-02(03-6): 팔 든 컷에서 인물 기본 낱말 빼기 · 빼는 말 덧붙임
+    globals()["person"] = lambda pid: {"지시어": "1boy, adult man, (round glasses:1.2), hands in pockets", "빼는말_그림": ["hat"]}
+    try:
+        pp, nn = prompt_of({"인물": ["rang"], "공통": "white background", "인물지시어_뺌": ["hands in pockets"], "몸짓_꼬리표": "arms up",
+                            "구도_꼬리표": "1boy", "빼는말_추가": "extra person"}, {"빼는말": "x"})
+        must("hands in pockets" not in pp and "arms up" in pp and "round glasses" in pp and nn.endswith("extra person"), f"인물 낱말 빼기·빼는 말 덧붙임: {pp[:80]} / {nn}")
+        pq, _ = prompt_of({"인물": ["rang"], "공통": "white background"}, {"빼는말": "x"})
+        must("hands in pockets" in pq, "뺄 낱말이 없으면 인물 지시어 그대로")
+    finally: globals()["person"] = p0
     print("자체 검사", "통과" if ok else "실패")
     return ok
 

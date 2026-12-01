@@ -80,11 +80,19 @@ EYE_WAIT_MAX = 24 * 3600        # 눈 검수 답을 이만큼 넘게 못 받은 
 WAIT_MAX = 3                    # 같은 뼈대를 이만큼 기다려도 안 생기면 멈추고 알림(무한 반복 막기)
 RIG_FILES = ("_셀.png", "_깊이8.png", "_윤곽.png", "_배우A.png", "_배우B.png", "_배우깊이8.png", "_배우윤곽.png")
 FACE_PART = 6                   # set_rig_core.PID["얼굴"]
+HAIR_PART = 7                   # set_rig_core.PID["머리카락"]
+ARM_PART = (2, 3)               # set_rig_core.PID 「오른팔」·「왼팔」
 # 컷 카메라 크기 → 세트일괄 여섯 각도 중 칠 결 참고로 가장 가까운 것
 SIZE_TO_ANGLE = {"원경": "대원경", "대원경": "대원경", "전신": "전경", "끼워 넣기": "가까이", "무릎": "중간", "허리": "중간", "가슴": "가까이", "얼굴": "가까이"}
 TILT_TO_ANGLE = {"내려보기": "부감", "올려보기": "낮은앙각"}
 BG_WORDS = "Keep every object exactly where it is in the base image; only repaint it as hand-painted poster color with brush texture."
 ACT_STYLE = "white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, round face, big round eyes"
+FAR_STYLE = "small figure, distant, full body"   # 먼 인물 층 — art/인물/점경_명단.json 「공통_지시어」의 몸 크기 낱말
+# 고침 2026-12-02(03-6): 배치(콘티) 자세 이름 → 배우 층 몸짓 낱말. 뼈대 그림에서 잰 팔 듦과 합쳐 씀(배치에 없던 자세도 뼈대가 말해 줌)
+POSE_WORDS = {"두팔들기": "arms up, both arms raised above head", "만세": "arms up, both arms raised above head", "손흔들기": "waving, one arm raised",
+              "앉기": "sitting", "걷기": "walking", "두손모으기": "hands together, own hands clasped", "엎드림": "lying on stomach", "달리기": "running"}
+ARM_BUSY = ("hands in pockets", "arms at sides", "relaxed hands")   # 팔을 든 사람이면 인물 기본 지시어에서 이 낱말을 이 주문에서만 뺌(rang 「hands in pockets」)
+CROWD_NEG = "crowd, background people, extra person, doll, mannequin, figurine"   # 배우 층 인원 밖 사람 막기(빼는말_추가)
 
 try:
     import 공정우선순위 as PR
@@ -250,7 +258,21 @@ def find_rig(place, pic):
     _, _, t, d, _ = max(ok, key=lambda c: c[1]); folder = os.path.join(d, "전체")
     miss = [s for s in RIG_FILES if not os.path.exists(os.path.join(folder, cid + s))]
     if miss: return None, WAIT_RIG + "(뼈대 컷 지도 없음: " + " ".join(miss) + ")"
-    return {"장소": place, "시간": t, "폴더": folder, "cid": cid}, None
+    row = next((c[4] for c in ok if c[3] == d), {}) or {}
+    return {"장소": place, "시간": t, "폴더": folder, "cid": cid, "행": row}, None
+
+
+def cut_cast(ep, place, pic, row=None, fallback=None):
+    r"""고침 2026-12-02(03-6): 컷의 콘티 인물 — 배치_동작\<화>_<장소>.json 그 컷 → 뼈대 기록 행 「콘티인물」 → 구성 「배치인물」 차례.
+    → {"이름": [...], "자세": {이름: 자세}, "보는대상": [...], "출처": …} 또는 None(콘티를 모름 — 대조 없이 예전대로)."""
+    act = _load(os.path.join(P()["art"], "배치_동작", f"{ep}_{place}.json"), {}) or {}
+    s = next((x for x in act.get("장") or [] if x.get("id") == pic), None)
+    if s and s.get("인물"):
+        return {"이름": [p.get("누구") for p in s["인물"] if p.get("누구")], "자세": {p.get("누구"): p.get("자세") for p in s["인물"]},
+                "보는대상": list((s.get("카메라") or {}).get("보는대상") or []), "출처": f"배치_동작 {ep}_{place} {pic}"}
+    if row and row.get("콘티인물"): return {"이름": list(row["콘티인물"]), "자세": {}, "보는대상": [], "출처": "뼈대 기록 콘티인물"}
+    if fallback: return {"이름": list(fallback), "자세": {}, "보는대상": [], "출처": "구성 배치인물"}
+    return None
 
 
 def load_fx():
@@ -322,6 +344,7 @@ def plan(ep, a):
             if err.startswith(WAIT_RIG): r["뼈대대기"] = True
             continue
         r.update(시간=rig["시간"], 뼈대=rig["폴더"], cid=rig["cid"], 층=want, 그릴장수=len(want))
+        r["콘티"] = cut_cast(ep, place, pic, rig.get("행"), r.get("배치인물"))
         if tgt == "배경만": r["합성"] = "기존 인물 층 + 새 배경 층(합성은 시사조립·조정 몫)"
         elif tgt == "인물만": r["합성"] = "새 배우 층 + 기존 배경(합성은 시사조립·조정 몫)"
     pull_ahead(rows)
@@ -470,20 +493,107 @@ def prep(rig, ep):
     e = _img(os.path.join(out, sb + "_윤곽.png"), "L") > 0; info["배경선비율"] = round(float(e.mean()), 4)
     if info["배경선비율"] > 0.35: info["걸림"].append(f"배경 윤곽 선 화소 {info['배경선비율']} > 0.35(소음 의심)")
     if info["배경선비율"] < 0.002: info["걸림"].append("배경 윤곽 선이 거의 없음 — 선따름을 잴 수 없음")
-    # 배우 층
-    shutil.copyfile(pre + "_배우윤곽.png", os.path.join(out, sa + "_윤곽.png"))
-    shutil.copyfile(pre + "_배우깊이8.png", os.path.join(out, sa + "_깊이8.png"))
-    _save((_grow(vis, 4) * 255).astype(np.uint8), os.path.join(out, sa + "_가림.png"))
-    info["인형비율"] = round(float(vis.mean()), 4)
+    # 배우 층 — 고침 2026-12-02(03-6): 콘티 인물과 대조해 콘티 밖 인형은 조건 그림에서 빼고, 먼 콘티 인물은 「먼배우」 층으로 가름
+    act_layers(pre, out, sa, A, rig.get("콘티"), info)
     # 얼굴 상자(사람마다) — 눈입합성 설정 초안용
     who, part = A[..., 0].astype(int) - 1, A[..., 1].astype(int) - 1; faces = {}
     for pn in sorted(set(np.unique(who[who >= 0]).tolist())):
+        if info.get("배우번호") is not None and pn + 1 not in info["배우번호"]: continue
         ys, xs = np.nonzero((who == pn) & (part == FACE_PART))
         if len(ys) > 30: faces[int(pn)] = [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]
     info["얼굴상자"] = faces
-    mj = _load(pre + "_배우뼈대.json", {}) or {}
-    info["사람"] = [str(m.get("누구")) for m in (mj.get("사람") or [])]
+    if info.get("사람") is None:
+        mj = _load(pre + "_배우뼈대.json", {}) or {}
+        info["사람"] = [str(m.get("누구")) for m in (mj.get("사람") or [])]
     return info
+
+
+def _far_ratio():
+    DF = _df()
+    try: L = (DF.limits()[0] or {}) if DF is not None else {}
+    except Exception: L = {}
+    v = (L.get("먼인물") or {}).get("키비")
+    return float(v) if v else None
+
+
+def arm_words(B, v):
+    """뼈대 인형만 찍은 부위 그림(배우B: R = 사람+1, G = 부위+1)에서 사람 v 의 팔이 머리 꼭대기보다 높은지 → 든 팔 수(0·1·2)."""
+    import numpy as np
+    R, G = B[..., 0].astype(int), B[..., 1].astype(int) - 1; me = R == v
+    head = me & ((G == FACE_PART) | (G == HAIR_PART))
+    if not head.any(): return 0
+    top = int(np.nonzero(head)[0].min()); up = 0
+    for part in ARM_PART:
+        am = me & (G == part)
+        if int(am.sum()) >= 20 and int(np.nonzero(am)[0].min()) < top: up += 1
+    return up
+
+
+def pose_say(name, pose, up):
+    """배치 자세 + 뼈대에서 잰 팔 → (몸짓 낱말 목록, 인물 지시어에서 뺄 낱말 목록)."""
+    key = pose.get("동작") if isinstance(pose, dict) else pose
+    words = [POSE_WORDS[key]] if key in POSE_WORDS else []
+    if up >= 2 and not any("arms up" in w for w in words): words.append(POSE_WORDS["두팔들기"])
+    elif up == 1 and not any("raised" in w for w in words): words.append("one arm raised")
+    drop = list(ARM_BUSY) if (up or any(("raised" in w or "waving" in w or "arms up" in w) for w in words)) else []
+    return words, drop
+
+
+def act_layers(pre, out, sa, A, cast, info):
+    r"""뼈대 컷 배우 지도 → 이 컷의 배우 층(과 먼배우 층) 조건 그림. 고침 2026-12-02(03-6 세 번째 인형):
+    예전엔 뼈대 컷에 찍힌 인형을 모두 배우 층 조건으로 넘겨, 콘티에 없는 broker 덩어리 인형(8.7m 뒤)이 윤곽·깊이·가림에 남았고
+    결함검사도 그 자리를 「인형 안」으로 봐 세 번째 형체를 통과시켰다.
+    규칙 ① 콘티 밖 인형 → 배우 조건 그림(윤곽·깊이·가림)에서 지움(「뺀인형」)
+         ② 콘티 인물이 보는대상인데 안 보임 → 「배우걸림」(그리기 전에 뺌)
+         ③ 콘티 인물 중 화면 키가 먼인물 문턱(점경 1/6) 미만 → 「먼배우」 층으로 따로(조건 그림 <컷id>_먼배우_*)
+    콘티를 모르면(배치·기록·구성 모두 없음) 예전대로 전부 배우 층, 「인형대조」에 까닭을 남김."""
+    import numpy as np
+    import set_build as SB
+    vis_all = (A[..., 0].astype(int) - 1) >= 0
+    E = _img(pre + "_배우윤곽.png", "L"); D = _img(pre + "_배우깊이8.png", "RGB")
+    Bp = pre + "_배우B.png"; B = _img(Bp, "RGB") if os.path.exists(Bp) else A
+    RA, RB = A[..., 0].astype(int), B[..., 0].astype(int)
+    allv = sorted(set(np.unique(RB[RB >= 1]).tolist()) | set(np.unique(RA[RA >= 1]).tolist()))
+    near, far, drop, cen = list(allv), [], [], None
+    if cast and cast.get("이름"):
+        try: cen = SB.cast_census(pre, cast["이름"], cast.get("보는대상") or [], _far_ratio())
+        except Exception as e: cen = {"못잼": f"{type(e).__name__} {e}"[:160]}
+    if cen and not cen.get("못잼"):
+        near, far, drop = [], [], []
+        for row in cen["인형"]:
+            v = row["번호"] + 1
+            (drop if row["콘티"] is False else far if row["누구"] in cen["먼"] else near).append(v)   # 이름 모르는 인형은 예전대로 배우 층
+        if cen["빠짐"]: info["배우걸림"] = "보는대상이 뼈대 컷에 안 보임: " + "·".join(cen["빠짐"])
+        info["인형대조"] = {k: cen.get(k) for k in ("콘티", "보인인형수", "더", "빠짐", "먼", "먼문턱", "모름")}; info["인형대조"]["출처"] = cast.get("출처")
+    else:
+        info["인형대조"] = {"못잼": (cen or {}).get("못잼") or "콘티 인물을 모름(배치_동작·뼈대 기록·구성 모두 없음) — 대조 없이 전부 배우 층"}
+    names = SB.doll_names(pre)
+    nm = lambda vs: [SB.same_who(names.get(v) or f"p{v - 1}") for v in vs]
+    info["뺀인형"] = nm(drop)
+
+    def layer(keep, tag):
+        km = np.isin(RB, keep) | np.isin(RA, keep); other = np.isin(RB, [v for v in allv if v not in keep]) | np.isin(RA, [v for v in allv if v not in keep])
+        e = E.copy(); e[_grow(other, 3) & ~_grow(km, 1)] = 0
+        d = D.copy(); d[_grow(other, 1) & ~km] = 0
+        _save(e, os.path.join(out, tag + "_윤곽.png")); _save(d, os.path.join(out, tag + "_깊이8.png"))
+        vk = vis_all & np.isin(RA, keep); _save((_grow(vk, 4) * 255).astype(np.uint8), os.path.join(out, tag + "_가림.png"))
+        return vk
+    if drop or far: vis = layer(near, sa)
+    else:
+        shutil.copyfile(pre + "_배우윤곽.png", os.path.join(out, sa + "_윤곽.png"))
+        shutil.copyfile(pre + "_배우깊이8.png", os.path.join(out, sa + "_깊이8.png"))
+        vis = vis_all; _save((_grow(vis, 4) * 255).astype(np.uint8), os.path.join(out, sa + "_가림.png"))
+    info["인형비율"] = round(float(vis.mean()), 4); info["배우번호"] = list(near)
+    poses = (cast or {}).get("자세") or {}; say, dropw = {}, set()
+    for v in near + far:
+        who = nm([v])[0]; w, dw = pose_say(who, poses.get(who), arm_words(B, v))
+        if w: say[who] = w
+        dropw |= set(dw)
+    info["자세말"] = say; info["인물지시어_뺌"] = sorted(dropw)
+    if cen and not cen.get("못잼"): info["사람"] = nm(near)
+    if far:
+        sf = sa.rsplit("_", 1)[0] + "_먼배우"; vf = layer(far, sf)
+        info.update(먼배우=sf, 먼사람=nm(far), 먼배우번호=list(far), 먼인형비율=round(float(vf.mean()), 4))
 
 
 # ───────────────────────── 주문 ─────────────────────────
@@ -530,17 +640,43 @@ def make_orders(R, rows, info_by, a, ep):
             out.append(o)
         if "배우" in r["층"]:
             if inf["인형비율"] < 0.002:
-                r.setdefault("빠진층", []).append("배우(인형이 화면에 거의 없음)"); continue
-            f = os.path.join(inf["폴더"], inf["배우"]); e, d = ACT_CTRL[0]
-            people = [WHO.get(x, x) for x in inf.get("사람") or []] or list(r.get("배치인물") or [])
-            people = [p for i, p in enumerate(people) if p and p not in people[:i]]
-            o = {"id": f"{base}-배우-1차", "종류": "인물층", "단계": "완성", "씨앗": SEED_ACT, "인물": people, "자세": "없음",
-                 "배경": "흰 바탕", "공통": ("solo, " if len(people) == 1 else "") + ACT_STYLE, "등신검사": False, "크기": inf["크기"],
-                 "장면": f"{r['컷']} {r['그림']} 배우 층 — 뼈대 인형 깊이·윤곽(흰 바탕, 인형 자리로 오려 층으로)",
-                 "깊이": {"그림": rel(f + "_깊이8.png"), "세기": d, "끝": 0.8}, "윤곽": {"그림": rel(f + "_윤곽.png"), "세기": e, "끝": 0.7},
-                 "먼저": False, "쓰는곳": "1화 컷 그리기(뼈대 컷 → 배우 층)", "_컷": dict(meta, 층="배우", 각도=inf["배우"], 세기=e)}
-            out.append(o)
+                r.setdefault("빠진층", []).append("배우(인형이 화면에 거의 없음)")
+            else:
+                out.append(act_order(base, r, inf, meta, inf.get("사람"), inf["배우"], inf["인형비율"], inf.get("배우번호"), WHO, far=False))
+        if "먼배우" in r["층"] and inf.get("먼배우"):
+            out.append(act_order(base, r, inf, meta, inf.get("먼사람"), inf["먼배우"], inf.get("먼인형비율"), inf.get("먼배우번호"), WHO, far=True))
     return out
+
+
+def count_tags(people):
+    r"""고침 2026-12-02(03-6): 인물 수 꼬리표 — 인물 설정(규격서\인물\<id>.json 「지시어」)의 1girl·1boy 를 세어 「2girls」 「1girl, 1boy」 꼴로. 한 사람이면 solo."""
+    if len(people) == 1: return "solo"
+    g = b = 0
+    for pid in people:
+        t = str((_load(os.path.join(P()["art"], "규격서", "인물", pid + ".json"), {}) or {}).get("지시어") or "")
+        g += "1girl" in t; b += "1boy" in t
+    tags = ([f"{g}girl" + ("s" if g > 1 else "")] if g else []) + ([f"{b}boy" + ("s" if b > 1 else "")] if b else [])
+    return ", ".join(tags + ([f"{len(people)} people"] if len(people) > 1 else []))
+
+
+def act_order(base, r, inf, meta, names, tag, ratio, keep, WHO, far=False):
+    """배우 층(또는 먼배우 층) 주문 한 장. 「인원」 = 콘티 인물 수(결함검사 기대 인원의 1순위) · 몸짓 꼬리표 = 배치 자세 + 뼈대에서 잰 팔."""
+    f = os.path.join(inf["폴더"], tag); e, d = ACT_CTRL[0]
+    people = [WHO.get(x, x) for x in names or []] or ([] if far else list(r.get("배치인물") or []))
+    people = [p for i, p in enumerate(people) if p and p not in people[:i]]
+    say = inf.get("자세말") or {}
+    words = [w for x in names or [] for w in say.get(x, [])]
+    words = [w for i, w in enumerate(words) if w not in words[:i]]
+    layer = "먼배우" if far else "배우"
+    o = {"id": f"{base}-{layer}-1차", "종류": "인물층", "단계": "완성", "씨앗": SEED_ACT + (101 if far else 0), "인물": people, "자세": "없음",
+         "인원": len(people), "구도_꼬리표": count_tags(people), "빼는말_추가": CROWD_NEG,
+         "배경": "흰 바탕", "공통": ACT_STYLE + (", " + FAR_STYLE if far else ""), "등신검사": False, "크기": inf["크기"],
+         "장면": f"{r['컷']} {r['그림']} {layer} 층 — 뼈대 인형 깊이·윤곽(흰 바탕, 인형 자리로 오려 층으로)" + (" · 먼 인물(화면 키 1/6 미만)" if far else ""),
+         "깊이": {"그림": rel(f + "_깊이8.png"), "세기": d, "끝": 0.8}, "윤곽": {"그림": rel(f + "_윤곽.png"), "세기": e, "끝": 0.7},
+         "먼저": False, "쓰는곳": f"1화 컷 그리기(뼈대 컷 → {layer} 층)", "_컷": dict(meta, 층=layer, 각도=tag, 세기=e, 배우번호=keep)}
+    if words: o["몸짓_꼬리표"] = ", ".join(words); o["_컷"]["자세말"] = words
+    if inf.get("인물지시어_뺌") and words: o["인물지시어_뺌"] = list(inf["인물지시어_뺌"])
+    return o
 
 
 def retry_order(o):
@@ -606,7 +742,8 @@ def defects(o, png, r, bid=None, first=False):
     q = os.path.join(DF.rec_dir(), "눈검수대기", rid + ".json")
     if not os.path.exists(q):
         folder = os.path.join(P()["art"], o["_컷"]["폴더"].replace("/", os.sep)); cpre = os.path.join(folder, o["_컷"]["각도"].rsplit("_", 1)[0])
-        q = DF.eye_request(dict(d, id=rid), bid or o["_컷"]["컷"], cpre + "_배경_셀.png", cpre + "_배우_가림.png")
+        doll = cpre + "_배우_가림.png" if o["_컷"]["층"] == "배경" else os.path.join(folder, o["_컷"]["각도"] + "_가림.png")
+        q = DF.eye_request(dict(d, id=rid), bid or o["_컷"]["컷"], cpre + "_배경_셀.png", doll)
         if q:   # 답한 뒤 이 판정을 다시 부르는 요청(요원·배달부가 답을 쓰고 그대로 요청\ 에 넣음)
             req = _load(q, {}) or {}
             req["답한뒤"] = {"작업": "실행", "파일": "컷그리기요청", "인자": ["판정", bid, "첫장" if first and ask else "눈"]} if bid else None
@@ -743,7 +880,7 @@ def mark_eye_wait(st):
 def streak(st):
     """차례 순으로 같은 층 미달이 이어진 가장 긴 길이와 그 층."""
     best = (0, None)
-    for layer in ("배경", "배우"):
+    for layer in ("배경", "배우", "먼배우"):
         n = 0
         for k, L in sorted(st["층"].items(), key=lambda kv: kv[1]["차례"]):
             if not k.endswith("|" + layer) or L.get("판정") in (None, "눈검수대기", "보류"): continue   # 눈 검수 대기·보류는 아직 모름 — 잇지도 끊지도 않음
@@ -780,20 +917,28 @@ def after_pass(st):
         r = st["그림"][L["채택"]]; o = full.get(L["채택"]) or next((x for x in _orders(r["회차"]) if x["id"] == L["채택"]), None)
         if o is None: continue
         g = o["_컷"]; png = r["그림"]
-        if g["층"] == "배우":
+        if g["층"] in ("배우", "먼배우"):
             mk = os.path.join(P()["art"], g["폴더"].replace("/", os.sep), g["각도"] + "_가림.png")
             im = Image.open(png).convert("RGB"); m = Image.open(mk).convert("L").resize(im.size, Image.NEAREST)
             m = Image.fromarray(actor_alpha(png, np.asarray(m) > 0, im.size))   # 결함 처방 ⑥: 가림 AND 그린 몸
             lay = png[:-4] + "_층.png"; rgba = im.copy(); rgba.putalpha(m); rgba.save(lay); L["층그림"] = lay; png = lay
         book[k] = {"그림": png, "선따름": r.get("선따름"), "세기": r.get("세기"), "묶음": st["묶음"], "컷": g["컷"], "때": now()}
     _dump(P()["장부"], book)
+    rows_ = {r["그림"]: r for r in st.get("계획") or []}
+    def wants(pic, L):   # 이 컷이 그 층을 가져야 하나(계획에 없으면 예전대로 배우 층만)
+        r = rows_.get(pic)
+        return L == "배우" if r is None else (L in (r.get("층") or []) and not any(str(x).startswith(L + "(") for x in r.get("빠진층") or []))
     for pic, cut in {(v["그림번호"], v["컷"]) for v in st["그림"].values()}:
-        b, a = book.get(f"{pic}|배경"), book.get(f"{pic}|배우")
-        if not (b and a) or st["묶음"] not in (b.get("묶음"), a.get("묶음")): continue   # 두 층 모두 이 도구가 합격시킨 것 · 적어도 하나는 이번 묶음
-        if not (os.path.exists(b["그림"]) and os.path.exists(a["그림"])): continue
-        bg = Image.open(b["그림"]).convert("RGBA"); fg = Image.open(a["그림"]).convert("RGBA").resize(bg.size)
+        b, a, fa = book.get(f"{pic}|배경"), book.get(f"{pic}|배우"), book.get(f"{pic}|먼배우")
+        if (wants(pic, "배우") and not a) or (wants(pic, "먼배우") and not fa): continue   # 고침 2026-12-02: 먼 인물 층이 있는 컷은 그 층까지 합격해야 합성
+        if not b or not (a or fa): continue
+        ups = [x for x in (fa, a) if x]          # 합성 차례: 배경 → 먼배우 → 배우
+        if st["묶음"] not in [b.get("묶음")] + [x.get("묶음") for x in ups]: continue   # 모든 층이 이 도구가 합격시킨 것 · 적어도 하나는 이번 묶음
+        if not all(os.path.exists(x["그림"]) for x in [b] + ups): continue
+        bg = Image.open(b["그림"]).convert("RGBA")
+        for x in ups: bg = Image.alpha_composite(bg, Image.open(x["그림"]).convert("RGBA").resize(bg.size))
         comp = os.path.join(P()["결과"], st["회차"], "합성", pic + ".png"); os.makedirs(os.path.dirname(comp), exist_ok=True)
-        Image.alpha_composite(bg, fg).convert("RGB").save(comp); st.setdefault("합성", {})[pic] = comp
+        bg.convert("RGB").save(comp); st.setdefault("합성", {})[pic] = comp
         eyes_draft(st, pic, cut, comp)
 
 
@@ -858,11 +1003,15 @@ def cmd_start(a):
     info_by = {}
     for r in rows:   # 넘기기 전 검사: 지도를 만들고 잼 — 걸리면 그 컷은 뺌
         if r["건너뜀"] or not r["층"]: continue
-        try: inf = prep({"장소": r["장소"], "시간": r["시간"], "폴더": r["뼈대"], "cid": r["cid"]}, ep)
+        try: inf = prep({"장소": r["장소"], "시간": r["시간"], "폴더": r["뼈대"], "cid": r["cid"], "콘티": r.get("콘티")}, ep)
         except Exception as e: r["건너뜀"] = f"지도 준비 실패 {type(e).__name__} {str(e)[:80]}"; continue
         hard = [w for w in inf["걸림"] if "잴 수 없음" in w or "소음" in w]
         if hard and "배경" in r["층"]:
             r["층"].remove("배경"); r.setdefault("빠진층", []).append("배경(" + "; ".join(hard) + ")")
+        if inf.get("배우걸림") and "배우" in r["층"]:   # 고침 2026-12-02(03-6): 뼈대 인형 ≠ 콘티(보는대상이 안 보임 등) — 그리기 전에 뺌
+            r["층"].remove("배우"); r.setdefault("빠진층", []).append("배우(" + inf["배우걸림"] + " — 뼈대시험 --전체 다시)")
+        if inf.get("먼사람") and not inf.get("배우걸림") and "배우" in r["층"]:
+            r["층"].append("먼배우")   # 먼 인물은 배우 층과 따로 그리고 따로 판정(합성 차례: 배경 → 먼배우 → 배우)
         info_by[r["컷"]] = {k: v for k, v in inf.items()}; r["지도"] = {k: inf[k] for k in ("배경출처", "지운비율", "배경선비율", "인형비율", "걸림")}
         if not r["층"]: r["건너뜀"] = "지도 검사에서 모든 층이 빠짐"
     write_plan(rows, meta, os.path.join(sdir(bid), "계획"))
@@ -1129,6 +1278,56 @@ def cmd_status(a):
 
 
 # ───────────────────────── 자체 검사 ─────────────────────────
+def cast_selftest(d, must):
+    """03-6 재현(2026-12-02): 뼈대 컷에 sae·sin(두 팔 듦) + 콘티 밖 broker(사이 먼 곳 작은 덩어리) → 배우 층 조건에서 broker 를 지우고,
+    주문에 인원 2·인물 수 꼬리표·팔 든 몸짓·「hands in pockets」 빼기가 들어가는지. 먼 콘티 인물은 「먼배우」 층으로 가르는지."""
+    import numpy as np
+    from PIL import Image
+    H, W = 240, 320; full = os.path.join(d, "입체", "뼈대시험", "부동산앞_낮", "전체"); os.makedirs(full, exist_ok=True)
+    pre = os.path.join(full, "부동산앞_컷k03f"); out = os.path.join(d, "입체", "컷그리기", "s01L_부동산앞_낮"); os.makedirs(out, exist_ok=True)
+    A = np.zeros((H, W, 3), np.uint8)
+    def doll(v, y0, y1, x0, x1, arms_up=False):
+        A[y0:y1, x0:x1, 0] = v; A[y0:y1, x0:x1, 1] = 1; hy = y0 + (y1 - y0) // 6
+        A[y0:hy, x0 + 4:x1 - 4, 1] = HAIR_PART + 1; A[hy:hy + 10, x0 + 4:x1 - 4, 1] = FACE_PART + 1
+        if arms_up:   # 팔을 머리 위로(뼈대 「두팔들기」)
+            A[y0 - 40:y0 + 30, x0 - 6:x0, 0] = v; A[y0 - 40:y0 + 30, x0 - 6:x0, 1] = ARM_PART[0] + 1
+            A[y0 - 40:y0 + 30, x1:x1 + 6, 0] = v; A[y0 - 40:y0 + 30, x1:x1 + 6, 1] = ARM_PART[1] + 1
+        else:
+            A[y0 + 30:y0 + 90, x0:x0 + 6, 1] = ARM_PART[0] + 1; A[y0 + 30:y0 + 90, x1 - 6:x1, 1] = ARM_PART[1] + 1
+    doll(1, 60, 230, 40, 90); doll(2, 70, 230, 220, 270, arms_up=True); doll(4, 120, 150, 150, 158)   # sae · sin · broker(키비 0.125)
+    Image.fromarray(A).save(pre + "_배우A.png"); Image.fromarray(A).save(pre + "_배우B.png")
+    e = np.zeros((H, W), np.uint8); e[(A[..., 0] > 0) & ~np.roll(A[..., 0] > 0, 1, 1)] = 255; Image.fromarray(e).save(pre + "_배우윤곽.png")
+    dep = np.zeros((H, W, 3), np.uint8); dep[A[..., 0] == 1] = 200; dep[A[..., 0] == 2] = 190; dep[A[..., 0] == 4] = 30; Image.fromarray(dep).save(pre + "_배우깊이8.png")
+    _dump(pre + "_배우뼈대.json", {"사람": [{"번호": 0, "누구": "sae"}, {"번호": 1, "누구": "sin"}]})
+    _dump(os.path.join(full, "배우_모양.json"), {"각도": {"부동산앞_컷k03f": {"사람": [{"번호": i, "누구": n} for i, n in enumerate(["sae", "delivery", "seller", "broker"])]}}})
+    for pid, t in (("sae", "1girl, adult woman"), ("rang", "1boy, adult man, hands in pockets")): _dump(os.path.join(d, "규격서", "인물", pid + ".json"), {"지시어": t})
+    _dump(os.path.join(d, "배치_동작", "s01L_부동산앞.json"), {"장": [{"id": "k03f", "인물": [{"누구": "sae", "자세": "서기"}, {"누구": "sin", "자세": "두팔들기"}], "카메라": {"보는대상": ["sin"]}}]})
+    cast = cut_cast("s01L", "부동산앞", "k03f")
+    info = {"폴더": out, "크기": [W, H], "걸림": []}
+    act_layers(pre, out, "부동산앞_컷k03f_배우", A, cast, info)
+    g = _img(os.path.join(out, "부동산앞_컷k03f_배우_가림.png"), "L") > 0; dd = _img(os.path.join(out, "부동산앞_컷k03f_배우_깊이8.png"), "L")
+    ee = _img(os.path.join(out, "부동산앞_컷k03f_배우_윤곽.png"), "L")
+    must(cast and cast["이름"] == ["sae", "sin"] and info["뺀인형"] == ["broker"] and not g[120:150, 150:158].any() and not dd[120:150, 150:158].any() and not ee[115:155, 148:160].any()
+         and g[100, 60] and g[100, 240], f"03-6: 콘티 밖 broker 인형을 배우 층 가림·깊이·윤곽에서 지움 (뺀인형 {info.get('뺀인형')} · 대조 {info.get('인형대조')})")
+    must(info["사람"] == ["sae", "sin"] and "arms up" in " ".join(info["자세말"].get("sin", [])) and "hands in pockets" in info["인물지시어_뺌"] and not info.get("먼사람"),
+         f"03-6: 사람 2 · sin 팔 듦 낱말(배치 「두팔들기」 + 뼈대 팔 높이) · 인물 낱말 빼기 ({info['자세말']} {info['인물지시어_뺌']})")
+    WHO = getattr(PR, "WHO", {}) if PR is not None else {"sin": "rang"}
+    r = {"컷": "03-6", "그림": "k03f", "배치인물": []}
+    o = act_order("R-03-6-k03f", r, info, {"컷": "03-6", "그림": "k03f", "차수": 0}, info["사람"], "부동산앞_컷k03f_배우", info["인형비율"], info["배우번호"], WHO)
+    must(o["인원"] == 2 and o["인물"] == ["sae", WHO.get("sin", "sin")] and o["구도_꼬리표"] == "1girl, 1boy, 2 people" and "arms up" in o.get("몸짓_꼬리표", "")
+         and o.get("인물지시어_뺌") and o["_컷"]["배우번호"] == [1, 2] and "solo" not in o["공통"], f"03-6 배우 층 주문: 인원·인물 수 꼬리표·몸짓·배우번호 ({o['구도_꼬리표']} · {o.get('몸짓_꼬리표')})")
+    # 먼 콘티 인물: broker 를 콘티에 넣으면 지우지 않고 「먼배우」 층으로 가름(키비 0.125 < 1/6)
+    info2 = {"폴더": out, "크기": [W, H], "걸림": []}
+    act_layers(pre, out, "부동산앞_컷k03f_배우", A, dict(cast, 이름=["sae", "sin", "broker"]), info2)
+    gf = _img(os.path.join(out, "부동산앞_컷k03f_먼배우_가림.png"), "L") > 0
+    must(info2.get("먼사람") == ["broker"] and info2["사람"] == ["sae", "sin"] and gf[130, 154] and not gf[100, 60] and info2["먼배우번호"] == [4] and not info2["뺀인형"],
+         f"먼 콘티 인물은 배우 층과 따로 「먼배우」 층(조건 그림·번호 따로) ({info2.get('먼사람')} {info2.get('먼배우번호')})")
+    # 보는대상이 안 보이면 그리기 전에 걸림
+    info3 = {"폴더": out, "크기": [W, H], "걸림": []}
+    act_layers(pre, out, "부동산앞_컷k03f_배우", A, dict(cast, 보는대상=["sin", "eomma"]), info3)
+    must(str(info3.get("배우걸림", "")).startswith("보는대상이 뼈대 컷에 안 보임"), f"보는대상 안 보임 → 배우걸림 ({info3.get('배우걸림')})")
+
+
 def selftest():
     import ast, tempfile
     import numpy as np
@@ -1441,6 +1640,7 @@ def selftest():
         names = {n.names[0].name for n in ast.walk(tree) if isinstance(n, ast.Import)} | {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
         calls = {f"{n.func.value.id}.{n.func.attr}" for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name)}
         must("subprocess" not in names and not ({"os.system", "os.startfile", "os.popen"} & calls), "자식 프로세스·창을 띄우지 않음")
+        cast_selftest(d, must)
     finally:
         try: DF.check_order = real_check
         except NameError: pass
