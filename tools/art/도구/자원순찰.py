@@ -9,7 +9,9 @@ r"""자원 순찰 — 그래픽 카드·CPU·메모리를 재고, 놀고 있으�
 놀고 있다는 기준: 그래픽 카드 사용률 20% 미만 / CPU 25% 미만. 두 번(약 10분) 이어지면 「놀고 있음」으로 올린다.
 남는 자리(2026-12-01 대표 지시): 일하는 중이어도 그래픽 메모리·CPU·메모리가 남으면 「더 얹을 수 있음」으로 올린다(예: 12기가 중 6기가만 씀 → 6기가 남음).
 줄 막힘: 대기 요청이 있는데 도는 일이 없거나 감시 기록에 같은 오류가 이어지면 「줄 막힘」으로 올린다.
-읽기 전용 — 다른 작업을 멈추거나 건드리지 않는다. 인증 키 등은 다루지 않음.
+상비 줄 먹이기(2026-12-01): 감시로 돌 때 한 바퀴마다 standby_feed.py 를 한 번 부른다 — 본 줄이 비면 상비 일감 하나를 본 줄로 옮김(규칙은 그쪽 것 그대로, 본 작업이 먼저).
+  까닭: 상비 줄에 36건이 있었는데 5분마다 부르는 쪽이 없어 13:03 뒤로 한 건도 안 옮겨졌고, 그동안 그래픽 카드가 놀았다.
+다른 작업을 멈추거나 지우지 않는다. 인증 키 등은 다루지 않음.
 """
 import json, os, subprocess, sys, time
 
@@ -112,9 +114,15 @@ if __name__ == "__main__":
     if a and a[0] == "자체검사": sys.exit(자체검사())
     if a and a[0] == "감시":
         pf = os.path.join(REC, "자원순찰_살아있음.txt")
-        if os.path.exists(pf) and time.time() - os.path.getmtime(pf) < 400 and not (len(a) > 1 and a[1] == "새로"): sys.exit(0)   # 이미 하나 돌고 있음
+        새로 = len(a) > 1 and a[1] == "새로"
+        if os.path.exists(pf) and time.time() - os.path.getmtime(pf) < 400:
+            if not 새로: sys.exit(0)   # 이미 하나 돌고 있음
+            try: _run(["taskkill", "/F", "/PID", str(int(open(pf).read().strip()))])   # 옛 순찰(이 프로그램이 적어 둔 번호)만 끝냄
+            except Exception: pass
+        feed = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "standby_feed.py")
         while True:
             open(pf, "w").write(str(os.getpid()))
+            if os.path.exists(feed): _run([sys.executable, feed], 60)
             try: 한바퀴()
             except Exception as e: print("순찰 오류", e, flush=True)
             time.sleep(280)
