@@ -7,6 +7,20 @@ r"""1화 시사용 영상 조립 — 새 그림을 그리지 않고, 있는 그�
   {"작업": "실행", "파일": "시사조립", "인자": ["점검", "s01L"]}     ← 그림 고르기만 하고 컷 목록 JSON 만 냄(영상 없음)
   {"작업": "실행", "파일": "시사조립", "인자": ["첫장", "s01L"]}     ← 앞 12초만 조립해 시험(작업방식 표준 「첫 장 먼저」)
   {"작업": "실행", "파일": "시사조립", "인자": ["돌기", "s01L"]}     ← 자체검사 → 첫 장 → 통과하면 288초 전체
+  {"작업": "실행", "파일": "시사조립", "인자": ["돌기", "s01L", "--칸단위", "1"]}  ← 칸단위를 전체 컷에 강제(1·2·3). 없으면 컷마다 자동
+
+칸단위(옛 90년대 TV 애니식 「같은 그림 몇 칸 유지」) — 영상은 늘 24칸·같은 길이·같은 소리, 만드는 칸 수만 줄인다
+  근거: 옛 TV 애니는 초당 새 그림이 평균 8장(3칸 단위), 눈에 띄게 움직이는 곳만 2칸, 충격·번쩍임은 1칸(총감독 결정 2026-12-01).
+  컷마다 자동으로 정하는 기준(위에서부터 먼저 걸리는 것):
+    1칸 : 편집목록 효과가 흔들림·번쩍·집중선·도장·LightWash90·QBlink90 인 컷 / 카메라 「단계」 이동 /
+          카메라 이동 속도 0.08(그림 폭 대비·초) 이상 / 들어옴·나감(암전·바랜색·닦기) 칸 구간(그 구간만 1칸, 나머지는 컷 단위)
+          편집목록이 없으면 갈래 「개그터짐」 컷(흔들림·번쩍이 몰린 갈래, 편집목록 24컷 중 6컷 중 5컷이 해당)을 1칸으로 본다
+    2칸 : 카메라가 움직이는 컷(밀기·훑기, 보통 속도) / 작은 효과(눈물·땀·유리 반짝·화면 글) 컷 / 갈래 「감정」·「반응」(표정 변화)
+    3칸 : 그 밖의 정지·일반 컷
+  읽는 필드: 컷표 갈래·카메라(종류·path·s0·s1·kind)·들어옴·나감, 편집목록 컷별 효과[].부품 (D:\art_train\시사\s01L_편집목록.json 또는 저장소 art\편집\)
+  내놓는 이름: 자동 s01L_시사용_3단.mp4 · 강제 N → s01L_시사용_강제N단.mp4 (기존 s01L_시사용.mp4 는 덮어쓰지 않음)
+  기록: 「칸단위 … · 단위별 컷 수 · 만든 칸 N / 영상 칸 6915 · 걸린 초」. 컷목록 JSON 에 컷마다 칸단위와 까닭.
+  만든 칸 = 화면을 새로 합성한 칸 수(같은 그림·같은 자막이 이어지는 칸은 이미 앞에서 만든 것을 다시 씀).
 
 읽는 것
   시간표 : D:\art_train\시사\s01L_시사_컷표.json (없으면 저장소 art\편집\ 의 같은 이름) — 컷 시각·길이·틀·카메라·자막·효과음 17건
@@ -17,7 +31,7 @@ r"""1화 시사용 영상 조립 — 새 그림을 그리지 않고, 있는 그�
   파일이 하나도 없는 컷은 같은 장면(없으면 앞뒤 가까운 컷)의 그림을 천천히 확대하는 정지 화면(구분 「정지대체」).
   그림 없는 글자 카드 컷(다음 화 카드)은 구분 「글자카드」.
 내놓는 것
-  D:\art_train\결과\s01L_시사용\s01L_시사용.mp4        (1440x1080, 24칸, 무음 대사 + 한글 자막 + 효과음 17건)
+  D:\art_train\결과\s01L_시사용\s01L_시사용[꼬리].mp4   (꼬리 = _3단 / _강제N단 / 칸단위 1 은 없음. 1440x1080, 24칸, 무음 대사 + 한글 자막 + 효과음 17건)
   D:\art_train\결과\s01L_시사용\s01L_시사용_컷목록.json (컷, 쓴 그림 경로, 구분, 비고 + 요약 개수)
   D:\art_train\기록\시사조립.txt
 """
@@ -31,6 +45,10 @@ NOWIN = 0x08000000 if os.name == "nt" else 0
 W, H, FPS = 1440, 1080, 24
 RANK = {"통과": 0, "조정": 1, "미검수최신": 2, "미검수구판": 3, "다시 그리기": 4, "교체 예정": 5}
 FIRST_SEC = 12.0
+FAST_SPEED = 0.08          # 카메라 이동 속도 기준(그림 폭 대비 · 초)
+BIG_FX = {"흔들림", "번쩍", "집중선", "도장", "LightWash90", "QBlink90"}
+SMALL_FX = {"Tears90", "Sweat90", "GlassGlint90", "화면글", "Freeze90"}
+FORCE = None               # --칸단위 로 강제한 값(없으면 컷마다 자동)
 
 
 def _now(): return time.strftime("%Y-%m-%d %H:%M:%S")
@@ -79,6 +97,42 @@ def load_table():
                     except Exception as e: log("검수표 읽기 실패(컷표 안 사본 사용)", e)
             return t
     raise SystemExit("컷표 없음: D:\\art_train\\시사\\s01L_시사_컷표.json 을 먼저 옮길 것")
+
+
+def load_edit():
+    """편집목록(컷별 효과 부품). 없으면 None."""
+    for p in (P("시사", "s01L_편집목록.json"), os.path.join(HERE, "..", "..", "art", "편집", "s01L_편집목록.json"),
+              os.path.join(HERE, "..", "..", "..", "art", "편집", "s01L_편집목록.json"), os.path.join(HERE, "s01L_편집목록.json")):
+        if os.path.exists(p):
+            try:
+                e = json.load(open(p, encoding="utf-8"))
+                return {c["컷"]: [x.get("부품") for x in (c.get("효과") or [])] for c in e["컷"]}
+            except Exception as ex: log("편집목록 읽기 실패(갈래로 대신)", ex)
+    return None
+
+
+def cam_speed(cam):
+    k = cam.get("종류", "고정")
+    if k == "밀기": return abs(cam.get("s1", 1.0) - cam.get("s0", 1.0)) / 1.0
+    if k == "훑기":
+        p0, p1 = cam["path"]; return abs(p1[0] - p0[0]) + abs(p1[1] - p0[1])
+    return 0.0
+
+
+def decide_unit(c, fx, force=None):
+    """컷의 칸단위(1·2·3)와 까닭. fx = 편집목록 효과 부품 이름 목록(없으면 None)."""
+    if force: return force, f"강제 {force}"
+    cam = c.get("카메라") or {"종류": "고정"}; k = cam.get("종류", "고정")
+    sp = cam_speed(cam) / max(0.5, c["길이초"])
+    big = sorted(set(fx or []) & BIG_FX)
+    if big: return 1, "큰 효과 " + "·".join(big)
+    if fx is None and c.get("갈래") == "개그터짐": return 1, "갈래 개그터짐(편집목록 없음)"
+    if k != "고정" and (cam.get("kind") == "단계" or sp >= FAST_SPEED): return 1, f"빠른 카메라 {cam.get('kind') or k} 속도 {sp:.3f}"
+    if k != "고정": return 2, f"카메라 {k} 속도 {sp:.3f}"
+    sm = sorted(set(fx or []) & SMALL_FX)
+    if sm: return 2, "작은 효과 " + "·".join(sm)
+    if c.get("갈래") in ("감정", "반응"): return 2, f"갈래 {c['갈래']}(표정)"
+    return 3, "정지·일반"
 
 
 def scan(gid, t):
@@ -258,9 +312,11 @@ def ffmpeg():
 
 def prep_cuts(t, pl):
     """컷표 + 고른 그림 → 렌더 준비 목록."""
-    cuts = []
+    cuts = []; edit = load_edit()
     for c, e in zip(t["컷"], pl):
         c = dict(c); c["_e"] = e; c["_im"] = None
+        c["_unit"], c["_why"] = decide_unit(c, None if edit is None else edit.get(c["컷"], []), FORCE)
+        e["칸단위"] = c["_unit"]; e["칸단위까닭"] = c["_why"]
         cam = dict(c.get("카메라") or {"종류": "고정"}); box = c.get("네모")
         if e["구분"] == "정지대체":
             cam = {"종류": "밀기", "to": [0.5, 0.5], "s0": 1.0, "s1": 1.10}; box = None
@@ -289,6 +345,11 @@ def label_overlays(c):
     return left, right
 
 
+def fade_zone(c, fi, nf):
+    a = c.get("들어옴"); b = c.get("나감")
+    return bool((a and fi < a["칸"]) or (b and nf - fi <= b["칸"]))
+
+
 def fade_amount(c, fi, nf):
     """(밝기배율, 흑백비율)"""
     mul = 1.0; gray = 0.0
@@ -309,6 +370,7 @@ def fade_amount(c, fi, nf):
 
 
 def render(t, cuts, t0, t1, out, tag=""):
+    fresh = 0
     ex = ffmpeg()
     if not ex: raise SystemExit("ffmpeg 없음")
     f0 = int(round(t0 * FPS)); f1 = int(round(t1 * FPS)); total = f1 - f0
@@ -329,17 +391,22 @@ def render(t, cuts, t0, t1, out, tag=""):
     try:
         for f in range(f0, f1):
             while ci + 1 < len(cuts) and f >= starts[ci + 1]: ci += 1
-            c = cuts[ci]; fi = f - starts[ci]; nf = max(1, starts[ci + 1] - starts[ci]); u = fi / max(1, nf - 1)
+            c = cuts[ci]; fi = f - starts[ci]; nf = max(1, starts[ci + 1] - starts[ci])
+            un = c.get("_unit", 1)
+            if not FORCE and fade_zone(c, fi, nf): un = 1       # 암전·바랜색·닦기 칸 구간은 1칸
+            fi = fi - fi % un                                    # 컷 처음부터 세어 같은 그림을 un 칸 유지
+            u = fi / max(1, nf - 1)
             sec = f / FPS
             act = tuple(i for i, s in enumerate(subs) if s["시작초"] <= sec < s["끝초"])
             title = c.get("제목") if (c.get("제목") and c["제목"]["시작초"] <= sec < c["제목"]["끝초"]) else None
             mul, gray = fade_amount(c, fi, nf)
             moving = is_moving(c); card = not c["_e"]["경로"]
-            blink = (fi // 12) % 2 if card else 0
+            blink = ((f - starts[ci]) // 12) % 2 if card else 0
             key = (ci, act, bool(title), mul, gray, fi if moving else -1, blink)
             if key == last_key: pr.stdin.write(last_bytes); continue
+            fresh += 1
             if card:
-                fr = card_frame(" ".join(c.get("글자") or ["다음 이 시간에!"])[:20], fi * 1)
+                fr = card_frame(" ".join(c.get("글자") or ["다음 이 시간에!"])[:20], f - starts[ci])
             else:
                 im = open_img(c, cache)
                 if moving or c.get("_still") is None or c["_still"][0] != id(im):
@@ -375,7 +442,7 @@ def render(t, cuts, t0, t1, out, tag=""):
     if rc != 0: raise SystemExit(f"ffmpeg 실패 {rc}: {open(errp, encoding='utf-8', errors='replace').read()[-300:]}")
     try: os.remove(errp)
     except Exception: pass
-    return {"칸": total, "소리": used, "소리없음": miss, "화면표준편차최소": min(stats["밝기"]) if stats["밝기"] else 0, "걸린초": round(time.time() - t_start, 1)}
+    return {"칸": total, "소리": used, "소리없음": miss, "화면표준편차최소": min(stats["밝기"]) if stats["밝기"] else 0, "만든칸": fresh, "걸린초": round(time.time() - t_start, 1)}
 
 
 def probe(path):
@@ -408,29 +475,47 @@ def check_table(t):
 
 def write_list(t, pl, path):
     rows = [{"컷": e["컷"], "시작초": e["시작초"], "길이초": e["길이초"], "그림번호": e["그림번호"], "쓴그림경로": e["경로"], "구분": e["구분"],
-             "비고": e["비고"]} for e in pl]
+             "비고": e["비고"], "칸단위": e.get("칸단위"), "칸단위까닭": e.get("칸단위까닭")} for e in pl]
+    units = {}
+    for e in pl:
+        if e.get("칸단위"): units[str(e["칸단위"])] = units.get(str(e["칸단위"]), 0) + 1
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    json.dump({"화": "s01L", "작성": _now(), "컷수": len(rows), "구분별": summary(pl), "컷표": t.get("_경로"), "검수표": t.get("_검수표"), "컷": rows},
+    json.dump({"화": "s01L", "작성": _now(), "컷수": len(rows), "구분별": summary(pl), "단위별컷수": units, "칸단위강제": FORCE, "컷표": t.get("_경로"), "검수표": t.get("_검수표"), "컷": rows},
               open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 OUTDIR = lambda: P("결과", "s01L_시사용")
 
 
+def tail():
+    """영상 이름 꼬리 — 기존 영상(꼬리 없음)을 덮어쓰지 않게."""
+    return "" if FORCE == 1 else (f"_강제{FORCE}단" if FORCE else "_3단")
+
+
+def unit_note(pl):
+    n = {}
+    for e in pl: n[e.get("칸단위")] = n.get(e.get("칸단위"), 0) + 1
+    return "단위별 컷 수 " + ", ".join(f"{k}칸 {v}컷" for k, v in sorted(n.items(), key=lambda x: str(x[0])))
+
+
+def unit_log(r, total):
+    log(f"칸단위 {FORCE or '자동(3·2·1)'} · 만든 칸 {r['만든칸']} / 영상 칸 {total} · 걸린 {r['걸린초']}초")
+
+
 def run_real(mode):
     t = load_table(); bad = check_table(t)
     if bad: raise SystemExit("컷표 걸림: " + "; ".join(bad))
-    pl = plan(t); lst = os.path.join(OUTDIR(), "s01L_시사용_컷목록.json"); write_list(t, pl, lst)
+    pl = plan(t); lst = os.path.join(OUTDIR(), f"s01L_시사용{tail()}_컷목록.json"); write_list(t, pl, lst)
     log("그림 고르기", summary(pl), "→", lst)
+    cuts = prep_cuts(t, pl); write_list(t, pl, lst); log("칸단위 정함", unit_note(pl))
     if mode == "점검": return 0
-    cuts = prep_cuts(t, pl)
     if mode in ("첫장", "돌기"):
-        fp = os.path.join(OUTDIR(), "s01L_시사용_첫장.mp4"); r = render(t, cuts, 0.0, FIRST_SEC, fp, "첫장 ")
-        b = check_out(fp, FIRST_SEC); log("첫 장", r, "걸림:", b or "없음")
+        fp = os.path.join(OUTDIR(), f"s01L_시사용{tail()}_첫장.mp4"); r = render(t, cuts, 0.0, FIRST_SEC, fp, "첫장 ")
+        b = check_out(fp, FIRST_SEC); log("첫 장", r, "걸림:", b or "없음"); unit_log(r, int(round(FIRST_SEC * FPS)))
         if b or r["화면표준편차최소"] < 3: log("첫 장이 걸려 전체를 돌리지 않음"); return 1
         if mode == "첫장": return 0
-    dst = os.path.join(OUTDIR(), "s01L_시사용.mp4"); r = render(t, cuts, 0.0, t["총초"], dst, "전체 ")
-    b = check_out(dst, t["총초"]); log("전체", r, "걸림:", b or "없음")
+    dst = os.path.join(OUTDIR(), f"s01L_시사용{tail()}.mp4"); r = render(t, cuts, 0.0, t["총초"], dst, "전체 ")
+    b = check_out(dst, t["총초"]); log("전체", r, "걸림:", b or "없음"); unit_log(r, int(round(t["총초"] * FPS)))
     if not b: log("완료", dst)
     return 1 if b else 0
 
@@ -475,6 +560,19 @@ def selftest():
         for (a, b, nm) in ((0.0, 4.0, "앞(삑 정지음·자막)"), (22.0, 27.0, "오프닝 제목→바랜색 회상"), (113.5, 116.5, "암전"), (283.0, t["총초"], "끝 카드")):
             o = os.path.join(OUTDIR(), f"시험_{int(a)}.mp4"); r = render(t, cuts, a, b, o, nm + " ")
             bad = check_out(o, b - a); must(not bad and r["화면표준편차최소"] >= 3, f"{nm} {a}~{b}초 조립: {bad or '이상 없음'} 표준편차 {r['화면표준편차최소']:.1f} 소리 {r['소리']}")
+        # 칸단위: 영상 칸 수 6915 · 같은 구간 길이·소리 일치 · 단위 규칙
+        global FORCE
+        must(int(round(t["총초"] * FPS)) == 6915, f"영상 칸 수 {int(round(t['총초'] * FPS))} = 6915")
+        us = [c["_unit"] for c in cuts]; must(set(us) <= {1, 2, 3} and 3 in us and 2 in us and 1 in us, f"칸단위 1·2·3 모두 쓰임 {sorted(set(us))}")
+        must(all(c["_unit"] == 1 for c in cuts if c.get("들어옴") is None and c["컷"] in ("01-1", "09-2") ) or load_edit() is None, "큰 효과 컷은 1칸")
+        a, b2 = 60.0, 75.0; res = {}
+        for fo in (1, 3, None):
+            FORCE = fo; cs = prep_cuts(t, pl); o = os.path.join(OUTDIR(), f"단위_{fo}.mp4"); res[fo] = (render(t, cs, a, b2, o, f"칸단위{fo} "), probe(o))
+        FORCE = None
+        must(all(v[0]["칸"] == int(round(b2 * FPS)) - int(round(a * FPS)) for v in res.values()), "칸단위가 달라도 영상 칸 수 같음: " + str([v[0]["칸"] for v in res.values()]))
+        must(abs(res[1][1]["길이"] - res[3][1]["길이"]) < 0.05 and abs(res[1][1]["길이"] - res[None][1]["길이"]) < 0.05, f"같은 구간 길이 일치 {[round(v[1]['길이'], 2) for v in res.values()]}")
+        must(res[1][0]["소리"] == res[3][0]["소리"] == res[None][0]["소리"] and all(v[1]["소리"] for v in res.values()), "같은 구간 소리 일치")
+        must(res[3][0]["만든칸"] <= res[1][0]["만든칸"], f"만든 칸 줄어듦: 1칸 {res[1][0]['만든칸']} → 3칸 {res[3][0]['만든칸']}")
         r = build_audio(t, 0.0, t["총초"]); must(len(r[2]) == len(t["효과음"]) and not r[3], f"효과음 컷표 {len(t['효과음'])}건 모두 자리 잡음: {len(r[2])}건, 없음 {r[3]}")
     except Exception:
         log("자체검사 오류", traceback.format_exc()); ok = False
@@ -493,6 +591,14 @@ def find_wav_real(name):
 
 
 def main(a):
+    global FORCE
+    a = list(a)
+    if "--칸단위" in a:
+        i = a.index("--칸단위")
+        try: FORCE = int(a[i + 1])
+        except Exception: raise SystemExit("--칸단위 뒤에는 1·2·3 중 하나")
+        if FORCE not in (1, 2, 3): raise SystemExit("--칸단위 는 1·2·3")
+        del a[i:i + 2]
     mode = a[0] if a else "자체검사"
     if mode == "자체검사": return selftest()
     if mode in ("점검", "첫장"): return run_real(mode)
