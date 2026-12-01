@@ -8,6 +8,8 @@ r"""세트 짓기·찍기 — 블렌더 안에서 도는 쪽(2026-12-01 무대 �
   <id>_색.png     셀 그림자 두 단(밝은 면·그늘 면) 평면색 — 90년대 배경의 「밑색」 역할. 실내 조명 + 해 방향은 촬영.json 「빛」
   <id>_깊이.png   16비트 회색, 값 = min(1, 0.5 / 카메라 거리) — set_build 가 정규화
   <id>_식별.png   물체마다 다른 평면색(앤티에일리어싱 없음) — set_build 가 윤곽·가림 판정에 씀. 색표는 <id>_식별표.json
+  <id>_배우A.png  (배우 모양 파일이 있을 때) 배우 인형을 세트와 함께 찍은 부위 번호 그림 — 가구·벽은 검정으로 가려 배우 부위만 남김(보이는 부위)
+  <id>_배우B.png  배우 인형만 찍은 부위 번호 그림(가림 판정의 「가려지지 않았다면」 자리). 두 그림 색: R=사람 번호+1, G=부위 번호+1, 바탕 0
   세트.blend      지은 세트(사람이 열어 손볼 수 있게 — 다음부터는 이 파일을 열어 카메라만 바꿔 찍어도 됨)
 블렌더 4.2 장기지원판 기준. 받은 자산은 「가져오기」만 함(.blend 자산은 열지 않음 — 안에 든 스크립트가 돌 수 있어서).
 """
@@ -314,12 +316,13 @@ def render(path, depth16=False):
     bpy.ops.render.render(write_still=True)
 
 
-def swap_all(mat):
+def swap_all(mat, skip_dolls=False):
     """모든 물체의 재질 칸을 mat 하나로 바꿈(재질 없는 물체는 칸을 더함). 되돌릴 표를 돌려줌.
     material_override 는 4.2 에서 식별 그림이 색 그림과 같게 나온 사례가 있어(원인 미확정) 쓰지 않고, 재질을 직접 갈아 끼운다."""
     saved, added = [], []
     for o in bpy.data.objects:
         if o.type not in ("MESH", "CURVE", "SURFACE", "FONT", "META") or getattr(o, "data", None) is None: continue
+        if skip_dolls and o.get("배우"): continue
         if not o.material_slots:
             try: o.data.materials.append(mat); added.append(o)
             except Exception: pass
@@ -347,6 +350,124 @@ def read_png(path):
     bpy.data.images.remove(im); return w, h, px.reshape(-1, 4)[:, 0]
 
 
+# ───────────────────────── 배우 인형(부위 지도·가림용 — 2026-12-01) ─────────────────────────
+# set_build.py 가 scene3d 인형의 덩어리(구·캡슐·상자)를 「배우_모양.json」 에 적어 두면, 각도마다 같은 덩어리를 메시로 세워
+# 부위 번호 색으로 두 번 찍는다(A: 세트와 함께 · B: 인형만). 카메라는 세트 찍기와 같은 것.
+DOLL_SEG, DOLL_RING = 32, 8
+
+
+def doll_mat():
+    """발광 = 점마다 적어 둔 「pid」 색(부위 번호 코드). 사람·부위마다 점 색만 다르게 한 메시 하나에 담는다."""
+    m = bpy.data.materials.new("배우식별"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = "pid"; at.attribute_type = "GEOMETRY"
+    emi = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(at.outputs["Color"], emi.inputs["Color"]); nt.links.new(emi.outputs["Emission"], out.inputs["Surface"])
+    return m
+
+
+def _capsule(a, b, r):
+    """두 점 사이 캡슐(a==b 면 구)의 점·면. 점 (고리 수 × SEG), 면 = 이웃 고리끼리 사각형. 다각형이 작아지는 만큼 반지름을 조금 키움."""
+    import numpy as np
+    a = np.asarray(a, float); b = np.asarray(b, float); ax = b - a; L = float(np.linalg.norm(ax))
+    ax = ax / L if L > 1e-9 else np.array([0.0, 0.0, 1.0])
+    t0 = np.cross(ax, [1.0, 0.0, 0.0] if abs(ax[0]) < 0.9 else [0.0, 1.0, 0.0]); t0 /= np.linalg.norm(t0); t1 = np.cross(ax, t0)
+    r = r * (1.0 + (math.pi / DOLL_SEG) ** 2 / 6.0)
+    ph = np.linspace(0, 2 * np.pi, DOLL_SEG, endpoint=False); ring = np.cos(ph)[:, None] * t0[None, :] + np.sin(ph)[:, None] * t1[None, :]
+    th = list(np.linspace(-np.pi / 2, 0, DOLL_RING + 1)) + list(np.linspace(0, np.pi / 2, DOLL_RING + 1))
+    verts = []
+    for i, t in enumerate(th):
+        c = a if i <= DOLL_RING else b
+        verts.append(c[None, :] + r * (np.cos(t) * ring + np.sin(t) * ax[None, :]))
+    V = np.concatenate(verts); nr = len(th); F = []
+    for i in range(nr - 1):
+        for j in range(DOLL_SEG):
+            j2 = (j + 1) % DOLL_SEG
+            F.append((i * DOLL_SEG + j, i * DOLL_SEG + j2, (i + 1) * DOLL_SEG + j2, (i + 1) * DOLL_SEG + j))
+    return V, np.array(F, dtype=np.int64)
+
+
+def _box_faces(c, ex, ey, ez, hs):
+    """상자 인형의 납작한 상자 → (점, 면, 면마다 부위 이름). 앞면(+ez)=얼굴·윗면(+ey)=목·아랫면(-ey)=다리·나머지=몸통(scene3d 와 같은 규칙)."""
+    import numpy as np
+    c = np.asarray(c, float); ax = [np.asarray(x, float) for x in (ex, ey, ez)]; hs = [float(x) for x in hs]
+    V = []; F = []; names = []
+    for i in range(3):
+        j, k = (i + 1) % 3, (i + 2) % 3
+        for sg in (1, -1):
+            nm = "얼굴" if (i == 2 and sg > 0) else "목" if (i == 1 and sg > 0) else "다리" if (i == 1 and sg < 0) else "몸통"
+            o = c + ax[i] * sg * hs[i]; n0 = len(V)
+            for s1, s2 in ((-1, -1), (1, -1), (1, 1), (-1, 1)): V.append(o + ax[j] * s1 * hs[j] + ax[k] * s2 * hs[k])
+            F.append((n0, n0 + 1, n0 + 2, n0 + 3)); names.append(nm)
+    return np.array(V), np.array(F, dtype=np.int64), names
+
+
+def clear_dolls():
+    for o in [o for o in bpy.data.objects if o.get("배우")]:
+        me = o.data; bpy.data.objects.remove(o, do_unlink=True)
+        if me is not None and me.users == 0: bpy.data.meshes.remove(me)
+
+
+def build_dolls(spec, dmat):
+    """spec = {"사람":[{"번호":0,"모양":[[종류(0구·1캡슐),ax,ay,az,bx,by,bz,r,부위번호]...],"상자":[[중심3,ex3,ey3,ez3,반치수3,...]...]}]}"""
+    import numpy as np
+    n = 0
+    for pr in spec.get("사람") or []:
+        Vs, Fs, Cs = [], [], []; off = 0; pi = int(pr["번호"])
+        def put(V, F, part_per_face):
+            nonlocal off
+            Vs.append(V)
+            Fs.append(F + off)
+            # 면 단위 부위 번호 → 점 색(면마다 점을 따로 쓰는 상자는 점 4개씩, 캡슐은 한 부위 전부)
+            Cs.append(part_per_face)
+            off += len(V)
+        for sh in pr.get("모양") or []:
+            kd, a, b, r, part = sh[0], sh[1:4], sh[4:7], sh[7], int(sh[8])
+            V, F = _capsule(a, b if kd == 1 else a, r)
+            put(V, F, np.full(len(V), part, np.int64))
+        for bx in pr.get("상자") or []:
+            c, ex, ey, ez, hs = bx[0:3], bx[3:6], bx[6:9], bx[9:12], bx[12:15]
+            V, F, names = _box_faces(c, ex, ey, ez, hs)
+            pc = np.zeros(len(V), np.int64)
+            for fi, nm in enumerate(names): pc[fi * 4:(fi + 1) * 4] = DOLL_PID[nm]
+            put(V, F, pc)
+        if not Vs: continue
+        V = np.concatenate(Vs); F = np.concatenate(Fs); P = np.concatenate(Cs)
+        me = bpy.data.meshes.new(f"배우_{pi}"); me.from_pydata(V.tolist(), [], F.tolist()); me.update()
+        at = me.color_attributes.new("pid", "FLOAT_COLOR", "POINT")
+        rr = lin((pi + 1, 0, 0))[0]; col = np.zeros((len(V), 4), np.float32); col[:, 3] = 1.0; col[:, 0] = rr
+        gl = np.array([lin((0, g + 1, 0))[1] for g in range(256)], np.float32); col[:, 1] = gl[P]
+        at.data.foreach_set("color", col.reshape(-1))
+        o = bpy.data.objects.new(f"배우_{pi}", me); bpy.context.collection.objects.link(o); o["배우"] = 1
+        o.data.materials.append(dmat); n += 1
+    return n
+
+
+DOLLS = {}      # 각도 id → 배우 모양
+DOLL_PID = {}   # 부위 이름 → 번호(배우_모양.json 의 「부위번호」 표에서 채움)
+
+
+def doll_passes(spec, out, cid, dmat):
+    """A: 세트(검정)와 함께 · B: 인형만. 하늘·바탕 검정. 돌려주는 값 = 걸린 초."""
+    import time
+    t0 = time.time(); sc = bpy.context.scene
+    bg = sc.world.node_tree.nodes.get("Background"); st = bg.inputs["Strength"].default_value; bg.inputs["Strength"].default_value = 0.0
+    n = build_dolls(spec, dmat)
+    try:
+        if n:
+            blk = bpy.data.materials.get("검정") or bpy.data.materials.new("검정")
+            blk.use_nodes = True; nt = blk.node_tree; nt.nodes.clear()
+            o_ = nt.nodes.new("ShaderNodeOutputMaterial"); e_ = nt.nodes.new("ShaderNodeEmission"); e_.inputs["Color"].default_value = (0, 0, 0, 1)
+            nt.links.new(e_.outputs["Emission"], o_.inputs["Surface"])
+            tab = swap_all(blk, skip_dolls=True); render(os.path.join(out, f"{cid}_배우A.png")); swap_back(tab)
+            hid = [(o, o.hide_render) for o in bpy.data.objects if not o.get("배우")]
+            for o, _ in hid: o.hide_render = True
+            render(os.path.join(out, f"{cid}_배우B.png"))
+            for o, h in hid: o.hide_render = h
+    finally:
+        clear_dolls(); bg.inputs["Strength"].default_value = st
+    return round(time.time() - t0, 2), n
+
+
 def file_hash(path):
     import hashlib
     return hashlib.md5(open(path, "rb").read()).hexdigest()
@@ -366,6 +487,12 @@ def main():
     for i, (o, name, kind, grp) in enumerate(OBJS, 1):
         c = id_color(i); o.color = (c[0] / 255, c[1] / 255, c[2] / 255, 1.0); table.append({"색": list(c), "이름": name, "종류": kind, "묶음": grp})
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "세트.blend"))
+    DOLLS.clear(); dmat = None
+    sp = os.path.join(out, "배우_모양.json")
+    if os.path.exists(sp):
+        try:
+            js = json.load(open(sp, encoding="utf-8")); DOLL_PID.update(js.get("부위번호") or {}); DOLLS.update(js.get("각도") or {}); dmat = doll_mat(); log("배우 모양", len(DOLLS), "각도")
+        except Exception as e: log("배우 모양 못 읽음", e)
     dm, im = depth_mat(), id_mat(); vl = bpy.context.view_layer; vl.material_override = None
     rec, checks = [], {}
     for c in J["카메라"]:
@@ -385,6 +512,11 @@ def main():
         checks[cid] = ck; log("점검", cid, ck)
         if ck["식별_색과_같음"] or uniq < 30 or jag > 0.25:
             log("실패: 식별·깊이 패스가 안 먹었다 →", cid); json.dump({"점검": checks}, open(os.path.join(out, "블렌더_기록.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1); return 3
+        if DOLLS.get(cid):   # 배우 부위 패스(실패해도 배경은 살림 — set_build 가 scene3d 로 대신 계산)
+            try:
+                sec, nd = doll_passes(DOLLS[cid], out, cid, dmat); ck["배우패스초"] = sec; ck["배우수"] = nd; log("배우 패스", cid, sec, "초", nd, "명")
+            except Exception as e:
+                import traceback; traceback.print_exc(); ck["배우패스"] = "실패: " + str(e)[:120]; clear_dolls()
         json.dump(table, open(os.path.join(out, f"{cid}_식별표.json"), "w", encoding="utf-8"), ensure_ascii=False)
         json.dump(dict(c, 엔진="블렌더"), open(os.path.join(out, f"{cid}_카메라.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         rec.append(cid); log("찍음", cid)

@@ -478,20 +478,87 @@ PART_COL = {"머리카락": (40, 36, 60), "얼굴": (255, 214, 170), "눈": (20,
 HAND_R = 0.075   # 손 영역 = 팔 화소 중 손목 점에서 키 × 이 비율(화면 길이) 안
 
 
-def part_maps(S, J, out_dir):
-    """각도마다 <id>_부위.png(부위 구분색, 가려진 곳은 비움) · <id>_가림.png(가구·벽에 가려진 인형 자리) · <id>_부위.json."""
+def _near_clip(cam, a, b):
+    """scene3d.render 와 같은 덩어리 거름 — 캡슐이 카메라 뒤면 버리고, 앞면 가까이 걸치면 가까운 면에서 자름. 못 쓰면 None."""
+    da, db = (a - cam.C) @ cam.f, (b - cam.C) @ cam.f
+    if da < S3_NEAR and db < S3_NEAR: return None
+    nr = S3_NEAR * 1.05
+    if da < nr: a = a + (b - a) * (nr - da) / (db - da)
+    if db < nr: b = b + (a - b) * (nr - db) / (da - db)
+    return a, b
+
+
+S3_NEAR = 0.04
+
+
+def doll_pack(S, J):
+    """각도마다 배우 인형 덩어리(구·캡슐·상자)를 세트 좌표(올림 전)로 뽑아 블렌더에 넘길 표를 만든다.
+    scene3d 로 인형만 세우는 계산(수 밀리초)이고, 화면을 그리는 무거운 일은 블렌더가 한다. 카메라 앞에서 걸러지는 덩어리는 scene3d 와 같은 규칙으로 뺀다."""
+    import contextlib, io
+    import numpy as np
+    sys.path.insert(0, HERE); import scene3d as S3
+    out = {"부위번호": dict(S3.PID), "각도": {}}
+    for sh in scene3d_list(S, J):
+        prev = (S3.W, S3.H); S3.set_screen(S3.screen_of(sh))
+        try:
+            with contextlib.redirect_stdout(io.StringIO()): scene, cam, *_ = S3.build(sh)
+            lift = float(sh.get("_올림") or 0.0); lz = [0.0, 0.0, lift]; ppl = []
+            for pi, pr in enumerate(scene["인물"]):
+                shapes = []
+                for kd, a, b, r, part in pr.all_shapes():
+                    if kd == "sph":
+                        u, v, z = cam.proj(a)
+                        if not np.isfinite(u) or z < r * 0.6: continue
+                        a2 = a - lz; shapes.append([0] + [round(float(x), 5) for x in a2] + [0.0, 0.0, 0.0, round(float(r), 5), S3.PID[part]])
+                    else:
+                        ab = _near_clip(cam, np.asarray(a, float), np.asarray(b, float))
+                        if ab is None: continue
+                        a2, b2 = ab[0] - lz, ab[1] - lz
+                        shapes.append([1] + [round(float(x), 5) for x in a2] + [round(float(x), 5) for x in b2] + [round(float(r), 5), S3.PID[part]])
+                boxes = []
+                for (bc, bex, bey, bez, hs) in getattr(pr, "boxes", []):
+                    boxes.append([round(float(x), 5) for x in list(np.asarray(bc) - lz) + list(bex) + list(bey) + list(bez) + list(hs)])
+                ppl.append({"번호": pi, "누구": pr.id, "모양": shapes, "상자": boxes})
+            out["각도"][sh["id"]] = {"사람": ppl, "올림": lift}
+        finally: S3.set_screen(prev)
+    return out
+
+
+def _blender_ids(out_dir, cid, n_people):
+    """블렌더가 찍은 부위 번호 그림 두 장(A 세트와 함께 · B 인형만) → scene3d.render 의 ID 배열과 같은 꼴(1000 + 사람×20 + 부위, 없으면 -1).
+    색 코드(R=사람+1, G=부위+1) 밖의 화소는 세어 둠. 파일이 없으면 None."""
+    import numpy as np
+    from PIL import Image
+    pa, pb = os.path.join(out_dir, cid + "_배우A.png"), os.path.join(out_dir, cid + "_배우B.png")
+    if not (os.path.exists(pa) and os.path.exists(pb)): return None
+    def dec(p):
+        im = np.asarray(Image.open(p).convert("RGB")); R = im[..., 0].astype(np.int32); G = im[..., 1].astype(np.int32)
+        ok = (R >= 1) & (R <= n_people) & (G >= 1) & (G <= 20) & (im[..., 2] == 0)
+        return np.where(ok, 1000 + (R - 1) * 20 + (G - 1), -1).astype(np.int32), int(((R > 0) | (G > 0)).sum() - ok.sum())
+    A, bad_a = dec(pa); B, bad_b = dec(pb)
+    return A, B, bad_a + bad_b
+
+
+def part_maps(S, J, out_dir, engine="자동"):
+    """각도마다 <id>_부위.png(부위 구분색, 가려진 곳은 비움) · <id>_가림.png(가구·벽에 가려진 인형 자리) · <id>_부위.json.
+    블렌더가 찍은 배우 부위 그림(<id>_배우A/B.png)이 있으면 그것으로(빠름), 없거나 engine=="scene3d" 면 scene3d 로 직접 계산."""
     import contextlib, io
     import numpy as np
     from PIL import Image
     sys.path.insert(0, HERE); import scene3d as S3, scene3d_bg as B
-    names = {j: nm for nm, j in S3.PID.items()}; rec = {}
+    names = {j: nm for nm, j in S3.PID.items()}; rec = {}; PART_LOG.clear()
     for sh in scene3d_list(S, J):
         prev = (S3.W, S3.H); S3.set_screen(S3.screen_of(sh))
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 scene, cam, *_ = S3.build(sh)
-                ID = S3.render(scene, cam, scene["인물"])[4]                       # 세트 가구·벽 포함(보이는 부위)
-                ID0 = S3.render(dict(scene, 가구=[]), cam, scene["인물"])[4]       # 가구 없이(가림 판정)
+                got = _blender_ids(out_dir, sh["id"], len(scene["인물"])) if engine != "scene3d" else None
+                if got:
+                    ID, ID0, bad = got; PART_LOG[sh["id"]] = {"엔진": "블렌더", "색밖화소": bad}
+                else:
+                    ID = S3.render(scene, cam, scene["인물"])[4]                       # 세트 가구·벽 포함(보이는 부위)
+                    ID0 = S3.render(dict(scene, 가구=[]), cam, scene["인물"])[4]       # 가구 없이(가림 판정)
+                    PART_LOG[sh["id"]] = {"엔진": "scene3d"}
             H, W = ID.shape; img = np.full((H, W, 3), 0, np.uint8); hid = np.zeros((H, W), bool)
             joints = S3.screen_joints(cam, scene["인물"]); feet = B.feet_points(scene, cam); people = {}
             for pi, pr in enumerate(scene["인물"]):
@@ -529,9 +596,12 @@ def part_maps(S, J, out_dir):
             Image.fromarray(img).save(pre + "_부위.png"); Image.fromarray(np.where(hid, 255, 0).astype(np.uint8)).save(pre + "_가림.png")
             d = {"id": sh["id"], "화면": [W, H], "부위색": {k: list(v) for k, v in PART_COL.items()}, "배우": people,
                  "설명": "부위.png 는 보이는 부위만(가구·벽·다른 사람에 가린 곳은 검정), 가림.png 는 가구·벽에 가려진 인형 자리(흰색). 손 = 팔 중 손목 둘레."}
-            _dump(pre + "_부위.json", d); rec[sh["id"]] = {k: v["전체가림비율"] for k, v in people.items()}
+            _dump(pre + "_부위.json", d); rec[sh["id"]] = {k: float(v["전체가림비율"]) for k, v in people.items()}
         finally: S3.set_screen(prev)
     return rec
+
+
+PART_LOG = {}
 
 
 # ───────────────────────── 블렌더 엔진 ─────────────────────────
@@ -630,12 +700,20 @@ def contact(J, out_dir, name="모음.png", key="_셀.png"):
 def shoot(set_path, job_path, out_dir, engine="자동", ledger=None):
     S = _load(set_path); J = _load(job_path); os.makedirs(out_dir, exist_ok=True)
     used = None; t0 = time.time()
-    if engine in ("자동", "블렌더"): used = shoot_blender(set_path, job_path, out_dir, ledger)
+    for f in os.listdir(out_dir):   # 지난번 배우 패스 그림이 남아 이번 것으로 잘못 읽히지 않게
+        if f.endswith(("_배우A.png", "_배우B.png")) or f == "배우_모양.json":
+            try: os.remove(os.path.join(out_dir, f))
+            except OSError: pass
+    if engine in ("자동", "블렌더") and blender_exe():
+        try: _dump(os.path.join(out_dir, "배우_모양.json"), doll_pack(S, J))
+        except Exception as e: print("배우 모양 못 만듦(부위 지도는 scene3d 로):", e)
+        used = shoot_blender(set_path, job_path, out_dir, ledger)
     if used is None and engine in ("자동", "scene3d"): used = shoot_scene3d(S, J, out_dir)
     rec = {"엔진": used or "없음", "블렌더": blender_exe() or "설치 필요(D:\\art_train\\blender\\blender.exe 없음)", "초": round(time.time() - t0, 1)}
     if used:
         rec["장"] = post(J, out_dir, used, bool(S["방"].get("야외"))); rec["모음"] = contact(J, out_dir)
-        rec["배우가림"] = part_maps(S, J, out_dir); rec["부위모음"] = contact(J, out_dir, "부위모음.png", "_부위.png")
+        t1 = time.time(); rec["배우가림"] = part_maps(S, J, out_dir); rec["배우가림초"] = round(time.time() - t1, 1); rec["부위엔진"] = dict(PART_LOG)
+        rec["부위모음"] = contact(J, out_dir, "부위모음.png", "_부위.png")
     _dump(os.path.join(out_dir, "찍기_기록.json"), rec); return rec
 
 
