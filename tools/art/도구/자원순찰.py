@@ -123,6 +123,8 @@ if __name__ == "__main__":
         while True:
             open(pf, "w").write(str(os.getpid()))
             if os.path.exists(feed): _run([sys.executable, feed], 60)
+            dz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "배포대조.py")
+            if os.path.exists(dz) and os.path.exists(os.path.join(REC, "배포목록.json")): _run([sys.executable, dz], 60)
             try: 한바퀴()
             except Exception as e: print("순찰 오류", e, flush=True)
             time.sleep(280)
