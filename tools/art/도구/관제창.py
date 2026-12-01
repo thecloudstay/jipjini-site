@@ -45,7 +45,11 @@ def 화면():
     for x in n.get("남는자리") or []: L.append("  + 더 얹을 수 있음: " + x[:62])
     for x in n.get("줄막힘") or []: L.append("  !! 줄 막힘: " + x[:64])
     b = jl(os.path.join(REC, "배포어긋남.json"), {}) or {}
-    if b: L.append(""); L.append(f"배포 대조(저장소 ↔ 이 컴퓨터): 전체 {b.get('전체')} · 없음 {len(b.get('없음') or [])} · 다름 {len(b.get('다름') or [])}" + ("  ← 감독이 옮겨야 함" if (b.get('없음') or b.get('다름')) else "  일치"))
+    if b:
+        남 = len(b.get('없음') or []) + len(b.get('다름') or []); 보 = len(b.get('보류') or [])
+        L.append(""); L.append(f"배달부(저장소 → 이 컴퓨터): 전체 {b.get('전체')} · 남은 어긋남 {남} · 세트일괄 끝나길 기다리는 것 {보} · 이 컴퓨터가 먼저 고쳐진 것 {len(b.get('충돌') or [])} · 마지막 {str(b.get('잰때', '-'))[-8:]}" + ("  일치" if not 남 else ""))
+        for x in (b.get('배달') or [])[-3:]: L.append("  방금 배달: " + os.path.basename(x))
+        for x in (b.get('실패') or [])[-2:]: L.append("  !! 배달 실패: " + str(x)[:60])
     L.append("")
     끝 = tail(os.path.join(REQ, "기록", "끝난작업.jsonl"), 4); L.append("방금 끝난 일")
     for x in 끝:
