@@ -100,10 +100,13 @@ def 바꾸기(경로, b, 백업칸):
     os.makedirs(os.path.dirname(경로), exist_ok=True)
     임 = 경로 + ".배달중"
     with open(임, "wb") as f: f.write(b)
-    for _ in range(5):
+    for _ in range(3):
         try: os.replace(임, 경로); return
         except PermissionError: time.sleep(1)
-    os.replace(임, 경로)
+    # 다른 프로그램이 파일을 쥐고 있어 이름 바꾸기가 막힌 경우(열기는 되는데 교체만 거부됨): 그 자리에서 내용만 덮어쓴다. 옛 파일은 이미 백업해 둠.
+    with open(경로, "r+b") as f: f.seek(0); f.write(b); f.truncate()
+    try: os.remove(임)
+    except OSError: pass
 
 
 def 돌리기(점검만=False):
