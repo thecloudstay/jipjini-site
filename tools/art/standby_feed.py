@@ -88,10 +88,22 @@ def main_queue(P):
     except FileNotFoundError: return []
 
 
+def main_runnable(P):
+    """본 줄 요청 중 지금 돌 수 있는 것(2026-12-01 공정표: 「준비됨」을 기다리는 공정표 요청은 빈틈으로 봄 → 그 사이 보조 일감을 옮김).
+    공정표 요청이 준비되면 처리기가 줄 우선순위로 보조보다 먼저 집고, 도는 보조는 선점해 0_ 로 되돌림."""
+    out = []
+    for f in main_queue(P):
+        try: j = json.load(open(os.path.join(P["req"], f), encoding="utf-8"))
+        except Exception: j = {}
+        if LN is not None and hasattr(LN, "prereq") and isinstance(j, dict) and j.get("준비됨") and not LN.prereq(j, P["art"])[0]: continue
+        out.append(f)
+    return out
+
+
 def main_busy(P, now=None):
     """본 줄이 바쁜가 → (바쁨, 까닭)."""
     now = time.time() if now is None else now
-    q = main_queue(P)
+    q = main_runnable(P)
     if q: return True, f"본 줄에 요청 {len(q)}개({', '.join(q[:3])})"
     if os.path.exists(P["running"]): return True, "진행중.json 있음(작업이 도는 중)"
     try:
@@ -290,7 +302,7 @@ def feed_once(P, settle=SETTLE, now=None, auto_prio=True):
         if side is not None and uses_3060(j): held += 1; continue   # 곁줄이 3060 으로 그리는 중 — 3060 일은 그대로 두고 다음 차례로
         dst = os.path.join(P["req"], PREFIX + name)
         if os.path.exists(dst): _bad(P, name, "본 줄에 같은 이름이 이미 있음"); continue
-        if main_queue(P) or os.path.exists(P["running"]): return "본 작업 우선 — 옮기기 직전에 본 요청이 들어옴"
+        if main_runnable(P) or os.path.exists(P["running"]): return "본 작업 우선 — 옮기기 직전에 본 요청이 들어옴"
         shutil.move(os.path.join(P["sb"], name), dst)
         t = time.time() + FUTURE
         try: os.utime(dst, (t, t))
@@ -360,9 +372,18 @@ def self_test():
     r = feed(); must(r.startswith("본 작업 우선"), "감시 프로그램이 요청을 집는 중(잠금)이면 기다림")
     os.remove(P["jlock"])
 
+    # 2026-12-01 공정표 빈틈: 「준비됨」을 기다리는 공정표 요청만 있으면 빈 줄로 보고 보조 일감을 옮김
+    gate = os.path.join(P["req"], "5_공정03_3그리기.json")
+    w(gate, {"작업": "실행", "파일": "컷그리기요청", "인자": ["시작"], "준비됨": [{"파일": "입체/없는기록.json", "칸": "전체"}], "공정": {"조각": "03"}})
+    must(main_runnable(P) == [] and main_queue(P) == ["5_공정03_3그리기.json"], "준비 안 된 공정표 요청은 「지금 돌 수 있는 요청」이 아님")
+    os.makedirs(os.path.join(d, "입체"), exist_ok=True); w(os.path.join(d, "입체", "없는기록.json"), {"전체": 1})
+    must(main_runnable(P) == ["5_공정03_3그리기.json"], "준비되면 본 작업으로 셈(보조를 더 옮기지 않음)")
+    os.remove(os.path.join(d, "입체", "없는기록.json"))
+
     # 비었으면 하나만, 이름 차례로, 수정 시각은 뒤로
-    r = feed(); q = main_queue(P)
-    must(q == [PREFIX + "P1_00_시험.json"] and len(standby_list(P)) == 21, "본 줄이 비면 이름 차례 첫 요청 하나만 옮김")
+    r = feed(); q = [x for x in main_queue(P) if x.startswith(PREFIX)]
+    must(q == [PREFIX + "P1_00_시험.json"] and len(standby_list(P)) == 21, "본 줄이 비면(준비 안 된 공정표 요청만 있어도) 이름 차례 첫 요청 하나만 옮김")
+    os.remove(gate)
     must(os.path.getmtime(os.path.join(P["req"], q[0])) > time.time() + 86400, "옮긴 요청의 수정 시각을 뒤로(본 요청이 먼저 집힘)")
     must("옮김 P1_00_시험.json" in open(P["log"], encoding="utf-8").read(), "옮긴 기록을 기록.txt 에")
     r = feed(); must(r.startswith("본 작업 우선") and len(main_queue(P)) == 1, "옮긴 요청이 아직 줄에 있으면 더 옮기지 않음(한 번에 하나)")

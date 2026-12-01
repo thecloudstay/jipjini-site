@@ -189,3 +189,67 @@ def deps_waiting(j, pending_names, running_names):
     deps = j.get("뒤에") or []
     if isinstance(deps, str): deps = [deps]
     return [d for d in deps if _SAFE.match(str(d)) and (str(d) in pending_names or str(d) in running_names)]
+
+
+# ───── 2026-12-01 공정표·선점(대표 「보조 일감이 주공정을 기다리게 하지 말 것」 · 「전체 공정표를 미리 줄 세움」) ─────
+# 줄 우선순위(같은 줄 안에서 위가 먼저):
+#   0 새치기 주공정 — 공정 도중 새로 생긴 주공정 일(컷그리기·세트일괄의 그리기·판정·다시 그리기, 뼈대·조립 재촬영 등, 「새치기」: true)
+#   1 공정표 순서 주공정 — 도구\공정표.py 가 미리 세운 요청(「공정」 칸), 「준비됨」이 만족될 때만 돎
+#   2 그 밖의 보통 요청(사람·총감독이 넣은 것)
+#   3 보조 — 상비 줄에서 옮긴 요청(이름 「상비_」, 공정우선순위 점수 순으로 상비 공급이 옮김)
+#   4 곁가지 — 낮은 순위(인물학습밤·인물비교밤)
+# 선점: 0·1 의 「지금 돌 수 있는」 요청이 있는 줄에서 보조(상비_)가 돌면 끝내고(자식까지, 창 없이) 상비 공급이 0_ 을 붙여 되돌림.
+#       곁줄(상비 painter)도 같은 규칙. 곁가지(밤 학습)는 예전 그대로 멈춤 표시로 저장 지점에서 물러나게 함.
+MAIN_TOOLS = ("컷그리기요청", "세트일괄", "뼈대시험", "시사조립", "세트찍기", "공정표")
+MAIN_ROUND = re.compile(r"컷그리기|세트일괄|^s\d+L_세트")   # 1화 공정 그리기 회차(컷그리기·세트일괄·세트찍기 주문)
+LOW_TASKS = ("인물학습밤", "인물비교밤")
+RANK_NAME = {0: "새치기 주공정", 1: "공정표 주공정", 2: "보통", 3: "보조(상비)", 4: "곁가지"}
+
+
+def is_aux(name, j):
+    return str(name or "").startswith("상비_")
+
+
+def is_main(name, j):
+    j = j or {}
+    if is_aux(name, j) or j.get("작업") in LOW_TASKS: return False
+    if j.get("공정") or j.get("새치기"): return True
+    if j.get("작업") == "실행" and str(j.get("파일") or "") in MAIN_TOOLS: return True
+    return j.get("작업") == "그리기" and bool(MAIN_ROUND.search(str(j.get("회차") or "")))
+
+
+def rank(name, j):
+    j = j or {}
+    if is_aux(name, j): return 3
+    if j.get("작업") in LOW_TASKS: return 4
+    if is_main(name, j): return 1 if j.get("공정") and not j.get("새치기") else 0
+    return 2
+
+
+def _walk(d, key):
+    for k in str(key).split("."):
+        if not isinstance(d, dict) or k not in d: return None, False
+        d = d[k]
+    return d, True
+
+
+def prereq(j, art, now=None):
+    """「준비됨」 조건(앞 단계 결과 파일)이 모두 만족되나 → (참/거짓, 까닭).
+    조건 하나 = {"파일": art 기준 상대 경로, "칸": "가.나"(있으면 그 값이 참·있음), "값": 같아야 할 값, "이후": 이 초 이후에 고쳐진 파일만}.
+    파일 이름 「*」 는 그 폴더의 아무 파일(맨 나중 것). 경로에 「..」·절대 경로는 거부(만족 안 함)."""
+    import glob as _g, json as _j
+    for c in (j or {}).get("준비됨") or []:
+        rel = str(c.get("파일") or "")
+        if not rel or os.path.isabs(rel) or ".." in rel.replace("\\", "/").split("/"): return False, f"준비됨 경로 거부 {rel}"
+        ps = sorted(_g.glob(os.path.join(art, rel)), key=os.path.getmtime) if "*" in rel else [os.path.join(art, rel)]
+        p = ps[-1] if ps else None
+        if not p or not os.path.exists(p): return False, f"기다림: {rel} 없음"
+        if c.get("이후") and os.path.getmtime(p) < float(c["이후"]): return False, f"기다림: {rel} 가 공정표를 세운 뒤에 안 생김"
+        if c.get("칸"):
+            try: d = _j.load(open(p, encoding="utf-8"))
+            except Exception: return False, f"기다림: {rel} 못 읽음"
+            v, has = _walk(d, c["칸"])
+            if "값" in c:
+                if v != c["값"]: return False, f"기다림: {rel} {c['칸']}={v}"
+            elif not (has and v): return False, f"기다림: {rel} {c['칸']} 없음"
+    return True, "준비됨"

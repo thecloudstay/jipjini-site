@@ -784,6 +784,10 @@ def paint(round_name, stage="초안", only=None):
         wf, pos, neg = workflow(o, stage, R, use)
         fv = fast_conf(R, stage, o); slow_why = None; fval = None   # 2026-12-01 빠른판(채택됐을 때만) — 걸리면 그 장만 느린판으로 다시
         if fv: apply_fast(wf, fv)
+        # 2026-12-01 선점 안전: 그리는 한 장은 결과\<회차>\<단계>\_그리는중\<id>.png 에서 받고·마무리·검사하고, 끝나면 한 번에 완성 자리로 옮김.
+        # 예전에는 완성 자리(dst)에 먼저 놓고 색 보정·하늘을 덮어써서, 도중에 끝나면(선점·강제 종료) 덜 된 그림이 완성으로 남아 다시 돌 때 건너뛰었음.
+        work = os.path.join(out, "_그리는중", o["id"] + ".png"); os.makedirs(os.path.dirname(work), exist_ok=True)
+        if os.path.exists(work): os.remove(work)   # 끊긴 앞 실행이 남긴 반쪽 — 버리고 새로 그림
         t = time.time(); ratio = None; tries = 0; cm = None; wfd = None; wtries = 0; blank = None; btries = 0
         while True:
             try:
@@ -792,37 +796,38 @@ def paint(round_name, stage="초안", only=None):
                 print("  그리기 실패", o["id"], str(e)[:200]); imgs = None; break
             imgs = [x for n in res.values() for x in (n.get("images") or [])]
             if not imgs: print("  결과 없음", o["id"]); break
-            shutil.move(comfy.out_path(imgs[0]), dst)
+            shutil.move(comfy.out_path(imgs[0]), work)
             if fv and slow_why is None and (fv.get("되돌림") or {}).get("켬", True):   # 마무리(색 보정·하늘) 전의 날 그림으로 잼 — 시험 때와 같은 자리
-                ok_, why_, fval = fast_check(o, dst, fv)
+                ok_, why_, fval = fast_check(o, work, fv)
                 if not ok_:
                     slow_why = why_; print(f"  {o['id']}: 빠른판 {fv['이름']} 기준 미달 {why_} — 느린판으로 다시 그림", flush=True)
-                    os.remove(dst); wf, pos, neg = workflow(o, stage, R, use); tries = wtries = btries = 0; continue
-            fin = bg_finish(o, dst) if (o.get("종류") == "배경" or (not o.get("인물") and o.get("깊이"))) else None
+                    os.remove(work); wf, pos, neg = workflow(o, stage, R, use); tries = wtries = btries = 0; continue
+            fin = bg_finish(o, work) if (o.get("종류") == "배경" or (not o.get("인물") and o.get("깊이"))) else None
             for pid in (o.get("인물") or [])[:1]:   # 2026-11-30 대표 「그림마다 색 톤이 조금씩 다르다」
                 sw = os.path.join(ART, "규격서", "인물", pid + "_색견본.png")
                 if os.path.exists(sw) and o.get("색맞춤", True):
-                    try: color_match(dst, sw); cm = True
+                    try: color_match(work, sw); cm = True
                     except Exception as e: cm = False; print("  색 맞추기 실패", str(e)[:120])
             # 2026-11-30 대표 「등신 배율이 무너진다」: 뼈대는 모두 같은 4.5등신 크기라 얼굴 높이(그림 높이 대비)가 기준 그림과 같아야 함.
             # 벗어나면(±15%) 씨앗을 바꿔 최대 2번 다시 그림. 재는 도구가 없으면 기록만 남기고 넘어감.
-            ratio = head_check(o, dst)
-            wfd = bg_floor_check(o, dst)   # 배경판: 벽바닥 경계 양쪽 색 차(바닥마스크가 있을 때만)
+            ratio = head_check(o, work)
+            wfd = bg_floor_check(o, work)   # 배경판: 벽바닥 경계 양쪽 색 차(바닥마스크가 있을 때만)
             if wfd is not None and wfd < BG_WF_MIN and wtries < int(o.get("벽바닥다시", 1)):
                 wtries += 1; print(f"  벽·바닥 색 차 {wfd:.1f} < {BG_WF_MIN} (벽과 바닥이 한 색) — 씨앗 바꿔 다시 그림 {wtries}", flush=True)
-                wf["5"]["inputs"]["seed"] += 1000 * (wtries + 5); os.remove(dst); continue
+                wf["5"]["inputs"]["seed"] += 1000 * (wtries + 5); os.remove(work); continue
             if o.get("종류") == "배경" or (not o.get("인물") and o.get("깊이")):   # 2026-12-01: 흰 빈 자리(빈 하늘·창) 검사 — 넓게 이어진 흰 칸이 8% 이상이면 씨앗 바꿔 다시
                 try:
-                    import bg_orders; blank = bg_orders.blank_ratio(dst)
+                    import bg_orders; blank = bg_orders.blank_ratio(work)
                     if blank >= float(o.get("빈자리한도", bg_orders.BLANK_MAX)) and btries < int(o.get("빈자리다시", 2)):
                         btries += 1; print(f"  흰 빈 자리 {blank * 100:.1f}% ≥ {float(o.get('빈자리한도', bg_orders.BLANK_MAX)) * 100:.0f}% — 씨앗 바꿔 다시 그림 {btries}", flush=True)
-                        wf["5"]["inputs"]["seed"] += 1000 * (btries + 20); os.remove(dst); continue
+                        wf["5"]["inputs"]["seed"] += 1000 * (btries + 20); os.remove(work); continue
                 except Exception as e: print("  빈 자리 재기 실패", str(e)[:120], flush=True)
             if ratio is None or abs(ratio - 1) <= 0.15 or tries >= 2: break
             tries += 1; print(f"  얼굴 크기 기준 대비 {ratio:.2f}배 — 다시 그림 {tries}", flush=True)
             for k in ("5", "42"):
                 if k in wf and "seed" in wf[k]["inputs"]: wf[k]["inputs"]["seed"] += 1000 * tries
         if not imgs: continue
+        os.replace(work, dst)   # 다 된 그림만 완성 자리로(같은 드라이브 안 이름 바꾸기 — 반쪽 파일이 생기지 않음)
         json.dump({"주문": o, "단계": stage, "지시어": pos, "빼는말": neg, "학습파일": use, "걸린초": round(time.time() - t, 1),
                    "얼굴고침": "42" in wf, "참고": [wf[k]["inputs"]["weight"] for k in wf if wf[k]["class_type"] == "IPAdapterAdvanced"],
                    "자세뼈대": (o.get("자세") if "13" in wf else None), "마네킹": "16" in wf, "참고토큰": (wf["73"]["inputs"]["where"] if "73" in wf else None),
@@ -1064,6 +1069,10 @@ def self_test():
         pt = np.full((H, W, 3), 230, np.uint8); pt[:, 99:102] = 20; pt[119:122, :] = 20; Image.fromarray(pt).save(os.path.join(d, "칠.png"))
         must(line_follow(cond_edges(os.path.join(d, "선.png")), os.path.join(d, "칠.png")) > 0.95 and line_follow(cond_edges(os.path.join(d, "선.png")), os.path.join(d, "같은색.png")) < 0.05,
              "선따름: 선을 따른 그림 ≈1, 민 그림 ≈0")
+        # 2026-12-01 선점 안전: 그리는 한 장은 _그리는중\ 에서만 다루고 다 된 뒤 한 번에 완성 자리로(도중에 끝나도 덜 된 그림이 완성으로 남지 않음)
+        import inspect; ps = inspect.getsource(paint); lp = ps[ps.index("while True:"):ps.index("os.replace(work, dst)")]
+        must("shutil.move(comfy.out_path(imgs[0]), work)" in ps and "dst" not in lp and ps.index("os.replace(work, dst)") < ps.index('open(dst[:-4] + ".json"')
+             and "if os.path.exists(dst): continue" in ps, "그리는 중 파일은 임시 자리, 끝난 뒤 이름 바꾸기 · 완성 자리에 있으면 건너뜀(선점 뒤 이어 그리기 손실 없음)")
     finally: comfy.has_node, comfy.to_input = h0, t0
     print("자체 검사", "통과" if ok else "실패")
     return ok

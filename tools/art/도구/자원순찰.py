@@ -224,7 +224,19 @@ def 감독요약(한줄, 횟수):
         여 = shutil.disk_usage(ART[:3]).free / 2**30
         if 여 < 20: 일.append(f"디스크 여유 {여:.0f}GB")
     except Exception: pass
-    out = {"갱신": 한줄["때"], "한줄": ("이상 없음" if not 일 else f"판단 필요 {len(일)}건"), "판단필요": 일,
+    # 2026-12-01 공정표: 공정 연쇄가 조용히 서지 않게 — 처리기가 재시도 뒤에도 결과가 안 생긴 단계를 공정_판단필요.json 에 남김 → 여기 판단필요로 올림
+    공정 = None
+    try:
+        하루 = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 86400))   # 24시간 지난 항목은 안 올림(감독이 처리했거나 묵은 것)
+        for x in [x for x in (json.load(open(os.path.join(REC, "공정_판단필요.json"), encoding="utf-8")).get("항목") or []) if str(x.get("때", "")) >= 하루][-5:]:
+            일.append(f"공정 멈춤({x.get('때', '')[5:16]}): {x.get('글', '')}"[:160])
+    except Exception: pass
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "공정표.py")):   # 아직 배달 전이면 조용히 건너뜀
+            import 공정표; 공정 = 공정표.one_line()    # 공정표 상태를 다시 계산해 한 줄(조각별 끝나는 시각 예측)
+    except Exception as e: 공정 = f"공정표 읽기 실패 {type(e).__name__}"
+    out = {"갱신": 한줄["때"], "한줄": ("이상 없음" if not 일 else f"판단 필요 {len(일)}건"), "판단필요": 일, "공정표": 공정,
            "자동처리": {"상비 줄": 상비, "대기": 한줄.get("대기"), "그래픽": [x["평균"] for x in 한줄.get("그래픽", [])], "CPU": 한줄.get("CPU평균"),
                       "3060": 판.get("상태"), "참고_보조카드": [f"{b['이름'][-8:]} {b['평균']}%" + (" 한가함" if b.get("한가함") else "") for b in 한줄.get("보조카드") or []]}}
     json.dump(out, open(os.path.join(REC, "감독요약.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

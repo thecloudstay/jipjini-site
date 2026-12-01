@@ -41,6 +41,11 @@ r"""컷 그리기 요청 — 합격한 3D 뼈대 컷(뼈대·깊이·윤곽 지�
   ⑥ 공정 우선순위표와 충돌 없게: 차례·「다시 그릴 컷」 기준을 공정우선순위.py 에서 가져와 씀. 상비요청\ 에는 아무것도 넣지 않고,
      요청 이름에 「상비_」·「0_」을 쓰지 않음(상비 줄 옮기기는 요청\ 이 비어야 움직이므로 1화 컷 그리기가 늘 먼저).
      판정 요청은 「줄」을 선언하지 않아 그림 줄에서 그리기 뒤에 차례로 돎(그리기가 끝나기 전에 판정하지 않게).
+  ⑦ 자동 이음·기다림(2026-12-01): 뼈대 기록이 아직 없는 장소(뼈대시험 --전체 전)·지도가 덜 생긴 컷은 「뼈대 기다림」 — 그릴 컷 0 으로 끝내지 않고
+     그 장소의 뼈대시험 요청(첫 장이 합격했으면 --전체)을 넣고 기다림(기록\컷그리기\뼈대대기.json, 3번 넘으면 멈추고 알림).
+     「시작 --이음」(뼈대시험 --전체 끝·공정표가 넣음)이 묶음 도중에 오면 지금.json 「다음시작」 목록에 적고, 묶음이 끝나면 다시 넣음.
+     묶음이 끝나면 계획에 든 장면마다 기록\컷그리기\조각끝_<장면>.json(공정표 조립 단계의 준비됨)을 쓰고,
+     합격 층이 있는 장면마다 시사조립 「조각 <장면>」 요청(계산 줄)을 넣음 — 같은 요청이 이미 있으면 안 넣음.
 기록: <기록>\컷그리기\<묶음>\상태.json·계획.json · <기록>\컷그리기\<묶음>.json·.md · 컷그리기_최근.md · 실행 기록 <기록>\컷그리기.txt(2000줄)
       텔레그램은 보내지 않고 <기록>\알림대기\컷그리기_<묶음>.json 에 짧은 글과 「보낼때이후」(아침 8시 전이면 그날 08:00)만 남김.
 창 없음: 자식 프로세스를 띄우지 않는다(파이썬 안에서만 계산). 잠금 <기록>\컷그리기.lock(띄운 프로세스가 죽었으면 죽은 잠금).
@@ -63,6 +68,8 @@ BG_STEPS = SI.SET_STEPS         # 배경 층 걸음 수 — 값은 세트일괄.
                                 # 배우 층은 넣지 않음: 인물 주문이라 painter 가 얼굴 고침을 붙이고 걸음도 단계 값(28) 그대로(painter.order_steps)
 LOCK_STALE = 6 * 3600
 REDRAW_DEFAULT = ("다시 그리기", "교체 예정")
+WAIT_RIG = "뼈대 기다림"         # 뼈대 기록·지도가 아직 없음 → 그릴 컷 0 으로 끝내지 않고 뼈대시험을 넣고 기다림(2026-12-01)
+WAIT_MAX = 3                    # 같은 뼈대를 이만큼 기다려도 안 생기면 멈추고 알림(무한 반복 막기)
 RIG_FILES = ("_셀.png", "_깊이8.png", "_윤곽.png", "_배우A.png", "_배우B.png", "_배우깊이8.png", "_배우윤곽.png")
 FACE_PART = 6                   # set_rig_core.PID["얼굴"]
 # 컷 카메라 크기 → 세트일괄 여섯 각도 중 칠 결 참고로 가장 가까운 것
@@ -137,6 +144,47 @@ def put_requests(items):
     return out
 
 
+def pending_requests():
+    r"""기다리는 요청(요청\*.json)과 도는 요청(진행중.json · 줄\*.json 의 「요청」) → [(이름, 본문)]."""
+    rq = P()["요청"]; out = []
+    for f in sorted(glob.glob(os.path.join(rq, "*.json"))):
+        j = _load(f, {}) or {}
+        if isinstance(j, dict) and j.get("작업"): out.append((os.path.basename(f)[:-5], j))
+    for f in [os.path.join(rq, "진행중.json")] + sorted(glob.glob(os.path.join(rq, "줄", "*.json"))):
+        rec = _load(f, {}) or {}
+        if isinstance(rec, dict) and isinstance(rec.get("요청"), dict): out.append((rec.get("이름") or "", rec["요청"]))
+    return out
+
+
+def put_unique(name, body):
+    """같은 작업·파일·인자의 요청이 기다리거나 도는 중이면 넣지 않음(자동 이음이 같은 요청을 겹쳐 넣지 않게)."""
+    for n, j in pending_requests():
+        if j.get("작업") == body.get("작업") and j.get("파일") == body.get("파일") and list(j.get("인자") or []) == list(body.get("인자") or []):
+            log(f"같은 요청이 이미 있음({n}) — 안 넣음"); return None
+    return put_requests([(name, body)])[0]
+
+
+def piece_body(scene):
+    """시사조립 조각 조립 요청(계산 줄 — 그림 줄의 그리기를 막지 않음). 시사조립.piece_request 와 같은 꼴."""
+    return {"작업": "실행", "파일": "시사조립", "인자": ["조각", scene], "줄": "계산", "메모리MB": 4000, "3060MB": 1}
+
+
+def rig_kick(waiting, ep):
+    r"""뼈대를 기다리는 장소마다 뼈대시험 요청이 없으면 넣음 — 첫 장이 이미 합격했으면 --전체, 아니면 첫 장(뼈대시험이 끝나면 스스로 다음을 넣음)."""
+    out = []
+    for place in sorted({r["장소"] for r in waiting if r.get("장소")}):
+        if any(j.get("파일") == "뼈대시험" and ((j.get("인자") or ["식탁"])[0] == place) for _, j in pending_requests()):
+            out.append(f"{place}: 뼈대시험 요청이 이미 있음"); continue
+        dirs = sorted(glob.glob(os.path.join(P()["뼈대"], f"{place}_*")), key=os.path.getmtime)
+        if dirs: t = os.path.basename(dirs[-1])[len(place) + 1:]
+        else: t = ((_load(os.path.join(P()["세트"], f"{ep}_{place}.json"), {}) or {}).get("시간대") or ["낮"])[0]
+        first_ok = (_load(os.path.join(P()["뼈대"], f"{place}_{t}", "뼈대", "합격판정.json"), {}) or {}).get("통과")
+        args = [place, t] + (["--전체"] if first_ok else [])
+        n = put_unique(f"9_뼈대{'전체' if first_ok else '첫장'}_{place}_{t}", {"작업": "실행", "파일": "뼈대시험", "인자": args})
+        out.append(f"{place}_{t}: " + ("뼈대시험 " + " ".join(args) if n else "같은 요청 있음"))
+    return out
+
+
 # ───────────────────────── 읽기 ─────────────────────────
 def cuts_path(ep):
     a = art(); p = os.path.join(a, "시사", f"{ep}_시사_컷표.json")
@@ -182,14 +230,17 @@ def find_rig(place, pic):
         row = next((r for r in ((rec.get("전체") or {}).get("컷") or []) if r.get("컷") == cid), None)
         if row is None: continue
         cands.append((bool(row.get("통과")), os.path.getmtime(rp), os.path.basename(d)[len(place) + 1:], d, row))
-    if not cands: return None, "뼈대 컷 없음(뼈대시험 --전체 기록에 이 컷이 없음)"
+    if not cands:
+        if not any((_load(os.path.join(d, "시험기록.json"), {}) or {}).get("전체") for d in glob.glob(os.path.join(P()["뼈대"], f"{place}_*"))):
+            return None, WAIT_RIG + f"({place} 뼈대시험 --전체 기록이 아직 없음)"   # 고침 2026-12-01: 기록이 생기면 다시 시작(그릴 컷 0 으로 끝내지 않음)
+        return None, "뼈대 컷 없음(뼈대시험 --전체 기록에 이 컷이 없음)"
     ok = [c for c in cands if c[0]]
     if not ok:
         r = max(cands, key=lambda c: c[1])[4]
         return None, "뼈대 컷 불합격: " + "; ".join(str(x) for x in (r.get("실패") or [])[:2])
     _, _, t, d, _ = max(ok, key=lambda c: c[1]); folder = os.path.join(d, "전체")
     miss = [s for s in RIG_FILES if not os.path.exists(os.path.join(folder, cid + s))]
-    if miss: return None, "뼈대 컷 지도 없음: " + " ".join(miss)
+    if miss: return None, WAIT_RIG + "(뼈대 컷 지도 없음: " + " ".join(miss) + ")"
     return {"장소": place, "시간": t, "폴더": folder, "cid": cid}, None
 
 
@@ -252,7 +303,10 @@ def plan(ep, a):
         place = place_of(pic, G, ep); r["장소"] = place
         if not place: r["건너뜀"] = "장소 모름(구성·세트 컷카메라에 없음)"; continue
         rig, err = find_rig(place, pic)
-        if err: r["건너뜀"] = err; r["앞공정"] = f"뼈대시험 {place} <시간> 첫 장 → --전체"; continue
+        if err:
+            r["건너뜀"] = err; r["앞공정"] = f"뼈대시험 {place} <시간> 첫 장 → --전체"
+            if err.startswith(WAIT_RIG): r["뼈대대기"] = True
+            continue
         r.update(시간=rig["시간"], 뼈대=rig["폴더"], cid=rig["cid"], 층=want, 그릴장수=len(want))
         if tgt == "배경만": r["합성"] = "기존 인물 층 + 새 배경 층(합성은 시사조립·조정 몫)"
         elif tgt == "인물만": r["합성"] = "새 배우 층 + 기존 배경(합성은 시사조립·조정 몫)"
@@ -565,8 +619,28 @@ def cmd_start(a):
     if cur and "--새로" not in a:
         st0 = load_state(cur.get("묶음", ""))
         if st0 and st0.get("단계") != "끝":
+            if "--이음" in a:   # 자동 이음(뼈대시험 --전체 끝)으로 온 시작 → 지금 묶음이 끝나면 finish 가 다시 넣음(요청을 잃지 않게)
+                nx = ["시작"] + [x for x in a if x != "--새로"]; q = [x for x in (cur.get("다음시작") or []) if isinstance(x, list)]
+                if nx not in q: q.append(nx)
+                cur["다음시작"] = q; _dump(P()["지금"], cur)   # 여러 조각의 자동 시작이 겹쳐도 하나도 잃지 않게 목록으로
+                log(f"끝나지 않은 묶음 {cur['묶음']}(단계 {st0.get('단계')}) — 끝나면 스스로 다시 시작(「다음시작」 적어 둠)"); return 0
             log(f"끝나지 않은 묶음 {cur['묶음']}(단계 {st0.get('단계')}) — 새로 시작하지 않음(「--새로」로만)"); return 0
     rows, meta = plan(ep, a)
+    # 고침 2026-12-01: 뼈대 기록이 아직 없는 컷은 「그릴 컷 0」으로 끝내지 않고 뼈대시험을 넣고 기다림(뼈대시험 --전체가 끝나면 이 시작을 스스로 다시 넣음)
+    waiting = [r for r in rows if r.get("뼈대대기")]; wp = os.path.join(P()["일"], "뼈대대기.json"); wait_note = None; wait_ok = False
+    if waiting:
+        w = _load(wp, {}) or {}; n = int(w.get("횟수") or 0) + 1; places = sorted({r["장소"] for r in waiting})
+        if n > WAIT_MAX:
+            kicked = []; wait_note = f"뼈대 기다림 {n - 1}번째에도 기록 없음 — 더 기다리지 않음(뼈대시험 기록·배치 파일을 볼 것, 고친 뒤 뼈대대기.json 을 지움): " + "·".join(places)
+        else:
+            kicked = rig_kick(waiting, ep); wait_ok = True
+            wait_note = f"뼈대 기다림 {len(waiting)}컷({'·'.join(places)}) — 뼈대시험이 끝나면 스스로 다시 시작({n}/{WAIT_MAX}번째)"
+        os.makedirs(P()["일"], exist_ok=True)
+        _dump(wp, {"횟수": n, "때": now(), "컷": [r["컷"] for r in waiting], "장소": places, "넣은요청": kicked, "인자": a})
+        log(wait_note + (" · " + " / ".join(kicked) if kicked else ""))
+    elif os.path.exists(wp):
+        try: os.remove(wp)
+        except OSError: pass
     bid = time.strftime("%m%d_%H%M%S")
     for i in range(1, 30):
         if not os.path.exists(sdir(bid)): break
@@ -585,9 +659,11 @@ def cmd_start(a):
     write_plan(rows, meta, os.path.join(sdir(bid), "계획"))
     orders = make_orders(R, rows, info_by, a, ep)
     st = {"묶음": bid, "화": ep, "회차": R, "시작": now(), "시작초": time.time(), "단계": "준비", "계획": rows, "지도": info_by,
-          "그림": {}, "층": {}, "요청": [], "다시": None, "그리기재시도": {}, "첫장차수": 0, "옵션": [x for x in a if x.startswith("--")]}
+          "그림": {}, "층": {}, "요청": [], "다시": None, "그리기재시도": {}, "첫장차수": 0, "옵션": [x for x in a if x.startswith("--")], "뼈대대기": wait_note}
     if not orders:
-        st["단계"] = "끝"; st["끝난때"] = now(); save_state(st); finish(st, "그릴 것 없음(모두 건너뜀 — 계획.md 의 까닭)"); return 1
+        st["단계"] = "끝"; st["끝난때"] = now(); save_state(st)
+        if wait_ok: st["_대기끝"] = True; finish(st, wait_note); return 0
+        finish(st, wait_note or "그릴 것 없음(모두 건너뜀 — 계획.md 의 까닭)"); return 1
     _dump(os.path.join(sdir(bid), "전체주문.json"), {"회차": R, "주문": orders})
     first = orders[0]; st["첫그림"] = first["id"]; st["주문수"] = len(orders)
     _dump(os.path.join(P()["주문"], R + ".json"), {"회차": R, "설명": f"컷 그리기 {bid} — 첫 장만(통과하면 나머지를 같은 회차에)", "주문": [first]})
@@ -714,6 +790,24 @@ def finish(st, note=None):
         try: os.remove(P()["지금"])
         except OSError: pass
     log(f"묶음 {st['묶음']} 끝 — " + " · ".join(lines[1:3]))
+    chain_after(st, cur if cur.get("묶음") == st["묶음"] else {})
+
+
+def chain_after(st, cur):
+    """자동 이음(2026-12-01): ① 이 묶음에서 합격한 층이 있는 장면마다 시사조립 조각 조립 요청 ② 묶음 도중 들어온 자동 시작(「다음시작」)을 다시 넣음."""
+    try:
+        if not st.get("_대기끝"):   # 공정표 「조립」 단계의 준비됨 표시: 이 묶음 계획에 든 장면마다(그릴 것이 없었어도) 끝났다고 적음
+            for sc in sorted({str(r["컷"]).split("-")[0] for r in st.get("계획") or []}):
+                _dump(os.path.join(P()["일"], f"조각끝_{sc}.json"), {"묶음": st["묶음"], "때": now(), "통과층": sum(1 for k, L in (st.get("층") or {}).items()
+                      if L.get("판정") == "통과" and str(L.get("컷", "")).startswith(sc + "-"))})
+        scenes = sorted({str(L.get("컷", "")).split("-")[0] for L in (st.get("층") or {}).values() if L.get("판정") == "통과" and L.get("컷")})
+        made = [n for n in (put_unique(f"9_조각조립_{sc}_{st['묶음']}", piece_body(sc)) for sc in scenes) if n]
+        for i, nxt in enumerate([x for x in (cur.get("다음시작") or []) if isinstance(x, list)]):
+            n = put_unique(f"9_컷그리기시작_이음_{st['묶음']}_{i}", {"작업": "실행", "파일": "컷그리기요청", "인자": list(nxt), "새치기": True})
+            if n: made.append(n)
+        st["이음"] = made
+        if made: save_state(st); log("자동 이음: " + ", ".join(made))
+    except Exception as e: log(f"자동 이음 실패 {type(e).__name__} {e}")
 
 
 def cmd_status(a):
@@ -831,8 +925,13 @@ def selftest():
              "상비요청 안 건드림 · 요청 이름에 상비_·0_ 없음")
         must(not any(_load(p).get("줄") for p in glob.glob(os.path.join(d, "요청", "*.json"))), "판정 요청은 줄 선언 없음(그림 줄에서 그리기 뒤)")
         must(main([]) == 0 and "끝나지 않은 묶음" in open(P()["글"], encoding="utf-8").read(), "끝나지 않은 묶음이 있으면 새로 시작 안 함")
+        must(main(["시작", "--이음"]) == 0 and (_load(P()["지금"]) or {}).get("다음시작") == [["시작", "--이음"]], "자동 시작(--이음)이 묶음 도중에 오면 「다음시작」으로 적어 둠")
         mode["배경실패"] = {"k03d"}
         ran = pump(); st = load_state(st["묶음"])
+        must(any(r.startswith("9_조각조립_03_") for r in ran) and (_load(glob.glob(os.path.join(d, "요청", "끝", "9_조각조립_03_*.json"))[0]) or {}).get("인자") == ["조각", "03"],
+             f"판정이 끝나면 합격 층이 있는 장면(03)의 조각 조립 요청을 스스로 넣음 {[r for r in ran if '조각' in r]}")
+        must(any(r.startswith("9_컷그리기시작_이음_") for r in ran), "묶음이 끝나면 적어 둔 자동 시작을 다시 넣음")
+        must((_load(os.path.join(P()["일"], "조각끝_03.json")) or {}).get("묶음"), "공정표 조립 단계의 준비됨 표시(조각끝_03.json)")
         must(st["단계"] == "끝", f"요청 흐름 끝까지: {ran}")
         must(any(r.endswith("_다시1") for r in ran), "미달 층만 다시 한 번")
         Ld = st["층"]["k03d|배경"]
@@ -870,6 +969,28 @@ def selftest():
         main(["--새로", "--끝컷", "03-4"]); ran = pump()
         bids = sorted(b for b in os.listdir(P()["일"]) if os.path.isdir(os.path.join(P()["일"], b)))
         must("전체 보류" in ((_load(os.path.join(P()["일"], bids[-1] + ".json")) or {}).get("알림") or "") and not any(r.endswith("_전체") for r in ran), "첫 장이 0.5 도 미달 → 전체 보류")
+        # 뼈대 기록이 아직 없는 장소 → 「그릴 컷 0」으로 끝내지 않고 뼈대시험을 넣고 기다림(2026-12-01)
+        if os.path.exists(P()["장부"]): os.remove(P()["장부"])
+        mode.update(배경실패=set(), 다시도실패=False, 첫장실패=False)
+        _dump(os.path.join(d, "점검", "검수_s01L_컷별.json"), {"컷": {"k04a": {"등급": "다시 그리기", "대상": "배경만"}}})
+        _dump(os.path.join(d, "세트", "s01L_아파트앞.json"), {"방": {}, "시간대": ["낮"], "컷카메라": {"k04a": {"크기": "원경", "각도": "눈높이"}}})
+        for f_ in glob.glob(os.path.join(d, "요청", "*.json")): os.remove(f_)
+        rng = ["--새로", "--컷", "04-1", "--끝컷", "04-1"]
+        bones = lambda: [os.path.basename(f_) for f_ in glob.glob(os.path.join(d, "요청", "*.json")) if (_load(f_) or {}).get("파일") == "뼈대시험"]
+        rc = main(rng); last = lambda: _load(os.path.join(P()["일"], max(b for b in os.listdir(P()["일"]) if os.path.isdir(os.path.join(P()["일"], b))) + ".json")) or {}
+        must(rc == 0 and "뼈대 기다림" in (last().get("알림") or "") and "그릴 것 없음" not in (last().get("알림") or ""), f"뼈대 기록 없음 → 기다림(그릴 컷 0 으로 안 끝냄) {last().get('알림')}")
+        must(bones() == ["9_뼈대첫장_아파트앞_낮.json"] and _load(os.path.join(d, "요청", bones()[0]))["인자"] == ["아파트앞", "낮"], f"뼈대시험 첫 장 요청을 넣음 {bones()}")
+        main(rng); must(len(bones()) == 1 and _load(os.path.join(P()["일"], "뼈대대기.json"))["횟수"] == 2, "같은 뼈대 요청을 겹쳐 넣지 않음(횟수 2)")
+        os.remove(os.path.join(d, "요청", bones()[0])); _dump(os.path.join(d, "입체", "뼈대시험", "아파트앞_낮", "뼈대", "합격판정.json"), {"통과": True})
+        main(rng); must(bones() == ["9_뼈대전체_아파트앞_낮.json"] and _load(os.path.join(d, "요청", bones()[0]))["인자"] == ["아파트앞", "낮", "--전체"], f"첫 장이 합격했으면 --전체 요청 {bones()}")
+        os.remove(os.path.join(d, "요청", bones()[0]))
+        must(main(rng) == 1 and "더 기다리지 않음" in (last().get("알림") or "") and not bones(), "네 번째에도 기록이 없으면 멈추고 알림(무한 반복 막기)")
+        # 뼈대 기록이 생기면(뼈대시험 --전체 끝) 그림
+        rp = os.path.join(d, "입체", "뼈대시험", "아파트앞_낮"); fp = os.path.join(rp, "전체"); os.makedirs(fp, exist_ok=True)
+        for s_ in RIG_FILES: shutil.copyfile(os.path.join(full, "부동산앞_컷k03a" + s_), os.path.join(fp, "아파트앞_컷k04a" + s_))
+        _dump(os.path.join(rp, "시험기록.json"), {"전체": {"컷": [{"컷": "아파트앞_컷k04a", "통과": True, "실패": []}]}})
+        must(main(["시작", "--이음", "--컷", "04-1", "--끝컷", "04-1"]) == 0 and not os.path.exists(os.path.join(P()["일"], "뼈대대기.json")), "기록이 생기면 시작 · 뼈대대기 표시 지움")
+        ran = pump(); must(any(r.startswith("9_조각조립_04_") for r in ran), f"04-1 그린 뒤 조각 04 조립 요청 {ran[-3:]}")
         # 잠금
         with Lock():
             try:
