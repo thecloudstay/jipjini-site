@@ -240,8 +240,14 @@ def cam_of(place, pic, ep):
     return (S.get("컷카메라") or {}).get(pic) or {}
 
 
-def find_rig(place, pic):
-    """합격한 뼈대 컷 → ({장소, 시간, 폴더, cid}, None) 또는 (None, 까닭)."""
+BG_FILES = ("_셀.png", "_깊이8.png", "_윤곽.png")   # 배경 층만 그릴 때 필요한 지도
+
+
+def find_rig(place, pic, want=None, ep=None):
+    """합격한 뼈대 컷 → ({장소, 시간, 폴더, cid}, None) 또는 (None, 까닭).
+    고침 2026-12-02(1화가 하루 종일 한 장도 못 나간 뿌리): 배경 층만 다시 그리는 컷(want == ["배경"])은 배우 쪽 검사(뼈 색·배우 지도·조종 세트)로
+    불합격한 뼈대 컷이어도 배경 지도(셀·깊이8·윤곽)가 있으면 그린다 — 사람이 없는 컷(외벽 확대·난간·소품)은 배우 지도가 없는 게 정상인데
+    「뼈대 컷 불합격」으로 영영 건너뛰었다. 배경 지도조차 없으면 불합격으로 끝내지 않고 「뼈대 기다림」(뼈대시험 --전체를 다시 넣음)."""
     cid = f"{place}_컷{pic}"; cands = []
     for d in sorted(glob.glob(os.path.join(P()["뼈대"], f"{place}_*"))):
         rp = os.path.join(d, "시험기록.json"); rec = _load(rp, {}) or {}
@@ -254,7 +260,13 @@ def find_rig(place, pic):
         return None, "뼈대 컷 없음(뼈대시험 --전체 기록에 이 컷이 없음)"
     ok = [c for c in cands if c[0]]
     if not ok:
-        r = max(cands, key=lambda c: c[1])[4]
+        _, _, t, d, r = max(cands, key=lambda c: c[1])
+        if want and set(want) == {"배경"}:
+            folder = os.path.join(d, "전체")
+            sd = os.path.join(P()["입체"], "세트", f"{ep}_{place}_{t}", cid) if ep else None
+            if all(os.path.exists(os.path.join(folder, cid + s)) for s in BG_FILES) or (sd and all(os.path.exists(sd + s) for s in BG_FILES)):
+                return {"장소": place, "시간": t, "폴더": folder, "cid": cid, "행": r, "배경만": True}, None
+            return None, WAIT_RIG + f"(배경 지도 없음 — {place} {t} 뼈대시험 --전체 다시)"
         return None, "뼈대 컷 불합격: " + "; ".join(str(x) for x in (r.get("실패") or [])[:2])
     _, _, t, d, _ = max(ok, key=lambda c: c[1]); folder = os.path.join(d, "전체")
     miss = [s for s in RIG_FILES if not os.path.exists(os.path.join(folder, cid + s))]
@@ -339,11 +351,12 @@ def plan(ep, a):
         if not want: r["건너뜀"] = "눈 검수 답 기다림(묶음 " + "·".join(sorted({eyes[f'{pic}|{L}']['묶음'] for L in ew})) + ")"; continue
         place = place_of(pic, G, ep); r["장소"] = place
         if not place: r["건너뜀"] = "장소 모름(구성·세트 컷카메라에 없음)"; continue
-        rig, err = find_rig(place, pic)
+        rig, err = find_rig(place, pic, want, ep)
         if err:
             r["건너뜀"] = err; r["앞공정"] = f"뼈대시험 {place} <시간> 첫 장 → --전체"
             if err.startswith(WAIT_RIG): r["뼈대대기"] = True
             continue
+        if rig.get("배경만"): r["배경만뼈대"] = True
         r.update(시간=rig["시간"], 뼈대=rig["폴더"], cid=rig["cid"], 층=want, 그릴장수=len(want))
         r["콘티"] = cut_cast(ep, place, pic, rig.get("행"), r.get("배치인물"))
         if tgt == "배경만": r["합성"] = "기존 인물 층 + 새 배경 층(합성은 시사조립·조정 몫)"
@@ -458,10 +471,14 @@ def prep(rig, ep):
     place, t, src, cid = rig["장소"], rig["시간"], rig["폴더"], rig["cid"]
     out = os.path.join(P()["판"], f"{ep}_{place}_{t}"); os.makedirs(out, exist_ok=True)
     pre = os.path.join(src, cid); sb, sa = f"{cid}_배경", f"{cid}_배우"
-    A = _img(pre + "_배우A.png", "RGB"); vis = (A[..., 0].astype(int) - 1) >= 0
+    sd = os.path.join(P()["입체"], "세트", f"{ep}_{place}_{t}", cid)
+    bg_only = bool(rig.get("배경만")); Ap = pre + "_배우A.png"
+    if bg_only and not os.path.exists(Ap):   # 사람 없는 컷 — 배우 지도가 없는 게 정상(2026-12-02)
+        A = np.zeros_like(_img((sd if os.path.exists(sd + "_셀.png") else pre) + "_셀.png", "RGB"))
+    else: A = _img(Ap, "RGB")
+    vis = (A[..., 0].astype(int) - 1) >= 0
     H, W = vis.shape; info = {"폴더": out, "배경": sb, "배우": sa, "크기": [W, H], "걸림": []}
     # 배경 층: 배우 없는 세트 컷 지도가 있으면 그것, 없으면 인형 자리를 지움
-    sd = os.path.join(P()["입체"], "세트", f"{ep}_{place}_{t}", cid)
     if all(os.path.exists(sd + s) for s in ("_셀.png", "_깊이8.png", "_윤곽.png")):
         for s in ("_셀.png", "_깊이8.png", "_윤곽.png"): shutil.copyfile(sd + s, os.path.join(out, sb + s))
         info["배경출처"] = "세트찍기 컷 카메라(배우 없음)"; info["지운비율"] = 0.0
@@ -494,6 +511,8 @@ def prep(rig, ep):
     e = _img(os.path.join(out, sb + "_윤곽.png"), "L") > 0; info["배경선비율"] = round(float(e.mean()), 4)
     if info["배경선비율"] > 0.35: info["걸림"].append(f"배경 윤곽 선 화소 {info['배경선비율']} > 0.35(소음 의심)")
     if info["배경선비율"] < 0.002: info["걸림"].append("배경 윤곽 선이 거의 없음 — 선따름을 잴 수 없음")
+    if bg_only:   # 배경 층만 — 배우 지도는 건드리지 않음(불합격·없음일 수 있음)
+        info.update(인형비율=0.0, 사람=[], 얼굴상자={}, 배경만뼈대=True); return info
     # 배우 층 — 고침 2026-12-02(03-6): 콘티 인물과 대조해 콘티 밖 인형은 조건 그림에서 빼고, 먼 콘티 인물은 「먼배우」 층으로 가름
     act_layers(pre, out, sa, A, rig.get("콘티"), info)
     # 얼굴 상자(사람마다) — 눈입합성 설정 초안용
@@ -1007,7 +1026,7 @@ def cmd_start(a):
     info_by = {}
     for r in rows:   # 넘기기 전 검사: 지도를 만들고 잼 — 걸리면 그 컷은 뺌
         if r["건너뜀"] or not r["층"]: continue
-        try: inf = prep({"장소": r["장소"], "시간": r["시간"], "폴더": r["뼈대"], "cid": r["cid"], "콘티": r.get("콘티")}, ep)
+        try: inf = prep({"장소": r["장소"], "시간": r["시간"], "폴더": r["뼈대"], "cid": r["cid"], "콘티": r.get("콘티"), "배경만": r.get("배경만뼈대")}, ep)
         except Exception as e: r["건너뜀"] = f"지도 준비 실패 {type(e).__name__} {str(e)[:80]}"; continue
         hard = [w for w in inf["걸림"] if "잴 수 없음" in w or "소음" in w]
         if hard and "배경" in r["층"]:
@@ -1437,7 +1456,8 @@ def selftest():
         pr_ = [{"차례": 0, "컷": "03-1", "건너뜀": None, "층": ["배경"]}, {"차례": 1, "컷": "10-1", "건너뜀": None, "층": ["배경"]}]
         pull_ahead(pr_); must(not any(r.get("미룸") for r in pr_), "기다리는 앞 컷이 없으면 컷표 순서 그대로 모두")
         must(R_["03-4"]["칸단위"] == 2 and R_["03-6"]["칸단위"] == 3 and R_["03-8"]["칸단위"] == 2, "칸단위: 감정 2 · 정지 해설 3 · 천천히 밀기 2")
-        must(R_["03-5"]["건너뜀"].startswith("뼈대 컷 불합격") and R_["03-7"]["건너뜀"].startswith("뼈대 컷 없음"), "뼈대 불합격·없음 컷은 건너뜀(까닭)")
+        must((R_["03-5"].get("배경만뼈대") and R_["03-5"]["층"] == ["배경"] or str(R_["03-5"]["건너뜀"] or "").startswith(("뼈대 컷 불합격", WAIT_RIG))) and R_["03-7"]["건너뜀"].startswith("뼈대 컷 없음"),
+             "뼈대 불합격 컷: 배경만 그리는 컷은 배경 지도가 있으면 그림(2026-12-02) · 아니면 까닭을 남기고 건너뜀 · 없음 컷은 건너뜀")
         must(R_["04-1"]["건너뜀"].startswith("이미 합격·조정") and R_["02-4"]["건너뜀"].startswith("이미 합격·조정"), "등급 조정 컷은 건너뜀(공정우선순위와 같은 기준)")
         must(R_["03-6"]["층"] == ["배우"] and R_["03-8"]["층"] == ["배경", "배우"], "검수 대상 → 층(인물만 → 배우 · 대상 모름 → 둘 다)")
         must(all(r["그릴장수"] <= 2 for r in rows), "새로 그리는 그림은 컷마다 층당 한 장(칸단위만큼 더 그리지 않음)")
@@ -1517,7 +1537,7 @@ def selftest():
         must(st["단계"] == "첫그림" and len(o1) == 1 and o1[0]["_컷"]["컷"] == "03-1" and o1[0]["색밑그림"]["세기"] == 0.35, "첫 장: 03-1 배경 층 세기 0.35 한 장만")
         must(o1[0].get("참고들") and o1[0]["참고들"][0]["그림"] == ref, "03-1(원경): 세트일괄 대원경 그림을 칠 결 참고로")
         fullo = (_load(os.path.join(sdir(st["묶음"]), "전체주문.json")) or {})["주문"]
-        must([o["_컷"]["컷"] for o in fullo] == ["03-1", "03-4", "03-6", "03-8", "03-8"] and all(o["_컷"]["세기"] in (0.35, 0.6) for o in fullo),
+        must([o["_컷"]["컷"] for o in fullo] == ["03-1", "03-4", "03-5", "03-6", "03-8", "03-8"] and all(o["_컷"]["세기"] in (0.35, 0.6) for o in fullo),
              f"전체 주문: 컷표 차례·층마다 한 장·0.5 없음 {[o['id'][-14:] for o in fullo]}")
         must(all(o.get("걸음") == BG_STEPS == 20 for o in fullo if o["_컷"]["층"] == "배경") and all("걸음" not in o for o in fullo if o["_컷"]["층"] == "배우"),
              "배경 층만 걸음 20(세트일괄.SET_STEPS), 배우 층은 걸음 없음(단계 28 유지)")
@@ -1552,7 +1572,7 @@ def selftest():
              f"판정이 끝나면 합격 층이 있는 장면(03)의 조각 조립 요청을 스스로 넣음 {[r for r in ran if '조각' in r]}")
         must(any(r.startswith("9_컷그리기시작_이음_") for r in ran), "묶음이 끝나면 적어 둔 자동 시작을 다시 넣음")
         ce_ = _load(os.path.join(P()["일"], "조각끝_03.json")) or {}
-        must(ce_.get("묶음") and "남음" in ce_ and ce_.get("못그린컷") and "03-5" in ce_["못그린컷"], f"공정표 조립 단계의 준비됨 표시(조각끝_03.json) — 층 셈·못 그린 컷(뼈대 불합격 03-5) 포함 {ce_}")
+        must(ce_.get("묶음") and "남음" in ce_ and ce_.get("못그린컷") and "03-7" in ce_["못그린컷"] and "03-5" not in ce_["못그린컷"], f"공정표 조립 단계의 준비됨 표시(조각끝_03.json) — 층 셈·못 그린 컷(뼈대 없음 03-7) 포함 · 배경만 그리는 03-5 는 뼈대 불합격이어도 그림(2026-12-02) {ce_}")
         must(st["단계"] == "끝", f"요청 흐름 끝까지: {ran}")
         must(any(r.endswith("_다시1") for r in ran), "미달 층만 다시 한 번")
         Ld = st["층"]["k03d|배경"]
