@@ -1,0 +1,121 @@
+[
+ {
+  "id": "설정-eomma2-01",
+  "종류": "설정표",
+  "인물": [
+   "eomma"
+  ],
+  "장면": "기준 앞모습(안경 없음, 연보라 재킷·검은 치마, 의상 대장 엄마-02 실내 차림)",
+  "구도": "전신, 정면, 눈높이 수평, 화면 가운데",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "두 손 앞에 맞잡음",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "front view, standing, arms at sides, pantyhose, no shoes, plump middle-aged mother, black low-heeled pumps, black skirt",
+  "씨앗": 47201,
+  "단계": "초안"
+ },
+ {
+  "id": "설정-eomma2-02",
+  "종류": "설정표",
+  "인물": [
+   "eomma"
+  ],
+  "장면": "기준 옆모습(뒤통수 위 올림머리 덩어리·퍼진 치마 윤곽이 보이게)",
+  "구도": "전신, 오른쪽 옆, 눈높이 수평",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "두 팔 내려 차렷",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "from side, profile, standing, pantyhose, no shoes, plump middle-aged mother, black low-heeled pumps, black skirt",
+  "씨앗": 47201,
+  "단계": "초안"
+ },
+ {
+  "id": "설정-eomma2-03",
+  "종류": "설정표",
+  "인물": [
+   "eomma"
+  ],
+  "장면": "기준 뒷모습(둥근 올림머리, 귀 뒤로 붙은 옆머리, 재킷 등판)",
+  "구도": "전신, 뒤, 눈높이 수평",
+  "자세": "없음",
+  "표정": "없음",
+  "몸짓": "두 팔 내려 차렷",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "from behind, standing, hair bun, pantyhose, no shoes, plump middle-aged mother, black low-heeled pumps, black skirt",
+  "씨앗": 47201,
+  "단계": "초안"
+ },
+ {
+  "id": "설정-eomma2-04",
+  "종류": "시험",
+  "인물": [
+   "eomma"
+  ],
+  "장면": "표정 시험 — 기본(턱 든 얼굴)",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "기본",
+  "몸짓": "한 손 허리",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body, hand on hip, plump middle-aged mother, black low-heeled pumps, black skirt",
+  "씨앗": 47201,
+  "단계": "초안"
+ },
+ {
+  "id": "설정-eomma2-05",
+  "종류": "시험",
+  "인물": [
+   "eomma"
+  ],
+  "장면": "표정 시험 — 화남(「아는 사람한테 맡기라니까!」 삿대질)",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "화남",
+  "몸짓": "집게손가락으로 앞을 찌름",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body, pointing at viewer, index finger, plump middle-aged mother, black low-heeled pumps, black skirt",
+  "씨앗": 47201,
+  "단계": "초안"
+ },
+ {
+  "id": "설정-eomma2-06",
+  "종류": "시험",
+  "인물": [
+   "eomma"
+  ],
+  "장면": "표정 시험 — 놀람(「말도 안 돼!」)",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "놀람",
+  "몸짓": "한 손을 가슴에",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body, hand on own chest, plump middle-aged mother, black low-heeled pumps, black skirt",
+  "씨앗": 47201,
+  "단계": "초안"
+ },
+ {
+  "id": "설정-eomma2-07",
+  "종류": "시험",
+  "인물": [
+   "eomma"
+  ],
+  "장면": "표정 시험 — 뿌듯(「사람을 믿어야지」 당당)",
+  "구도": "상반신, 정면",
+  "자세": "없음",
+  "표정": "뿌듯",
+  "몸짓": "팔짱",
+  "배경": "흰 바탕",
+  "그림자": "없음",
+  "지시어_추가": "upper body, crossed arms, plump middle-aged mother, black low-heeled pumps, black skirt",
+  "씨앗": 47201,
+  "단계": "초안"
+ }
+]

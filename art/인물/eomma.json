@@ -4,12 +4,16 @@
  "상태": "초안",
  "그림id": "엄마",
  "_그림id_까닭": "각본·배치·동작 주문·입체 배치(scene3d.py KEY)가 모두 「엄마」라는 이름을 쓴다. 새신랑(rang → 그림id sin)과 같은 방식으로, 주문의 「엄마」가 이 파일을 가리키게 한다.",
- "인형색": [150, 78, 200],
+ "인형색": [
+  150,
+  78,
+  200
+ ],
  "_인형색_까닭": "scene3d.py KEY 의 엄마 인형 색(보라). 배치 인형층에서 이 색 덩어리가 엄마다.",
- "대표결정": "2026-12-01 11:19 「제 안대로 진행」 ① 검은 올림머리, 안경 없음, 연보라 겉옷, 검은 치마",
- "그림고정": "the mother never wears glasses, her hair is jet black (never grey, never white) pulled back tightly into one neat round bun at the back of the head, never curly or permed; she has the same big round eyes and thick black eyebrows as her daughter",
+ "대표결정": "2026-12-01 11:19 「제 안대로 진행」 ① 검은 올림머리, 안경 없음, 연보라 겉옷, 검은 치마 / 2026-12-01 12:10 인상 「나. 50대 중반의 푸근한 어머니(둥근 체형, 눈가 주름)」",
+ "그림고정": "the mother never wears glasses, her hair is jet black (never grey, never white) pulled back tightly into one neat round bun at the back of the head, never curly or permed; she has the same big round eyes and thick black eyebrows as her daughter; she is a plump warm-hearted mother in her mid fifties with a round soft body, round face, gentle laugh lines at the corners of her eyes and nasolabial lines, short and stout, never slim, never young-looking",
  "등신": 4.5,
- "지시어": "1girl, mature female, middle-aged woman, black hair, (hair bun:1.1), single hair bun, updo, swept back hair, forehead, thick eyebrows, big round eyes, (lavender jacket:1.2), white blouse, brooch, black skirt, long skirt, a-line skirt",
+ "지시어": "1girl, mature female, (middle-aged woman:1.2), (50 years old:1.1), (plump:1.2), round face, chubby cheeks, soft round body, short stature, (crow's feet:1.1), laugh lines, gentle eyes, black hair, (hair bun:1.1), single hair bun, updo, swept back hair, forehead, thick eyebrows, big round eyes, (lavender jacket:1.2), white blouse, brooch, (black skirt:1.2), long skirt, a-line skirt",
  "_옷": "1화는 의상 대장 엄마-02(연보라 재킷·검은 치마) 한 벌만 쓴다. 지시어의 옷 낱말은 엄마-02 와 같게 맞췄다. 신발·핸드백은 장소에 따라 달라 인물 설정에 넣지 않았다 — 의상 대장 엄마-02 「지시어_신발」「필수장신구」를 따른다(대표 결정 2026-12-01 ③).",
  "필수꼬리표": [
   "1girl",
@@ -54,7 +58,15 @@
   "kimono",
   "hanbok",
   "large breasts",
-  "tall female"
+  "tall female",
+  "slim",
+  "skinny",
+  "narrow waist",
+  "teenage",
+  "young woman",
+  "long legs",
+  "grey skirt",
+  "blue skirt"
  ],
  "빼는말_그림": [
   "glasses",
@@ -66,10 +78,14 @@
   "pants",
   "cardigan",
   "vest",
-  "apron"
+  "apron",
+  "slim",
+  "young woman",
+  "long legs",
+  "grey skirt"
  ],
  "표정": {
-  "기본": "closed mouth, slight frown, raised chin, looking at viewer",
+  "기본": "closed mouth, gentle warm smile, soft eyes, looking at viewer",
   "웃음": "smile, closed eyes, open mouth, hand near mouth",
   "크게 웃음": "laughing, ^_^, wide open mouth, hand on cheek, head tilted",
   "놀람": "surprised, wide-eyed, raised eyebrows, open mouth, hand on chest",
@@ -83,7 +99,7 @@
   "졸림": "sleepy, half-closed eyes, yawning, hand over mouth"
  },
  "자세": {
-  "서기": "standing, hand on hip, chest out, chin up",
+  "서기": "standing, hands clasped in front, relaxed shoulders",
   "걷기": "walking, striding, arms swinging, chin up",
   "앉기": "sitting on sofa edge, straight back, knees together, hands on lap",
   "몸짓": "pointing at another, index finger, arm outstretched, leaning forward, other hand on hip"
@@ -91,5 +107,5 @@
  "참고들": [],
  "_기준그림": "아직 없음. 설정표 주문 art/주문/설정_eomma.json 의 설정-eomma-01(앞모습) 결과 중 대표가 고른 그림을 규격서/인물/eomma_기준.png 로 두고 이 칸에 얼굴 0.5·전신 0.35 로 넣는다(새댁 방식).",
  "_구별": "실루엣 표지는 뒤통수 위 둥근 올림머리 하나 + 무릎 아래 넓게 퍼지는 사다리꼴 치마. 새댁(단발·통바지), 시어머니(회색 뽀글 파마·바지), 옆집 아주머니(갈색 웨이브·앞치마·바지)와 머리 덩어리·아래 옷 모양이 모두 다르다. 둥근 안경은 새신랑 표지라 엄마에게 절대 쓰지 않는다.",
- "판": 1
+ "판": 2
 }
