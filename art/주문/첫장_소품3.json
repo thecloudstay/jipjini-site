@@ -1,0 +1,59 @@
+[
+ {
+  "id": "첫장-s01L-소품-wall_clock-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 벽시계 1",
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single round wall clock, only one, white clock face, thick dark brown round frame, twelve small black dots as hour markers instead of numbers, no numerals, short black hour hand pointing at three, long black minute hand pointing straight up at twelve, thin red second hand, clock showing exactly three o'clock, flat front view, facing the viewer",
+  "크기": [
+   1024,
+   1024
+  ],
+  "씨앗": 85129034,
+  "그림자": "한단계",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, numerals, roman numerals, arabic numerals, kanji, hour numbers, tilted clock, perspective distortion, face, skull, ornate, pendulum, gold frame",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/wall_clock_벽시계.md · 판 #F4F2EC→white · 테 #6A5A4A→dark brown · 바늘·점 #1C1F1B→black · 초침 #D23C32→red · 1201 재주문: 숫자 깨짐·3시 아님·초침 없음 → 점 눈금 12개·숫자 금지·3시 정각·빨간 초침 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움) · 첫 장 주문: 합격 뒤 소품_벽시계.json 나머지 2장을 올림"
+ },
+ {
+  "id": "첫장-s01L-소품-realty_sign-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 부동산 간판 1",
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single long horizontal blank shop signboard, only one board, wide flat rectangle about three times wider than tall, teal green board, thick off-white rounded border, one small off-white round house symbol at the right end, empty board without any writing, a small dust stain at the top edge, mounted flat above a door, no pole, front view, eye level",
+  "크기": [
+   1216,
+   832
+  ],
+  "씨앗": 169374820,
+  "그림자": "한단계",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, kana, kanji, hangul, english letters, alphabet, characters, symbols, arrow, second sign, two signs, pole, post, standing sign, sandwich board, building, door, shop front",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/realty_sign_부동산_간판.md · 판 #5298A0→teal green · 테·집 마크 #F4F2EC→off-white · 글자 「부동산」은 합성 · 1201 재주문: 가나·CHP 글자·판 둘·기둥 입간판 → 글자 없는 가로판 한 장+오른쪽 둥근 집 마크·기둥 금지·올려다본 각 삭제 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움) · 첫 장 주문: 합격 뒤 소품_부동산간판.json 나머지 2장을 올림"
+ },
+ {
+  "id": "첫장-s01L-소품-tilted_railing-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 기울어진 난간 1",
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single section of apartment balcony railing, only one section, grayish blue metal, one horizontal top rail slanting diagonally, two end posts, the right end post tilted outward about 12 degrees, five thick vertical bars, one slightly bent bar, a few small tan peeling paint patches, entire railing visible from end to end, front view, eye level",
+  "크기": [
+   1216,
+   832
+  ],
+  "씨앗": 52748196,
+  "그림자": "한단계",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, machine, robot, tentacles, armor, helmet, sci-fi, mechanical parts, lattice, mesh, grid fence, wall, building, balcony floor, navy blue, dark blue, heavy rust, melting",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/tilted_railing_기울어진_난간.md · 난간 #838EA2→grayish blue · 벗겨진 칠 #B89670→tan · 기울기 약 12도 · 1201 재주문: SF 기계·녹아 붙음·남색·확대 → 한 칸 전체·기둥 하나 12도 기울어 난간대 비스듬·회청색·배경 물체 금지 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움) · 첫 장 주문: 합격 뒤 소품_난간.json 나머지 2장을 올림"
+ }
+]

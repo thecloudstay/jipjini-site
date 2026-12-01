@@ -3,48 +3,57 @@
   "id": "s01L-소품-smartphone-1",
   "종류": "소품설정",
   "장면": "소품 설정 휴대전화 1",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, smartphone, rounded rectangle, dark navy blue phone case, thick rounded corners, blank screen, no logo, front view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single phone, only one, plain simple 1990s style rounded rectangle phone, dark navy blue body, thin black bezel, blank black screen turned off, big rounded corners, flat front view, facing the viewer, standing upright",
+  "크기": [
+   832,
+   1216
+  ],
   "씨앗": 90365127,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, multiple cameras, camera bump, camera island, triple camera, modern smartphone, reflection, glossy screen, buttons with text, lying on table",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/smartphone_휴대전화.md · 몸체 #3A4A78/#2A3658 · 화면 글자는 합성"
+  "비고": "설정표 art/소품/smartphone_휴대전화.md · 몸체 #3A4A78→dark navy blue · 테두리 #2E2E2E→black · 화면 #1C1F1B→black(꺼짐) · 화면 글자는 합성 · 1201 재주문: 렌즈 셋 요즘 폰·검정 바탕·광택 → 카메라 구멍 하나·90년대 형태·흰 바탕·앞면 정면 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-smartphone-2",
   "종류": "소품설정",
   "장면": "소품 설정 휴대전화 2",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, smartphone, rounded rectangle, dark navy blue phone case, thick rounded corners, blank screen, no logo, three-quarter view, seen from slightly above",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single phone, only one, plain simple 1990s style rounded rectangle phone, dark navy blue body, thin black bezel, blank black screen turned off, big rounded corners, three-quarter front view, standing upright",
+  "크기": [
+   832,
+   1216
+  ],
   "씨앗": 90365127,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, multiple cameras, camera bump, camera island, triple camera, modern smartphone, reflection, glossy screen, buttons with text, lying on table",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/smartphone_휴대전화.md"
+  "비고": "설정표 art/소품/smartphone_휴대전화.md · 몸체 #3A4A78→dark navy blue · 테두리 #2E2E2E→black · 화면 #1C1F1B→black(꺼짐) · 화면 글자는 합성 · 1201 재주문: 렌즈 셋 요즘 폰·검정 바탕·광택 → 카메라 구멍 하나·90년대 형태·흰 바탕·앞면 정면 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-smartphone-3",
   "종류": "소품설정",
   "장면": "소품 설정 휴대전화 3",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, smartphone, rounded rectangle, dark navy blue phone case, thick rounded corners, simple camera hole on the back, no logo, back view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single phone, only one, plain simple 1990s style rounded rectangle phone, dark navy blue body, thin black bezel, blank black screen turned off, big rounded corners, back view, plain flat back with only one small round camera hole",
+  "크기": [
+   832,
+   1216
+  ],
   "씨앗": 90365127,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, multiple cameras, camera bump, camera island, triple camera, modern smartphone, reflection, glossy screen, buttons with text, lying on table",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/smartphone_휴대전화.md · 뒷면"
+  "비고": "설정표 art/소품/smartphone_휴대전화.md · 몸체 #3A4A78→dark navy blue · 테두리 #2E2E2E→black · 화면 #1C1F1B→black(꺼짐) · 화면 글자는 합성 · 1201 재주문: 렌즈 셋 요즘 폰·검정 바탕·광택 → 카메라 구멍 하나·90년대 형태·흰 바탕·앞면 정면 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  }
 ]

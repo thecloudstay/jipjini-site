@@ -1,0 +1,50 @@
+[
+ {
+  "id": "s01L-소품-glasses-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 안경 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "object focus, round glasses, thin round wire frame, two round lenses, small highlight on lenses, nose pads, front view",
+  "크기": [1024, 1024],
+  "씨앗": 118276450,
+  "그림자": "한단계",
+  "학습파일": [["공개:90s슬라이더", 1.0]],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, square glasses, horn-rimmed glasses, thick frame",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/glasses_안경.md · 테 #2E2E2E · 둥근 가는 테(사각 금지)"
+ },
+ {
+  "id": "s01L-소품-glasses-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 안경 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "object focus, round glasses, thin round wire frame, two round lenses, small highlight on lenses, nose pads, three-quarter view, seen from slightly above",
+  "크기": [1024, 1024],
+  "씨앗": 118276450,
+  "그림자": "한단계",
+  "학습파일": [["공개:90s슬라이더", 1.0]],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, square glasses, horn-rimmed glasses, thick frame",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/glasses_안경.md"
+ },
+ {
+  "id": "s01L-소품-glasses-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 안경 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "object focus, round glasses, thin round wire frame, two round lenses, small highlight on lenses, temple arms, side view",
+  "크기": [1024, 1024],
+  "씨앗": 118276450,
+  "그림자": "한단계",
+  "학습파일": [["공개:90s슬라이더", 1.0]],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, square glasses, horn-rimmed glasses, thick frame",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/glasses_안경.md"
+ }
+]

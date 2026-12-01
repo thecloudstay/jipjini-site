@@ -3,48 +3,57 @@
   "id": "s01L-소품-desk-1",
   "종류": "소품설정",
   "장면": "소품 설정 책상 1",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, plain wooden desk, one drawer on the right, open legs on the left, thick tabletop, rounded corners, brown wood, nothing on top, front view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single simple wooden desk, only one desk, reddish brown wood, one rectangular tabletop, thick tabletop, one drawer on the right side with a small brass yellow knob, two plain legs on the left, rounded corners, nothing on top, entire desk visible, front view",
+  "크기": [
+   1216,
+   832
+  ],
   "씨앗": 36592081,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, books, lamp, cup",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, L-shaped desk, round table, semicircle, curved legs, nightstand, dresser, chest of drawers, multiple drawers, books, cup, lamp",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/desk_책상.md · 낮 기준 #B0745C/#8C5A46 (방-밤 보정 뒤 #6A5260)"
+  "비고": "설정표 art/소품/desk_책상.md · 윗판·옆판 #B0745C→reddish brown · 손잡이 #D8B64E→brass yellow · 1201 재주문: 협탁·L자·서랍장·회색 바탕 → 직사각 윗판 하나·오른쪽 서랍 하나·전체·흰 바탕 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-desk-2",
   "종류": "소품설정",
   "장면": "소품 설정 책상 2",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, plain wooden desk, one drawer on the right, open legs on the left, thick tabletop, rounded corners, brown wood, nothing on top, three-quarter view, seen from slightly above",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single simple wooden desk, only one desk, reddish brown wood, one rectangular tabletop, thick tabletop, one drawer on the right side with a small brass yellow knob, two plain legs on the left, rounded corners, nothing on top, entire desk visible, three-quarter view, seen from slightly above",
+  "크기": [
+   1216,
+   832
+  ],
   "씨앗": 36592081,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, books, lamp, cup",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, L-shaped desk, round table, semicircle, curved legs, nightstand, dresser, chest of drawers, multiple drawers, books, cup, lamp",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/desk_책상.md"
+  "비고": "설정표 art/소품/desk_책상.md · 윗판·옆판 #B0745C→reddish brown · 손잡이 #D8B64E→brass yellow · 1201 재주문: 협탁·L자·서랍장·회색 바탕 → 직사각 윗판 하나·오른쪽 서랍 하나·전체·흰 바탕 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-desk-3",
   "종류": "소품설정",
   "장면": "소품 설정 책상 3",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, plain wooden desk, one drawer on the right, open legs on the left, thick tabletop, rounded corners, brown wood, nothing on top, side view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single simple wooden desk, only one desk, reddish brown wood, one rectangular tabletop, thick tabletop, one drawer on the right side with a small brass yellow knob, two plain legs on the left, rounded corners, nothing on top, entire desk visible, side view",
+  "크기": [
+   1216,
+   832
+  ],
   "씨앗": 36592081,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, books, lamp, cup",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, L-shaped desk, round table, semicircle, curved legs, nightstand, dresser, chest of drawers, multiple drawers, books, cup, lamp",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/desk_책상.md"
+  "비고": "설정표 art/소품/desk_책상.md · 윗판·옆판 #B0745C→reddish brown · 손잡이 #D8B64E→brass yellow · 1201 재주문: 협탁·L자·서랍장·회색 바탕 → 직사각 윗판 하나·오른쪽 서랍 하나·전체·흰 바탕 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  }
 ]

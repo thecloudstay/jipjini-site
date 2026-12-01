@@ -3,48 +3,57 @@
   "id": "s01L-소품-key-1",
   "종류": "소품설정",
   "장면": "소품 설정 열쇠 1",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, two house keys on a round key ring, brass keys, round key heads, simple teeth, small orange tag, thick rounded shapes, front view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single silver gray round key ring holding exactly two simple house keys, only one key ring, brass yellow keys, big round key heads, long thick shafts, one row of simple teeth on each key, one small orange tag on the ring, chubby rounded shapes, front view",
+  "크기": [
+   1024,
+   1024
+  ],
   "씨앗": 203841957,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, crossbar, plank, stick, scissors, anchor, fork, blue ring, metallic gradient, many keys, three keys, padlock, keychain charm",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/key_열쇠.md · 열쇠 #D8B64E/#A88A32 · 꼬리표 #E8923C"
+  "비고": "설정표 art/소품/key_열쇠.md · 열쇠 #D8B64E→brass yellow · 고리 #B9BCC4→silver gray · 꼬리표 #E8923C→orange · 1201 재주문: 막대 겹침·포크·닻 모양·광택 → 고리 하나에 열쇠 정확히 둘+주황 꼬리표 하나·막대 금지·평면 색 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-key-2",
   "종류": "소품설정",
   "장면": "소품 설정 열쇠 2",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, two house keys on a round key ring, brass keys, round key heads, simple teeth, small orange tag, thick rounded shapes, three-quarter view, seen from slightly above",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single silver gray round key ring holding exactly two simple house keys, only one key ring, brass yellow keys, big round key heads, long thick shafts, one row of simple teeth on each key, one small orange tag on the ring, chubby rounded shapes, three-quarter view, seen from slightly above",
+  "크기": [
+   1024,
+   1024
+  ],
   "씨앗": 203841957,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, crossbar, plank, stick, scissors, anchor, fork, blue ring, metallic gradient, many keys, three keys, padlock, keychain charm",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/key_열쇠.md"
+  "비고": "설정표 art/소품/key_열쇠.md · 열쇠 #D8B64E→brass yellow · 고리 #B9BCC4→silver gray · 꼬리표 #E8923C→orange · 1201 재주문: 막대 겹침·포크·닻 모양·광택 → 고리 하나에 열쇠 정확히 둘+주황 꼬리표 하나·막대 금지·평면 색 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-key-3",
   "종류": "소품설정",
   "장면": "소품 설정 열쇠 3",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, two house keys on a round key ring, brass keys, round key heads, simple teeth, small orange tag, thick rounded shapes, side view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single silver gray round key ring holding exactly two simple house keys, only one key ring, brass yellow keys, big round key heads, long thick shafts, one row of simple teeth on each key, one small orange tag on the ring, chubby rounded shapes, side view",
+  "크기": [
+   1024,
+   1024
+  ],
   "씨앗": 203841957,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, crossbar, plank, stick, scissors, anchor, fork, blue ring, metallic gradient, many keys, three keys, padlock, keychain charm",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/key_열쇠.md"
+  "비고": "설정표 art/소품/key_열쇠.md · 열쇠 #D8B64E→brass yellow · 고리 #B9BCC4→silver gray · 꼬리표 #E8923C→orange · 1201 재주문: 막대 겹침·포크·닻 모양·광택 → 고리 하나에 열쇠 정확히 둘+주황 꼬리표 하나·막대 금지·평면 색 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  }
 ]
