@@ -15,9 +15,13 @@ r"""미술팀 작업 요청 처리 — 10분마다 도는 대기 처리(plan_que
   {"작업": "인물비교밤", "인물": "sae"}     → char_night.py 비교 (학습 전후·세기 0.6/0.7/0.8 점검표, 같은 낮은 순위)
   {"작업": "영상모델받기"}                  → art_setup.py 영상모델
   {"작업": "영상", "회차": "<이름>"}         → wan_flf.py <이름> (첫 그림 + 끝 그림 → 사이를 채운 영상)
-처리한 요청은 요청\끝\ 으로 옮기고, 기록은 D:\art_train\요청\기록\<이름>.txt. 한 번에 하나만 돈다(앞 작업이 살아 있으면 기다림).
+처리한 요청은 요청\끝\ 으로 옮기고, 기록은 D:\art_train\요청\기록\<이름>.txt.
+2026-12-01 줄 나눔: 줄(그림·계산·가벼운)마다 한 번에 하나, 줄끼리는 동시에(lanes.py). 그림 줄 진행 표시는 예전 그대로 진행중.json,
+  계산·가벼운 줄은 요청\줄\계산.json·가벼운.json. 공통 칸 "뒤에": ["요청이름"] — 그 요청이 줄에 있거나 도는 동안 기다림.
 """
-import glob, json, os, re, shutil, subprocess, time
+import glob, json, os, re, shutil, subprocess, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lanes as LN   # 2026-12-01 줄 나눔(그림 3060 · 계산 블렌더 · 가벼운 받기) — 규칙·예산표는 lanes.py
 
 ART = r"D:\art_train"
 REQ = os.path.join(ART, "요청")
@@ -130,19 +134,21 @@ PAUSE_KILL = 600     # 멈춤 표시 뒤 이 초가 지나도 안 물러나면 �
 
 def _is_low(j): return (j or {}).get("작업") in LOW_TASKS
 
-def _others_waiting():
-    """낮은 순위가 아닌 요청이 줄에 있나(그림 프로그램 기다리는 다시 세운 요청도 포함)."""
+def _others_waiting(lane="그림"):
+    """그 줄에 낮은 순위가 아닌 요청이 있나(그림 프로그램 기다리는 다시 세운 요청도 포함). 2026-12-01: 다른 줄(블렌더·받기) 요청은 밤 학습을 멈추지 않음."""
     for p in glob.glob(os.path.join(REQ, "*.json")):
         if os.path.basename(p) in ("진행중.json", "감시중.json"): continue
         try: j = json.load(open(p, encoding="utf-8"))
         except Exception: j = {}
-        if not _is_low(j): return True
+        if not _is_low(j) and LN.lane_of(j)[0] == lane: return True
     return False
 
-def _idle_since():
-    """마지막으로 작업이 끝난 뒤 지난 초(기록이 없으면 아주 큰 값)."""
-    try: return time.time() - os.path.getmtime(os.path.join(REQ, "기록", "끝난작업.jsonl"))
-    except Exception: return 1e9
+def _idle_since(lane="그림"):
+    """그 줄에서 마지막으로 작업이 끝난 뒤 지난 초(기록이 없으면 아주 큰 값). 2026-12-01: 끝난작업.jsonl 은 세 줄이 같이 쓰므로 줄별 표시(기록\끝난때_<줄>.txt)로 잼."""
+    for f in ("끝난때_" + lane + ".txt",) + (("끝난작업.jsonl",) if lane == "그림" else ()):
+        try: return time.time() - os.path.getmtime(os.path.join(REQ, "기록", f))
+        except Exception: pass
+    return 1e9
 
 def _real_game():
     """진짜 게임 중인가(학습 자신이 켜는 「on 학습」 표시는 게임이 아님). 「게임중에도_그림.txt」가 있으면 기존 규칙대로 게임을 보지 않음."""
@@ -181,7 +187,7 @@ def _low_guard():
         except Exception: pass
     return "낮은 순위 작업에 멈춤 요청"
 
-def _hung(r, stale=600):
+def _hung(r, stale=600, path=None):
     """2026-11-30: 학습이 오류(Traceback)로 끝났는데 자식 프로세스가 매달려 대기열 전체가 멈춘 일이 있었음.
     학습 기록이 10분 넘게 한 글자도 늘지 않고 끝부분에 Traceback 이 찍혀 있으면 매달린 것으로 본다(학습 작업만).
     고침(같은 날): 윈도는 쓰는 중인 파일의 수정 시각을 바로 바꾸지 않아, 수정 시각으로 재면 멀쩡히 도는 학습을 죽였음.
@@ -193,7 +199,7 @@ def _hung(r, stale=600):
     n = os.path.getsize(lg)
     if r.get("기록크기") != n:
         r["기록크기"], r["크기때"] = n, time.time()
-        try: json.dump(r, open(RUNNING, "w", encoding="utf-8"), ensure_ascii=False)
+        try: json.dump(r, open(path or RUNNING, "w", encoding="utf-8"), ensure_ascii=False)
         except Exception: pass
         return False
     if time.time() - r.get("크기때", time.time()) < stale: return False
@@ -262,7 +268,7 @@ def watch():
         except Exception as e: _wlog(f"요청 보기 오류 {type(e).__name__}: {str(e)[:150]}")
         state["자리"] = "애니 표시"
         try:   # 2026-11-30 대표 「평면도는 애니 작업 시 모두 종료」: 작업이 돌거나 기다리는 동안 30초마다 표시를 새로 써서 평면도 쪽이 물러나게 한다(game_check.anime_on)
-            busy = os.path.exists(RUNNING) or any(f.endswith(".json") and f not in ("진행중.json", "감시중.json") for f in os.listdir(REQ))
+            busy = any(os.path.exists(LN.running_file(REQ, l)) for l in LN.LANES) or any(f.endswith(".json") and f not in ("진행중.json", "감시중.json") for f in os.listdir(REQ))
             fp = os.path.join(os.path.dirname(CODE), "anime_on.txt")
             if busy: open(fp, "w", encoding="utf-8").write("on " + time.strftime("%Y-%m-%d %H:%M:%S"))
             elif os.path.exists(fp) and not open(fp, encoding="utf-8", errors="ignore").read().startswith(("off", "until:")): open(fp, "w", encoding="utf-8").write("off")
@@ -300,60 +306,100 @@ def run(spawn=True):
         try: os.remove(lock)
         except Exception: pass
 
-def _run_locked():
-    # 「끼어들기」 요청이 있으면 도는 작업을 끝내고 바로 시작한다(2026-11-30: 너무 느린 학습을 고친 판으로 바꿔 걸 때)
-    cut = False
-    for p in glob.glob(os.path.join(REQ, "*.json")):
-        if os.path.basename(p) in ("진행중.json", "감시중.json"): continue
-        try: cut = cut or bool(json.load(open(p, encoding="utf-8")).get("끼어들기"))
-        except Exception: pass
-    if cut and os.path.exists(RUNNING):
-        try:
-            r = json.load(open(RUNNING, encoding="utf-8"))
-            if _alive(r.get("pid", 0)):
-                subprocess.run(["taskkill", "/PID", str(int(r["pid"])), "/T", "/F"], capture_output=True, timeout=30, creationflags=0x08000000)
-                r["정리"] = "끼어들기 요청으로 끝냄"; r["끝난때"] = time.strftime("%Y-%m-%d %H:%M:%S")
-                open(os.path.join(REQ, "기록", "끝난작업.jsonl"), "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
-            os.remove(RUNNING)
-        except Exception: pass
-    if os.path.exists(RUNNING):
-        try:
-            r = json.load(open(RUNNING, encoding="utf-8"))
-            if _alive(r.get("pid", 0)):
-                if not _hung(r): return "진행 중"
-                subprocess.run(["taskkill", "/PID", str(int(r["pid"])), "/T", "/F"], capture_output=True, timeout=30, creationflags=0x08000000)
-                r["정리"] = "학습 오류 뒤 매달린 프로세스를 끝냄"
-            r["끝난때"] = time.strftime("%Y-%m-%d %H:%M:%S")
-            again = _requeue_if_comfy_failed(r)
-            if again: r["다시세움"] = again
-            open(os.path.join(REQ, "기록", "끝난작업.jsonl"), "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
-        except Exception: pass
-        try: os.remove(RUNNING)
-        except Exception: pass
+def _requests():
+    """줄에 선 요청들 [(경로, 이름, 요청)] — 「먼저」 → 수정 시각 순(2026-11-30 규칙 그대로)."""
     def _order(p):   # 2026-11-30: 요청에 "먼저": true 가 있으면 줄 맨 앞으로(급한 시험을 몇 시간짜리 받기 뒤에 세우지 않게)
         try: first = bool(json.load(open(p, encoding="utf-8")).get("먼저"))
         except Exception: first = False
         return (0 if first else 1, os.path.getmtime(p))
-    waiting = _others_waiting()
+    out = []
     for p in sorted(glob.glob(os.path.join(REQ, "*.json")), key=_order):
         if os.path.basename(p) in ("진행중.json", "감시중.json"): continue   # 2026-11-30: 감시 표시 파일을 요청으로 읽어 「끝」으로 옮기는 바람에 감시가 매번 꺼졌음
-        name = os.path.basename(p)[:-5]
         try: j = json.load(open(p, encoding="utf-8"))
         except Exception: j = {}
-        if _is_low(j) and (waiting or _idle_since() < IDLE_WAIT): continue   # 2026-12-01: 낮은 순위는 줄이 비고 3분 지난 뒤에만
-        if not _ready(j): continue   # 다시 세운 요청: 그림 프로그램이 뜰 때까지(최대 10분) 기다림
-        cmd = _cmd(j)
-        shutil.move(p, os.path.join(REQ, "끝", os.path.basename(p)))
-        if not cmd:
-            open(os.path.join(REQ, "기록", name + ".txt"), "a", encoding="utf-8").write("허용되지 않은 요청이라 무시함\n"); continue
-        lf = open(os.path.join(REQ, "기록", name + ".txt"), "a", encoding="utf-8")
-        lf.write(f"=== {time.strftime('%Y-%m-%d %H:%M:%S')} 시작 {j}\n"); lf.flush()
-        pr = subprocess.Popen(cmd, cwd=CODE, stdout=lf, stderr=subprocess.STDOUT, creationflags=FLAGS, close_fds=True,
-                              env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1"))
-        json.dump({"이름": name, "요청": j, "pid": pr.pid, "시작": time.strftime("%Y-%m-%d %H:%M:%S")},
-                  open(RUNNING, "w", encoding="utf-8"), ensure_ascii=False)
-        return "시작 " + name
-    return "없음"
+        out.append((p, os.path.basename(p)[:-5], j))
+    return out
+
+def _finish(lane, r, why=None):
+    """그 줄의 끝난 일 정리: 끝난작업.jsonl 한 줄(줄 이름 포함)·줄별 끝난 때 표시·그림 프로그램 실패면 다시 세움."""
+    if why: r["정리"] = why
+    r["줄"] = lane; r["끝난때"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    again = _requeue_if_comfy_failed(r)
+    if again: r["다시세움"] = again
+    open(os.path.join(REQ, "기록", "끝난작업.jsonl"), "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
+    open(os.path.join(REQ, "기록", "끝난때_" + lane + ".txt"), "w", encoding="utf-8").write(r["끝난때"])
+
+def _kill_tree(pid):
+    subprocess.run(["taskkill", "/PID", str(int(pid)), "/T", "/F"], capture_output=True, timeout=30, creationflags=0x08000000)
+
+def _settle(lane, cut):
+    """그 줄의 진행 표시를 본다 → 살아 있으면 표시 내용(dict), 끝났으면 정리하고 None. cut: 이 줄에 끼어들기 요청이 있음."""
+    rf = LN.running_file(REQ, lane)
+    if not os.path.exists(rf): return None
+    try: r = json.load(open(rf, encoding="utf-8"))
+    except Exception: r = {}
+    try:
+        if _alive(r.get("pid", 0)):
+            if cut:   # 「끼어들기」 요청이 있으면 같은 줄의 도는 작업만 끝내고 바로 시작(2026-11-30 규칙 — 다른 줄은 건드리지 않음)
+                _kill_tree(r["pid"]); _finish(lane, r, "끼어들기 요청으로 끝냄")
+            elif not _hung(r, path=rf): return r
+            else:
+                _kill_tree(r["pid"]); _finish(lane, r, "학습 오류 뒤 매달린 프로세스를 끝냄")
+        else: _finish(lane, r)
+    except Exception: pass
+    try: os.remove(rf)
+    except Exception: pass
+    return None
+
+def _run_locked(now=None):
+    """줄마다 한 번에 하나, 줄끼리는 동시에(2026-12-01). 그림 → 계산 → 가벼운 차례로 보고 빈 줄마다 하나씩 시작."""
+    now = time.time() if now is None else now
+    os.makedirs(os.path.join(REQ, "줄"), exist_ok=True)
+    reqs = _requests()
+    lane_req = [(p, n, j, LN.lane_of(j)) for p, n, j in reqs]
+    cut = {l: any(bool(j.get("끼어들기")) for _, _, j, ln in lane_req if ln[0] == l) for l in LN.LANES}
+    live = {l: _settle(l, cut[l]) for l in LN.LANES}
+    pending = {n for _, n, _, _ in lane_req}
+    blocked_3060 = False; said = []
+    for lane in LN.LANES:
+        if live[lane]: said.append(f"{lane}:진행 중"); continue
+        waiting = _others_waiting(lane)
+        result = "없음"
+        for p, name, j, need in lane_req:
+            if need[0] != lane: continue
+            if _is_low(j) and (waiting or _idle_since(lane) < IDLE_WAIT): continue   # 2026-12-01: 낮은 순위는 그 줄이 비고 3분 지난 뒤에만
+            if not _ready(j): continue   # 다시 세운 요청: 그림 프로그램이 뜰 때까지(최대 10분) 기다림
+            running_names = {r.get("이름") for r in live.values() if r}
+            if LN.deps_waiting(j, pending - {name}, running_names): continue
+            others = [_budget(l, r) for l, r in live.items() if r]
+            ok, why = LN.fits(lane, need, others, now, blocked_3060=blocked_3060)
+            if not ok:
+                if lane == "그림" and need[2]: blocked_3060 = blocked_3060 or "3060" in why
+                result = f"기다림({name}: {why})"; break   # 줄 안 순서를 지킴 — 뒤 요청이 앞질러 가지 않음
+            cmd = _cmd(j)
+            shutil.move(p, os.path.join(REQ, "끝", os.path.basename(p)))
+            pending.discard(name)
+            if not cmd:
+                open(os.path.join(REQ, "기록", name + ".txt"), "a", encoding="utf-8").write("허용되지 않은 요청이라 무시함\n"); continue
+            lf = open(os.path.join(REQ, "기록", name + ".txt"), "a", encoding="utf-8")
+            lf.write(f"=== {time.strftime('%Y-%m-%d %H:%M:%S')} 시작({lane} 줄, {why}) {j}\n"); lf.flush()
+            pr = _popen(cmd, lf, lane)
+            rec = {"이름": name, "요청": j, "pid": pr.pid, "시작": time.strftime("%Y-%m-%d %H:%M:%S"), "줄": lane,
+                   "메모리": need[1], "3060": need[2], "시작초": now}
+            json.dump(rec, open(LN.running_file(REQ, lane), "w", encoding="utf-8"), ensure_ascii=False)
+            live[lane] = rec; result = "시작 " + name
+            break
+        said.append(f"{lane}:{result}")
+    return " · ".join(said)
+
+def _budget(lane, r):
+    """도는 일의 예산. 옛 처리기가 쓴 표시(예산 칸 없음)는 요청 종류로 표를 찾아 메우고, 시작 시각을 모르면 막 시작한 것으로 봄(안전 쪽)."""
+    _, ram, v = LN.lane_of(r.get("요청"))
+    return {"줄": lane, "메모리": r.get("메모리", ram), "3060": r.get("3060", v), "시작초": r.get("시작초", time.time())}
+
+def _popen(cmd, lf, lane):
+    return subprocess.Popen(cmd, cwd=CODE, stdout=lf, stderr=subprocess.STDOUT, creationflags=LN.lane_flags(lane, FLAGS), close_fds=True,
+                            env=LN.lane_env(lane, dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")))
 
 RETRY_WAIT = 600     # 다시 세운 요청이 그림 프로그램을 기다리는 최대 초(넘으면 그냥 시작 — 자식이 스스로 켬)
 
@@ -436,8 +482,115 @@ def self_test():
         must(_cmd({"작업": "인물학습밤", "인물": "../x"}) is None, "인물 이름 검사(경로 글자 거부)")
         src_ = inspect.getsource(run)
         must(src_.index("_low_guard()") < src_.index("game_check"), "멈춤 요청은 게임 검사보다 먼저 봄(학습 중에도 그리기 요청을 놓치지 않음)")
+        ok = lane_test(must, d) and ok
     finally: REQ, RUNNING, WATCH, WLOG = old
     print("자체 검사", "통과" if ok else "실패")
+    return ok
+
+def lane_test(must, d):
+    """2026-12-01 줄 나눔 흉내(임시 폴더·가짜 프로세스·가짜 측정 — 대표 컴퓨터의 도는 처리기·그래픽 카드를 건드리지 않음)."""
+    import shutil as _sh
+    g = globals(); keep = {k: g[k] for k in ("_alive", "_kill_tree", "_popen", "_hung", "_idle_since", "_cmd")}
+    g["_cmd"] = lambda j, _c=keep["_cmd"]: (["가짜", j.get("파일")] if j.get("작업") == "실행" else _c(j))   # 도구 폴더가 없는 시험 상자에서도
+    lk = (LN.free_ram_mb, LN.free_3060_mb)
+    st = {"산": set(), "죽임": [], "띄움": [], "pid": 5000, "램": 30000, "3060": 11000, "쉼": 1e9}
+    class P_:
+        def __init__(s_, cmd, lane):
+            st["pid"] += 1; s_.pid = st["pid"]; st["산"].add(s_.pid); st["띄움"].append((lane, cmd, LN.lane_env(lane, {})))
+    g["_alive"] = lambda pid: int(pid or 0) in st["산"]
+    g["_kill_tree"] = lambda pid: (st["죽임"].append(int(pid)), st["산"].discard(int(pid)))
+    g["_popen"] = lambda cmd, lf, lane: P_(cmd, lane)
+    g["_hung"] = lambda r, stale=600, path=None: False
+    g["_idle_since"] = lambda lane="그림": st["쉼"]
+    LN.free_ram_mb = lambda: st["램"]; LN.free_3060_mb = lambda: st["3060"]
+    ok = True
+    def chk(c, m):
+        nonlocal ok; must(c, "[줄] " + m); ok = ok and bool(c)
+    t0 = [time.time() - 10000]
+    def put(name, j, dt=1):
+        fp = os.path.join(REQ, name + ".json"); json.dump(j, open(fp, "w", encoding="utf-8"), ensure_ascii=False)
+        t0[0] += dt; os.utime(fp, (t0[0], t0[0]))
+    def reset():
+        for f in glob.glob(os.path.join(REQ, "*.json")): os.remove(f)
+        _sh.rmtree(os.path.join(REQ, "줄"), ignore_errors=True); _sh.rmtree(os.path.join(REQ, "끝"), ignore_errors=True)
+        os.makedirs(os.path.join(REQ, "끝"), exist_ok=True)
+        st["산"].clear(); st["죽임"].clear(); st["띄움"].clear(); st.update(램=30000, **{"3060": 11000}, 쉼=1e9)
+    def running(lane):
+        try: return json.load(open(LN.running_file(REQ, lane), encoding="utf-8")).get("이름")
+        except Exception: return None
+    SET = {"작업": "실행", "파일": "세트찍기"}; BONE = {"작업": "실행", "파일": "뼈대시험"}
+    try:
+        reset(); put("a그리기", {"작업": "그리기", "회차": "고정시험"}); put("b세트", SET); put("c뼈대", BONE); put("d받기", {"작업": "본즈시드받기"})
+        out = _run_locked()
+        chk(running("그림") == "a그리기" and running("계산") == "b세트" and running("가벼운") == "d받기", f"그리기·세트찍기·받기가 한 번에 세 줄로 시작({out})")
+        chk(os.path.exists(os.path.join(REQ, "c뼈대.json")), "같은 계산 줄의 둘째(뼈대시험)는 기다림 — 같은 자원은 하나씩")
+        env = {l: e for l, _, e in st["띄움"]}
+        chk(env["계산"].get("CUDA_VISIBLE_DEVICES") == "" and env["가벼운"].get("CUDA_VISIBLE_DEVICES") == "" and "CUDA_VISIBLE_DEVICES" not in env["그림"],
+            "계산·가벼운 줄 자식에게는 계산 장치(3060·1050)를 숨김, 그림 줄은 그대로")
+        chk(os.path.exists(os.path.join(REQ, "진행중.json")), "그림 줄 진행 표시는 예전 이름(진행중.json) — 관제창·배달부·상비 공급 그대로")
+        b = json.load(open(LN.running_file(REQ, "계산"), encoding="utf-8"))["pid"]; st["산"].discard(b)
+        out = _run_locked()
+        chk(running("계산") == "c뼈대" and running("그림") == "a그리기", f"세트찍기가 끝나면 다음 계산 일이 그림 줄과 상관없이 시작({out})")
+        chk(any('"줄": "계산"' in x for x in open(os.path.join(REQ, "기록", "끝난작업.jsonl"), encoding="utf-8")), "끝난작업.jsonl 에 줄 이름이 남음")
+
+        reset(); put("a학습", {"작업": "학습"}); _run_locked(); put("b세트", SET)
+        out = _run_locked()
+        chk(running("그림") == "a학습" and running("계산") is None and "3060 예산" in out, f"학습(3060 11.7GB) 중에는 블렌더(EEVEE 1.5GB)를 안 띄움({out})")
+
+        reset(); put("a그리기", {"작업": "그리기"}); _run_locked(); st["램"] = 9000; put("b세트", SET)
+        out = _run_locked()
+        chk(running("계산") is None and "메모리" in out, f"본체 메모리가 모자라면(남음 9GB − 여유 4GB < 8GB+막 시작한 6GB) 기다림({out})")
+        st["램"] = 30000; st["3060"] = 1200
+        out = _run_locked()
+        chk(running("계산") is None and "실제 남음" in out, f"그림 줄이 돌 때 3060 실제 남은 양이 모자라면 기다림({out})")
+        st["3060"] = 4000; out = _run_locked()
+        chk(running("계산") == "b세트", f"남은 양이 넉넉해지면 시작({out})")
+
+        reset(); st["램"] = 100   # 혼자 도는 일은 예전처럼 재지 않음
+        put("a학습", {"작업": "학습"}); out = _run_locked()
+        chk(running("그림") == "a학습", f"다른 줄이 비어 있으면 측정 없이 시작(기존 동작 유지)({out})")
+
+        reset(); put("a세트", SET); _run_locked(); put("b학습", {"작업": "학습"}); put("c그리기", {"작업": "그리기"})
+        out = _run_locked()
+        chk(running("그림") is None and os.path.exists(os.path.join(REQ, "c그리기.json")), f"그림 줄 맨 앞(학습)이 막히면 뒤 요청(그리기)이 앞지르지 않음 — 수정 시각 순 유지({out})")
+        put("d뼈대", BONE)
+        a_ = json.load(open(LN.running_file(REQ, "계산"), encoding="utf-8"))["pid"]; st["산"].discard(a_)
+        out = _run_locked()
+        chk(running("그림") == "b학습" and running("계산") is None, f"세트가 끝나면 그림 줄이 먼저 3060 을 잡고, 다음 블렌더는 양보({out})")
+
+        reset(); st["쉼"] = 1e9; put("a밤", {"작업": "인물학습밤", "인물": "sae"}); put("b세트", SET)
+        chk(not _others_waiting("그림") and _others_waiting("계산"), "블렌더 요청은 그림 줄의 「다른 요청」으로 세지 않음")
+        out = _run_locked()
+        chk(running("그림") == "a밤", f"블렌더 요청이 있어도 밤 학습(낮은 순위)은 그림 줄이 비었으면 돎({out})")
+        reset(); put("a밤", {"작업": "인물학습밤", "인물": "sae"}); put("b그리기", {"작업": "그리기"})
+        out = _run_locked()
+        chk(running("그림") == "b그리기", f"그리기가 있으면 밤 학습은 그대로 뒤로({out})")
+        reset(); st["쉼"] = 10; put("a밤", {"작업": "인물학습밤", "인물": "sae"}); out = _run_locked()
+        chk(running("그림") is None, f"그림 줄이 끝난 지 3분 안이면 밤 학습 안 시작({out})")
+
+        reset(); st["쉼"] = 1e9; put("a그리기", {"작업": "그리기"}); put("b세트", SET); _run_locked()
+        gp = json.load(open(RUNNING, encoding="utf-8"))["pid"]
+        put("c뼈대", dict(BONE, 끼어들기=True)); out = _run_locked()
+        chk(gp in st["산"] and running("계산") == "c뼈대" and len(st["죽임"]) == 1, f"끼어들기는 같은 줄(계산) 일만 끝냄 — 그리기는 그대로({out})")
+        put("z먼저", dict(BONE, 먼저=True)); put("y보통", SET)
+        chk([n for _, n, _ in _requests()][:1] == ["z먼저"], "「먼저」 요청이 줄 맨 앞(기존 규칙)")
+
+        reset(); put("a그리기", {"작업": "그리기"}); put("b세트", dict(SET, 뒤에=["a그리기"]))
+        out = _run_locked()
+        chk(running("그림") == "a그리기" and running("계산") is None, f"「뒤에」: 앞 요청이 도는 동안 기다림({out})")
+        st["산"].clear(); out = _run_locked()
+        chk(running("계산") == "b세트", f"앞 요청이 끝나면 시작({out})")
+
+        reset()
+        json.dump({"이름": "옛학습", "요청": {"작업": "학습"}, "pid": 4242}, open(RUNNING, "w", encoding="utf-8"), ensure_ascii=False); st["산"].add(4242)
+        put("b세트", SET); out = _run_locked()
+        chk(running("계산") is None and running("그림") == "옛학습", f"옛 처리기가 쓴 진행 표시(예산 칸 없음)도 표로 예산을 메워 지킴({out})")
+
+        chk(LN.lane_of({"작업": "실행", "파일": "모르는도구"})[0] == "그림" and LN.lane_of({"작업": "큐원"})[0] == "그림"
+            and LN.lane_of({"작업": "실행", "파일": "x", "줄": "계산", "3060MB": 99999})[2] == 4000,
+            "표에 없는 도구는 그림 줄(예전처럼 하나씩), 「줄」 선언 3060 예산은 4GB 로 묶음")
+    finally:
+        g.update(keep); LN.free_ram_mb, LN.free_3060_mb = lk; reset()
     return ok
 
 if __name__ == "__main__":
