@@ -8,6 +8,25 @@ r"""1화 시사용 영상 조립 — 새 그림을 그리지 않고, 있는 그�
   {"작업": "실행", "파일": "시사조립", "인자": ["첫장", "s01L"]}     ← 앞 12초만 조립해 시험(작업방식 표준 「첫 장 먼저」)
   {"작업": "실행", "파일": "시사조립", "인자": ["돌기", "s01L"]}     ← 자체검사 → 첫 장 → 통과하면 288초 전체
   {"작업": "실행", "파일": "시사조립", "인자": ["돌기", "s01L", "--칸단위", "1"]}  ← 칸단위를 전체 컷에 강제(1·2·3). 없으면 컷마다 자동
+  {"작업": "실행", "파일": "시사조립", "인자": ["조각", "03"], "줄": "계산"}       ← 한 조각(장면 03 = 03-1~03-8)만 무음 시험 영상(2026-12-01 추가)
+  {"작업": "실행", "파일": "시사조립", "인자": ["조각", "03-1", "03-5"]}           ← 컷 범위(컷표 차례, 양 끝 포함) · ["조각", "03", "04"] 는 장면 03~04
+     컷그리기요청 판정이 끝나면 그 묶음에서 합격한 층이 있는 장면마다 이 요청을 스스로 넣는다(사람이 넣지 않음).
+
+조각 조립(2026-12-01 추가)
+  고르는 컷: 마지막 오프닝 컷 뒤(본편)만 — 갈고리(01-x)·오프닝(02-x)은 조각에 넣지 않음(공정우선순위.cut_order 와 같은 경계).
+  그림: 컷그리기 합격장부(기록\컷그리기\합격장부.json)의 새 층이 있으면 그것을 먼저 씀(구분 「새층」) — 아래 「새 층 고르기」.
+        없으면 시사 전체와 같은 고르기(통과 > 조정 > 그 밖 > 정지대체).
+  캐시: 컷마다 결과\s01L_조각\_컷캐시\<컷>_<지문>.mp4 — 지문 = 컷표 칸·쓴 그림(경로·크기·수정 시각)·칸단위·자막·압축 방식·판 번호.
+        그림이 안 바뀐 컷은 다시 만들지 않고 붙이기만 함. 같은 컷의 옛 지문 파일은 지움.
+  첫 컷 먼저: 첫 컷 조각을 만들어 크기·초당칸·길이를 재고, 걸리면 나머지를 만들지 않음.
+  내놓는 것: 결과\s01L_조각\s01L_조각<이름>.mp4(1440x1080 · 24칸 · 효과음 파일이 있으면 얹고 없으면 무음) · s01L_조각<이름>_컷목록.json
+             기록\알림대기\조각조립_<이름>.json(아침 8시 이후 보낼 짧은 글) · 실행 기록은 기록\시사조립.txt
+  잠금: 기록\시사조립_조각.lock(띄운 프로세스가 죽었거나 2시간 넘으면 죽은 잠금). 잠겨 있으면 같은 요청을 다시 넣고 물러남.
+새 층 고르기(컷그리기 결과를 쓰는 길)
+  배경 층 + 배우 층 둘 다 있음 → 둘을 겹친 그림(결과\s01L_조각\_층합성\<그림>.png, 원본이 바뀌면 다시 겹침)
+  배우 층만 → 같은 컷의 뼈대 배경 지도 셀(입체\컷그리기\…\<컷id>_배경_셀.png, 인형 자리를 메운 것) 위에 겹침 — 옛 그림은 인물이 이미 있어 겹치면 둘이 됨
+  배경 층만 → 배경 층만(구분 「새층(배경만)」, 인물 없음 — 왼쪽 위 표시로 드러냄)
+  새 층 컷은 이미 컷 카메라로 찍힌 판이라 컷표의 「네모」(옛 그림 자르기)를 쓰지 않음.
 
 칸단위(옛 90년대 TV 애니식 「같은 그림 몇 칸 유지」) — 영상은 늘 24칸·같은 길이·같은 소리, 만드는 칸 수만 줄인다
   근거: 옛 TV 애니는 초당 새 그림이 평균 8장(3칸 단위), 눈에 띄게 움직이는 곳만 2칸, 충격·번쩍임은 1칸(총감독 결정 2026-12-01).
@@ -142,7 +161,7 @@ def scan(gid, t):
     jd = t["검수"].get(gid, {}); jfold = jd.get("판"); jg = jd.get("등급")
     for fold in sorted(os.listdir(res)):
         full = os.path.join(res, fold)
-        if not os.path.isdir(full) or not fold.startswith("s01L") or "시사용" in fold or "비교" in fold: continue
+        if not os.path.isdir(full) or not fold.startswith("s01L") or "시사용" in fold or "비교" in fold or "조각" in fold: continue
         hit = None
         for sub in ("완성", ""):
             q = os.path.join(full, sub, gid + ".png")
@@ -158,11 +177,68 @@ def scan(gid, t):
     return cand
 
 
+def _jload(p, d=None):
+    try:
+        with open(p, encoding="utf-8") as f: return json.load(f)
+    except Exception: return d
+
+
+def _newer(dst, srcs):
+    """dst 가 없거나 srcs 중 하나라도 더 새로우면 True."""
+    if not os.path.isfile(dst): return True
+    m = os.path.getmtime(dst)
+    return any(os.path.getmtime(s) > m for s in srcs if s and os.path.isfile(s))
+
+
+def _save_atomic(im, dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True); tmp = dst + ".쓰는중.png"
+    im.save(tmp); os.replace(tmp, dst)
+
+
+def layer_bg_map(entry):
+    r"""배우 층 장부 항목 → 같은 컷의 뼈대 배경 지도 셀(입체\컷그리기\…\<컷id>_배경_셀.png) 또는 None."""
+    st = _jload(P("기록", "컷그리기", str(entry.get("묶음", "")), "상태.json"), {}) or {}
+    inf = (st.get("지도") or {}).get(entry.get("컷")) or {}
+    if not inf.get("폴더") or not inf.get("배경"): return None
+    q = os.path.join(inf["폴더"], inf["배경"] + "_셀.png")
+    if not os.path.isabs(q): q = os.path.join(ART, q)
+    return q if os.path.isfile(q) else None
+
+
+def new_layers(gid):
+    r"""컷그리기 합격장부의 새 층 → (그림 경로, 구분, 비고) 또는 None. 겹친 그림은 결과\s01L_조각\_층합성\ 에 둠(원본이 바뀔 때만 다시)."""
+    if not gid: return None
+    book = _jload(P("기록", "컷그리기", "합격장부.json"), {}) or {}
+    b, a = book.get(f"{gid}|배경"), book.get(f"{gid}|배우")
+    b = b if b and os.path.isfile(b.get("그림", "")) else None
+    a = a if a and os.path.isfile(a.get("그림", "")) else None
+    if not (a or b): return None
+    if b and not a: return b["그림"], "새층(배경만)", f"컷그리기 {b.get('묶음')} 배경 층(인물 층 없음)"
+    base = b["그림"] if b else layer_bg_map(a)
+    if not base: return None   # 배우 층만 있고 밑에 깔 배경이 없음 → 옛 그림 고르기로
+    dst = P("결과", "s01L_조각", "_층합성", gid + ".png")
+    if _newer(dst, [base, a["그림"]]):
+        bg = Image.open(base).convert("RGBA"); fg = Image.open(a["그림"]).convert("RGBA")
+        if fg.size != bg.size: fg = fg.resize(bg.size, Image.BILINEAR)
+        _save_atomic(Image.alpha_composite(bg, fg).convert("RGB"), dst)
+    if b: return dst, "새층", f"컷그리기 배경 층({b.get('묶음')}) + 배우 층({a.get('묶음')})"
+    return dst, "새층(배우+지도배경)", f"컷그리기 배우 층({a.get('묶음')}) + 뼈대 배경 지도 셀(인형 자리 메움)"
+
+
+USE_NEW_LAYERS = True
+
+
 def plan(t):
     cuts = t["컷"]; out = []
     for c in cuts:
         e = {"컷": c["컷"], "시작초": c["시작초"], "길이초": c["길이초"], "그림번호": c["그림"], "원본등급": c["등급"], "경로": None, "구분": None, "비고": ""}
-        if not c["그림"]:
+        nl = None
+        if c["그림"] and USE_NEW_LAYERS:
+            try: nl = new_layers(c["그림"])
+            except Exception as ex: log(f"새 층 읽기 실패 {c['그림']} — 옛 그림 고르기로", type(ex).__name__, ex)
+        if nl:
+            e["경로"], e["구분"], e["비고"] = nl; e["새층"] = True
+        elif not c["그림"]:
             e["구분"] = "글자카드"; e["비고"] = "그림 없는 글자 카드"
         else:
             cand = scan(c["그림"], t)
@@ -320,8 +396,8 @@ def prep_cuts(t, pl):
         cam = dict(c.get("카메라") or {"종류": "고정"}); box = c.get("네모")
         if e["구분"] == "정지대체":
             cam = {"종류": "밀기", "to": [0.5, 0.5], "s0": 1.0, "s1": 1.10}; box = None
-        elif e.get("조정본"):
-            box = None      # 조정본은 이미 잘라 키운 판
+        elif e.get("조정본") or e.get("새층"):
+            box = None      # 조정본은 이미 잘라 키운 판 · 새 층은 컷 카메라로 찍힌 판(옛 그림 「네모」를 쓰지 않음)
         c["_cam"] = cam; c["카메라"] = cam
         if box: c["_box"] = tuple(box)
         else: c["_box"] = None
@@ -514,13 +590,13 @@ def probe(path):
     return {"길이": dur, "영상": bool(v), "크기": [int(v.group(1)), int(v.group(2))] if v else None, "초당칸": float(fps.group(1)) if fps else 0, "소리": "Audio: aac" in s}
 
 
-def check_out(path, secs, tol=0.15):
-    if not os.path.isfile(path) or os.path.getsize(path) < 10000: return ["결과 파일 없음·너무 작음"]
+def check_out(path, secs, tol=0.15, need_audio=True):
+    if not os.path.isfile(path) or os.path.getsize(path) < (10000 if need_audio else 1000): return ["결과 파일 없음·너무 작음"]
     p = probe(path); bad = []
     if abs(p["길이"] - secs) > tol + 0.05: bad.append(f"길이 {p['길이']:.2f}초 ≠ {secs:.2f}초")
     if p["크기"] != [W, H]: bad.append(f"크기 {p['크기']}")
     if abs(p["초당칸"] - FPS) > 0.5: bad.append(f"초당칸 {p['초당칸']}")
-    if not p["소리"]: bad.append("소리 줄 없음")
+    if need_audio and not p["소리"]: bad.append("소리 줄 없음")
     return bad
 
 
@@ -583,6 +659,204 @@ def run_real(mode):
     return 1 if b else 0
 
 
+# ── 조각 조립(한 장면만 · 컷 캐시) ───────────────────────────────
+PIECE_VER = "조각1"          # 조립 방식이 바뀌면 올림(캐시 전부 새로)
+LOCK_STALE = 2 * 3600
+PIECE_DIR = lambda: P("결과", "s01L_조각")
+
+
+def _alive(pid):
+    try: pid = int(pid)
+    except Exception: return False
+    if pid <= 0: return False
+    if os.name == "nt":
+        try:
+            import ctypes
+            k = ctypes.windll.kernel32; h = k.OpenProcess(0x1000, False, pid)
+            if not h: return False
+            code = ctypes.c_ulong(); ok = k.GetExitCodeProcess(h, ctypes.byref(code)); k.CloseHandle(h)
+            return bool(ok) and code.value == 259
+        except Exception: return False
+    try: os.kill(pid, 0); return True
+    except OSError: return False
+
+
+class Busy(Exception): pass
+
+
+class PieceLock:
+    r"""기록\시사조립_조각.lock — 같은 때 조각 조립이 두 번 돌지 않게. 띄운 프로세스가 죽었거나 2시간 넘은 잠금은 치움."""
+    def __init__(self): self.p = P("기록", "시사조립_조각.lock")
+
+    def __enter__(self):
+        os.makedirs(os.path.dirname(self.p), exist_ok=True)
+        if os.path.exists(self.p):
+            d = _jload(self.p, {}) or {}
+            if _alive(d.get("pid")) and time.time() - float(d.get("때", 0)) < LOCK_STALE: raise Busy(f"다른 조각 조립이 도는 중(pid {d.get('pid')})")
+            try: os.remove(self.p)
+            except OSError: pass
+        try: fd = os.open(self.p, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError: raise Busy("다른 조각 조립이 막 잠금을 잡음")
+        os.write(fd, json.dumps({"pid": os.getpid(), "때": time.time()}).encode()); os.close(fd); return self
+
+    def __exit__(self, *e):
+        try: os.remove(self.p)
+        except OSError: pass
+
+
+def glob_json(d):
+    try: return [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith(".json")]
+    except OSError: return []
+
+
+def glob_like(d, pre, suf):
+    try: return [os.path.join(d, f) for f in os.listdir(d) if f.startswith(pre) and f.endswith(suf) and "중." not in f]
+    except OSError: return []
+
+
+def put_request(name, body):
+    r"""요청\ 에 한 장(임시 이름 → 바꿔 달기). 같은 파일·인자의 요청이 이미 기다리면 넣지 않음."""
+    rq = P("요청"); os.makedirs(rq, exist_ok=True)
+    for q in glob_json(rq):
+        j = _jload(q, {}) or {}
+        if j.get("파일") == body.get("파일") and j.get("인자") == body.get("인자"): log("같은 요청이 이미 기다림", os.path.basename(q)); return None
+    p = os.path.join(rq, name + ".json"); tmp = p + ".쓰는중"
+    with open(tmp, "w", encoding="utf-8") as f: json.dump(body, f, ensure_ascii=False)
+    os.replace(tmp, p); log("요청 넣음", name); return name
+
+
+def piece_request(sel):
+    """조각 조립 요청 본문 — 계산 줄(처리 장치 위주, 그림 줄의 그리기를 막지 않음)."""
+    return {"작업": "실행", "파일": "시사조립", "인자": ["조각"] + [str(x) for x in sel], "줄": "계산", "메모리MB": 4000, "3060MB": 1}
+
+
+def not_before():
+    """텔레그램은 아침 8시 이후만 — 8시 전이면 그날 08:00(세트일괄.not_before 와 같은 규칙)."""
+    lt = time.localtime()
+    return time.strftime("%Y-%m-%d 08:00:00", lt) if lt.tm_hour < 8 else time.strftime("%Y-%m-%d %H:%M:%S", lt)
+
+
+def main_cuts(t):
+    """본편 컷 번호 목록(마지막 오프닝 컷 뒤부터 — 갈고리·오프닝 제외, 공정우선순위.cut_order 와 같은 경계)."""
+    cs = t["컷"]; last_op = max([i for i, c in enumerate(cs) if c.get("갈래") == "오프닝"], default=-1)
+    return [c["컷"] for c in cs[last_op + 1:]]
+
+
+def piece_select(t, sel):
+    """조각 인자 → (이름, [컷표 차례 번호]) 또는 (None, 까닭).
+    「03」 = 장면 03 · 「03 04」 = 장면 03~04 · 「03-1 03-5」 = 컷 범위(양 끝 포함) · 「03-4」 = 컷 하나."""
+    ids = [c["컷"] for c in t["컷"]]; main = main_cuts(t); sel = [s for s in sel if s and not s.startswith("--")]
+    if not sel: return None, "조각 이름 없음(예: 조각 03)"
+    if all(re.fullmatch(r"\d{2}", s) for s in sel[:2]):
+        lo, hi = sel[0], (sel[1] if len(sel) > 1 else sel[0])
+        pick = [k for k in main if lo <= k.split("-")[0] <= hi]; name = lo if lo == hi else f"{lo}_{hi}"
+    else:
+        a, b = sel[0], (sel[1] if len(sel) > 1 else sel[0])
+        if a not in main or b not in main: return None, f"컷 {a}·{b} 이 본편 컷에 없음(갈고리·오프닝은 조각에 넣지 않음)"
+        i0, i1 = sorted((main.index(a), main.index(b)))
+        pick = main[i0:i1 + 1]; name = a if a == b else f"{a}_{b}"
+    if not pick: return None, f"고른 컷 없음({' '.join(sel)}) — 갈고리·오프닝은 조각에 넣지 않음"
+    return name, [ids.index(k) for k in pick]
+
+
+def cut_key(t, c, e, a, b, enc):
+    """컷 캐시 지문 — 이 컷 화면에 들어가는 것만(그림 경로·크기·수정 시각, 컷표 칸, 칸단위, 자막, 압축 방식)."""
+    import hashlib
+    p = e.get("경로"); st = os.stat(p) if p and os.path.isfile(p) else None
+    subs = [s for s in t["자막"] if s["시작초"] < b and s["끝초"] > a]
+    raw = {"판": PIECE_VER, "컷": {k: v for k, v in c.items() if not k.startswith("_")}, "그림": p, "크기": st.st_size if st else None,
+           "때": int(st.st_mtime) if st else None, "구분": e.get("구분"), "칸단위": c.get("_unit"), "강제": FORCE, "자막": subs,
+           "구간": [round(a * FPS), round(b * FPS)], "압축": enc, "화면": [W, H, FPS], "고화질": os.environ.get("JJ_고화질")}
+    return hashlib.sha1(json.dumps(raw, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]
+
+
+def run_piece(sel):
+    t = load_table(); bad = check_table(t)
+    if bad: raise SystemExit("컷표 걸림: " + "; ".join(bad))
+    name, idx = piece_select(t, sel)
+    if name is None: log("조각 못 고름:", idx); return 2
+    ex = ffmpeg()
+    if not ex: raise SystemExit("ffmpeg 없음")
+    pl = plan(t); cuts = prep_cuts(t, pl)
+    out_dir = PIECE_DIR(); cache = os.path.join(out_dir, "_컷캐시"); os.makedirs(cache, exist_ok=True)
+    enc = video_encoder(ex, os.environ.get("JJ_THREADS", "4"))
+    ends = [c["시작초"] for c in t["컷"]][1:] + [t["총초"]]
+    rows = []; segs = []; made = 0; reused = 0; t_start = time.time()
+    for n, i in enumerate(idx):
+        c, e = cuts[i], pl[i]; a, b = float(c["시작초"]), float(ends[i])
+        key = cut_key(t, c, e, a, b, enc); seg = os.path.join(cache, f"{c['컷']}_{key}.mp4"); secs = (round(b * FPS) - round(a * FPS)) / FPS
+        if os.path.isfile(seg) and not check_out(seg, secs, need_audio=False):
+            reused += 1; how = "캐시"
+        else:
+            tmp = seg[:-4] + ".만드는중.mp4"
+            r = render(t, cuts, a, b, tmp, f"조각{name} {c['컷']} ", video_only=True)
+            bad = check_out(tmp, secs, need_audio=False)
+            if bad:
+                log(f"조각 {name}: 컷 {c['컷']} 걸림 {bad}" + (" — 첫 컷이 걸려 나머지를 만들지 않음" if n == 0 else ""))
+                try: os.remove(tmp)
+                except OSError: pass
+                return 1
+            os.replace(tmp, seg); made += 1; how = f"새로({r['만든칸']}칸 {r['걸린초']}초)"
+            for old in glob_like(cache, c["컷"] + "_", ".mp4"):
+                if old != seg:
+                    try: os.remove(old)
+                    except OSError: pass
+        segs.append(seg)
+        rows.append({"컷": c["컷"], "그림번호": e["그림번호"], "구분": e["구분"], "쓴그림경로": e["경로"], "비고": e["비고"], "칸단위": c.get("_unit"),
+                     "시작초": a, "끝초": b, "만듦": how, "지문": key})
+        if n == 0: log(f"조각 {name}: 첫 컷 {c['컷']} {how} — 크기·초당칸·길이 이상 없음, 나머지 진행")
+    t0, t1 = float(t["컷"][idx[0]]["시작초"]), float(ends[idx[-1]]); total = (round(t1 * FPS) - round(t0 * FPS)) / FPS
+    lst = os.path.join(out_dir, f"_조각{name}_목록.txt")
+    with open(lst, "w", encoding="utf-8") as f: f.write("".join("file '" + s.replace("\\", "/").replace("'", "'\\''") + "'\n" for s in segs))
+    dst = os.path.join(out_dir, f"s01L_조각{name}.mp4"); tmpv = dst[:-4] + ".붙이는중.mp4"
+    r = subprocess.run([ex, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", "-movflags", "+faststart", tmpv],
+                       capture_output=True, creationflags=NOWIN)
+    try: os.remove(lst)
+    except OSError: pass
+    if r.returncode: raise SystemExit("조각 붙이기 실패 " + r.stderr.decode("utf-8", "replace")[-300:])
+    used, miss = [], []
+    try:
+        mix, sr, used, miss = build_audio(t, t0, t1)
+        if used:     # 효과음 파일이 있으면 얹고, 없으면 무음 그대로
+            wavp = dst + ".tmp.wav"; ww = wave.open(wavp, "wb"); ww.setnchannels(1); ww.setsampwidth(2); ww.setframerate(sr)
+            ww.writeframes((np.clip(mix, -1, 1) * 32767).astype("<i2").tobytes()); ww.close()
+            tmpa = dst[:-4] + ".소리중.mp4"
+            r = subprocess.run([ex, "-y", "-loglevel", "error", "-i", tmpv, "-i", wavp, "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
+                                "-t", f"{total:.4f}", tmpa], capture_output=True, creationflags=NOWIN)
+            os.remove(wavp)
+            if r.returncode == 0: os.replace(tmpa, tmpv)
+            else: used = []; log("효과음 얹기 실패 — 무음으로 둠", r.stderr.decode("utf-8", "replace")[-200:])
+    except Exception as ex_:
+        used = []; log("효과음 준비 실패 — 무음으로 둠", type(ex_).__name__, ex_)
+    bad = check_out(tmpv, total, need_audio=False)
+    try: os.replace(tmpv, dst)
+    except OSError:     # 대표가 영상을 열어 두면 윈도에서 덮어쓰기가 막힘 → 시각 붙인 이름으로
+        dst = dst[:-4] + time.strftime("_%H%M%S") + ".mp4"; os.replace(tmpv, dst)
+    from collections import Counter
+    kinds = dict(Counter(x["구분"] for x in rows))
+    J = {"화": "s01L", "조각": name, "작성": _now(), "영상": dst, "길이초": round(total, 2), "컷수": len(rows), "새로만든컷": made, "캐시컷": reused,
+         "구분별": kinds, "효과음": used, "효과음없음": miss, "걸림": bad, "걸린초": round(time.time() - t_start, 1), "컷": rows}
+    with open(os.path.join(out_dir, f"s01L_조각{name}_컷목록.json"), "w", encoding="utf-8") as f: json.dump(J, f, ensure_ascii=False, indent=1)
+    log(f"조각 {name}: {len(rows)}컷 {total:.2f}초 · 새로 {made} · 캐시 {reused} · 구분 {kinds} · 걸림 {bad or '없음'} · {J['걸린초']}초 → {dst}")
+    new = sum(1 for x in rows if str(x["구분"]).startswith("새층"))
+    lines = [f"1화 조각 {name} 조립 끝({len(rows)}컷 · {total:.0f}초)", f"새 층 {new}컷 · 옛 그림 {len(rows) - new}컷 · 다시 만든 컷 {made}",
+             ("걸림: " + "; ".join(bad))[:80] if bad else "1440x1080 · 24칸 이상 없음", f"영상: {dst}"]
+    try:
+        os.makedirs(P("기록", "알림대기"), exist_ok=True)
+        with open(P("기록", "알림대기", f"조각조립_{name}.json"), "w", encoding="utf-8") as f:
+            json.dump({"종류": "조각조립", "보낼때이후": not_before(), "만든때": _now(), "글": "\n".join(lines)}, f, ensure_ascii=False)
+    except Exception as ex_: log("알림 대기 글 못 씀", ex_)
+    return 1 if bad else 0
+
+
+def cmd_piece(sel):
+    try:
+        with PieceLock(): return run_piece(sel)
+    except Busy as e:
+        put_request(f"9_조각조립_{'_'.join(sel)}_다시넣음_{int(time.time()) % 100000}", piece_request(sel))
+        log("조각:", e, "— 같은 요청을 다시 넣고 물러남"); return 0
+
+
 # ── 자체검사 ─────────────────────────────────────────────────────
 def selftest():
     src = load_table(); tmp = tempfile.mkdtemp(prefix="시사자체검사_")
@@ -637,6 +911,44 @@ def selftest():
         must(res[1][0]["소리"] == res[3][0]["소리"] == res[None][0]["소리"] and all(v[1]["소리"] for v in res.values()), "같은 구간 소리 일치")
         must(res[3][0]["만든칸"] <= res[1][0]["만든칸"], f"만든 칸 줄어듦: 1칸 {res[1][0]['만든칸']} → 3칸 {res[3][0]['만든칸']}")
         r = build_audio(t, 0.0, t["총초"]); must(len(r[2]) == len(t["효과음"]) and not r[3], f"효과음 컷표 {len(t['효과음'])}건 모두 자리 잡음: {len(r[2])}건, 없음 {r[3]}")
+        # ── 조각 조립(2026-12-01): 컷그리기 새 층 → 장면 03 만 시험 영상 · 컷 캐시 · 잠금 ──
+        must(piece_select(t, ["02"])[0] is None and piece_select(t, ["01"])[0] is None and piece_select(t, ["02-4"])[0] is None, "갈고리·오프닝은 조각에 안 넣음")
+        nm, ix = piece_select(t, ["03"]); must(nm == "03" and [t["컷"][i]["컷"] for i in ix] == ["03-1", "03-4", "03-5", "03-6", "03-7", "03-8"], f"조각 03 = 03-1~03-8 ({nm})")
+        nm2, ix2 = piece_select(t, ["03-4", "03-6"]); must(nm2 == "03-4_03-6" and len(ix2) == 3, "컷 범위 고르기 03-4~03-6")
+        bid = "1201_000000"; R_ = f"s01L_컷그리기{bid}"; done = os.path.join(tmp, "결과", R_, "완성"); os.makedirs(done)
+        GW, GH = 640, 480; bgp = os.path.join(done, "k03a-배경.png"); Image.new("RGB", (GW, GH), (20, 160, 60)).save(bgp)
+        bdp = os.path.join(done, "k03d-배경.png"); Image.new("RGB", (GW, GH), (40, 40, 200)).save(bdp)
+        lay = Image.new("RGBA", (GW, GH), (0, 0, 0, 0)); ImageDraw.Draw(lay).rectangle((260, 120, 380, 460), fill=(250, 200, 150, 255))
+        afp = os.path.join(done, "k03f-배우_층.png"); lay.save(afp)
+        mapd = os.path.join(tmp, "입체", "컷그리기", "s01L_부동산앞_낮"); os.makedirs(mapd)
+        Image.new("RGB", (GW, GH), (120, 120, 120)).save(os.path.join(mapd, "부동산앞_컷k03f_배경_셀.png"))
+        kd = os.path.join(tmp, "기록", "컷그리기", bid); os.makedirs(kd)
+        json.dump({"묶음": bid, "지도": {"03-6": {"폴더": mapd, "배경": "부동산앞_컷k03f_배경"}}}, open(os.path.join(kd, "상태.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        json.dump({"k03a|배경": {"그림": bgp, "묶음": bid, "컷": "03-1"}, "k03d|배경": {"그림": bdp, "묶음": bid, "컷": "03-4"},
+                   "k03f|배우": {"그림": afp, "묶음": bid, "컷": "03-6"}}, open(os.path.join(tmp, "기록", "컷그리기", "합격장부.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        pl2 = {e["컷"]: e for e in plan(t)}
+        must(pl2["03-1"]["구분"] == "새층(배경만)" and pl2["03-1"]["경로"] == bgp and pl2["03-6"]["구분"] == "새층(배우+지도배경)", f"새 층을 먼저 씀 {pl2['03-1']['구분']} · {pl2['03-6']['구분']}")
+        must(not pl2["03-7"].get("새층") and not pl2["04-1"].get("새층"), "새 층 없는 컷은 옛 고르기 그대로")
+        cimg = np.asarray(Image.open(pl2["03-6"]["경로"]).convert("RGB"))
+        must(tuple(int(v) for v in cimg[300, 320]) == (250, 200, 150) and tuple(int(v) for v in cimg[50, 50]) == (120, 120, 120), "배우 층만 → 뼈대 배경 지도 셀 위에 겹침")
+        cs2 = prep_cuts(t, plan(t)); must(next(c for c in cs2 if c["컷"] == "03-1")["_box"] is None, "새 층 컷은 컷표 「네모」(옛 그림 자르기)를 안 씀")
+        os.makedirs(os.path.join(tmp, "요청"), exist_ok=True)
+        must(cmd_piece(["03"]) == 0, "조각 03 조립")
+        vp = os.path.join(PIECE_DIR(), "s01L_조각03.mp4"); pr_ = probe(vp) if os.path.isfile(vp) else {}
+        secs = (round(62.54 * FPS) - round(25.38 * FPS)) / FPS
+        must(pr_.get("크기") == [W, H] and abs(pr_.get("초당칸", 0) - FPS) < 0.5 and abs(pr_.get("길이", 0) - secs) < 0.15, f"조각 영상 1440x1080·24칸·{secs:.2f}초: {pr_}")
+        J1 = json.load(open(os.path.join(PIECE_DIR(), "s01L_조각03_컷목록.json"), encoding="utf-8"))
+        must(J1["새로만든컷"] == 6 and J1["캐시컷"] == 0 and os.path.isfile(os.path.join(tmp, "기록", "알림대기", "조각조립_03.json")), f"첫 조립: 6컷 새로 · 알림 대기 글 ({J1['새로만든컷']})")
+        cmd_piece(["03"]); J2 = json.load(open(os.path.join(PIECE_DIR(), "s01L_조각03_컷목록.json"), encoding="utf-8"))
+        must(J2["새로만든컷"] == 0 and J2["캐시컷"] == 6, f"그림이 안 바뀌면 다시 안 만듦(캐시 {J2['캐시컷']})")
+        Image.new("RGB", (GW, GH), (200, 40, 40)).save(bdp); os.utime(bdp, (time.time() + 5, time.time() + 5))
+        cmd_piece(["03"]); J3 = json.load(open(os.path.join(PIECE_DIR(), "s01L_조각03_컷목록.json"), encoding="utf-8"))
+        must(J3["새로만든컷"] == 1 and [x["컷"] for x in J3["컷"] if x["만듦"] != "캐시"] == ["03-4"], f"바뀐 컷(03-4)만 다시 만듦 ({J3['새로만든컷']})")
+        must(len(glob_like(os.path.join(PIECE_DIR(), "_컷캐시"), "03-4_", ".mp4")) == 1, "같은 컷의 옛 캐시는 지움")
+        with PieceLock():
+            must(cmd_piece(["03"]) == 0 and any((_jload(q, {}) or {}).get("인자") == ["조각", "03"] and (_jload(q, {}) or {}).get("줄") == "계산" for q in glob_json(os.path.join(tmp, "요청"))),
+                 "잠겨 있으면 같은 요청(계산 줄)을 다시 넣고 물러남")
+        must(put_request("중복", piece_request(["03"])) is None, "같은 요청이 기다리면 또 넣지 않음")
     except Exception:
         log("자체검사 오류", traceback.format_exc()); ok = False
     finally:
@@ -665,6 +977,8 @@ def main(a):
     mode = a[0] if a else "자체검사"
     if mode == "자체검사": return selftest()
     if mode in ("점검", "첫장"): return run_real(mode)
+    if mode == "조각" and not (len(a) >= 5 and a[1] == "s01L"):   # 한 조각 조립(조각 03 · 조각 03-1 03-8). 아래는 전체 조립이 띄우는 내부 구간
+        return cmd_piece(a[1:])
     if mode == "조각":
         t = load_table(); pl = plan(t); cuts = prep_cuts(t, pl)
         r = render(t, cuts, float(a[2]), float(a[3]), a[4], f"조각{a[2]} ", video_only=True)

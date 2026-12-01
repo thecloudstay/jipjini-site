@@ -8,6 +8,9 @@ r"""뼈대 인형 시험 입구 — 미술팀 요청 처리기 「실행」이 �
   {"작업":"실행","파일":"뼈대시험","인자":["--소품"]}                       ← 첫 장 통과 뒤: 손소품 7종을 sae 손에 들려 찍고(위치 오차), 노트북 뚜껑 경첩을 열림 0·100도로 찍음(끝 오차)
   python 뼈대시험.py 자체검사                                              ← 블렌더 없이(계산·판정 규칙)
 
+자동 이음(2026-12-01): 첫 장 합격 → 같은 장소·시간·배우·각도로 「--전체」 요청을 스스로 넣음 · 「--전체」에서 한 컷이라도 통과 → 컷그리기요청 「시작 --이음」을 넣음.
+  「--이음끔」 이 있으면 넣지 않음(도구\공정표.py 가 미리 세운 요청은 이것을 붙임 — 공정표가 순서를 맡음). 같은 요청이 이미 기다리면 안 넣음.
+  python 뼈대시험.py 자체검사 는 이음 규칙(요청 본문·중복 막기)도 블렌더 없이 시험함.
 첫 장 먼저(작업방식 표준 2절): 첫 장이 합격해야 --동작·--전체가 돈다(합격 기록이 없으면 멈춤).
 내는 것: D:\art_train\입체\뼈대시험\<장소>_<시간>\{덩어리,뼈대,뼈대동작,전체\...}\ … 합격판정.json · 뼈색보기.png · 시험기록.json(걸린 초)
 창 없음: set_build 가 블렌더를 -b·CREATE_NO_WINDOW 로 띄움. 인증 키 등은 다루지 않음.
@@ -27,8 +30,43 @@ def shoot_to(S, J, sp, out, rig, tag):
     print(tag, "엔진", r.get("엔진"), "초", round(time.time() - t0, 1), flush=True); return r, round(time.time() - t0, 1)
 
 
+def next_request(stage, place, t, who, ang, npass):
+    """자동 이음 — 다음 요청 (이름, 본문) 또는 None. stage: 「첫장」(npass = 합격이면 1) · 「전체」(npass = 통과 컷 수)."""
+    if stage == "첫장" and npass:
+        return f"9_뼈대전체_{place}_{t}", {"작업": "실행", "파일": "뼈대시험", "인자": [place, t, who, ang, "--전체"], "새치기": True}
+    if stage == "전체" and npass:
+        return f"9_컷그리기시작_{place}_{t}", {"작업": "실행", "파일": "컷그리기요청", "인자": ["시작", "--이음"], "새치기": True}
+    return None
+
+
+def put_request(art, name, body):
+    r"""요청\ 에 한 장(임시 이름 → 바꿔 달기). 같은 파일·인자의 요청이 기다리면 넣지 않음. → 넣은 이름 또는 None."""
+    rq = os.path.join(art, "요청"); os.makedirs(rq, exist_ok=True)
+    for f in sorted(os.listdir(rq)):
+        if not f.endswith(".json"): continue
+        j = B._load(os.path.join(rq, f), {}) or {}
+        if isinstance(j, dict) and j.get("파일") == body.get("파일") and list(j.get("인자") or []) == list(body.get("인자") or []): return None
+    p = os.path.join(rq, name + ".json"); tmp = p + ".쓰는중"
+    with open(tmp, "w", encoding="utf-8") as f: json.dump(body, f, ensure_ascii=False)
+    os.replace(tmp, p); print("요청 넣음", name, flush=True); return name
+
+
+def chain_selftest():
+    import tempfile, shutil
+    d = tempfile.mkdtemp(prefix="뼈대이음_"); ok = True
+    try:
+        n, b = next_request("첫장", "식탁", "밤", "sae", "중간", 1)
+        ok &= b["인자"] == ["식탁", "밤", "sae", "중간", "--전체"] and b["파일"] == "뼈대시험"
+        ok &= next_request("첫장", "식탁", "밤", "sae", "중간", 0) is None and next_request("전체", "식탁", "밤", "sae", "중간", 0) is None
+        n2, b2 = next_request("전체", "식탁", "밤", "sae", "중간", 3); ok &= b2["파일"] == "컷그리기요청" and b2["인자"] == ["시작", "--이음"]
+        ok &= put_request(d, n, b) == n and put_request(d, n + "_둘", b) is None and len(os.listdir(os.path.join(d, "요청"))) == 1
+    finally: shutil.rmtree(d, ignore_errors=True)
+    print("자동 이음 자체검사:", "통과" if ok else "실패"); return bool(ok)
+
+
 def main(a):
-    if a and a[0] == "자체검사": return 0 if (RC.self_test() and CK.self_test()) else 1
+    if a and a[0] == "자체검사": return 0 if (RC.self_test() and CK.self_test() and chain_selftest()) else 1
+    chain = "--이음끔" not in a; a = [x for x in a if x != "--이음끔"]
     flags = [x for x in a if x.startswith("--")]; pos = [x for x in a if not x.startswith("--")]
     place, t, who, ang = (pos + ["식탁", "밤", "sae", "중간"][len(pos):])[:4]
     if not B.blender_exe(): print("블렌더 없음(D:\\art_train\\blender\\blender.exe) — 시험 못 함"); return 1
@@ -50,7 +88,10 @@ def main(a):
         except Exception: pass
         rec["첫장"] = {"맵핑표": src, "덩어리판초": tb, "뼈대판초": tr, "통과": res["통과"], "실패": res["실패"]}; B._dump(rec_p, rec)
         for i in res["항목"]: print(" ", "통과" if i["통과"] else "실패", i["항목"], str(i["내용"])[:120], flush=True)
-        print("첫 장", "합격" if res["통과"] else "불합격 — " + " / ".join(res["실패"])); return 0 if res["통과"] else 1
+        print("첫 장", "합격" if res["통과"] else "불합격 — " + " / ".join(res["실패"]))
+        nx = next_request("첫장", place, t, who, ang, 1 if res["통과"] else 0) if chain else None
+        if nx: put_request(B.ART, *nx)
+        return 0 if res["통과"] else 1
     code = 0
     if "--동작" in flags:
         ov = {who: {"동작": "앉았다일어나기", "칸": 60}}
@@ -97,6 +138,9 @@ def main(a):
             res = CK.evaluate(os.path.join(root, "전체"), None, c["id"], mp); rows.append({"컷": c["id"], "통과": res["통과"], "실패": res["실패"]})
         rec["전체"] = {"컷": rows, "통과": f"{sum(r['통과'] for r in rows)}/{len(rows)}", "건너뜀": len(skip), "블렌더끝코드": rr.get("블렌더끝코드"), "초": tr}; print("배치 전체", rec["전체"]["통과"], "· 건너뜀", len(skip))
         code = code or (0 if all(r["통과"] for r in rows) else 1)
+        B._dump(rec_p, rec)   # 기록을 먼저 써야 컷그리기가 뼈대 컷을 읽음
+        nx = next_request("전체", place, t, who, ang, sum(r["통과"] for r in rows)) if chain else None
+        if nx: put_request(B.ART, *nx)
     B._dump(rec_p, rec); return code
 
 
