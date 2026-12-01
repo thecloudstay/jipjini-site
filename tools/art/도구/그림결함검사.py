@@ -286,9 +286,11 @@ def body_mask(p, wh, G):
     return m, "흰 바탕"
 
 
-def check_actor(painted, doll, expect=None, actorA=None, L=None):
+def check_actor(painted, doll, expect=None, actorA=None, L=None, keep=None):
     r"""painted: 배우 층(흰 바탕 원본 또는 투명 층) · doll: 인형 자리(<컷id>_배우_가림.png = 보이는 인형 + 4화소)
-    expect: 기대 인원(없으면 배우A 사람 수 → 인형 덩어리 수) · actorA: 뼈대 컷 <컷id>_배우A.png(R = 사람+1, G = 부위+1)."""
+    expect: 기대 인원 — 차례: 콘티·주문 인원(부른 쪽이 줌) → 배우A 사람 수 → 가림 덩어리 수(마지막, 고침 2026-12-02)
+    actorA: 뼈대 컷 <컷id>_배우A.png(R = 사람+1, G = 부위+1) · keep: 이 층의 사람 R 값 목록(콘티 밖·먼 인형은 배우A 에서 지우고 셈).
+    03-6: 콘티 밖 broker 인형이 가림·배우A 에 남아 세 번째 형체가 「인형 안」으로 통과했다 — keep 으로 배우A 를 거르고, 그림이 덮은 인형 수가 기대보다 많으면 걸림."""
     if L is None: L, _ = limits()
     if L is None: raise SystemExit("합격선.json 에 「결함」 없음")
     T = L["배우"]; G = L["공통"]
@@ -298,15 +300,20 @@ def check_actor(painted, doll, expect=None, actorA=None, L=None):
     fg = fill_holes(shrink(grow(fg, G["닫기"]), G["닫기"]))      # 흰 옷·눈 흰자 구멍 메움
     D = _mask(doll, wh) if doll and os.path.exists(doll) else None
     A = np.asarray(Image.open(actorA).convert("RGB").resize(wh, Image.NEAREST)).astype(int) if actorA and os.path.exists(actorA) else None
+    if A is not None and keep is not None:
+        A = A.copy(); A[~np.isin(A[..., 0], list(keep))] = 0
+        if D is not None: D = D & grow(A[..., 0] >= 1, 6)   # 옛 가림(콘티 밖 인형이 섞인 것)도 이 층 사람 자리로만 좁힘
     if D is None and A is not None: D = grow(A[..., 0] >= 1, 4)
     r = {"층": "배우", "그림": painted, "몸떼기": how, "크기": [W0, H0], "잰크기": [W, H], "수치": {}, "메모": []}
     if D is None or not D.any():
         r["메모"].append("인형 자리(가림) 없음 — 인물수만 어림"); D = np.zeros((H, W), bool)
     vis = shrink(D, 4) if D.any() else D
-    if expect is None and A is not None: expect = len([v for v in np.unique(A[..., 0]) if v >= 1])
+    src = "콘티·주문" if expect is not None else None
+    if expect is None and A is not None: expect = len([v for v in np.unique(A[..., 0]) if v >= 1]); src = "배우A 사람 수"
     if expect is None and D.any():
-        dl, dn = label(D); da = comp_areas(dl, dn); expect = int((da[1:] >= 0.1 * da[1:].max()).sum()) if dn else 0
-    r["기대인원"] = expect
+        dl, dn = label(D); da = comp_areas(dl, dn); expect = int((da[1:] >= 0.1 * da[1:].max()).sum()) if dn else 0; src = "가림 덩어리 수(마지막 수단)"
+    r["기대인원"] = expect; r["기대출처"] = src
+    if src and src != "콘티·주문": r["메모"].append(f"기대 인원을 {src}로 잡음 — 주문에 「인원」·「인물」이 없음")
     lab, n = label(fg); area = comp_areas(lab, n); tot = float(W * H)
     dollA = float(max(1, vis.sum()))
     sig = [i for i in range(1, n + 1) if area[i] >= max(G["덩어리_최소비"] * tot, T["사람_최소비"] * dollA / max(1, expect or 1))]
@@ -345,7 +352,9 @@ def check_actor(painted, doll, expect=None, actorA=None, L=None):
                 if am.sum() >= T["팔_최소화소"]: arm.append(float((grow(fg, 2) & am).sum()) / am.sum())
         r["수치"]["팔채움"] = _r(min(arm)) if arm else None
     else: r["메모"].append("배우A 부위 지도 없음 — 팔채움 못 잼")
-    if D.any(): r["수치"]["인물수초과"] = int(extra)
+    if A is not None and expect is not None and matched > expect:   # 고침 2026-12-02: 그림이 덮은 인형이 기대보다 많음(조건 그림에 콘티 밖 인형이 남은 경우)
+        extra += matched - expect; r["메모"].append(f"그림이 덮은 인형 {matched} > 기대 {expect}")
+    if D.any() or A is not None: r["수치"]["인물수초과"] = int(extra)
     else: r["수치"]["인물수초과"] = int(max(0, len(sig) - (expect or 1)))   # 인형 자리가 없으면 덩어리 수 − 기대 인원
     r["덩어리수"] = len(sig); r["더나온덩어리"] = extra; r["더나온상자"] = boxes
     r["사람수"] = {"기대": expect, "덮은인형": matched, "더나옴": extra}
@@ -370,8 +379,9 @@ def check_order(o, png, ART=None, L=None):
         if g["층"] == "배경":
             r = check_bg(png, pre + "_배경_셀.png", pre + "_배경_윤곽.png", pre + "_배우_가림.png", rig, L)
         else:
-            exp = len(o.get("인물") or []) or None
-            r = check_actor(png, pre + "_배우_가림.png", exp, (rig + "_배우A.png") if rig else None, L)
+            exp = o.get("인원") or len(o.get("인물") or []) or None   # 기대 인원 1순위 = 주문 「인원」(콘티 인물 수) → 주문 인물 수
+            doll = os.path.join(folder, g["각도"] + "_가림.png")      # 배우 층 = <컷id>_배우_가림 · 먼배우 층 = <컷id>_먼배우_가림
+            r = check_actor(png, doll, exp, (rig + "_배우A.png") if rig else None, L, g.get("배우번호"))
     except SystemExit: raise
     except Exception as e:
         r = {"층": g["층"], "그림": png, "수치": {}, "항목": [], "걸림": [], "경계": [f"결함검사 못 함 {type(e).__name__} {e}"], "판정": "경계", "통과": False}
@@ -553,6 +563,17 @@ def selftest():
     must(ra["판정"] == "통과", f"두 사람 바르게 → 통과 ({ra['판정']} {ra['걸림'] + ra['경계']} {ra['수치']})")
     must(rb["판정"] == "걸림" and rb["사람수"]["더나옴"] >= 1, f"사이에 작은 형체 → 걸림 ({rb['걸림']} · 사람수 {rb['사람수']})")
     must(rc["판정"] in ("걸림", "경계") and rc["수치"].get("팔채움") is not None and rc["수치"]["팔채움"] < 0.7, f"팔이 인형 팔 자리를 벗어남 → 잡힘 ({rc['판정']} 팔채움 {rc['수치'].get('팔채움')})")
+    # 03-6 재현(2026-12-02): 조건 그림에 콘티 밖 인형(사이 먼 곳 작은 인형, R=4)이 남고 그림도 그 자리에 형체를 그림
+    A6 = A.copy(); A6[285:350, 262:282, 0] = 4; A6[285:350, 262:282, 1] = 1; rig6 = rig + "6"; Image.fromarray(A6).save(rig6 + "_배우A.png")
+    g6 = pre + "6_배우_가림.png"; Image.fromarray((grow(A6[..., 0] >= 1, 4) * 255).astype(np.uint8)).save(g6)
+    r_old = check_actor(pb, g6, 2, rig6 + "_배우A.png", L)              # 예전: 기대 2 를 줘도 형체가 인형(가림) 안이라 더나옴 0 → 덮은인형 3 으로 잡혀야 함
+    r_keep = check_actor(pb, g6, 2, rig6 + "_배우A.png", L, keep=[1, 2])  # 주문의 배우번호로 거르면 형체가 인형 밖
+    r_none = check_actor(pb, g6, None, rig6 + "_배우A.png", L)           # 기대를 안 주면 배우A 사람 수(3) — 출처를 남김
+    must(r_old["판정"] == "걸림" and r_old["사람수"]["덮은인형"] == 3, f"03-6 재현: 콘티 밖 인형 자리에 그린 형체 → 덮은인형 3 > 기대 2 로 걸림 ({r_old['걸림']} {r_old['사람수']})")
+    must(r_keep["판정"] == "걸림" and r_keep["사람수"]["더나옴"] >= 1, f"03-6 재현: 배우번호로 거르면 형체가 인형 밖 → 걸림 ({r_keep['걸림']} {r_keep['사람수']})")
+    must(r_none["기대인원"] == 3 and r_none["기대출처"] == "배우A 사람 수" and any("기대 인원을" in m for m in r_none["메모"]), f"기대 인원 차례: 주문이 없을 때만 배우A·가림 — 출처 메모 ({r_none['기대출처']})")
+    ra2 = check_actor(pa, g6, 2, rig6 + "_배우A.png", L, keep=[1, 2])
+    must(ra2["판정"] == "통과", f"03-6 바른 그림(두 사람만)은 거른 뒤에도 통과 ({ra2['판정']} {ra2['걸림'] + ra2['경계']})")
     ta = Image.fromarray(actor(extra=True)).convert("RGBA"); arr = np.asarray(ta).copy(); arr[..., 3] = np.where((255 - arr[..., :3].min(-1)) > 20, 255, 0); pt = os.path.join(d, "배우_투명.png")
     Image.fromarray(arr).save(pt); rt = check_actor(pt, pre + "_배우_가림.png", 2, None, L)
     must(rt["몸떼기"] == "알파" and rt["판정"] == "걸림", f"투명 층도 알파로 떼서 같은 결함 잡음 ({rt['몸떼기']} {rt['걸림']})")

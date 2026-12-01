@@ -502,12 +502,42 @@ def _stuck(b, R, tol=0.06):
     return {w for w, on in (("서", x - sx / 2 <= tol), ("동", x + sx / 2 >= RW - tol), ("남", y - sy / 2 <= tol), ("북", y + sy / 2 >= RD - tol)) if on and (sx < 0.08 or sy < 0.08 or w in ("동", "서", "남", "북"))}
 
 
+def cut_of(c):
+    """카메라 → 컷 id(「컷」 칸, 없으면 id 끝의 「_컷<id>」). 컷 카메라가 아니면(세트 6각도 등) None."""
+    if c.get("컷"): return str(c["컷"])
+    m = re.search(r"_컷([A-Za-z0-9]+)$", str(c.get("id") or ""))
+    return m.group(1) if m else None
+
+
+def cut_people(c, ppl, walkers, lift=0.0):
+    """고침 2026-12-02(03-6 세 번째 인형 원인): 카메라 하나에 세울 인형 목록.
+    예전엔 행인자리(조연·단역)를 컷과 상관없이 모든 카메라에 세워, k03f(부동산앞 전신) 화면 가운데 8.7m 뒤에 broker 덩어리 인형이 찍혔다.
+    또 뼈대 인형은 배치 목록 번호로, 덩어리 인형은 이 목록 번호로 세어 번호가 어긋났다(뼈대 sin 1번이 덩어리 delivery 1번을 지우고 broker 3번은 남음).
+    ① 카메라에 「배치인물」(배치_동작 그 컷의 인물)이 있으면 그 목록만, 그 차례대로(뼈대 번호 = 덩어리 번호).
+    ② 컷 카메라인데 배치가 없으면 주연 + 그 컷이 「컷」 목록에 적힌 행인만. 「컷」 목록 없는 행인은 컷 카메라에 세우지 않음.
+    ③ 컷 카메라가 아니면(세트 6각도 자리 표시) 예전대로 모두."""
+    cast = c.get("배치인물")
+    if cast:
+        out = []
+        for sp in cast:
+            if not sp.get("자리"): continue
+            p = {"누구": sp.get("누구"), "자리": [float(sp["자리"][0]), float(sp["자리"][1])], "자세": pose_kind(sp),
+                 "몸방향": sp.get("몸방향") if sp.get("몸방향") is not None else 0}
+            if sp.get("바닥높이") or lift: p["바닥높이"] = float(sp.get("바닥높이") or 0) + lift
+            if sp.get("누구") == "통장": p.update({"종류": "상자", "키": 0.3, "색": [150, 205, 150]})
+            out.append(p)
+        return out
+    cut = cut_of(c)
+    if cut is None: return list(ppl) + [w for w, _ in walkers]
+    return list(ppl) + [w for w, cuts in walkers if cut in cuts]
+
+
 def scene3d_list(S, J, actors=True):
     """촬영 주문 → scene3d_bg 배치 목록(고정 카메라 · 살림·거리꾸밈 끔 — 세트가 이미 다 가짐).
     실내 세트는 scene3d 의 「방 평면」을 쓰지 않고 바깥 모드 + 벽 상자(창 = 진짜 구멍)로 찍는다. 방을 LIFT 만큼 들어 올려 z=0 땅이 창밖 아래층 땅이 됨."""
     who = J.get("배우표시")   # 없으면 배우 자리마다 사람별 첫 자리(카메라 기준점은 「배우」)
     indoor = not S["방"].get("야외"); lift = LIFT if indoor else 0.0
-    ppl = []
+    ppl = []; walkers = []
     if actors:
         seen = set()
         for sp in stood(S, who):   # 고침 2026-12-01(덤1): _anchor 와 같은 목록 — 사람별 첫 자리 + 다른 컷끼리 겹친 두 사람 비킴
@@ -519,8 +549,9 @@ def scene3d_list(S, J, actors=True):
         for sp in S.get("행인자리") or []:   # 조연·단역 인형(scene3d KEY 색) — 자리 표시용, 걷는 사람은 출발점에 섬
             nm = sp.get("누구")
             if not nm or not re.match(r"^[a-z]+$", nm) or nm in seen: continue
-            seen.add(nm); ppl.append({"누구": nm, "자리": sp["자리"], "자세": "앉기" if sp.get("자세") == "앉기" else "서기", "몸방향": sp.get("방향", 0)})
-            if sp.get("바닥높이") or lift: ppl[-1]["바닥높이"] = float(sp.get("바닥높이") or 0) + lift   # 인도 위에 선 조연은 인도 윗면에 발이 닿게(명세 「바닥높이」)
+            seen.add(nm); w = {"누구": nm, "자리": sp["자리"], "자세": "앉기" if sp.get("자세") == "앉기" else "서기", "몸방향": sp.get("방향", 0)}
+            if sp.get("바닥높이") or lift: w["바닥높이"] = float(sp.get("바닥높이") or 0) + lift   # 인도 위에 선 조연은 인도 윗면에 발이 닿게(명세 「바닥높이」)
+            walkers.append((w, set(sp.get("컷") or [])))
     base = _boxes(S, J.get("시간대"))
     if indoor:
         mat = S.get("재질") or {}; fcol = (mat.get("바닥") or {}).get("색값") or [200, 164, 108]
@@ -528,6 +559,7 @@ def scene3d_list(S, J, actors=True):
     shots = []
     for c in J["카메라"]:
         C = list(c["자리"]); L = list(c["보는점"]); off = _cut_side(S, C)
+        shot_ppl = cut_people(c, ppl, walkers, lift) if actors else []
         furn = []
         for b in base:
             if b.get("_벽") in off or (off and _stuck(b, S["방"]) & off): continue   # 잘라 낸 벽에 붙은 달력·스위치·걸레받이도 같이 뺌
@@ -536,8 +568,8 @@ def scene3d_list(S, J, actors=True):
             furn.append(b)
         room = dict(S["방"], 야외=True, 높이=S["방"]["높이"] + lift) if indoor else S["방"]
         shots.append({"id": c["id"], "화면": c.get("화면") or [W0, H0], "방": room, "문": [] if indoor else (S.get("문") or []), "창": [] if indoor else (S.get("창") or []),
-                      "재질": S.get("재질"), "가구": furn, "인물": ppl, "살림": False, "거리꾸밈": False, "_올림": lift,
-                      "카메라": {"묶음": "고정", "크기": "전신", "각도": "눈높이", "보는대상": [p["누구"] for p in ppl][:2] or None,
+                      "재질": S.get("재질"), "가구": furn, "인물": shot_ppl, "살림": False, "거리꾸밈": False, "_올림": lift,
+                      "카메라": {"묶음": "고정", "크기": "전신", "각도": "눈높이", "보는대상": [p["누구"] for p in shot_ppl][:2] or None,
                                "고정": {"자리": [C[0], C[1], C[2] + lift], "보는점": [L[0], L[1], L[2] + lift], "세로화각": c["세로화각"], "기울기": c.get("기울기") or 0.0}}})
         if not shots[-1]["카메라"]["보는대상"]: shots[-1]["카메라"].pop("보는대상")
     return shots
@@ -730,6 +762,53 @@ def part_maps(S, J, out_dir, engine="자동"):
 
 
 PART_LOG = {}
+
+
+# ───────────────────────── 인형 수 ↔ 콘티 인물 수(2026-12-02, 03-6 세 번째 인형) ─────────────────────────
+FAR_RATIO = 1 / 6   # 먼 인물: 화면 키가 화면 높이의 1/6 미만(art/인물/점경_명단.json 「쓰는법」 — 합격선 결함.먼인물.키비 가 있으면 그것)
+SAME = {"rang": "sin", "새신랑": "sin", "새댁": "sae", "tongjang": "통장", "eomma": "엄마"}   # 배치(sin)·주문(rang) 이름을 한 이름으로
+
+
+def same_who(x): return SAME.get(str(x), str(x))
+
+
+def doll_names(pre):
+    """뼈대 컷 원지도 접두(<폴더>/<컷id>) → {사람 번호 + 1(배우A·B 의 R 값): 누구}.
+    배우_모양.json(덩어리 번호) 위에 <컷id>_배우뼈대.json(뼈대 번호)를 덮음 — 블렌더가 실제로 세운 것과 같은 규칙(번호가 같으면 뼈대가 덩어리를 대신함).
+    부위.json 이름은 옛 판에서 번호가 어긋나 있어(뼈대·덩어리 목록이 달랐음) 쓰지 않음."""
+    d, cid = os.path.dirname(pre), os.path.basename(pre); out = {}
+    ang = (((_load(os.path.join(d, "배우_모양.json"), {}) or {}).get("각도") or {}).get(cid) or {})
+    for p in ang.get("사람") or []: out[int(p["번호"]) + 1] = p.get("누구")
+    for i, m in enumerate((_load(pre + "_배우뼈대.json", {}) or {}).get("사람") or []):   # 번호가 없는 옛 잰값은 차례가 번호(rig_pack 과 같음)
+        out[int(m.get("번호", i)) + 1] = m.get("누구")
+    return out
+
+
+def cast_census(pre, cast, must_see=(), far=None, min_px=30):
+    """찍힌 뼈대 인형 ↔ 콘티 인물. cast = 그 컷 콘티(배치) 인물 이름 목록 · must_see = 카메라 「보는대상」(꼭 보여야 할 사람).
+    배우B(인형만, 안 가린 모습)로 사람마다 화면 키를 재고, 배우A(세트와 함께 — 보이는 부위)로 보이는 화소를 잼.
+    돌려줌 {콘티, 인형:[{번호, 누구, 콘티, 보임화소, 키비, 상자}], 더(콘티 밖 보이는 인형), 빠짐(보는대상인데 안 보임), 먼(콘티 인물 중 키비 < far), 일치}."""
+    import numpy as np
+    from PIL import Image
+    far = FAR_RATIO if far is None else float(far)
+    pa, pb = pre + "_배우A.png", pre + "_배우B.png"
+    if not os.path.exists(pa): return {"못잼": "배우A 없음", "일치": None}
+    A = np.asarray(Image.open(pa).convert("RGB"))[..., 0].astype(int)
+    Bm = np.asarray(Image.open(pb).convert("RGB"))[..., 0].astype(int) if os.path.exists(pb) else A
+    H = A.shape[0]; names = doll_names(pre); cs = [same_who(x) for x in cast or []]; rows = []
+    for v in sorted(set(np.unique(Bm[Bm >= 1]).tolist()) | set(np.unique(A[A >= 1]).tolist())):
+        seen = int((A == v).sum()); ys, xs = np.nonzero(Bm == v)
+        if not len(ys): ys, xs = np.nonzero(A == v)
+        known = bool(names.get(v)); who = same_who(names.get(v) or f"p{v - 1}")
+        rows.append({"번호": v - 1, "누구": who, "콘티": (who in cs) if known else None, "보임화소": seen, "키비": round(float(ys.max() - ys.min() + 1) / H, 4),
+                     "상자": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]})
+    vis = [r for r in rows if r["보임화소"] >= min_px]
+    more = [r["누구"] for r in vis if r["콘티"] is False]   # 이름을 모르는 인형(콘티 None)은 더 나온 것으로 세지 않음 — 「모름」에 적음
+    miss = [same_who(x) for x in must_see or [] if same_who(x) not in {r["누구"] for r in vis}]
+    farr = [r["누구"] for r in vis if r["콘티"] and r["키비"] < far]
+    return {"콘티": cs, "콘티수": len(cs), "인형": rows, "보인인형수": len(vis), "더": more, "빠짐": miss, "먼": farr, "먼문턱": round(far, 4),
+            "모름": [r["누구"] for r in vis if r["콘티"] is None],
+            "일치": not more and not miss and len([r for r in vis if r["콘티"]]) <= len(cs)}
 
 
 # ───────────────────────── 블렌더 엔진 ─────────────────────────

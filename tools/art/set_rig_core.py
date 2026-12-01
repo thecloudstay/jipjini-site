@@ -710,6 +710,8 @@ def rig_pack(shots, mp, act=None, act_path=None, pose_pack=None, bvh_dir=None, l
             ppl.append({"번호": i, "누구": who, "뼈대": True, "자리": [float(sp["자리"][0]), float(sp["자리"][1])], "몸방향": float(d), "바닥높이": base,
                         "키": height_of(mp, who, sp), "등신": dungsin_of(mp), "자세": pose, "손소품": props})
         out["각도"][sh["id"]] = {"사람": ppl, "경고": warn}; out["경고"] += warn
+        if cut:   # 고침 2026-12-02(03-6): 배치(콘티) 컷 표시 — 블렌더가 콘티 인물 밖의 덩어리 인형을 세우지 않게
+            out["각도"][sh["id"]].update(배치컷=True, 콘티인물=[str(sp.get("누구")) for sp in src if sp.get("누구")])
     return out
 
 

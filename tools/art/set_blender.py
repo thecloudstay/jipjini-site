@@ -407,12 +407,13 @@ def clear_dolls():
         if d is not None and d.users == 0: (bpy.data.meshes if kind == "MESH" else bpy.data.armatures).remove(d)
 
 
-def build_dolls(spec, dmat, skip=()):
-    """spec = {"사람":[{"번호":0,"모양":[[종류(0구·1캡슐),ax,ay,az,bx,by,bz,r,부위번호]...],"상자":[[중심3,ex3,ey3,ez3,반치수3,...]...]}]}"""
+def build_dolls(spec, dmat, skip=(), skip_who=()):
+    """spec = {"사람":[{"번호":0,"모양":[[종류(0구·1캡슐),ax,ay,az,bx,by,bz,r,부위번호]...],"상자":[[중심3,ex3,ey3,ez3,반치수3,...]...]}]}
+    skip = 뼈대 인형이 이미 쓴 번호 · skip_who = 뼈대 인형으로 선 사람 이름(고침 2026-12-02: 번호만 보면 두 목록 번호가 어긋날 때 엉뚱한 덩어리를 지우고 남김)."""
     import numpy as np
     n = 0
     for pr in spec.get("사람") or []:
-        if int(pr["번호"]) in skip: continue
+        if int(pr["번호"]) in skip or (pr.get("누구") and pr.get("누구") in skip_who): continue
         Vs, Fs, Cs = [], [], []; off = 0; pi = int(pr["번호"])
         def put(V, F, part_per_face):
             nonlocal off
@@ -466,7 +467,10 @@ def doll_passes(spec, out, cid, dmat):
                 import traceback; traceback.print_exc(); log("뼈대 인형 실패 → 덩어리 인형으로", str(e)[:160]); clear_dolls(); rigged = []; n = 0
                 meas = {"뼈대실패": str(e)[:300]}
         skip = {int(m["번호"]) for _, _, m in rigged} if rigged else set()
-        if spec: n += build_dolls(spec, dmat, skip)
+        skip_who = {m.get("누구") for _, _, m in rigged if m.get("누구")} if rigged else set()
+        if spec and rigged and rig.get("배치컷"):   # 고침 2026-12-02: 배치(콘티) 컷이면 콘티 인물 밖의 덩어리 인형은 세우지 않음(03-6 세 번째 인형)
+            spec = dict(spec, 사람=[p for p in spec.get("사람") or [] if p.get("누구") in set(rig.get("콘티인물") or [])])
+        if spec: n += build_dolls(spec, dmat, skip, skip_who)
         if n:
             blk = bpy.data.materials.get("검정") or bpy.data.materials.new("검정")
             blk.use_nodes = True; nt = blk.node_tree; nt.nodes.clear()
