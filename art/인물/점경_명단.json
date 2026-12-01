@@ -1,0 +1,28 @@
+{
+ "이름": "점경 묶음 — 멀리 작게 보이는 행인",
+ "상태": "가안",
+ "판": 1,
+ "쓰는법": "화면 높이의 1/6 이하로 작게, 얼굴은 점 눈 정도. 설정표 주문은 내지 않고 배경·배치 담당이 이 한 줄 설정으로 그린다. 한 화면에 3명 넘게 같은 색이 모이지 않게 고른다.",
+ "공통_지시어": "1990s korean street, small figure, distant, simple design",
+ "공통_금지": "주인공 표지 금지 — 둥근 안경(새신랑), 연두 후드, 갈색 단발에 크림 니트·민트 바지(새댁), 검은 올림머리에 연보라 재킷(엄마), 회색 뽀글에 빨강 조끼(시어머니). 실제 상호·로고 글자 금지.",
+ "쓰는자리": {
+  "1화 3장면 부동산 앞 길": ["jg01", "jg02", "jg04", "jg07", "jg10"],
+  "1화 4장면 아파트 앞": ["jg03", "jg05", "jg08", "jg11"],
+  "1화 13장면 엔딩 새벽 거리": ["jg06", "jg09", "jg12"]
+ },
+ "명단": [
+  {"id": "jg01", "한줄": "30대 회사원 남자 — 회색 양복, 검은 서류 가방, 바쁜 걸음", "지시어": "1boy, salaryman, grey suit, briefcase, walking fast"},
+  {"id": "jg02", "한줄": "20대 대학생 여자 — 긴 생머리, 흰 셔츠에 청멜빵 치마, 책 두 권을 안음", "지시어": "1girl, college student, long hair, white shirt, denim pinafore skirt, holding books"},
+  {"id": "jg03", "한줄": "40대 장바구니 아주머니 — 짧은 파마, 남색 점퍼, 파 꽂힌 장바구니", "지시어": "1girl, middle-aged woman, short permed hair, navy jacket, shopping basket, green onion"},
+  {"id": "jg04", "한줄": "10대 남자 고등학생 둘 — 검은 학생복, 책가방, 장난치며 걸음", "지시어": "2boys, high school students, black school uniform, stand collar, backpack, playful"},
+  {"id": "jg05", "한줄": "70대 할머니 — 챙 넓은 천 모자, 밤색 누빔 점퍼, 장바구니 손수레(전 집주인 할머니와 모자·윗옷으로 가름)", "지시어": "1girl, old woman, wide-brim cloth hat, brown quilted jacket, pulling shopping cart"},
+  {"id": "jg06", "한줄": "신문 배달 청년 — 회색 운동복, 어깨에 신문 뭉치, 자전거", "지시어": "1boy, young man, grey sweatsuit, newspaper bundle, riding bicycle"},
+  {"id": "jg07", "한줄": "30대 엄마와 다섯 살 딸 — 엄마는 베이지 바바리, 딸은 노란 원피스에 풍선", "지시어": "1girl, 1girl child, mother and daughter, beige trench coat, yellow dress, holding balloon, holding hands"},
+  {"id": "jg08", "한줄": "50대 우체부 아저씨 — 남색 근무복, 큰 가죽 가방, 편지 다발", "지시어": "1boy, middle-aged man, mailman, navy uniform, leather shoulder bag, letters"},
+  {"id": "jg09", "한줄": "새벽 청소부 — 형광 주황 조끼, 긴 빗자루, 수레", "지시어": "1boy, street sweeper, orange safety vest, long broom, cart"},
+  {"id": "jg10", "한줄": "20대 커플 — 남자는 청자켓, 여자는 빨간 니트와 긴 치마, 팔짱", "지시어": "1boy, 1girl, couple, denim jacket, red sweater, long skirt, arm in arm"},
+  {"id": "jg11", "한줄": "초등학생 여자아이 — 양갈래 머리, 분홍 책가방, 줄넘기", "지시어": "1girl, child, twin braids, pink backpack, jump rope"},
+  {"id": "jg12", "한줄": "60대 등산복 아저씨 — 빨강·검정 등산 점퍼, 챙 모자, 등산 지팡이", "지시어": "1boy, old man, red and black hiking jacket, bucket hat, trekking pole"}
+ ],
+ "_구별": "주요 조연과 겹치지 않게 했다 — 경비(남색 챙 모자) 대신 우체부는 모자 없음, 반장(주황 츄리닝) 대신 청소부는 주황 조끼만 작게, 은행원(청록) 색은 점경에 쓰지 않는다."
+}

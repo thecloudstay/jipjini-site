@@ -1,0 +1,42 @@
+{
+ "id": "builder",
+ "이름": "엄마의 아는 사람(동네 인테리어 업자)",
+ "상태": "가안",
+ "급": "주요 조연",
+ "그림id": "아는사람",
+ "_인형색": "scene3d.py KEY 에 아직 없음 — 배치 담당이 정하면 채운다.",
+ "쓰는자리": "1화 10·11장면 엄마 대사 「아는 사람한테 맡기라니까!」「(복선)」의 주인공 — 1화에서는 얼굴을 보이지 않거나 엄마 말풍선 속 작은 그림. 2화 이후 등장 대기.",
+ "한줄성격": "「아이고 걱정 마세요, 다 해 드려요」 — 시원시원하고 붙임성 좋지만 견적서는 늘 손바닥 메모 한 장. 악당이 아니라 대충의 화신.",
+ "그림고정": "the contractor is a burly middle-aged man with broad square shoulders and short tight black curly permed hair, no glasses, no beard, khaki work vest with many pockets over a white t-shirt, dark blue jeans, a pencil tucked behind his ear, big friendly grin",
+ "등신": 4.7,
+ "지시어": "1boy, mature male, burly, broad shoulders, black hair, (short curly hair:1.1), permed hair, thick eyebrows, grin, (khaki work vest:1.2), multiple pockets, white t-shirt, dark blue jeans, pencil behind ear",
+ "_신발": "의상 대장에 아직 없음. 가안: worn brown work boots.",
+ "필수꼬리표": ["1boy", "curly hair", "vest", "jeans", "broad shoulders"],
+ "금지꼬리표": ["glasses", "eyewear", "sunglasses", "beard", "mustache", "goatee", "straight hair", "long hair", "bald", "gold necklace", "chain necklace", "tattoo", "helmet", "hard hat", "hoodie", "suit", "necktie", "tape measure", "highlighter", "grey hair", "old man"],
+ "빼는말_그림": ["glasses", "eyewear", "beard", "mustache", "gold necklace", "tattoo", "hard hat", "tape measure"],
+ "표정": {
+  "기본": "grin, confident, looking at viewer",
+  "웃음": "big smile, open mouth, closed eyes, thumbs up",
+  "크게 웃음": "laughing, wide open mouth, head tilted back, hand on back of head",
+  "놀람": "surprised, wide-eyed, open mouth, pencil falling",
+  "충격 흰자 눈": "shocked, empty eyes, wide open mouth, gag face, sweatdrop",
+  "울상": "crying, tears, wavy mouth, sad eyebrows",
+  "화남": "annoyed, v-shaped eyebrows, frown, clicking tongue",
+  "당황 땀": "flustered, nervous laugh, multiple sweatdrops, scratching head",
+  "멍함": "expressionless, dot eyes, open mouth",
+  "의심": "suspicious, narrowed eyes, pursed lips, rubbing chin",
+  "뿌듯": "smug, proud, chin up, thumb pointing at self",
+  "졸림": "sleepy, half-closed eyes, yawning, stretching"
+ },
+ "자세": {
+  "서기": "standing, legs apart, hands on hips, chest out",
+  "걷기": "walking, swaggering, big steps, arms swinging",
+  "앉기": "squatting, elbows on knees",
+  "몸짓": "patting own chest, other hand waving, reassuring"
+ },
+ "소품": "귀에 꽂은 몽당연필, 손바닥만 한 수첩(견적 메모)",
+ "참고들": [],
+ "_기준그림": "아직 없음. art/주문/설정_builder.json 의 설정-builder-01 결과 중 대표가 고른 그림을 규격서/인물/builder_기준.png 로 둔다.",
+ "_구별": "실루엣 표지는 짧고 촘촘한 검은 곱슬 덩어리 + 각지게 넓은 어깨 + 주머니가 튀어나온 조끼. 시어머니 곱슬은 회색·여자·조끼 빨강이라 색과 몸이 다르다. 줄자·형광펜은 주인공 부부 소품이라 쥐여 주지 않는다. 금목걸이·문신 같은 「건달」 표지는 일부러 뺐다(혐오 고정관념 피함).",
+ "판": 1
+}

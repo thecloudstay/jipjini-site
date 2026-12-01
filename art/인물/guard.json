@@ -1,0 +1,42 @@
+{
+ "id": "guard",
+ "이름": "경비 아저씨",
+ "상태": "가안",
+ "급": "주요 조연",
+ "그림id": "경비",
+ "_인형색": "scene3d.py KEY 에 아직 없음 — 배치 담당이 정하면 채운다.",
+ "쓰는자리": "1화 4장면 낡은 아파트 앞(경비실 앞에서 빗자루질, 화면 옆), 현관·택배·주차 장면이 나오는 화 전부",
+ "한줄성격": "말수 적고 다 알고 있는 단지의 기억. 「그 집 난간은 원래 기울었어」 한마디를 툭 던진다.",
+ "그림고정": "the apartment guard is a thin elderly man with short white hair under a navy blue peaked work cap, no glasses, no beard, no mustache, navy blue zip-up work jacket and grey trousers, kind droopy eyes and thin eyebrows",
+ "등신": 4.6,
+ "지시어": "1boy, old man, slender, thin, short hair, white hair, (navy blue cap:1.1), peaked cap, droopy eyes, (navy blue work jacket:1.2), zip-up jacket, grey pants",
+ "_신발": "의상 대장에 아직 없음. 가안: black work shoes.",
+ "필수꼬리표": ["1boy", "old man", "white hair", "cap", "jacket"],
+ "금지꼬리표": ["glasses", "eyewear", "sunglasses", "beard", "mustache", "long beard", "bald", "long hair", "police", "police uniform", "military uniform", "badge", "gun", "armband", "hoodie", "suit", "necktie", "fat", "young"],
+ "빼는말_그림": ["glasses", "eyewear", "beard", "mustache", "police uniform", "military uniform", "hoodie"],
+ "표정": {
+  "기본": "closed mouth, calm, droopy eyes, looking at viewer",
+  "웃음": "gentle smile, closed eyes, closed mouth",
+  "크게 웃음": "laughing, closed eyes, open mouth, hand on cap",
+  "놀람": "surprised, wide-eyed, open mouth, cap lifted",
+  "충격 흰자 눈": "shocked, empty eyes, open mouth, gag face, cap flying",
+  "울상": "teary eyes, wavy mouth, sad eyebrows",
+  "화남": "angry, v-shaped eyebrows, open mouth, shaking broom",
+  "당황 땀": "flustered, sweatdrop, scratching cheek, looking away",
+  "멍함": "expressionless, dot eyes, slightly open mouth",
+  "의심": "suspicious, narrowed eyes, one eyebrow raised, hand on chin",
+  "뿌듯": "proud, closed eyes, smile, nodding",
+  "졸림": "sleepy, dozing, head down, half-closed eyes"
+ },
+ "자세": {
+  "서기": "standing, holding broom, straight back",
+  "걷기": "walking slowly, hands behind back",
+  "앉기": "sitting on folding chair, hands on knees",
+  "몸짓": "pointing up at building, other hand holding broom"
+ },
+ "소품": "싸리비(대나무 빗자루), 경비실 의자",
+ "참고들": [],
+ "_기준그림": "아직 없음. art/주문/설정_guard.json 의 설정-guard-01 결과 중 대표가 고른 그림을 규격서/인물/guard_기준.png 로 둔다.",
+ "_구별": "실루엣 표지는 챙 달린 납작 모자 + 마른 일자 몸 + 빗자루 세로선. 모자를 쓰는 인물은 경비뿐이다(할아버지는 중절모라 챙이 둥글게 돈다). 경찰·군인 제복처럼 보이지 않게 휘장·완장·배지를 넣지 않는다.",
+ "판": 1
+}

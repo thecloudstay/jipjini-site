@@ -1,0 +1,41 @@
+{
+ "id": "grandpa",
+ "이름": "아랫집 할아버지",
+ "상태": "가안",
+ "급": "단역",
+ "그림id": "할아버지",
+ "_인형색": "scene3d.py KEY 에 아직 없음 — 배치 담당이 정하면 채운다.",
+ "쓰는자리": "1화 4장면 아파트 앞 벤치(화면 옆에 앉아 있음), 층간 소음·공사 소음 항의 장면(공사 시작 화).",
+ "한줄성격": "공사 소리에 제일 먼저 올라오는 사람. 투덜대지만 떡을 돌리면 금방 웃는다.",
+ "그림고정": "the downstairs grandfather is a short elderly man with a hunched back, short white hair under a grey fedora hat, thick white eyebrows, no glasses, no beard, beige zip-up jacket, dark grey trousers, a wooden walking cane",
+ "등신": 4.2,
+ "_등신_까닭": "굽은 등 때문에 선 키가 줄어든다. 머리·몸통·다리 길이 비는 4.5등신 그대로 두고 등만 굽힌다(채점 등신 4.0~5.2 안).",
+ "지시어": "1boy, old man, short stature, hunched back, white hair, short hair, (grey fedora:1.1), thick white eyebrows, (beige zip-up jacket:1.2), dark grey pants, holding cane, wooden cane",
+ "_신발": "의상 대장에 아직 없음. 가안: black leather shoes.",
+ "필수꼬리표": ["1boy", "old man", "fedora", "cane", "hunched back"],
+ "금지꼬리표": ["glasses", "eyewear", "beard", "long beard", "mustache", "bald", "long hair", "peaked cap", "baseball cap", "suit", "necktie", "hoodie", "robe", "staff", "young"],
+ "빼는말_그림": ["glasses", "eyewear", "beard", "long beard", "mustache", "peaked cap"],
+ "표정": {
+  "기본": "frown, closed mouth, thick eyebrows, looking at viewer",
+  "웃음": "smile, closed eyes, wrinkles",
+  "크게 웃음": "laughing, toothless grin, closed eyes",
+  "놀람": "surprised, wide-eyed, eyebrows raised, hat lifted",
+  "충격 흰자 눈": "shocked, empty eyes, open mouth, gag face, hat flying",
+  "울상": "teary eyes, wavy mouth",
+  "화남": "angry, v-shaped eyebrows, shaking cane, shouting",
+  "당황 땀": "flustered, sweatdrop, looking away",
+  "멍함": "expressionless, dot eyes",
+  "의심": "suspicious, squinting, leaning forward",
+  "뿌듯": "proud, closed eyes, nodding, smile",
+  "졸림": "dozing, head nodding, closed eyes"
+ },
+ "자세": {
+  "서기": "standing, hunched, both hands on cane",
+  "걷기": "walking slowly, hunched, cane forward",
+  "앉기": "sitting on bench, hands on cane",
+  "몸짓": "pointing up with cane, angry"
+ },
+ "참고들": [],
+ "_구별": "실루엣 표지는 둥근 챙 중절모 + 굽은 등 + 비스듬한 지팡이 선. 경비 아저씨(챙 모자·곧은 등·빗자루)와 모자 모양·등 선이 다르다. 긴 흰 수염·지팡이 조합은 「도인」 인상이 되므로 수염을 금지했다.",
+ "판": 1
+}

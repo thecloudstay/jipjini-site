@@ -1,0 +1,42 @@
+{
+ "id": "banjang",
+ "이름": "반장 아주머니",
+ "상태": "가안",
+ "급": "주요 조연",
+ "그림id": "반장",
+ "_인형색": "scene3d.py KEY 에 아직 없음 — 배치 담당이 정하면 채운다.",
+ "쓰는자리": "반상회 장면(2화 이후), 아파트 복도·게시판 앞. 1화 4장면에서 화면 뒤 게시판에 공고를 붙이는 모습으로 깔아 둘 수 있다.",
+ "한줄성격": "단지 소식의 중앙 방송국. 클립보드를 들고 「새로 이사 오셨죠? 반상회는 셋째 주예요」로 다가온다. 극성이지만 정이 많다.",
+ "그림고정": "the neighborhood leader is a middle-aged woman with short black hair puffed up high with lots of volume on top, no glasses, orange tracksuit jacket and matching orange track pants with two white side stripes, always holding a clipboard and a ballpoint pen",
+ "등신": 4.5,
+ "지시어": "1girl, mature female, middle-aged woman, black hair, short hair, (voluminous hair:1.1), big hair, (orange tracksuit:1.2), track jacket, track pants, white stripes, holding clipboard, holding pen",
+ "_신발": "의상 대장에 아직 없음. 가안: 바깥 white sneakers, 복도 blue slippers.",
+ "필수꼬리표": ["1girl", "short hair", "tracksuit", "clipboard"],
+ "금지꼬리표": ["glasses", "eyewear", "long hair", "ponytail", "hair bun", "curly hair", "permed hair", "wavy hair", "grey hair", "white hair", "apron", "skirt", "cardigan", "vest", "necklace", "hoodie", "school uniform", "young"],
+ "빼는말_그림": ["glasses", "eyewear", "long hair", "hair bun", "curly hair", "apron", "skirt"],
+ "표정": {
+  "기본": "smile, open mouth, talking, looking at viewer",
+  "웃음": "smile, closed eyes, hand waving",
+  "크게 웃음": "laughing, wide open mouth, slapping knee",
+  "놀람": "surprised, wide-eyed, hand over mouth",
+  "충격 흰자 눈": "shocked, empty eyes, wide open mouth, gag face, clipboard dropped",
+  "울상": "crying, tears, wavy mouth, sad eyebrows",
+  "화남": "angry, v-shaped eyebrows, shouting, tapping clipboard",
+  "당황 땀": "flustered, nervous smile, sweatdrop, hiding behind clipboard",
+  "멍함": "expressionless, dot eyes, open mouth",
+  "의심": "suspicious, narrowed eyes, pen on lips",
+  "뿌듯": "smug, proud, closed eyes, holding clipboard to chest",
+  "졸림": "sleepy, half-closed eyes, yawning"
+ },
+ "자세": {
+  "서기": "standing, holding clipboard, pen ready",
+  "걷기": "walking briskly, clipboard under arm",
+  "앉기": "sitting on floor cushion, clipboard on lap, writing",
+  "몸짓": "tapping clipboard with pen, leaning forward, talking"
+ },
+ "소품": "집게판(클립보드)과 볼펜, 반상회 회비 봉투",
+ "참고들": [],
+ "_기준그림": "아직 없음. art/주문/설정_banjang.json 의 설정-banjang-01 결과 중 대표가 고른 그림을 규격서/인물/banjang_기준.png 로 둔다.",
+ "_구별": "실루엣 표지는 정수리 위로 부풀린 짧은 머리 덩어리 + 통 넓은 츄리닝 바지의 흰 두 줄 + 가슴 앞 네모 클립보드. 엄마(올림머리·치마), 시어머니(회색 뽀글), 옆집 아주머니(갈색 웨이브·앞치마)와 머리 덩어리·아래 옷이 다 다르다. 주황은 주인공 누구도 크게 쓰지 않는 색.",
+ "판": 1
+}

@@ -1,0 +1,40 @@
+{
+ "id": "youngmom",
+ "이름": "애기 엄마(앞집 이웃)",
+ "상태": "가안",
+ "급": "단역",
+ "그림id": "애기엄마",
+ "_인형색": "scene3d.py KEY 에 아직 없음 — 배치 담당이 정하면 채운다.",
+ "쓰는자리": "반상회 장면, 엘리베이터·복도에서 마주치는 이웃, 공사 소음 장면(아기가 깸). 1화에서는 쓰지 않음(대기).",
+ "한줄성격": "조용하고 상냥하지만 「아기 낮잠 시간엔 공사 좀…」은 꼭 말하는 사람. 새댁의 첫 동네 친구 후보.",
+ "그림고정": "the young mother is a woman in her early thirties with long straight black hair worn down and a plain white hairband, no glasses, pale yellow blouse, long light brown skirt, carrying a sleeping baby on her back in a navy blue quilted carrier with small white flower pattern",
+ "등신": 4.5,
+ "지시어": "1girl, young woman, black hair, long hair, straight hair, hair down, (white hairband:1.1), (pale yellow blouse:1.2), long skirt, light brown skirt, carrying baby on back, baby carrier, navy blue quilted carrier, floral pattern",
+ "_신발": "의상 대장에 아직 없음. 가안: 바깥 white flat shoes, 복도 white slippers.",
+ "필수꼬리표": ["1girl", "long hair", "hairband", "baby carrier", "skirt"],
+ "금지꼬리표": ["glasses", "eyewear", "bob cut", "short hair", "ponytail", "hair bun", "twintails", "brown hair", "curly hair", "wavy hair", "pants", "jeans", "apron", "cardigan", "vest", "hoodie", "school uniform", "stroller"],
+ "빼는말_그림": ["glasses", "eyewear", "bob cut", "ponytail", "pants", "apron"],
+ "표정": {
+  "기본": "gentle smile, closed mouth, looking at viewer",
+  "웃음": "smile, closed eyes, head tilted",
+  "크게 웃음": "laughing quietly, hand over mouth, closed eyes",
+  "놀람": "surprised, wide-eyed, hand on cheek",
+  "충격 흰자 눈": "shocked, empty eyes, open mouth, gag face",
+  "울상": "sad eyebrows, teary eyes, wavy mouth",
+  "화남": "annoyed, finger on lips, shushing, frown",
+  "당황 땀": "flustered, nervous smile, sweatdrop, bouncing baby",
+  "멍함": "tired, dot eyes, eye bags",
+  "의심": "suspicious, narrowed eyes, glancing sideways",
+  "뿌듯": "proud, gentle smile, closed eyes",
+  "졸림": "sleepy, eye bags, half-closed eyes, swaying"
+ },
+ "자세": {
+  "서기": "standing, hands behind back supporting baby",
+  "걷기": "walking slowly, leaning forward, baby on back",
+  "앉기": "sitting on floor cushion, knees together",
+  "몸짓": "finger on lips, shushing, leaning forward"
+ },
+ "참고들": [],
+ "_구별": "실루엣 표지는 등에 업은 아기 혹 + 허리까지 떨어지는 긴 생머리 + 발목까지 오는 긴 치마. 은행원(낮게 묶은 꼬리 머리·좁은 치마)과 머리·치마 폭이 다르다. 긴 머리 여자 조연은 이 둘뿐이다.",
+ "판": 1
+}

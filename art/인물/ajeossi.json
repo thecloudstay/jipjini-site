@@ -1,0 +1,40 @@
+{
+ "id": "ajeossi",
+ "이름": "러닝셔츠 아저씨(위층 이웃)",
+ "상태": "가안",
+ "급": "단역",
+ "그림id": "러닝아저씨",
+ "_인형색": "scene3d.py KEY 에 아직 없음 — 배치 담당이 정하면 채운다.",
+ "쓰는자리": "반상회 장면, 복도에서 문 열고 내다보는 얼굴, 여름 화. 1화에서는 쓰지 않음(대기).",
+ "한줄성격": "부채질하며 「그 업자 내가 아는데…」로 끼어드는 동네 훈수꾼.",
+ "그림고정": "the upstairs neighbor is a stout middle-aged man with a receding hairline and short black hair on the sides, round belly, no glasses, no beard, plain white sleeveless undershirt, brown knee-length shorts, holding a round paper hand fan",
+ "등신": 4.5,
+ "지시어": "1boy, mature male, middle-aged man, fat, round belly, black hair, short hair, (receding hairline:1.1), (white undershirt:1.2), tank top, brown shorts, holding hand fan, paper fan",
+ "_신발": "의상 대장에 아직 없음. 가안: blue slippers.",
+ "필수꼬리표": ["1boy", "receding hairline", "tank top", "fat", "hand fan"],
+ "금지꼬리표": ["glasses", "eyewear", "beard", "mustache", "long hair", "side part", "jacket", "necktie", "shirt", "hoodie", "tattoo", "muscular", "young"],
+ "빼는말_그림": ["glasses", "eyewear", "beard", "mustache", "jacket", "tattoo", "muscular"],
+ "표정": {
+  "기본": "half-closed eyes, closed mouth, looking at viewer",
+  "웃음": "grin, open mouth",
+  "크게 웃음": "laughing, wide open mouth, hand on belly",
+  "놀람": "surprised, wide-eyed, fan dropped",
+  "충격 흰자 눈": "shocked, empty eyes, wide open mouth, gag face",
+  "울상": "crying, wavy mouth, tears",
+  "화남": "angry, v-shaped eyebrows, shouting, red face",
+  "당황 땀": "flustered, sweatdrops, fanning self",
+  "멍함": "expressionless, dot eyes, open mouth",
+  "의심": "suspicious, narrowed eyes, fan over mouth",
+  "뿌듯": "smug, closed eyes, nodding, fanning",
+  "졸림": "sleepy, yawning, scratching belly"
+ },
+ "자세": {
+  "서기": "standing, fanning self, belly out",
+  "걷기": "walking, waddling, fan in hand",
+  "앉기": "sitting cross-legged on floor, fanning",
+  "몸짓": "pointing with fan, leaning in, talking"
+ },
+ "참고들": [],
+ "_구별": "실루엣 표지는 맨팔이 드러난 민소매 + 둥근 배 + 둥근 부채 + 넓어진 이마. 중개사(재킷·가르마)와 같은 통통 체형이지만 어깨 선이 반대(각진 재킷 ↔ 맨어깨).",
+ "판": 1
+}

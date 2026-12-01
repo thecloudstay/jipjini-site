@@ -1,0 +1,40 @@
+{
+ "id": "delivery",
+ "이름": "중국집 배달원",
+ "상태": "가안",
+ "급": "단역",
+ "그림id": "배달원",
+ "_인형색": "scene3d.py KEY 에 아직 없음 — 배치 담당이 정하면 채운다.",
+ "쓰는자리": "이삿날·짐 정리 장면(첫 끼 짜장면), 거리 장면에서 오토바이로 휙 지나가는 사람. 1화 3장면 길에 점경으로 깔아도 된다.",
+ "한줄성격": "「짜장 둘 왔습니다!」 — 늘 숨이 차 있고 빠르다. 단지 사정은 경비 다음으로 잘 안다.",
+ "그림고정": "the delivery man is a slim young man with messy short black hair sticking out, no glasses, white cotton uniform jacket with short stand collar, black trousers, carrying a square silver metal food delivery box by its top handle",
+ "등신": 4.6,
+ "지시어": "1boy, young man, slender, black hair, short hair, (messy hair:1.1), (white uniform jacket:1.2), stand collar, black pants, carrying box, (silver metal box), delivery box",
+ "_신발": "의상 대장에 아직 없음. 가안: black sneakers. 오토바이 장면에서는 white motorcycle helmet 을 더한다.",
+ "필수꼬리표": ["1boy", "messy hair", "white jacket", "metal box"],
+ "금지꼬리표": ["glasses", "eyewear", "sunglasses", "beard", "long hair", "cap", "hoodie", "apron", "chef hat", "headband", "necktie", "fat", "old man"],
+ "빼는말_그림": ["glasses", "eyewear", "long hair", "chef hat", "hoodie"],
+ "표정": {
+  "기본": "open mouth, energetic, looking at viewer",
+  "웃음": "grin, closed eyes",
+  "크게 웃음": "laughing, wide open mouth",
+  "놀람": "surprised, wide-eyed, open mouth",
+  "충격 흰자 눈": "shocked, empty eyes, gag face",
+  "울상": "crying, wavy mouth",
+  "화남": "annoyed, frown, v-shaped eyebrows",
+  "당황 땀": "flustered, sweatdrops, panting",
+  "멍함": "expressionless, dot eyes",
+  "의심": "suspicious, narrowed eyes",
+  "뿌듯": "proud, grin, thumbs up",
+  "졸림": "sleepy, half-closed eyes"
+ },
+ "자세": {
+  "서기": "standing, holding metal box at side",
+  "걷기": "running, holding metal box, motion lines",
+  "앉기": "riding scooter, holding handlebars",
+  "몸짓": "holding out bowl with both hands, bowing"
+ },
+ "참고들": [],
+ "_구별": "실루엣 표지는 한쪽으로 처진 네모난 은색 상자 + 뻗친 머리 + 흰 윗옷. 흰 윗옷에 검은 바지라 주인공 누구와도 색이 겹치지 않는다.",
+ "판": 1
+}

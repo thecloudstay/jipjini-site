@@ -1,0 +1,42 @@
+{
+ "id": "broker",
+ "이름": "공인중개사(부동산 사장)",
+ "상태": "가안",
+ "급": "주요 조연",
+ "그림id": "중개사",
+ "_인형색": "scene3d.py KEY 에 아직 없음 — 배치 담당이 정하면 채운다.",
+ "쓰는자리": "1화 3장면 부동산 사무소 앞(문간에서 부부를 배웅, 화면 뒤쪽), 계약·잔금 장면이 나오는 화",
+ "한줄성격": "손을 비비며 웃는 장사꾼, 말끝마다 「이 가격에 이런 집 없어요」. 나쁜 사람은 아니고 눈치가 빠르다.",
+ "그림고정": "the real estate agent is a plump middle-aged man with neat black hair parted on the side and combed flat, no glasses, no beard, no mustache, mustard yellow jacket over a white shirt with a dark green necktie and brown trousers, always smiling with narrowed eyes",
+ "등신": 4.6,
+ "지시어": "1boy, mature male, middle-aged man, plump, black hair, (side part:1.1), combed hair, narrowed eyes, (mustard yellow jacket:1.2), white shirt, dark green necktie, brown pants",
+ "_신발": "의상 대장에 아직 없음. 가안: 바깥 brown loafers, 사무실 안 brown loafers 그대로.",
+ "필수꼬리표": ["1boy", "side part", "jacket", "necktie", "plump"],
+ "금지꼬리표": ["glasses", "eyewear", "sunglasses", "beard", "mustache", "stubble", "bald", "curly hair", "long hair", "ponytail", "hoodie", "black jacket", "grey suit", "vest", "gold necklace", "cigarette", "hat", "young", "child"],
+ "빼는말_그림": ["glasses", "eyewear", "beard", "mustache", "hoodie", "black jacket", "vest"],
+ "표정": {
+  "기본": "smile, closed mouth, narrowed eyes, looking at viewer",
+  "웃음": "smile, open mouth, closed eyes, rubbing hands",
+  "크게 웃음": "laughing, wide open mouth, closed eyes, hand on belly",
+  "놀람": "surprised, wide-eyed, open mouth, raised eyebrows",
+  "충격 흰자 눈": "shocked, empty eyes, wide open mouth, gag face, sweatdrop",
+  "울상": "crying, tears, wavy mouth, sad eyebrows",
+  "화남": "angry, v-shaped eyebrows, open mouth, red face",
+  "당황 땀": "flustered, nervous smile, multiple sweatdrops, wiping sweat with handkerchief",
+  "멍함": "expressionless, dot eyes, open mouth, blank stare",
+  "의심": "suspicious, one eye narrowed, one eyebrow raised, hand on chin",
+  "뿌듯": "smug, proud, closed eyes, smile, thumbs up",
+  "졸림": "sleepy, half-closed eyes, yawning, slouching"
+ },
+ "자세": {
+  "서기": "standing, hands clasped in front, slight bow, smile",
+  "걷기": "walking, small quick steps, holding folder under arm",
+  "앉기": "sitting at desk, leaning forward, hands on desk, documents",
+  "몸짓": "rubbing hands together, leaning forward, salesman smile"
+ },
+ "소품": "누런 서류철, 열쇠 꾸러미(둥근 고리)",
+ "참고들": [],
+ "_기준그림": "아직 없음. art/주문/설정_broker.json 의 설정-broker-01 결과 중 대표가 고른 그림을 규격서/인물/broker_기준.png 로 둔다.",
+ "_구별": "실루엣 표지는 2:8 옆가르마로 납작하게 붙인 머리 + 각진 재킷 어깨 + 둥근 배. 안경·수염 없음(둥근 안경은 새신랑 표지). 러닝셔츠 아저씨(ajeossi)도 배가 나왔지만 저쪽은 민소매·까까머리라 윗몸 모양이 다르다.",
+ "판": 1
+}
