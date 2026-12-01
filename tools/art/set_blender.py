@@ -446,7 +446,7 @@ def build_dolls(spec, dmat, skip=()):
 DOLLS = {}      # 각도 id → 배우 모양
 DOLL_PID = {}   # 부위 이름 → 번호(배우_모양.json 의 「부위번호」 표에서 채움)
 RIGS = {}       # 각도 id → 뼈대 인형 계획(배우_뼈대.json, 2026-12-01 3D 감독) — 있으면 덩어리 인형 대신 뼈대 인형을 세움
-RIG_ENV = {"맵핑": None, "bvh폴더": None, "mats": None}
+RIG_ENV = {"맵핑": None, "bvh폴더": None, "mats": None, "depth": None}
 
 
 def doll_passes(spec, out, cid, dmat):
@@ -479,6 +479,12 @@ def doll_passes(spec, out, cid, dmat):
             if rigged:   # 뼈 색 모음: 같은 인형만, 재질을 뼈 번호 색으로
                 import set_rig as RG
                 RG.set_bone_pass(rigged, True, RIG_ENV["mats"]); render(os.path.join(out, f"{cid}_배우뼈.png")); RG.set_bone_pass(rigged, False, RIG_ENV["mats"])
+            if rigged:   # 인형만의 깊이(16비트) — 뼈 색 모음(C)·부위(B)와 같은 카메라. 윤곽은 set_build.post 가 B·깊이로 냄
+                import set_rig as RG
+                dmat2 = RIG_ENV.get("depth") or RG.depth_pass_material(); RIG_ENV["depth"] = dmat2
+                for ao_, mo_, _ in rigged: mo_.material_slots[0].material = dmat2
+                render(os.path.join(out, f"{cid}_배우깊이.png"), depth16=True)
+                for ao_, mo_, _ in rigged: mo_.material_slots[0].material = RIG_ENV["mats"]["pid"]
             for o, h in hid: o.hide_render = h
     finally:
         clear_dolls(); bg.inputs["Strength"].default_value = st
@@ -498,6 +504,11 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     TIME[0] = J.get("시간대") or "낮"
     build_room(S); n_asset = build_items(S, idx)
+    n_hinge = 0
+    if S.get("움직이는소품"):
+        try:
+            import set_rig as RG; n_hinge = RG.build_hinges(S, cel_mat, _register); log("움직이는 소품", n_hinge, "개(경첩)")
+        except Exception as e: import traceback; traceback.print_exc(); log("움직이는 소품 못 지음", str(e)[:160])
     setup_world(S, J.get("빛") or {})
     # 식별색
     table = []
@@ -521,6 +532,9 @@ def main():
     rec, checks = [], {}
     for c in J["카메라"]:
         cid = c["id"]; place_camera(c); cut_walls(S, c["자리"])
+        if S.get("움직이는소품") and n_hinge:   # 컷마다 열림 값(촬영.json 카메라의 「열림」 {이름: 도}) — 없으면 세트 명세 값
+            try: import set_rig as RG; c_open = RG.set_open(c.get("열림") or {}); checks.setdefault("열림", {})[cid] = c_open
+            except Exception as e: log("열림 값 적용 실패", str(e)[:160]); raise
         pc, pd, pi = (os.path.join(out, f"{cid}_{k}.png") for k in ("색", "깊이", "식별"))
         render(pc)
         bg = bpy.context.scene.world.node_tree.nodes.get("Background"); st = bg.inputs["Strength"].default_value; bg.inputs["Strength"].default_value = 0.0   # 하늘은 깊이 0·식별 검정
@@ -547,7 +561,10 @@ def main():
         json.dump(table, open(os.path.join(out, f"{cid}_식별표.json"), "w", encoding="utf-8"), ensure_ascii=False)
         json.dump(dict(c, 엔진="블렌더"), open(os.path.join(out, f"{cid}_카메라.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         rec.append(cid); log("찍음", cid)
-    json.dump({"점검": checks, "찍은것": rec, "물체수": len(OBJS), "자산모형": n_asset}, open(os.path.join(out, "블렌더_기록.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if n_hinge:
+        try: import set_rig as RG; checks["경첩측정"] = RG.measure_hinges()
+        except Exception as e: checks["경첩측정"] = "실패: " + str(e)[:120]
+    json.dump({"점검": checks, "찍은것": rec, "물체수": len(OBJS), "자산모형": n_asset, "경첩": n_hinge}, open(os.path.join(out, "블렌더_기록.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     log("끝", len(rec), "장")
     return 0
 

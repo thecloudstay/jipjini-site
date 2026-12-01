@@ -5,6 +5,7 @@ r"""뼈대 인형 시험 입구 — 미술팀 요청 처리기 「실행」이 �
   {"작업":"실행","파일":"뼈대시험","인자":["식탁","밤","sae","중간"]}       ← 같은 뜻(장소·시간·배우·각도 바꿀 수 있음)
   {"작업":"실행","파일":"뼈대시험","인자":["--동작"]}                       ← 첫 장 통과 뒤: 같은 컷에 동작 기록 한 칸(앉았다일어나기 60칸)을 입힘 + 내장 가져오기 비교
   {"작업":"실행","파일":"뼈대시험","인자":["--전체"]}                       ← 첫 장 통과 뒤: 배치_동작\s01L_<장소>.json 의 컷 카메라(세트의 컷카메라가 있는 컷)를 뼈대 인형으로
+  {"작업":"실행","파일":"뼈대시험","인자":["--소품"]}                       ← 첫 장 통과 뒤: 손소품 7종을 sae 손에 들려 찍고(위치 오차), 노트북 뚜껑 경첩을 열림 0·100도로 찍음(끝 오차)
   python 뼈대시험.py 자체검사                                              ← 블렌더 없이(계산·판정 규칙)
 
 첫 장 먼저(작업방식 표준 2절): 첫 장이 합격해야 --동작·--전체가 돈다(합격 기록이 없으면 멈춤).
@@ -36,7 +37,7 @@ def main(a):
     root = os.path.join(B.ART, "입체", "뼈대시험", f"{place}_{t}"); mp, src = RC.load_map(); rec_p = os.path.join(root, "시험기록.json"); rec = B._load(rec_p, {}) or {}
     J = B.shoot_order(S, [ang], [who], t); J["배우표시"] = [who]; cid = J["카메라"][0]["id"]
     first = os.path.join(root, "뼈대", "합격판정.json")
-    if "--동작" in flags or "--전체" in flags:
+    if "--동작" in flags or "--전체" in flags or "--소품" in flags:
         ok = (B._load(first, {}) or {}).get("통과")
         if not ok: print("첫 장이 아직 합격하지 않음 — 먼저 인자 없이 돌릴 것(작업방식 표준: 첫 장 먼저)"); return 3
     if not flags:
@@ -61,6 +62,22 @@ def main(a):
         gi = B._load(out, {}) or {}; rec["내장가져오기"] = {"통과": gi.get("통과"), "최대": gi.get("최대"), "오류": gi.get("오류")}
         print("내장 BVH 가져오기 ↔ 자체 읽기:", gi.get("통과"), gi.get("최대"), gi.get("오류") or "")
         code = 0 if res["통과"] else 1
+    if "--소품" in flags:
+        props = ["휴대폰", "견적서", "서류", "안경", "형광펜", "줄자", "열쇠"]; rows = []
+        for i, pn in enumerate(props):   # 한 번에 한 가지 소품(손은 번갈아) — 소품마다 컷 하나라 같은 블렌더 한 번에 묶음
+            Jp = dict(J, 카메라=[dict(J["카메라"][0], id=f"{place}_소품{pn}")])
+            rr, tr = shoot_to(S, Jp, sp, os.path.join(root, "소품", pn), {"맵핑표": None, "손소품덮기": {who: [{"이름": pn, "손": "오른" if i % 2 == 0 else "왼"}]}}, "소품 " + pn)
+            res = CK.evaluate(os.path.join(root, "소품", pn), None, f"{place}_소품{pn}", mp); rows.append({"소품": pn, "통과": res["통과"], "실패": res["실패"]})
+        ex = B._load(os.path.join(B.ART, "입체", "움직이는소품_예시.json")) or B._load(os.path.join(CODE, "..", "..", "art", "입체", "움직이는소품_예시.json"))
+        if ex:
+            S2 = dict(S, 움직이는소품=ex); sp2 = os.path.join(root, "세트_경첩.json"); B._dump(sp2, S2)
+            c0 = J["카메라"][0]; Jh = dict(J, 카메라=[dict(c0, id=f"{place}_뚜껑닫힘", 열림={"노트북뚜껑": 0}), dict(c0, id=f"{place}_뚜껑열림", 열림={"노트북뚜껑": 100})])
+            rr, tr = shoot_to(S2, Jh, sp2, os.path.join(root, "경첩"), None, "경첩")
+            bj = B._load(os.path.join(root, "경첩", "블렌더_기록.json"), {}) or {}; hm = (bj.get("점검") or {}).get("경첩측정")
+            okh = isinstance(hm, list) and hm and all(h["끝오차_m"] <= mp["합격"]["경첩끝오차_m"] for h in hm)
+            rows.append({"소품": "경첩(노트북 뚜껑)", "통과": bool(okh), "실패": [] if okh else [str(hm)[:160]]})
+        rec["소품"] = rows; print("소품·경첩", f"{sum(r['통과'] for r in rows)}/{len(rows)}", [r["소품"] for r in rows if not r["통과"]])
+        code = code or (0 if all(r["통과"] for r in rows) else 1)
     if "--전체" in flags:
         act_p = os.path.join(B.ART, "배치_동작", f"{EP}_{place}.json"); act = B._load(act_p)
         if not act: print("배치 파일 없음", act_p); return 2
