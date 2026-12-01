@@ -257,7 +257,7 @@ def is_moving(c):
 
 def render_view(im, x0, y0, vw):
     iw, ih = im.size; pw = vw * iw; ph = pw * H / W
-    return np.asarray(im.transform((W, H), Image.EXTENT, (x0 * iw, y0 * ih, x0 * iw + pw, y0 * ih + ph), resample=Image.BICUBIC))
+    return np.asarray(im.transform((W, H), Image.EXTENT, (x0 * iw, y0 * ih, x0 * iw + pw, y0 * ih + ph), resample=(Image.BICUBIC if os.environ.get('JJ_고화질')=='1' else Image.BILINEAR)))
 
 
 def card_frame(text, frame_no=0, mark=True):
@@ -369,23 +369,27 @@ def fade_amount(c, fi, nf):
     return mul, gray
 
 
-def render(t, cuts, t0, t1, out, tag=""):
+def render(t, cuts, t0, t1, out, tag="", video_only=False):
     fresh = 0
     ex = ffmpeg()
     if not ex: raise SystemExit("ffmpeg 없음")
     f0 = int(round(t0 * FPS)); f1 = int(round(t1 * FPS)); total = f1 - f0
     starts = [int(round(c["시작초"] * FPS)) for c in cuts] + [int(round(t["총초"] * FPS))]
     subs = t["자막"]
-    mix, sr, used, miss = build_audio(t, t0, t1)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    wavp = out + ".tmp.wav"
-    ww = wave.open(wavp, "wb"); ww.setnchannels(1); ww.setsampwidth(2); ww.setframerate(sr)
-    ww.writeframes((np.clip(mix, -1, 1) * 32767).astype("<i2").tobytes()); ww.close()
+    wavp = out + ".tmp.wav"; used, miss = [], []
+    if not video_only:
+        mix, sr, used, miss = build_audio(t, t0, t1)
+        ww = wave.open(wavp, "wb"); ww.setnchannels(1); ww.setsampwidth(2); ww.setframerate(sr)
+        ww.writeframes((np.clip(mix, -1, 1) * 32767).astype("<i2").tobytes()); ww.close()
     errp = out + ".ffmpeg기록.txt"; ef = open(errp, "w", encoding="utf-8", errors="replace")
     th = os.environ.get("JJ_THREADS", "4")
-    cmd = [ex, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", wavp,
-           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "veryfast", "-threads", th, "-c:a", "aac", "-b:a", "160k",
-           "-movflags", "+faststart", "-t", f"{total / FPS:.4f}", out]
+    venc = video_encoder(ex, th)
+    cmd = [ex, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
+    if not video_only: cmd += ["-i", wavp]
+    cmd += venc
+    cmd += ["-an"] if video_only else ["-c:a", "aac", "-b:a", "160k"]
+    cmd += ["-movflags", "+faststart", "-t", f"{total / FPS:.4f}", out]
     pr = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=ef, creationflags=NOWIN)
     cache = {}; sub_cache = {}; lab_cache = {}; last_key = None; last_bytes = None; ci = 0; t_start = time.time(); stats = {"밝기": []}
     try:
@@ -443,6 +447,63 @@ def render(t, cuts, t0, t1, out, tag=""):
     try: os.remove(errp)
     except Exception: pass
     return {"칸": total, "소리": used, "소리없음": miss, "화면표준편차최소": min(stats["밝기"]) if stats["밝기"] else 0, "만든칸": fresh, "걸린초": round(time.time() - t_start, 1)}
+
+
+_ENC = {}
+def video_encoder(ex, th):
+    """그래픽카드 압축(엔비디아) 가능하면 그것, 아니면 컴퓨터 압축. 환경값 JJ_ENC=cpu 로 강제."""
+    if "v" not in _ENC:
+        v = None
+        if os.environ.get("JJ_ENC", "gpu") != "cpu":
+            try:
+                r = subprocess.run([ex, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.2", "-c:v", "h264_nvenc",
+                                    "-pix_fmt", "yuv420p", "-f", "null", "-"], capture_output=True, creationflags=NOWIN, timeout=60)
+                if r.returncode == 0: v = ["-c:v", "h264_nvenc", "-preset", "p1", "-rc", "vbr", "-cq", os.environ.get("JJ_CQ", "26"), "-b:v", "0", "-pix_fmt", "yuv420p"]
+            except Exception: v = None
+        _ENC["v"] = v
+    if _ENC["v"]: return list(_ENC["v"])
+    return ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", os.environ.get("JJ_CRF", "23"), "-preset", os.environ.get("JJ_PRESET", "ultrafast"), "-threads", th]
+
+
+def split_points(t, k):
+    """컷 경계에서 칸 수가 비슷하게 k 조각으로 나눈 시각(초) 목록."""
+    starts = [c["시작초"] for c in t["컷"]] + [t["총초"]]; tot = t["총초"]; pts = [0.0]
+    for i in range(1, k):
+        goal = tot * i / k; b = min(starts[1:-1], key=lambda x: abs(x - goal))
+        if b > pts[-1] + 1: pts.append(b)
+    pts.append(tot); return pts
+
+
+def render_parallel(t, dst, k):
+    """조각마다 따로 그려(여러 코어) 붙인 뒤 소리를 한 번에 얹는다."""
+    ex = ffmpeg(); pts = split_points(t, k); segs = []; procs = []; t_start = time.time()
+    th = str(max(1, (os.cpu_count() or 2) // max(1, len(pts) - 1)))
+    for i in range(len(pts) - 1):
+        sp = os.path.join(OUTDIR(), f"_조각{i}.mp4"); segs.append(sp)
+        env = dict(os.environ, JJ_THREADS=th)
+        ex_a = ["--칸단위", str(FORCE)] if FORCE else []
+        procs.append(subprocess.Popen([sys.executable, os.path.abspath(__file__)] + ex_a + ["조각", "s01L", f"{pts[i]:.4f}", f"{pts[i+1]:.4f}", sp], env=env, creationflags=NOWIN))
+    rcs = [p.wait() for p in procs]
+    if any(rcs): raise SystemExit(f"조각 실패 {rcs}")
+    lst = os.path.join(OUTDIR(), "_조각목록.txt")
+    open(lst, "w", encoding="utf-8").write("".join("file '" + sp.replace("\\", "/") + "'\n" for sp in segs))
+    cat = os.path.join(OUTDIR(), "_붙임.mp4")
+    r = subprocess.run([ex, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", cat], capture_output=True, creationflags=NOWIN)
+    if r.returncode: raise SystemExit("붙이기 실패 " + r.stderr.decode("utf-8", "replace")[-300:])
+    mix, sr, used, miss = build_audio(t, 0.0, t["총초"]); wavp = dst + ".tmp.wav"
+    ww = wave.open(wavp, "wb"); ww.setnchannels(1); ww.setsampwidth(2); ww.setframerate(sr)
+    ww.writeframes((np.clip(mix, -1, 1) * 32767).astype("<i2").tobytes()); ww.close()
+    r = subprocess.run([ex, "-y", "-loglevel", "error", "-i", cat, "-i", wavp, "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
+                        "-t", f"{t['총초']:.4f}", dst], capture_output=True, creationflags=NOWIN)
+    made = 0
+    for sp in segs:
+        try: made += json.load(open(sp + ".json", encoding="utf-8"))["만든칸"]
+        except Exception: pass
+    for f in segs + [sp + ".json" for sp in segs] + [lst, cat, wavp]:
+        try: os.remove(f)
+        except Exception: pass
+    if r.returncode: raise SystemExit("소리 얹기 실패 " + r.stderr.decode("utf-8", "replace")[-300:])
+    return {"칸": int(round(t["총초"] * FPS)), "만든칸": made, "소리": used, "소리없음": miss, "화면표준편차최소": 99, "걸린초": round(time.time() - t_start, 1), "조각수": len(segs)}
 
 
 def probe(path):
@@ -514,7 +575,9 @@ def run_real(mode):
         b = check_out(fp, FIRST_SEC); log("첫 장", r, "걸림:", b or "없음"); unit_log(r, int(round(FIRST_SEC * FPS)))
         if b or r["화면표준편차최소"] < 3: log("첫 장이 걸려 전체를 돌리지 않음"); return 1
         if mode == "첫장": return 0
-    dst = os.path.join(OUTDIR(), f"s01L_시사용{tail()}.mp4"); r = render(t, cuts, 0.0, t["총초"], dst, "전체 ")
+    dst = os.path.join(OUTDIR(), f"s01L_시사용{tail()}.mp4")
+    k = int(os.environ.get("JJ_WORKERS", str(max(1, min(4, os.cpu_count() or 2)))))
+    r = render_parallel(t, dst, k) if k > 1 else render(t, cuts, 0.0, t["총초"], dst, "전체 ")
     b = check_out(dst, t["총초"]); log("전체", r, "걸림:", b or "없음"); unit_log(r, int(round(t["총초"] * FPS)))
     if not b: log("완료", dst)
     return 1 if b else 0
@@ -602,6 +665,10 @@ def main(a):
     mode = a[0] if a else "자체검사"
     if mode == "자체검사": return selftest()
     if mode in ("점검", "첫장"): return run_real(mode)
+    if mode == "조각":
+        t = load_table(); pl = plan(t); cuts = prep_cuts(t, pl)
+        r = render(t, cuts, float(a[2]), float(a[3]), a[4], f"조각{a[2]} ", video_only=True)
+        json.dump(r, open(a[4] + ".json", "w", encoding="utf-8"), ensure_ascii=False); log("조각", a[2], a[3], r); return 0
     if mode == "돌기":
         if selftest() != 0: log("자체검사가 걸려 멈춤"); return 1
         return run_real("돌기")
