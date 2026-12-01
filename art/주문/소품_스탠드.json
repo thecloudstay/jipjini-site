@@ -3,48 +3,57 @@
   "id": "s01L-소품-desk_lamp-1",
   "종류": "소품설정",
   "장면": "소품 설정 스탠드 1",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, desk lamp, round base, thin stand, bent arm, bell shaped lampshade, yellow lampshade, lamp turned off, thick rounded shapes, front view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single desk lamp, only one, round grayish green base, short thick grayish green stand, one arm bent once near the top, small bell shaped warm yellow lampshade, dark inside of the lampshade, lamp turned off, compact chunky proportions, front view",
+  "크기": [
+   832,
+   1216
+  ],
   "씨앗": 247013658,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, light rays, glowing, lens flare",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, glowing, light rays, lens flare, lit lamp, ball shaped shade, sphere shade, globe, teal, cyan, light blue, long thin pole, floor lamp, oversized lampshade",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/desk_lamp_스탠드.md · 갓 #E8C070/#C09A48 · 기둥 #5E6B66/#46514D · 켜진 빛은 합성"
+  "비고": "설정표 art/소품/desk_lamp_스탠드.md · 갓 #E8C070→warm yellow · 기둥·받침 #5E6B66→grayish green · 갓 안 #3A3A33→dark · 1201 재주문: 공 모양 갓·청록 기둥·검정 바탕 → 종 모양 작은 갓·회녹색 짧은 기둥·꺼진 상태·흰 바탕 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-desk_lamp-2",
   "종류": "소품설정",
   "장면": "소품 설정 스탠드 2",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, desk lamp, round base, thin stand, bent arm, bell shaped lampshade, yellow lampshade, lamp turned off, thick rounded shapes, three-quarter view, seen from slightly above",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single desk lamp, only one, round grayish green base, short thick grayish green stand, one arm bent once near the top, small bell shaped warm yellow lampshade, dark inside of the lampshade, lamp turned off, compact chunky proportions, three-quarter view, seen from slightly above",
+  "크기": [
+   832,
+   1216
+  ],
   "씨앗": 247013658,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, light rays, glowing, lens flare",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, glowing, light rays, lens flare, lit lamp, ball shaped shade, sphere shade, globe, teal, cyan, light blue, long thin pole, floor lamp, oversized lampshade",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/desk_lamp_스탠드.md"
+  "비고": "설정표 art/소품/desk_lamp_스탠드.md · 갓 #E8C070→warm yellow · 기둥·받침 #5E6B66→grayish green · 갓 안 #3A3A33→dark · 1201 재주문: 공 모양 갓·청록 기둥·검정 바탕 → 종 모양 작은 갓·회녹색 짧은 기둥·꺼진 상태·흰 바탕 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-desk_lamp-3",
   "종류": "소품설정",
   "장면": "소품 설정 스탠드 3",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, desk lamp, round base, thin stand, bent arm, bell shaped lampshade, yellow lampshade, lamp turned off, thick rounded shapes, side view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single desk lamp, only one, round grayish green base, short thick grayish green stand, one arm bent once near the top, small bell shaped warm yellow lampshade, dark inside of the lampshade, lamp turned off, compact chunky proportions, side view",
+  "크기": [
+   832,
+   1216
+  ],
   "씨앗": 247013658,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, light rays, glowing, lens flare",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, glowing, light rays, lens flare, lit lamp, ball shaped shade, sphere shade, globe, teal, cyan, light blue, long thin pole, floor lamp, oversized lampshade",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/desk_lamp_스탠드.md"
+  "비고": "설정표 art/소품/desk_lamp_스탠드.md · 갓 #E8C070→warm yellow · 기둥·받침 #5E6B66→grayish green · 갓 안 #3A3A33→dark · 1201 재주문: 공 모양 갓·청록 기둥·검정 바탕 → 종 모양 작은 갓·회녹색 짧은 기둥·꺼진 상태·흰 바탕 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  }
 ]

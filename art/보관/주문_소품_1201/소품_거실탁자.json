@@ -1,0 +1,50 @@
+[
+ {
+  "id": "s01L-소품-coffee_table-1",
+  "종류": "소품설정",
+  "장면": "소품 설정 거실 탁자 1",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "object focus, low rectangular wooden coffee table, thick tabletop, four thick round legs, rounded corners, medium brown wood, nothing on top, front view",
+  "크기": [1024, 1024],
+  "씨앗": 131905627,
+  "그림자": "한단계",
+  "학습파일": [["공개:90s슬라이더", 1.0]],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, glass top",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/coffee_table_거실_탁자.md · 탁자 #A8784E/#84583A"
+ },
+ {
+  "id": "s01L-소품-coffee_table-2",
+  "종류": "소품설정",
+  "장면": "소품 설정 거실 탁자 2",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "object focus, low rectangular wooden coffee table, thick tabletop, four thick round legs, rounded corners, medium brown wood, nothing on top, three-quarter view, seen from slightly above",
+  "크기": [1024, 1024],
+  "씨앗": 131905627,
+  "그림자": "한단계",
+  "학습파일": [["공개:90s슬라이더", 1.0]],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, glass top",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/coffee_table_거실_탁자.md"
+ },
+ {
+  "id": "s01L-소품-coffee_table-3",
+  "종류": "소품설정",
+  "장면": "소품 설정 거실 탁자 3",
+  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
+  "지시어_추가": "object focus, low rectangular wooden coffee table, thick tabletop, four thick round legs, rounded corners, medium brown wood, nothing on top, side view",
+  "크기": [1024, 1024],
+  "씨앗": 131905627,
+  "그림자": "한단계",
+  "학습파일": [["공개:90s슬라이더", 1.0]],
+  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, glass top",
+  "얼굴고침": false,
+  "색맞춤": false,
+  "단계": "완성",
+  "비고": "설정표 art/소품/coffee_table_거실_탁자.md"
+ }
+]

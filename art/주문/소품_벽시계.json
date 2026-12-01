@@ -3,48 +3,57 @@
   "id": "s01L-소품-wall_clock-1",
   "종류": "소품설정",
   "장면": "소품 설정 벽시계 1",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, round wall clock, white clock face, thick round frame, dot markers instead of numbers, hour hand pointing at three, minute hand pointing at twelve, thin red second hand, front view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single round wall clock, only one, white clock face, thick dark brown round frame, twelve small black dots as hour markers instead of numbers, no numerals, short black hour hand pointing at three, long black minute hand pointing straight up at twelve, thin red second hand, clock showing exactly three o'clock, flat front view, facing the viewer",
+  "크기": [
+   1024,
+   1024
+  ],
   "씨앗": 85129034,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, numbers, letters",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, numerals, roman numerals, arabic numerals, kanji, hour numbers, tilted clock, perspective distortion, face, skull, ornate, pendulum, gold frame",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/wall_clock_벽시계.md · 예비 소품(화면 등장 여부 확인 못 함) · 3시 정각"
+  "비고": "설정표 art/소품/wall_clock_벽시계.md · 판 #F4F2EC→white · 테 #6A5A4A→dark brown · 바늘·점 #1C1F1B→black · 초침 #D23C32→red · 1201 재주문: 숫자 깨짐·3시 아님·초침 없음 → 점 눈금 12개·숫자 금지·3시 정각·빨간 초침 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-wall_clock-2",
   "종류": "소품설정",
   "장면": "소품 설정 벽시계 2",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, round wall clock, white clock face, thick round frame, dot markers instead of numbers, hour hand pointing at three, minute hand pointing at twelve, thin red second hand, three-quarter view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single round wall clock, only one, white clock face, thick dark brown round frame, twelve small black dots as hour markers instead of numbers, no numerals, short black hour hand pointing at three, long black minute hand pointing straight up at twelve, thin red second hand, clock showing exactly three o'clock, three-quarter view",
+  "크기": [
+   1024,
+   1024
+  ],
   "씨앗": 85129034,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, numbers, letters",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, numerals, roman numerals, arabic numerals, kanji, hour numbers, tilted clock, perspective distortion, face, skull, ornate, pendulum, gold frame",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/wall_clock_벽시계.md"
+  "비고": "설정표 art/소품/wall_clock_벽시계.md · 판 #F4F2EC→white · 테 #6A5A4A→dark brown · 바늘·점 #1C1F1B→black · 초침 #D23C32→red · 1201 재주문: 숫자 깨짐·3시 아님·초침 없음 → 점 눈금 12개·숫자 금지·3시 정각·빨간 초침 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-wall_clock-3",
   "종류": "소품설정",
   "장면": "소품 설정 벽시계 3",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, round wall clock, white clock face, thick round frame, dot markers instead of numbers, side view, seen from the side to show the thickness",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single round wall clock, only one, white clock face, thick dark brown round frame, twelve small black dots as hour markers instead of numbers, no numerals, short black hour hand pointing at three, long black minute hand pointing straight up at twelve, thin red second hand, clock showing exactly three o'clock, side view, showing the thickness of the frame",
+  "크기": [
+   1024,
+   1024
+  ],
   "씨앗": 85129034,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, numbers, letters",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, numerals, roman numerals, arabic numerals, kanji, hour numbers, tilted clock, perspective distortion, face, skull, ornate, pendulum, gold frame",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/wall_clock_벽시계.md"
+  "비고": "설정표 art/소품/wall_clock_벽시계.md · 판 #F4F2EC→white · 테 #6A5A4A→dark brown · 바늘·점 #1C1F1B→black · 초침 #D23C32→red · 1201 재주문: 숫자 깨짐·3시 아님·초침 없음 → 점 눈금 12개·숫자 금지·3시 정각·빨간 초침 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  }
 ]

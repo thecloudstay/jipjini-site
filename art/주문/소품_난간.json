@@ -3,48 +3,57 @@
   "id": "s01L-소품-tilted_railing-1",
   "종류": "소품설정",
   "장면": "소품 설정 기울어진 난간 1",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, apartment balcony railing, one section of metal railing, vertical bars, tilted post leaning outward, one bent bar, peeling paint patches, gray blue metal, front view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single section of apartment balcony railing, only one section, grayish blue metal, one horizontal top rail slanting diagonally, two end posts, the right end post tilted outward about 12 degrees, five thick vertical bars, one slightly bent bar, a few small tan peeling paint patches, entire railing visible from end to end, front view, eye level",
+  "크기": [
+   1216,
+   832
+  ],
   "씨앗": 52748196,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, blood, broken pieces",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, machine, robot, tentacles, armor, helmet, sci-fi, mechanical parts, lattice, mesh, grid fence, wall, building, balcony floor, navy blue, dark blue, heavy rust, melting",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/tilted_railing_기울어진_난간.md · 낮 기준 #838EA2/#6A7488 (오후 보정 뒤 #8E9298) · 기울기 약 12도"
+  "비고": "설정표 art/소품/tilted_railing_기울어진_난간.md · 난간 #838EA2→grayish blue · 벗겨진 칠 #B89670→tan · 기울기 약 12도 · 1201 재주문: SF 기계·녹아 붙음·남색·확대 → 한 칸 전체·기둥 하나 12도 기울어 난간대 비스듬·회청색·배경 물체 금지 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-tilted_railing-2",
   "종류": "소품설정",
   "장면": "소품 설정 기울어진 난간 2",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, apartment balcony railing, one section of metal railing, vertical bars, tilted post leaning outward, one bent bar, peeling paint patches, gray blue metal, three-quarter view, seen from slightly above",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single section of apartment balcony railing, only one section, grayish blue metal, one horizontal top rail slanting diagonally, two end posts, the right end post tilted outward about 12 degrees, five thick vertical bars, one slightly bent bar, a few small tan peeling paint patches, entire railing visible from end to end, three-quarter view, eye level",
+  "크기": [
+   1216,
+   832
+  ],
   "씨앗": 52748196,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, blood, broken pieces",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, machine, robot, tentacles, armor, helmet, sci-fi, mechanical parts, lattice, mesh, grid fence, wall, building, balcony floor, navy blue, dark blue, heavy rust, melting",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/tilted_railing_기울어진_난간.md"
+  "비고": "설정표 art/소품/tilted_railing_기울어진_난간.md · 난간 #838EA2→grayish blue · 벗겨진 칠 #B89670→tan · 기울기 약 12도 · 1201 재주문: SF 기계·녹아 붙음·남색·확대 → 한 칸 전체·기둥 하나 12도 기울어 난간대 비스듬·회청색·배경 물체 금지 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  },
  {
   "id": "s01L-소품-tilted_railing-3",
   "종류": "소품설정",
   "장면": "소품 설정 기울어진 난간 3",
-  "공통": "object focus, no humans, still life, solo, centered, white background, simple background, 1990s (style), retro artstyle, cel animation, anime coloring, colored lineart, thin outlines, muted colors",
-  "지시어_추가": "object focus, apartment balcony railing, one section of metal railing, vertical bars, tilted post leaning outward, one bent bar, peeling paint patches, gray blue metal, side view",
-  "크기": [1024, 1024],
+  "공통": "object focus, no humans, solo, centered, white background, simple background, retro artstyle, 1990s (style), cel animation, thick black outlines, flat color, cel shading, anime coloring, muted colors, full view, entire object visible, small in frame, wide margin",
+  "지시어_추가": "a single section of apartment balcony railing, only one section, grayish blue metal, one horizontal top rail slanting diagonally, two end posts, the right end post tilted outward about 12 degrees, five thick vertical bars, one slightly bent bar, a few small tan peeling paint patches, entire railing visible from end to end, side view",
+  "크기": [
+   1216,
+   832
+  ],
   "씨앗": 52748196,
   "그림자": "한단계",
-  "학습파일": [["공개:90s슬라이더", 1.0]],
-  "빼는말_통째": "lowres, text, error, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, realistic, 3d, photo, nsfw, gradient background, colored background, gradient, soft shading, sketch, drop shadow, cast shadow, sticker, clip art, vector art, icon, emoji, logo, white border, glossy, shiny, neon colors, render, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, floor, ground shadow, blood, broken pieces",
+  "학습파일": [],
+  "빼는말_통째": "lowres, error, cropped, out of frame, close-up, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, multiple views, multiple objects, duplicate, realistic, 3d, photo, nsfw, text, numbers, letters, digits, clock numerals, writing, logo, brand name, gray background, black background, dark background, colored background, gradient background, gradient, soft shading, sketch, thin lines, thin outlines, glossy, shiny, specular highlights, neon colors, render, drop shadow, cast shadow, floor, ground shadow, sticker, clip art, vector art, icon, emoji, white border, cute face on object, anthropomorphic, character, 1girl, 1boy, humans, machine, robot, tentacles, armor, helmet, sci-fi, mechanical parts, lattice, mesh, grid fence, wall, building, balcony floor, navy blue, dark blue, heavy rust, melting",
   "얼굴고침": false,
   "색맞춤": false,
   "단계": "완성",
-  "비고": "설정표 art/소품/tilted_railing_기울어진_난간.md"
+  "비고": "설정표 art/소품/tilted_railing_기울어진_난간.md · 난간 #838EA2→grayish blue · 벗겨진 칠 #B89670→tan · 기울기 약 12도 · 1201 재주문: SF 기계·녹아 붙음·남색·확대 → 한 칸 전체·기둥 하나 12도 기울어 난간대 비스듬·회청색·배경 물체 금지 · 사물은 셀 채색 학습파일(대표 컴퓨터에서 이름 확인 후 총감독이 채움)"
  }
 ]
