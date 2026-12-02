@@ -50,7 +50,7 @@ r"""1화 시사용 영상 조립 — 새 그림을 그리지 않고, 있는 그�
   파일이 하나도 없는 컷은 같은 장면(없으면 앞뒤 가까운 컷)의 그림을 천천히 확대하는 정지 화면(구분 「정지대체」).
   그림 없는 글자 카드 컷(다음 화 카드)은 구분 「글자카드」.
 내놓는 것
-  D:\art_train\결과\s01L_시사용\s01L_시사용[꼬리].mp4   (꼬리 = _3단 / _강제N단 / 칸단위 1 은 없음. 1440x1080, 24칸, 무음 대사 + 한글 자막 + 효과음 17건)
+  D:\art_train\결과\s01L_시사용\s01L_시사용[꼬리].mp4   (꼬리 = _3단 / _강제N단 / 칸단위 1 은 없음. 1440x1080, 24칸, 성우 대사 + 배경음(편집목록 음악) + 한글 자막 + 효과음 17건)
   D:\art_train\결과\s01L_시사용\s01L_시사용_컷목록.json (컷, 쓴 그림 경로, 구분, 비고 + 요약 개수)
   D:\art_train\기록\시사조립.txt
 """
@@ -361,6 +361,128 @@ def find_wav(name):
     return None
 
 
+# ── 대사 음성·배경음(2026-12-02 대표 「배경음악·대화 성우 다 들어가야지 — 전에 만들어 놓았고 대화도 제미나이」) ──
+# 대사: 저장소 mk\tts_out\s01L_NN(_b).wav(제미나이 음성 합성, 원문은 tools\mk\video\tools\tts\jobs\s01L_NN.json)를
+#       컷표 「자막」 글과 맞춰(글자 비교 0.6 이상, 차례대로) 자막 시작초에 얹는다. 같은 번호에 _b(다시 뽑은 판)가 있으면 _b.
+# 배경음: 편집목록 「음악」 15건(곡·원곡구간·시작초·길이·음량dB·페이드)을 그대로 깐다. 원곡 = mk\music_out\*.mp3(리리아).
+#       op_b·ed_a·jingle·bgm_s12/s14 는 규격서(art\시리즈공통\규격서.md)에 적힌 원곡 구간으로 대신 자른다.
+#       대사가 나오는 동안 배경음을 0.35배(약 -9dB)로 낮춘다(덕킹).
+# 소리를 못 찾으면 그 줄만 빼고 기록에 남긴다(조립은 멈추지 않음). 끄기: 환경 변수 JJ_NO_VOICE=1 / JJ_NO_MUSIC=1
+REPO = os.environ.get("JJ_REPO", r"D:\croll\site\jipjini-site")
+AUDIO_NOTE = {}
+MUSIC_SRC = {   # 편집목록 파일 이름 → (원곡 mp3, 원곡 안 시작초) — 원곡구간초가 있으면 그것을 씀
+    "op_b.wav": ("op_lyria_b", 1.81), "ed_a.wav": ("ed_lyria_a", 0.09),
+    "jingle_b.wav": ("op_lyria_b", 1.814), "jingle_a.wav": ("op_lyria_a", 0.0),
+    "bgm_s12_tension.wav": ("bgm_lyria_tension", 14.06), "bgm_s14_tension.wav": ("bgm_lyria_tension", 24.83)}
+
+
+VOICE_AF = ("silenceremove=start_periods=1:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_threshold=-42dB,areverse,"
+            "atempo=1.12,deesser=i=0.6,lowpass=f=6500")   # mk 영상 voices.py 와 같은 손질(앞뒤 무음 제거·1.12배)
+
+
+def decode(path, sr=44100, ss=None, dur=None, af=None):
+    """아무 소리 파일 → 모노 float32 (ffmpeg). 실패하면 None."""
+    ex = ffmpeg()
+    if not ex or not os.path.isfile(path): return None
+    cmd = [ex, "-v", "error"] + (["-ss", f"{ss:.3f}"] if ss else []) + ["-i", path] + (["-t", f"{dur:.3f}"] if dur else []) + \
+          (["-af", af] if af else []) + ["-f", "s16le", "-ac", "1", "-ar", str(sr), "-"]
+    r = subprocess.run(cmd, capture_output=True, creationflags=NOWIN)
+    if r.returncode or not r.stdout: return None
+    return np.frombuffer(r.stdout, dtype="<i2").astype(np.float32) / 32768.0
+
+
+def _norm_text(s): return re.sub(r"[\s…\.,!?~∼—\-·「」'\"]", "", s or "")
+
+
+def voice_plan(t):
+    """자막 → (시작초, 음성 파일). 차례를 지키며 가장 닮은 원문을 고름."""
+    import difflib, glob as _g
+    jobs = []
+    for jp in sorted(_g.glob(os.path.join(REPO, "tools", "mk", "video", "tools", "tts", "jobs", "s01L_*.json"))):
+        try: d = json.load(open(jp, encoding="utf-8"))
+        except Exception: continue
+        if d.get("out", "").endswith("_b"): continue
+        jobs.append(d)
+    def wav_of(out):
+        for nm in (out + "_b", out):
+            for ext in (".wav", ".mp3"):
+                p = os.path.join(REPO, "mk", "tts_out", nm + ext)
+                if os.path.isfile(p): return p
+        return None
+    plan, miss, j0 = [], [], 0
+    for s in t.get("자막", []):
+        tx = _norm_text("".join(s.get("행", [])))
+        best, bi = 0.0, None
+        for i in range(j0, min(len(jobs), j0 + 6)):
+            r = difflib.SequenceMatcher(None, tx, _norm_text(jobs[i].get("text"))).ratio()
+            if r > best: best, bi = r, i
+        if bi is None or best < 0.6:
+            miss.append("".join(s.get("행", []))[:20]); continue
+        p = wav_of(jobs[bi]["out"])
+        if p: plan.append((float(s["시작초"]), p, s.get("종류", "대사")))
+        else: miss.append(jobs[bi]["out"])
+        j0 = bi + 1
+    return plan, miss
+
+
+def music_plan():
+    for p in (P("시사", "s01L_편집목록.json"), os.path.join(HERE, "..", "..", "art", "편집", "s01L_편집목록.json"),
+              os.path.join(HERE, "..", "..", "..", "art", "편집", "s01L_편집목록.json")):
+        if os.path.exists(p):
+            try: return json.load(open(p, encoding="utf-8")).get("음악", [])
+            except Exception as ex: log("편집목록 음악 읽기 실패", ex)
+    return []
+
+
+def music_clip(m, sr):
+    f = m.get("파일", ""); base = re.sub(r"_\d+\.wav$", "", f).replace(".wav", "")
+    ss = (m.get("원곡구간초") or [None])[0]
+    if f in MUSIC_SRC: base, ss0 = MUSIC_SRC[f]; ss = ss if ss is not None else ss0
+    src = os.path.join(REPO, "mk", "music_out", base + ".mp3")
+    a = decode(src, sr, ss or 0.0, float(m["길이초"]))
+    if a is None or not len(a): return None
+    a = a * (10 ** (float(m.get("음량dB", -6)) / 20.0))
+    fi, fo = (m.get("페이드초") or [0, 0])[:2]
+    k = min(len(a), int(fi * sr));  a[:k] *= np.linspace(0, 1, k) if k else 1
+    k = min(len(a), int(fo * sr))
+    if k: a[-k:] *= np.linspace(1, 0, k)
+    return a
+
+
+def add_voice_music(mix, t, t0, t1, sr):
+    n = len(mix); vmask = np.zeros(n, dtype=bool); note = {"대사": 0, "대사없음": [], "음악": 0, "음악없음": []}
+    if os.environ.get("JJ_NO_VOICE") != "1":
+        plan, miss = voice_plan(t); note["대사없음"] = miss
+        for k, (st, p, kind) in enumerate(plan):
+            if st >= t1 or st + 15 < t0: continue
+            a = decode(p, sr, af=VOICE_AF)
+            if a is None or not len(a): note["대사없음"].append(os.path.basename(p)); continue
+            pk = float(np.max(np.abs(a))) or 1.0; a = a * (0.75 / pk)
+            if k + 1 < len(plan):   # 다음 줄과 겹치면 다음 줄 0.05초 전에서 0.12초로 잦아들게 자름
+                room = int((plan[k + 1][0] - st - 0.05) * sr)
+                if 0 < room < len(a):
+                    a = a[:room].copy(); f = min(room, int(0.12 * sr)); a[-f:] *= np.linspace(1, 0, f); note.setdefault("대사잘림", 0); note["대사잘림"] += 1
+            i = int(round((st - t0) * sr)); lo = max(0, i); hi = min(n, i + len(a))
+            if hi > lo: mix[lo:hi] += a[lo - i:hi - i]; vmask[lo:hi] = True; note["대사"] += 1
+    if os.environ.get("JJ_NO_MUSIC") != "1":
+        bg = np.zeros(n, dtype=np.float32)
+        for m in music_plan():
+            st = float(m["시작초"]); ln = float(m["길이초"])
+            if st >= t1 or st + ln <= t0: continue
+            a = music_clip(m, sr)
+            if a is None: note["음악없음"].append(m.get("파일")); continue
+            i = int(round((st - t0) * sr)); lo = max(0, i); hi = min(n, i + len(a))
+            if hi > lo: bg[lo:hi] += a[lo - i:hi - i]; note["음악"] += 1
+        if vmask.any():   # 덕킹: 대사 구간 0.35배, 앞뒤 0.15초 부드럽게
+            g = np.where(vmask, 0.35, 1.0).astype(np.float32); k = int(0.15 * sr)
+            if k > 1: g = np.convolve(g, np.ones(k, dtype=np.float32) / k, mode="same")
+            bg *= g
+        mix += bg
+    AUDIO_NOTE.clear(); AUDIO_NOTE.update(note)
+    log("대사·배경음", f"대사 {note['대사']}줄 · 대사없음 {len(note['대사없음'])} {note['대사없음'][:5]} · 음악 {note['음악']}곡 · 음악없음 {note['음악없음']}")
+    return mix
+
+
 def build_audio(t, t0, t1, sr=44100):
     n = int(round((t1 - t0) * sr)); mix = np.zeros(n, dtype=np.float32); used = []; miss = []
     for s in t["효과음"]:
@@ -374,6 +496,9 @@ def build_audio(t, t0, t1, sr=44100):
         a = a * float(s.get("음량", 0.8)); i = int(round((s["초"] - t0) * sr))
         lo = max(0, i); hi = min(n, i + len(a))
         if hi > lo: mix[lo:hi] += a[lo - i:hi - i]; used.append(s["이름"])
+    if n and os.environ.get("JJ_SELFTEST") != "1":
+        try: mix = add_voice_music(mix, t, t0, t1, sr)
+        except Exception as ex: log("대사·배경음 얹기 실패 — 효과음만", type(ex).__name__, ex)
     pk = float(np.max(np.abs(mix))) if n else 0
     if pk > 0.95: mix *= 0.95 / pk
     return mix, sr, used, miss
