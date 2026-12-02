@@ -798,7 +798,10 @@ def run_real(mode):
     k = int(os.environ.get("JJ_WORKERS", str(max(1, min(4, os.cpu_count() or 2)))))
     r = render_parallel(t, dst, k) if k > 1 else render(t, cuts, 0.0, t["총초"], dst, "전체 ")
     b = check_out(dst, t["총초"]); log("전체", r, "걸림:", b or "없음"); unit_log(r, int(round(t["총초"] * FPS)))
-    if not b: log("완료", dst)
+    if not b:
+        log("완료", dst)
+        # 최종 검수(오퍼스 이상)로 넘김 — 통과해야 완성본(대표 12-02 17:22 「최종조립 후 검수과정 오퍼스 이상이 수행」)
+        put_request("5_최종검수_s01L", {"작업": "실행", "파일": "최종검수", "인자": ["s01L"], "줄": "가벼운"})
     return 1 if b else 0
 
 
