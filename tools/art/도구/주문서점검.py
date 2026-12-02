@@ -230,6 +230,14 @@ def 갈래점검(회차, d):
     return []
 
 
+def 배경덧칠점검(d):
+    """규칙 18(대표 12-02 19:18 「배경 덧칠 하지 말자」): 배경 층은 큐원 4걸음 그대로 — 덧칠하면 선이 끊기고 얼룩·돌 질감이 생김. → [(등급, 이름, 까닭)]"""
+    장 = [x for x in (d.get("그림") or []) if isinstance(x, dict)]
+    if not 장 or any(x.get("인물") != "배경" for x in 장): return []
+    if d.get("덧칠"): return [(오류, "배경덧칠", f"배경 층 {len(장)}장 주문에 「덧칠」 칸이 있음 — 배경은 덧칠하지 않음(규칙 18). 「덧칠」 칸을 빼고 올릴 것")]
+    return []
+
+
 def 벌크점검(d):
     """절대 규칙(대표 12-02 17:36): 소품 등은 벌크 그리기(여러 개를 한 판에 모아 그려 잘라 씀). 낱장 소품 주문은 벌크에서 실패한 것만(「벌크실패다시」: 참).
     → [(등급, 이름, 까닭)]"""
@@ -249,7 +257,7 @@ def 입구점검(회차, art=None):
     if not os.path.exists(p): return f"주문서 없음(주문\\{회차}.json)"
     try: d = json.load(open(p, encoding="utf-8"))
     except Exception as e: return f"주문서를 못 읽음({e})"
-    bad = [f"{n}: {m}" for lv, n, m in 갈래점검(회차, d) + 공정점검(d) + 허용목록점검(d) + 벌크점검(d) if lv == 오류]
+    bad = [f"{n}: {m}" for lv, n, m in 갈래점검(회차, d) + 공정점검(d) + 허용목록점검(d) + 벌크점검(d) + 배경덧칠점검(d) if lv == 오류]
     return " / ".join(bad[:4])
 
 
