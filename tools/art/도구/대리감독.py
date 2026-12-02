@@ -124,4 +124,16 @@ if __name__ == "__main__":
     import sys
     a = sys.argv[1:]
     if a and a[0] == "자체검사": sys.exit(selftest())
+    if a and a[0] == "지킴":   # 긴급대응 지킴을 다시 켜지 않아도 혼자 돎(한 개만) — 60초마다 tick
+        lk = os.path.join(DIR, "잠금.json"); old = _load(lk, {}) or {}
+        try:
+            import psutil; alive = bool(old.get("pid")) and old["pid"] != os.getpid() and psutil.pid_exists(int(old["pid"]))
+        except Exception: alive = False
+        if alive: sys.exit(0)
+        _dump(lk, {"pid": os.getpid(), "시작": time.strftime("%Y-%m-%d %H:%M:%S")})
+        while True:
+            try: tick()
+            except Exception as e:
+                os.makedirs(DIR, exist_ok=True); open(os.path.join(DIR, "오류.txt"), "a", encoding="utf-8").write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {type(e).__name__} {e}\n")
+            time.sleep(60)
     print(tick())
