@@ -1,0 +1,8 @@
+{
+ "out": "s01L_r2_S10_07",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "기운 없음 기운 없이 조심스럽게. 강조: 「일단」 말끝: 내림 쉼: 「엄마」 뒤 0.15초 빠르기 약 0.95배 세기 1/5 길이는 약 2.0초에 맞춘다",
+ "text": "엄마, 일단 생각해 볼게요."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s01L_r2_S04_03",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "체념 목소리가 한 단 낮아지며 체념. 강조: 「몇 살」 말끝: 내림(체념) 빠르기 약 0.95배 세기 2/5 길이는 약 2.0초에 맞춘다",
+ "text": "저랑 몇 살 차이도 안 나요."
+}
