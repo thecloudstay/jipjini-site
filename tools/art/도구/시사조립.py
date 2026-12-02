@@ -779,12 +779,48 @@ def full_block(t):
     return ""
 
 
+def qwen_bad(pl, idx=None):
+    """화면에 올릴 그림 중 큐원 4걸음으로 만들지 않은 것 → [(컷, 그림, 경로)] (대표 12-02 09:47 절대 규칙 「큐원 아닌 것은 화면에 절대 배치 금지」).
+    판정은 규격서\큐원제작_허용목록.json(도구\큐원허용목록.py) 한 곳. 글자카드는 그림이 없어 뺌. 허용목록을 못 읽으면 전부 막음."""
+    try:
+        import 큐원허용목록 as QA; L = QA.읽기()
+    except Exception as ex:
+        return [("-", "-", f"허용목록을 못 읽음({ex})")]
+    bad = []
+    for i, e in enumerate(pl):
+        if idx is not None and i not in idx: continue
+        p = e.get("경로")
+        if not p or e.get("구분") == "글자카드": continue
+        if not (QA.허용(p, L, ART) or QA.밑작업인가(p, ART)): bad.append((e.get("컷"), e.get("그림번호"), p))
+    return bad
+
+
+def mark_redraw(t, bad, why="큐원 아님 — 화면 배치 금지(09:47)"):
+    """큐원이 아닌 그림이 걸린 컷을 검수표에서 「다시 그리기」로 돌림 → 컷 그리기·공정표가 다시 줄 세움."""
+    kp = P("점검", "검수_s01L_컷별.json"); kv = _jload(kp, {"컷": {}}) or {"컷": {}}; kv.setdefault("컷", {})
+    pic = {c["컷"]: c.get("그림") for c in t.get("컷", [])}; n = 0
+    for cut, _, _ in bad:
+        g = pic.get(cut)
+        if not g: continue
+        cur = kv["컷"].setdefault(g, {})
+        if cur.get("등급") != "다시 그리기" or "큐원" not in str(cur.get("까닭", "")):
+            cur.update({"등급": "다시 그리기", "대상": "둘 다", "까닭": why, "최종검수때": _now()}); n += 1
+    if n:
+        os.makedirs(os.path.dirname(kp), exist_ok=True); tmp = kp + ".쓰는중"
+        json.dump(kv, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1); os.replace(tmp, kp)
+    return n
+
+
 def run_real(mode):
     t = load_table(); bad = check_table(t)
     if bad: raise SystemExit("컷표 걸림: " + "; ".join(bad))
     if mode in ("첫장", "돌기") and os.environ.get("JJ_SELFTEST") != "1":
         why = full_block(t)
         if why: log("거부", why); raise SystemExit(why)
+        qb = qwen_bad(plan(t))
+        if qb:
+            n = mark_redraw(t, qb); why = f"큐원 아닌 그림 {len(qb)}컷 — 화면 배치 금지(검수표 다시 그리기로 {n}컷 돌림): " + ", ".join(str(x[0]) for x in qb[:10])
+            log("거부", why); raise SystemExit(why)
     pl = plan(t); lst = os.path.join(OUTDIR(), f"s01L_시사용{tail()}_컷목록.json"); write_list(t, pl, lst)
     log("그림 고르기", summary(pl), "→", lst)
     cuts = prep_cuts(t, pl); write_list(t, pl, lst); log("칸단위 정함", unit_note(pl))
@@ -923,7 +959,13 @@ def run_piece(sel):
     if name is None: log("조각 못 고름:", idx); return 2
     ex = ffmpeg()
     if not ex: raise SystemExit("ffmpeg 없음")
-    pl = plan(t); cuts = prep_cuts(t, pl)
+    pl = plan(t)
+    qb = qwen_bad(pl, set(idx)) if os.environ.get("JJ_SELFTEST") != "1" else []
+    if qb:   # 절대 규칙: 큐원이 아닌 그림이 든 조각은 만들지 않음 → 그 컷을 다시 그리기로 돌림
+        n = mark_redraw(t, qb)
+        log(f"조각 {name}: 거부 — 큐원 아닌 그림 {len(qb)}컷(" + ", ".join(str(x[0]) for x in qb[:8]) + f") · 검수표 다시 그리기로 {n}컷 돌림")
+        return 1
+    cuts = prep_cuts(t, pl)
     out_dir = PIECE_DIR(); cache = os.path.join(out_dir, "_컷캐시"); os.makedirs(cache, exist_ok=True)
     enc = video_encoder(ex, os.environ.get("JJ_THREADS", "4"))
     ends = [c["시작초"] for c in t["컷"]][1:] + [t["총초"]]
@@ -1005,6 +1047,15 @@ def cmd_piece(sel):
 
 # ── 자체검사 ─────────────────────────────────────────────────────
 def selftest():
+    """자체검사 동안만 가짜 그림을 허용(JJ_SELFTEST) — 끝나면 원래대로(본 조립의 큐원 문은 그대로)."""
+    old = os.environ.get("JJ_SELFTEST"); os.environ["JJ_SELFTEST"] = "1"
+    try: return _selftest()
+    finally:
+        if old is None: os.environ.pop("JJ_SELFTEST", None)
+        else: os.environ["JJ_SELFTEST"] = old
+
+
+def _selftest():
     src = load_table(); tmp = tempfile.mkdtemp(prefix="시사자체검사_")
     try:
         set_art(tmp); log.path = os.path.join(tmp, "기록", "시사조립.txt")

@@ -230,6 +230,15 @@ def 갈래점검(회차, d):
     return []
 
 
+def 벌크점검(d):
+    """절대 규칙(대표 12-02 17:36): 소품 등은 벌크 그리기(여러 개를 한 판에 모아 그려 잘라 씀). 낱장 소품 주문은 벌크에서 실패한 것만(「벌크실패다시」: 참).
+    → [(등급, 이름, 까닭)]"""
+    장 = [x for x in (d.get("그림") or []) if isinstance(x, dict)]
+    if not 장 or any(x.get("인물") != "소품" for x in 장): return []
+    if d.get("벌크판") or d.get("벌크실패다시"): return []
+    return [(오류, "벌크", f"소품 낱장 주문 {len(장)}장 — 소품은 벌크 그리기(도구\\소품판.py 만들기)로만. 낱장은 벌크에서 실패한 것만(「벌크실패다시」: 참)")]
+
+
 폐기방식 = ("영상째", "큐원핵심")   # 대표 12-02 09:30 「03-5 작업 전면중지 실패작 방법을 버린다」
 
 
@@ -240,7 +249,7 @@ def 입구점검(회차, art=None):
     if not os.path.exists(p): return f"주문서 없음(주문\\{회차}.json)"
     try: d = json.load(open(p, encoding="utf-8"))
     except Exception as e: return f"주문서를 못 읽음({e})"
-    bad = [f"{n}: {m}" for lv, n, m in 갈래점검(회차, d) + 공정점검(d) + 허용목록점검(d) if lv == 오류]
+    bad = [f"{n}: {m}" for lv, n, m in 갈래점검(회차, d) + 공정점검(d) + 허용목록점검(d) + 벌크점검(d) if lv == 오류]
     return " / ".join(bad[:4])
 
 
