@@ -40,13 +40,15 @@ FILES = {
     "H8C": ("ByteDance/Hyper-SD", "Hyper-SDXL-8steps-CFG-lora.safetensors"),
     "H4": ("ByteDance/Hyper-SD", "Hyper-SDXL-4steps-lora.safetensors"),
     "L8": ("ByteDance/SDXL-Lightning", "sdxl_lightning_8step_lora.safetensors"),
+    "L8N": ("ByteDance/SDXL-Lightning", "sdxl_lightning_8step_lora.safetensors"),   # 같은 파일(L8) + 정규화 주의 안내
+    "L8C": ("ByteDance/SDXL-Lightning", "sdxl_lightning_8step_lora.safetensors"),   # 같은 파일(L8) + 안내 1.5
     "L4": ("ByteDance/SDXL-Lightning", "sdxl_lightning_4step_lora.safetensors"),
 }
 LIC = {"ByteDance/Hyper-SD": "CreativeML Open RAIL++-M(LICENSE.md 「For other SD-related models」 조항 — SDXL 은 FLUX·SD3 가 아니라 이 조항으로 해석, 원문 확인함)",
        "ByteDance/SDXL-Lightning": "openrail++(모델 카드 표기)"}
 OK_NAME = re.compile(r"^(Hyper-SDXL-[0-9]+steps?(-CFG)?-lora|sdxl_lightning_[0-9]step_lora)\.safetensors$")   # SDXL 만. FLUX·SD3·SD15 는 이름에서 막힘
-ROUNDS = {"1차": ["기준", "H8C", "L8"], "2차": ["기준", "H4", "L4"], "덧칠": ["기준", "H8C", "L8"]}
-PREFER = {"1차": ["H8C", "L8"], "덧칠": ["H8C", "L8"], "2차": []}   # 2차(4걸음)는 보고만
+ROUNDS = {"1차": ["기준", "H8C", "L8"], "2차": ["기준", "H4", "L4"], "덧칠": ["기준", "H8C", "L8", "L8N", "L8C"]}
+PREFER = {"1차": ["H8C", "L8"], "덧칠": ["H8C", "L8N", "L8C", "L8"], "2차": []}   # 2차(4걸음)는 보고만
 LOCK_STALE = 6 * 3600
 WAIT_COMFY = 20 * 60
 MAX_REQUEUE = 30
@@ -703,6 +705,10 @@ def self_test():
              and wh["90"]["inputs"]["lora_name"] == "Hyper-SDXL-8steps-CFG-lora.safetensors" and wh["42"]["inputs"]["model"] == ["90", 0], "기준 28걸음 · H8C 8걸음·안내 5·학습 파일이 얼굴 고침까지")
         wl, _a, _b = build(o, [], R, "L8")
         must(wl["5"]["inputs"]["cfg"] == 1.0 and wl["5"]["inputs"]["sampler_name"] == "euler", "L8 은 안내 1.0(그림 프로그램은 빼는 말 계산을 건너뜀)")
+        wnag, _a2, _b2 = build(o, [], R, "L8N"); wc, _a3, _b3 = build(o, [], R, "L8C")
+        must(wnag["91"]["class_type"] == "NAGuidance" and wnag["91"]["inputs"]["model"] == ["90", 0] and wnag["5"]["inputs"]["model"] == ["91", 0]
+             and wnag["42"]["inputs"]["model"] == ["91", 0] and wnag["5"]["inputs"]["cfg"] == 1.0 and "91" not in wl, "L8N: 학습 파일 뒤에 NAG, 그리기·얼굴 고침이 NAG 뒤를 받음")
+        must(wc["5"]["inputs"]["cfg"] == 1.5 and "91" not in wc and wc["90"]["inputs"]["lora_name"] == wl["90"]["inputs"]["lora_name"], "L8C: 안내 1.5, 같은 학습 파일")
         must(wn["3"]["inputs"]["text"] == "" and wn["44"]["inputs"]["text"] == "" and nn == "", "빼는말시험: 그리기·얼굴 고침 빼는 말 모두 비움")
         D = _jload(os.path.join(CODE, "..", "..", "art", "주문", "빠른그리기시험.json"), {})
         must(len(D["주문"]) == 5 and len(D["덧칠"]) == 5 and sum(1 for j in D["덧칠"] if j.get("선잡기")) == 1 and {j["세기"] for j in D["덧칠"]} == {0.35, 0.5}

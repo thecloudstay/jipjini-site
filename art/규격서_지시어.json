@@ -65,6 +65,25 @@
     "일정": "sgm_uniform",
     "_출처": "ByteDance/SDXL-Lightning · openrail++ · 권장 오일러/sgm_uniform·안내 0(그림 프로그램에서는 1.0 = 빼는 말 계산 안 함)"
    },
+   "L8N": {
+    "학습파일": "sdxl_lightning_8step_lora.safetensors",
+    "세기": 1.0,
+    "steps": 8,
+    "cfg": 1.0,
+    "표본기": "euler",
+    "일정": "sgm_uniform",
+    "NAG": {"nag_scale": 5.0, "nag_alpha": 0.5, "nag_tau": 2.0},
+    "_출처": "L8 + 정규화 주의 안내(그림 프로그램 기본 노드 NAGuidance) — 안내 1.0 에서도 빼는 말을 먹이는 시험"
+   },
+   "L8C": {
+    "학습파일": "sdxl_lightning_8step_lora.safetensors",
+    "세기": 1.0,
+    "steps": 8,
+    "cfg": 1.5,
+    "표본기": "euler",
+    "일정": "sgm_uniform",
+    "_출처": "L8 + 안내 1.5 — 빼는 말 계산을 켜는 가장 단순한 시험(걸음당 시간 약 2배)"
+   },
    "H4": {
     "학습파일": "Hyper-SDXL-4steps-lora.safetensors",
     "세기": 1.0,

@@ -395,6 +395,13 @@ def apply_fast(wf, v):
             if k == "90": continue
             for kk, val in list(n["inputs"].items()):
                 if val == ["1", 0]: n["inputs"][kk] = ["90", 0]
+    if v.get("NAG"):   # 정규화 주의 안내: 안내 1.0 에서도 빼는 말이 먹게 모델을 한 번 더 감쌈(그림 프로그램 기본 노드 NAGuidance)
+        g = v["NAG"]; top = ["90", 0] if "90" in wf else ["1", 0]
+        wf["91"] = {"class_type": "NAGuidance", "inputs": {"model": top, "nag_scale": float(g.get("nag_scale", 5.0)), "nag_alpha": float(g.get("nag_alpha", 0.5)), "nag_tau": float(g.get("nag_tau", 1.5))}}
+        for k, n in wf.items():
+            if k == "91": continue
+            for kk, val in list(n["inputs"].items()):
+                if val == top: n["inputs"][kk] = ["91", 0]
     for k in ("5", "42"):
         if k in wf:
             wf[k]["inputs"].update({"steps": int(v["steps"]), "cfg": float(v["cfg"]), "sampler_name": v.get("표본기", "ddim"), "scheduler": v.get("일정", "sgm_uniform")})
