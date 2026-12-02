@@ -113,6 +113,17 @@ def machine(video, t, edit, outdir, qwen=True):
     return rep
 
 
+def api_env():
+    """2026-12-02 대표 「200달러 토큰」: 구독 주간 한도 대신 개발용 크레딧(API)으로 돌리게.
+    D:\\art_train\\규격서\\비밀\\api키.txt 가 있으면 그 키를 이 작업의 클로드에만 넘김(컴퓨터 전체 설정은 건드리지 않음). 없으면 예전처럼 구독."""
+    e = dict(os.environ, PYTHONUTF8="1")
+    try:
+        k = open(r"D:\art_train\규격서\비밀\api키.txt", encoding="utf-8").read().strip()
+        if k.startswith("sk-ant-"): e["ANTHROPIC_API_KEY"] = k
+    except OSError: pass
+    return e
+
+
 def claude_exe():
     c = shutil.which("claude")
     if c: return c
@@ -127,7 +138,7 @@ def ask_opus(prompt, cwd, runner=None):
     cmd = [exe, "-p", prompt, "--model", MODEL, "--permission-mode", "acceptEdits", "--add-dir", r"D:\art_train",
            "--allowedTools", "Read", "Write", "Glob", "Grep", "--disallowedTools", "Bash", "Edit", "WebFetch", "WebSearch"]
     try:
-        r = subprocess.run(cmd, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, timeout=LIMIT_S, creationflags=NOWIN, env=dict(os.environ, PYTHONUTF8="1"))
+        r = subprocess.run(cmd, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, timeout=LIMIT_S, creationflags=NOWIN, env=api_env())
         return r.stdout.decode("utf-8", "replace") + "\n" + r.stderr.decode("utf-8", "replace")[-1500:], r.returncode
     except subprocess.TimeoutExpired: return f"시간 넘음({LIMIT_S}초)", 124
     except Exception as e: return f"{type(e).__name__} {e}", 1

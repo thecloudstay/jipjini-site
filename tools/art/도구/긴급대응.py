@@ -22,6 +22,17 @@ GAP, PER_TICKET, PER_DAY, LIMIT_S = 120, 2, 30, 1500   # 부름이 끝난 뒤 2�
 MODEL = "opus"   # 2026-12-02 02:16 페이블 사용량 소진 — 오퍼스로 전환(대표 지시)
 
 
+def api_env():
+    """2026-12-02 대표 「200달러 토큰」: 구독 주간 한도 대신 개발용 크레딧(API)으로 돌리게.
+    D:\\art_train\\규격서\\비밀\\api키.txt 가 있으면 그 키를 이 작업의 클로드에만 넘김(컴퓨터 전체 설정은 건드리지 않음). 없으면 예전처럼 구독."""
+    e = dict(os.environ, PYTHONUTF8="1")
+    try:
+        k = open(r"D:\art_train\규격서\비밀\api키.txt", encoding="utf-8").read().strip()
+        if k.startswith("sk-ant-"): e["ANTHROPIC_API_KEY"] = k
+    except OSError: pass
+    return e
+
+
 def claude_exe():
     c = shutil.which("claude")
     if c: return c
@@ -93,7 +104,7 @@ def call(tickets, p, runner=None):
                    "--disallowedTools", "Bash(rm *)", "Bash(del *)", "Bash(rmdir *)", "Bash(Remove-Item *)", "Bash(git *)", "Bash(winget *)", "Bash(npm *)", "Bash(pip *)", "WebFetch", "WebSearch"]
             try:
                 r = subprocess.run(cmd, cwd=CODE, stdin=subprocess.DEVNULL, capture_output=True, timeout=LIMIT_S,
-                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), env=dict(os.environ, PYTHONUTF8="1"))
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), env=api_env())
                 txt, rc = r.stdout.decode("utf-8", "replace") + "\n" + r.stderr.decode("utf-8", "replace")[-2000:], r.returncode
             except subprocess.TimeoutExpired: txt, rc = f"시간 넘음({LIMIT_S}초)", 124
             except Exception as e: txt, rc = f"{type(e).__name__} {e}", 1
