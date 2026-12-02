@@ -589,7 +589,7 @@ def render(t, cuts, t0, t1, out, tag="", video_only=False):
     errp = out + ".ffmpeg기록.txt"; ef = open(errp, "w", encoding="utf-8", errors="replace")
     th = os.environ.get("JJ_THREADS", "4")
     venc = video_encoder(ex, th)
-    cmd = [ex, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
+    cmd = [encoder_exe(ex), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
     if not video_only: cmd += ["-i", wavp]
     cmd += venc
     cmd += ["-an"] if video_only else ["-c:a", "aac", "-b:a", "160k"]
@@ -654,19 +654,37 @@ def render(t, cuts, t0, t1, out, tag="", video_only=False):
 
 
 _ENC = {}
+OLD_FF = os.path.join(r"D:\art_train", "도구", "ffmpeg_구판", "imageio_ffmpeg", "binaries", "ffmpeg-win64-v4.2.2.exe")
+
+
+def _probe_nvenc(exe, gpu):
+    try:
+        r = subprocess.run([exe, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.2", "-c:v", "h264_nvenc",
+                            "-gpu", str(gpu), "-pix_fmt", "yuv420p", "-f", "null", "-"], capture_output=True, creationflags=NOWIN, timeout=60)
+        return r.returncode == 0
+    except Exception: return False
+
+
 def video_encoder(ex, th):
-    """그래픽카드 압축(엔비디아) 가능하면 그것, 아니면 컴퓨터 압축. 환경값 JJ_ENC=cpu 로 강제."""
+    """조각 압축 = 1050(둘째 카드) 영상 압축 회로 · 최종본 = 처리 장치(대표 12-02 「후반 공정 1050 활용」 규칙).
+    2026-12-02 19:05 고침: 함께 깔린 ffmpeg 9.0.2 는 드라이버 610 이상이 있어야 엔비디아 압축이 열림(이 컴퓨터 581.57) → 늘 조용히 처리 장치로 갔음.
+    드라이버에 맞는 옛 ffmpeg 4.2.2(D:\art_train\도구\ffmpeg_구판)로 1050 압축 — 3분 영상 25.8초, 처리 장치 0%, 크기 절반(실측).
+    JJ_ENC=cpu 면 처리 장치 강제, JJ_FINAL=1(최종본)이면 처리 장치."""
     if "v" not in _ENC:
-        v = None
-        if os.environ.get("JJ_ENC", "gpu") != "cpu":
-            try:
-                r = subprocess.run([ex, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.2", "-c:v", "h264_nvenc",
-                                    "-pix_fmt", "yuv420p", "-f", "null", "-"], capture_output=True, creationflags=NOWIN, timeout=60)
-                if r.returncode == 0: v = ["-c:v", "h264_nvenc", "-preset", "p1", "-rc", "vbr", "-cq", os.environ.get("JJ_CQ", "26"), "-b:v", "0", "-pix_fmt", "yuv420p"]
-            except Exception: v = None
-        _ENC["v"] = v
+        v, exe = None, None
+        if os.environ.get("JJ_ENC", "gpu") != "cpu" and os.environ.get("JJ_FINAL") != "1":
+            for cand, gpu in ((OLD_FF, 1), (ex, 1), (ex, 0)):
+                if cand and os.path.isfile(cand) and _probe_nvenc(cand, gpu):
+                    v = ["-c:v", "h264_nvenc", "-gpu", str(gpu), "-preset", "fast", "-rc", "vbr", "-cq", os.environ.get("JJ_CQ", "26"), "-b:v", "0", "-pix_fmt", "yuv420p"]
+                    exe = cand; break
+        _ENC["v"], _ENC["exe"] = v, exe
     if _ENC["v"]: return list(_ENC["v"])
     return ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", os.environ.get("JJ_CRF", "23"), "-preset", os.environ.get("JJ_PRESET", "ultrafast"), "-threads", th]
+
+
+def encoder_exe(ex):
+    """video_encoder 가 고른 압축에 맞는 ffmpeg(옛 판이면 그것)."""
+    return _ENC.get("exe") or ex
 
 
 def split_points(t, k):
@@ -813,6 +831,7 @@ def mark_redraw(t, bad, why="큐원 아님 — 화면 배치 금지(09:47)"):
 
 def run_real(mode):
     t = load_table(); bad = check_table(t)
+    os.environ["JJ_FINAL"] = "1"; _ENC.clear()   # 최종본(첫장·돌기)은 처리 장치 압축 — 조각만 1050
     if bad: raise SystemExit("컷표 걸림: " + "; ".join(bad))
     if mode in ("첫장", "돌기") and os.environ.get("JJ_SELFTEST") != "1":
         why = full_block(t)
