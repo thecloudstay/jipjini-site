@@ -1,0 +1,36 @@
+# 클로드가 연 변경 요청(PR)을 깃허브가 스스로 합친다 — 대표가 「합쳐」라고 말하지 않아도 됨 (2026-12-02)
+# 조건: 같은 저장소 안의 가지 · 작성자 thecloudstay · 초안 아님 · 제목에 [보류] 없음
+name: claude-auto-merge
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'thecloudstay' &&
+      github.event.pull_request.draft == false &&
+      !contains(github.event.pull_request.title, '[보류]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 합치기 (실패하면 3번까지 다시)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          for i in 1 2 3; do
+            if gh pr merge "$PR" --repo "$REPO" --squash --delete-branch; then exit 0; fi
+            sleep 20
+          done
+          exit 1
