@@ -26,7 +26,8 @@ PROMPT = """너는 집지니 애니 「신혼집 인테리어 분투기」 1화 
 판정 기준: ① 같은 인물이 컷마다 같은 얼굴·옷·안경·머리색(새신랑 둥근 테 안경, 새댁 크림 니트·민트 바지, 엄마 검은 올림머리·연보라 겉옷)
 ② 손가락·팔·발 잘림·뭉갬·세 번째 형체 ③ 소품이 각본과 맞고 엉뚱한 얼굴이 없음 ④ 인물이 바닥에 섬·원근 ⑤ 90년대 레트로·파스텔 그림체 유지
 ⑥ 자막이 화면 밖으로 나가지 않음 ⑦ 기계 검사표의 소리 빈 곳·길이 어긋남.
-결과를 {out} 에 JSON 한 개로 써라: {{"판정": "통과" 또는 "걸림", "요약": "한 줄", "걸림": [{{"컷": "03-1", "까닭": "...", "고칠곳": "배경 층|배우 층|소리|자막"}}], "참고": ["..."]}}
+결과를 {out} 에 JSON 한 개로 써라: {{"판정": "통과" 또는 "걸림", "요약": "한 줄", "걸림": [{{"컷": "03-1", "까닭": "...", "고칠곳": "배경 층|배우 층|인물|소품|소리|자막|컷 흐름|각본"}}], "참고": ["..."]}}
+고칠곳은 위 여덟 가지 중 하나만 쓴다(담당에게 그대로 넘어가 다시 공정을 탄다).
 걸림이 하나라도 있으면 판정은 「걸림」. 고치지 말고 판정만 한다."""
 
 
@@ -128,6 +129,52 @@ def ask_opus(prompt, cwd, runner=None):
     except Exception as e: return f"{type(e).__name__} {e}", 1
 
 
+# 걸림 → 담당 → 다시 공정(대표 12-02 17:29 「수정보완 발생시 각 담당에게 수정보완 요구 후 다시 공정흐름 타는 걸로」)
+담당표 = {   # 고칠곳 → (담당, 자동으로 다시 도는 길)
+    "배경 층": ("컷 그리기(배경)", "검수표"), "배우 층": ("컷 그리기(배우)", "검수표"),
+    "인물": ("캐릭터 디자이너", "검수표"), "소품": ("소품 설계", "검수표"),
+    "소리": ("음향 감독", "조각"), "자막": ("촬영·편집 감독", "조각"),
+    "컷 흐름": ("콘티·연출", "감독"), "각본": ("시리즈 구성·각본", "감독"), "조립": ("기술 감독", "감독")}
+LAYER = {"배경 층": "배경만", "배우 층": "인물만", "인물": "인물만", "소품": "배경만"}
+MAX_ROUND = 2   # 같은 화가 최종 검수에서 두 번 넘게 걸리면 감독에게(무한 고리 방지)
+
+
+def route(v, A, d, ep="s01L"):
+    """걸림을 담당별 수정 요구서로 나누고, 그림은 검수표 등급을 「다시 그리기」로 돌려 공정표가 다시 줄 세우게 한다.
+    소리·자막은 그 조각만 다시 조립, 각본·콘티·조립은 감독 표(판단필요). → 돌림 요약."""
+    if v.get("판정") == "통과": return {}
+    ks = os.path.join(A, "점검", "검수_s01L_컷별.json"); kv = _load(ks, {"컷": {}}) or {"컷": {}}
+    cut2pic = {c["컷"]: c.get("그림") for c in SJ().load_table().get("컷", [])}
+    st = _load(os.path.join(A, "기록", "최종검수", "회차.json"), {}) or {}; rnd = int(st.get(ep, 0)) + 1; st[ep] = rnd
+    _dump(os.path.join(A, "기록", "최종검수", "회차.json"), st)
+    out = {"회차": rnd, "담당": {}, "다시그림": [], "다시조립": [], "감독": []}
+    for x in v.get("걸림", []):
+        where = x.get("고칠곳") or "조립"; who, path = 담당표.get(where, ("감독", "감독")); cut = x.get("컷") or "-"
+        req = {"때": _now(), "화": ep, "컷": cut, "까닭": x.get("까닭"), "고칠곳": where, "담당": who, "최종검수": d, "회차": rnd}
+        _dump(os.path.join(A, "기록", "수정요구", who.replace("·", "_").replace("(", "_").replace(")", ""), f"{cut}_{time.strftime('%m%d%H%M%S')}.json"), req)
+        out["담당"].setdefault(who, []).append(cut)
+        if rnd > MAX_ROUND: out["감독"].append(f"{cut} {where}"); continue
+        if path == "검수표" and cut2pic.get(cut):
+            g = cut2pic[cut]; kv["컷"].setdefault(g, {}); kv["컷"][g].update({"등급": "다시 그리기", "대상": LAYER.get(where, "둘 다"), "최종검수": x.get("까닭"), "최종검수때": _now()})
+            out["다시그림"].append(cut)
+        elif path == "조각": out["다시조립"].append(piece_of(cut))
+        else: out["감독"].append(f"{cut} {where}")
+    if out["다시그림"]:
+        _dump(ks, kv)   # 검수표가 바뀌면 컷 그리기 계획이 그 컷을 다시 그림(합격 장부보다 최종 검수가 우선 — 등급만 고침)
+        scenes = sorted({piece_of(c) for c in out["다시그림"]})
+        put_req(A, f"5_최종검수돌림_공정표_{rnd}", {"작업": "실행", "파일": "공정표", "인자": ["세우기"] + scenes[:1] + scenes[-1:]})
+    for sc in sorted(set(out["다시조립"]) - {piece_of(c) for c in out["다시그림"]}):
+        put_req(A, f"5_최종검수돌림_조각{sc}_{rnd}", {"작업": "실행", "파일": "시사조립", "인자": ["조각", sc], "줄": "계산"})
+    if out["감독"]:
+        _dump(os.path.join(A, "기록", "공정_판단필요.json"), {"때": _now(), "까닭": f"최종 검수 {rnd}회차 — 사람(감독) 판단 필요: " + "; ".join(out["감독"][:8])})
+    return out
+
+
+def put_req(A, name, body):
+    rq = os.path.join(A, "요청"); os.makedirs(rq, exist_ok=True); p = os.path.join(rq, name + ".json"); tmp = p + ".쓰는중"
+    json.dump(body, open(tmp, "w", encoding="utf-8"), ensure_ascii=False); os.replace(tmp, p)
+
+
 def piece_of(cut):
     return str(cut).split("-")[0]
 
@@ -147,6 +194,8 @@ def run(ep="s01L", art=None, video=None, runner=None):
     if rep["걸림"]: v["판정"] = "걸림"; v.setdefault("걸림", []).extend({"컷": "-", "까닭": b, "고칠곳": "조립"} for b in rep["걸림"])
     v["조각"] = sorted({piece_of(x.get("컷")) for x in v.get("걸림", []) if x.get("컷") not in (None, "-")})
     _dump(out, v); _dump(os.path.join(A, "기록", "최종검수", "최근.json"), dict(v, 폴더=d, 영상=video, 때=_now()))
+    v["돌림"] = route(v, A, d, ep)
+    _dump(out, v)
     if v["판정"] == "통과":
         dst = os.path.join(A, "결과", f"{ep}_완성", f"{ep}_완성본.mp4"); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(video, dst)
         note = {"종류": "보고", "글": f"1화 최종 검수 통과 — 완성본 {dst}"}
@@ -171,6 +220,19 @@ def selftest():
     must(not rep["걸림"] and rep["재기"]["소리"] and len(rep["모아보기"]) == 1, f"기계 검사: 걸림 없음·소리·모아보기 1장 ({rep['걸림']})")
     must(machine(v, dict(t, 총초=9.0), {}, os.path.join(tmp, "r2"))["걸림"][0].startswith("길이"), "길이 어긋남을 잡음")
     must(piece_of("10-4") == "10", "컷 → 조각")
+    # 걸림 → 담당 → 다시 공정
+    os.makedirs(os.path.join(tmp, "점검"), exist_ok=True); os.makedirs(os.path.join(tmp, "시사"), exist_ok=True)
+    json.dump({"총초": 6.0, "컷": [{"컷": "03-1", "그림": "k03a", "시작초": 0, "길이초": 3}, {"컷": "04-2", "그림": "k04b", "시작초": 3, "길이초": 3}], "자막": [], "효과음": [], "검수": {}},
+              open(os.path.join(tmp, "시사", "s01L_시사_컷표.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump({"컷": {"k03a": {"등급": "조정"}}}, open(os.path.join(tmp, "점검", "검수_s01L_컷별.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    SJ().set_art(tmp)
+    r = route({"판정": "걸림", "걸림": [{"컷": "03-1", "까닭": "손가락 여섯", "고칠곳": "배우 층"}, {"컷": "04-2", "까닭": "대사 늦음", "고칠곳": "소리"},
+                                     {"컷": "05-1", "까닭": "농담이 안 웃김", "고칠곳": "각본"}]}, tmp, tmp)
+    kv = json.load(open(os.path.join(tmp, "점검", "검수_s01L_컷별.json"), encoding="utf-8"))
+    rq = sorted(os.listdir(os.path.join(tmp, "요청")))
+    must(kv["컷"]["k03a"]["등급"] == "다시 그리기" and kv["컷"]["k03a"]["대상"] == "인물만", "배우 층 걸림 → 검수표 다시 그리기(인물만)")
+    must(any("공정표" in x for x in rq) and any("조각04" in x for x in rq), f"공정표 다시 세움 + 소리 걸린 조각만 다시 조립 {rq}")
+    must(r["감독"] == ["05-1 각본"] and os.path.isdir(os.path.join(tmp, "기록", "수정요구", "시리즈 구성_각본")), f"각본은 담당 요구서 + 감독 판단 {r['감독']}")
     print("자체검사", "통과" if not bad else "걸림"); return 0 if not bad else 1
 
 
