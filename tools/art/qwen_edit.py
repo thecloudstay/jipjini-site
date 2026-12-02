@@ -1096,7 +1096,7 @@ def ep_canvas(g, two):
     if mode == "흰바탕" and ep_who(g):
         say = ep_strip_place(say)   # 사람 없는 소품 컷은 물건 묘사가 곧 장소 낱말과 섞여 있어 그대로(받침 가구만 소품 문장에서 뺌)
         say, _fx = ep_strip_fx(say)
-    say = ep_unphoto(ep_canvas_feet(say, g, place))
+    say = ep_unphoto(ep_canvas_feet(say, g, place)) if (ep_who(g) or mode) else ep_unphoto(say)   # 소품 설정표: 사람 발·화면 크기 규칙 없음
     say = say.replace("<image2>", "<image3>").replace("<image1>", "<image2>").replace("the reference images", "<image2> and <image3>" if two else "<image2>").replace("the reference image", "<image2>")
     who = ep_who(g)
     first = ep_doll_color(who[0], g) if who else "colored"
@@ -1112,8 +1112,16 @@ def ep_canvas(g, two):
     if mode == "흰바탕" and not who:   # 사람 없는 소품 컷: 노랑 상자만 소품으로
         return say.rstrip() + EP_CANVAS_WHITE_PROPS + EP_NO_TEXT + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
     if mode == "흰바탕": return say.rstrip() + EP_CANVAS_WHITE.format(first=first, second=second, things=things) + props + EP_NO_TEXT + doll + ep_facing(g) + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
+    if not who and not mode:   # 2026-12-02 소품 설정표(1화 재제작 4단계): 물건 하나의 3D 렌더(회색 셀 음영 + 윤곽)를 그대로 셀 그림으로
+        return say.rstrip() + EP_CANVAS_PROP + EP_NO_TEXT + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
     tail = EP_BG_REF.format(t="<image4>" if two else "<image3>") if mode == "참고" else ""
     return say.rstrip() + EP_CANVAS1.format(first=first, second=second) + tail + doll + ep_looks(g) + ep_retro(g)
+
+EP_CANVAS_PROP = (" Redraw the object in <image1> as a finished prop drawing for a hand-painted 1990s TV cel animation. <image1> is a plain gray 3D render of the object: "
+                  "keep its shape, proportions, parts, viewing angle and its position and size in the frame exactly. Give it the natural colors described above, "
+                  "with the same thick outline, line color, flat cel coloring and single hard-edged shadow tone as <image2>. "
+                  "Do not draw any person and do not draw the girl from <image2>: use <image2> only as the reference for the art style. "
+                  "Plain white background, no floor, no ground shadow, nothing else in the picture.")
 
 def ep_prompt(g, has_pose, has_layout=False):
     """본 그림 한 장의 지시문(그림 프로그램 없이 조립만). has_layout: 「배치」(scene3d 안내 그림)가 붙음 — 구도 글(EP_SHOT)은 빼고 배치를 따름."""
@@ -2920,7 +2928,7 @@ def self_test():
                                     {"id": "통장_w1", "인물": "통장", "흰캔버스": [1024, 1024], "지시문": "x."}]}
     pk = ep_plan(ko, "점검", exists=lambda q: "통장" not in q)
     kj = pk["본"][0] if pk["본"] else {}
-    must(len(pk["본"]) == 1 and kj["ref"].endswith("흰_1024x1024.png") and kj["pose"].endswith("sae_기준.png") and kj["prompt"].endswith(EP_BLANK)
+    must(len(pk["본"]) == 1 and kj["ref"].endswith("흰_1024x1024.png") and kj["pose"].endswith(("sae_기준.png", "sae_큐원기준.png")) and kj["prompt"].endswith(EP_BLANK)
          and not pk["후보"] and pk["건너뜀"] == ["통장_w1"], "흰캔버스: 첫째 = 빈 흰 1024 캔버스, 둘째 = 인물 기준, 기준 없으면 후보를 뽑지 않고 건너뜀")
     must(ep_read_plan(kj, 1024, 512) == (0, 512) and node21_size(1024, 1024, 0) == (1024, 1024), "흰캔버스: 캔버스 1024×1024 그대로, 인물 기준은 512 로 줄임")
     sm = ep_follow_summary(2, [], 0, ["c01a_43", "c03b_43"])
