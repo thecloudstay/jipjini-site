@@ -156,7 +156,7 @@ def 공정점검(d, 규격=None):
     입체 = [x.get("id", "?") for x in 장 if not any(x.get(k) for k in ("3D배경", "배경판", "입체"))]
     if 입체: out.append((오류, "공정", f"3D 배경 없음({len(입체)}장: {', '.join(map(str, 입체[:5]))})"))
     if not d.get("덧칠"): out.append((오류, "공정", "덧칠 없음 — 큐원 4걸음 뒤 자체 모델 덧칠(「덧칠」 칸)이 있어야 함"))
-    elif not isinstance(d["덧칠"], dict) or not (d["덧칠"].get("소품도") or any(x.get("인물") not in (None, "", "소품") for x in 장)):
+    elif not isinstance(d["덧칠"], dict) or not ("소품도" in d["덧칠"] or any(x.get("인물") not in (None, "", "소품") for x in 장)):
         out.append((오류, "공정", "덧칠 없음 — 사물 그림인데 「덧칠」.「소품도」가 없어 덧칠이 건너뛰어짐"))
     초당 = d.get("초당") or d.get("프레임율")
     if 초당 is not None and float(초당) > float(규격["초당"]) and not d.get("3단계근거"):
@@ -230,9 +230,13 @@ def 갈래점검(회차, d):
     return []
 
 
+폐기방식 = ("영상째", "큐원핵심")   # 대표 12-02 09:30 「03-5 작업 전면중지 실패작 방법을 버린다」
+
+
 def 입구점검(회차, art=None):
     """요청 입구(art_jobs)가 「큐원」 요청을 받기 전에 부름 → 막는 까닭 글(통과면 ""). 주문\\<회차>.json 의 갈래·공정·허용목록 오류만 막음."""
     p = os.path.join(art or r"D:\art_train", "주문", str(회차) + ".json")
+    if any(x in str(회차) for x in 폐기방식): return f"폐기한 방식 — 「{회차}」(영상째 변환·03-5 방식은 12-02 09:30 대표 지시로 전면 중지). 다시 넣지 말 것"
     if not os.path.exists(p): return f"주문서 없음(주문\\{회차}.json)"
     try: d = json.load(open(p, encoding="utf-8"))
     except Exception as e: return f"주문서를 못 읽음({e})"

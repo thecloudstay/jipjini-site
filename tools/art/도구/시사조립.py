@@ -642,9 +642,24 @@ def unit_log(r, total):
     log(f"칸단위 {FORCE or '자동(3·2·1)'} · 만든 칸 {r['만든칸']} / 영상 칸 {total} · 걸린 {r['걸린초']}초")
 
 
+REDRAW_GRADES = ("다시 그리기", "교체 예정")
+
+
+def full_block(t):
+    """시사판 금지(대표 12-02 09:27 「시사판 않만들기! 절대」): 전체 조립은 완성본일 때만.
+    검수표에 다시 그리기·교체 예정 컷이 하나라도 남아 있으면 전체 조립을 거부한다(문제는 조각 단위에서 잡고 조각만 갈아끼움).
+    → 거부 까닭 글(통과면 "")."""
+    left = sorted({g for g, v in (t.get("검수") or {}).items() if (v or {}).get("등급") in REDRAW_GRADES})
+    if left: return f"시사판 금지 — 다시 그릴 그림 {len(left)}개가 남아 완성본이 아님({', '.join(left[:6])}…). 조각 단위로 고치고 조각만 다시 조립할 것"
+    return ""
+
+
 def run_real(mode):
     t = load_table(); bad = check_table(t)
     if bad: raise SystemExit("컷표 걸림: " + "; ".join(bad))
+    if mode in ("첫장", "돌기") and os.environ.get("JJ_SELFTEST") != "1":
+        why = full_block(t)
+        if why: log("거부", why); raise SystemExit(why)
     pl = plan(t); lst = os.path.join(OUTDIR(), f"s01L_시사용{tail()}_컷목록.json"); write_list(t, pl, lst)
     log("그림 고르기", summary(pl), "→", lst)
     cuts = prep_cuts(t, pl); write_list(t, pl, lst); log("칸단위 정함", unit_note(pl))
