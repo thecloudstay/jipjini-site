@@ -554,6 +554,7 @@ def old_retouch_secs(Pp):
     xs = []
     for p in glob.glob(os.path.join(Pp["art"], "결과", "*_평가용", "완성", "*.json")):
         j = _jload(p, {}) or {}
+        if not isinstance(j, dict): continue   # 2026-12-02 고침: 완성 폴더의 json 이 목록 모양인 것(소품 장부 등)이 있어 .get 에서 죽던 것(덧칠 판정다시 실패 13:45)
         if j.get("방식") == "덧칠" and isinstance(j.get("걸린초"), (int, float)): xs.append(j["걸린초"])
     return (mean(xs), len(xs)) if xs else (None, 0)
 

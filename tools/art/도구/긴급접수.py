@@ -75,6 +75,29 @@ def evidence(name, p):
     return ev
 
 
+IDLE_NAME = "3060_놀고_있음"
+
+
+def idle_ticket(art, p):
+    """2026-12-02 감독(대표 「3060 11번 노는 동안 보고도 없다」): 3060 이 연속 두 번(약 10분) 놀면 실패가 아니어도 긴급 표로 접수한다.
+    순찰이 한 번 더 갱신될 때마다 횟수 +1(30초마다 접수해도 불어나지 않음). 다시 바빠지면 표를 닫는다(원인 「스스로 풀림」)."""
+    a = art or ART; ip = os.path.join(a, "기록", "놀고있음.json"); st = _load(ip)
+    tp = os.path.join(p["열림"], IDLE_NAME + ".json"); t = _load(tp)
+    if not st: return []
+    n = int((st.get("횟수") or {}).get("그래픽카드", 0)); 갱신 = st.get("갱신")
+    if n < 2:
+        if t is not None: close(IDLE_NAME, "스스로 풀림(3060 다시 바쁨)", "-", art)
+        return []
+    if t is None: t = {"표": IDLE_NAME, "일감": IDLE_NAME, "처음": 갱신, "횟수": 0, "판단필요": True, "줄": [], "지킴": 갱신}
+    if t.get("지킴") != 갱신 or t["횟수"] == 0:
+        t["횟수"] += 1; t["지킴"] = 갱신; t["마지막"] = 갱신
+        t["줄"] = (t["줄"] + [f"{갱신} 3060 놀고 있음 연속 {n}회: " + "; ".join((st.get('지금') or {}).get('남는자리') or [])[:200]])[-8:]
+    sb = os.path.join(a, "상비요청"); 상비 = len([f for f in os.listdir(sb) if f.endswith(".json") and f != "상태.json"]) if os.path.isdir(sb) else 0
+    t["증거"] = {"놀고있음": st, "상비줄": 상비, "감독요약": _load(os.path.join(a, "기록", "감독요약.json")),
+               "해야할일": "상비 줄을 공정 우선순위(공정우선순위.py 구성)대로 채우고, 줄이 비어 있는 까닭(막힌 요청·거부)을 풀어라. 일감을 넣어 3060 이 실제로 바빠지는 것을 확인한 뒤 닫는다."}
+    _dump(tp, t); return [IDLE_NAME]
+
+
 def collect(art=None):
     p = P(art); pos = _load(p["자리"], {}) or {}
     try:
@@ -92,6 +115,8 @@ def collect(art=None):
         t["증거"] = evidence(name, p)
         _dump(tp, t); made.append(t["표"])
     _dump(p["자리"], {"자리": len(text), "때": time.strftime("%Y-%m-%d %H:%M:%S")})
+    try: made += idle_ticket(art, p)
+    except Exception as e: print("놀고 있음 접수 오류", e, flush=True)
     opened = [_load(f) for f in sorted(glob.glob(os.path.join(p["열림"], "*.json")))]
     opened = [t for t in opened if t]
     s = {"때": time.strftime("%Y-%m-%d %H:%M:%S"), "새로접수": sorted(set(made)), "열린표": len(opened),
@@ -131,6 +156,14 @@ def selftest():
     s3 = collect(d); must(s3["새로접수"] == ["9_뼈대전체_식탁_밤"] and s3["열린표"] == 2, "새 실패만 접수")
     must(close("9_뼈대전체_식탁_밤", "일부 컷 불합격을 실패 값으로 돌려줌", "배경만 그리는 컷은 통과", d) == 0 and collect(d)["열린표"] == 1
          and len(glob.glob(os.path.join(p["닫힘"], "*.json"))) == 1, "닫으면 닫힘으로 옮기고 원인·처방을 남김")
+    ip = os.path.join(d, "기록", "놀고있음.json"); _dump(ip, {"갱신": "2026-12-02 13:00:00", "횟수": {"그래픽카드": 2}, "지금": {"남는자리": ["3060 놀고 있음 3%"]}})
+    s4 = collect(d); t4 = _load(os.path.join(p["열림"], IDLE_NAME + ".json"))
+    must(IDLE_NAME in s4["새로접수"] and t4 and t4["횟수"] == 1 and t4["판단필요"], "3060 이 두 번 놀면 긴급 표로 접수")
+    collect(d); must(_load(os.path.join(p["열림"], IDLE_NAME + ".json"))["횟수"] == 1, "같은 순찰 갱신은 횟수를 올리지 않음")
+    _dump(ip, {"갱신": "2026-12-02 13:05:00", "횟수": {"그래픽카드": 3}}); collect(d)
+    must(_load(os.path.join(p["열림"], IDLE_NAME + ".json"))["횟수"] == 2, "순찰이 한 번 더 갱신되면 횟수 +1")
+    _dump(ip, {"갱신": "2026-12-02 13:10:00", "횟수": {"그래픽카드": 0}}); collect(d)
+    must(_load(os.path.join(p["열림"], IDLE_NAME + ".json")) is None, "다시 바빠지면 표를 닫음")
     shutil.rmtree(d, ignore_errors=True)
     print("시험 전부 통과" if not bad else f"시험 실패 {len(bad)}: {bad}"); return 1 if bad else 0
 
