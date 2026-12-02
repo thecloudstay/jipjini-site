@@ -142,6 +142,12 @@ def _comfy_up():
     except Exception: return False
 
 
+def _곁줄허용():
+    """규격서\큐원제작_허용목록.json 「곁줄_단독그리기」(없거나 못 읽으면 거짓 — 자체 모델 단독 그리기는 받지 않음)."""
+    try: return bool(json.load(open(os.path.join(ART, "규격서", "큐원제작_허용목록.json"), encoding="utf-8")).get("곁줄_단독그리기"))
+    except Exception: return False
+
+
 def _spawn(rn, st, lf):
     return subprocess.Popen([EPY, "-u", os.path.join(CODE, "painter.py"), rn, st], cwd=CODE, stdout=lf, stderr=subprocess.STDOUT,
                             creationflags=FLAGS, close_fds=True, env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1"))
@@ -244,6 +250,9 @@ def _한번(now):
         n = os.path.basename(p)[:-5]
         j = _jl(p, {}) or {}
         if not isinstance(j, dict) or j.get("작업") != "그리기": continue
+        if not _곁줄허용():   # 2026-12-02 뿌리 고침: 곁줄은 painter 단독 그리기라 규격서\큐원제작_허용목록.json 「곁줄_단독그리기」가 참일 때만
+            보 = os.path.join(SB, "보류_큐원전환"); os.makedirs(보, exist_ok=True); shutil.move(p, os.path.join(보, os.path.basename(p)))
+            _log(f"단독 그리기 거절 {n} → 보류_큐원전환(큐원 4걸음 + 덧칠로 다시 주문할 것)"); continue
         rn, st = str(j.get("회차", "")), str(j.get("단계", "완성"))
         if not (SAFE.match(rn) and SAFE.match(st)): continue
         if not os.path.exists(os.path.join(ART, "주문", rn + ".json")): continue
@@ -264,6 +273,7 @@ def 자체검사():
     t = tempfile.mkdtemp()
     ART = t; REQ = os.path.join(t, "요청"); SB = os.path.join(t, "상비요청"); os.makedirs(os.path.join(REQ, "줄")); os.makedirs(SB)
     os.makedirs(os.path.join(t, "주문"))
+    os.makedirs(os.path.join(t, "규격서")); json.dump({"곁줄_단독그리기": True}, open(os.path.join(t, "규격서", "큐원제작_허용목록.json"), "w", encoding="utf-8"))   # 옛 흐름 흉내용(실제 목록은 거짓)
     RUN = os.path.join(REQ, "진행중.json"); CALC = os.path.join(REQ, "줄", "계산.json"); ST = os.path.join(SB, "곁줄.json")
     ING = os.path.join(SB, "곁줄중"); END = os.path.join(SB, "곁줄끝"); LOG = os.path.join(SB, "곁줄기록.txt")
     RLOG = os.path.join(SB, "곁줄실행기록.txt"); SMP = os.path.join(SB, "곁줄표본.json"); LOCK = os.path.join(SB, "곁줄.lock")

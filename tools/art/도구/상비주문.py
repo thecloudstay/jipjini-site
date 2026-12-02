@@ -15,6 +15,7 @@ r"""상비 줄 채우기 — 그래픽 카드가 빌 때 돌릴 주문서와 상
 """
 import hashlib, json, os, sys
 
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 ORD = os.path.join(ROOT, "art", "주문")
 SEC = {"인물": 80, "소품": 38, "채점": 120, "올리기": 90}   # 3060 장당 초 어림(캐글 배정표 T4 값 ÷ 1.5 + 참고 어댑터) · 요청마다 모델 올리기
@@ -103,18 +104,26 @@ PROP_NEG = ("lowres, text, error, cropped, worst quality, low quality, low score
 
 
 def prop_sheets(tag, per=20):
-    """소품 설정표: tools/art/소품목록.json 60종 × 3각도, 1024², 20장씩 회차를 나눔."""
-    L = (jload(os.path.join(ROOT, "tools", "art", "소품목록.json"), {}) or {}).get("대상", [])
+    """소품 설정표: 소품목록.json 60종 × 3각도, 20장씩 회차를 나눔.
+    2026-12-02 대표 「무조건 큐원, 모든 제작 과정에서」(기록\\큐원_전면_지시.md): 공개 그림체 파일(공개:90s슬라이더)로 원본을 뽑던 painter 주문을 버리고
+    큐원 4걸음 화그림 주문(소품벌크.make_order 와 같은 흰캔버스 틀·지시문, 읽기크기 0·인물축소 512·걸음 4)으로 바꿈. 마무리는 자체 모델 덧칠(「덧칠」.「소품도」).
+    고정 공정 순서(3D 배경 → 뼈대 → 큐원 4걸음 → 덧칠): 소품목록 항목에 「3D배경」·「뼈대」(그 소품 3D 자산을 찍은 그림 경로)가 있을 때만 장에 적는다.
+    없으면 주문서점검.공정점검 이 막아 build 가 줄에 올리지 않고 사유만 남긴다."""
+    import 소품벌크 as PB
+    L = (jload(os.path.join(HERE, "..", "소품목록.json"), {}) or jload(os.path.join(ROOT, "tools", "art", "소품목록.json"), {}) or {}).get("대상", [])
     allo = []
     for it in L:
         for a, ang in enumerate(it.get("각도") or ["front view"], 1):
-            body = "animal focus" if it.get("동물") else "object focus"
-            allo.append({"id": f"상비{tag}-소품-{it['키']}-{a}", "종류": "소품설정", "장면": f"소품 설정 {it['이름']} {a}",
-                         "공통": f"{body}, {PROP_COMMON}", "지시어_추가": f"{it['묘사']}, {it['꼬리표']}, {ang}",
-                         "크기": [1024, 1024], "씨앗": seed(tag, it["키"]), "그림자": "한단계",
-                         "학습파일": [["공개:90s슬라이더", 1.0]], "빼는말_통째": PROP_NEG,
-                         "얼굴고침": False, "색맞춤": False, "단계": "완성"})
-    return [allo[i:i + per] for i in range(0, len(allo), per)]
+            what = it["묘사"] + (" (an animal, drawn with the same simple cel style)" if it.get("동물") else "")
+            o = {"id": f"상비{tag}-소품-{it['키']}-{a}", "인물": "소품", "흰캔버스": [1024, 1024], "씨앗": seed(tag, it["키"]),
+                 "지시문": PB.PROMPT.format(what=what, view=ang), "키": it["키"], "꼬리표": it["꼬리표"], "동물": bool(it.get("동물")),
+                 "비고": f"소품 설정 {it['이름']} {a} · {ang}"}
+            for k in ("3D배경", "뼈대"):
+                if it.get(k): o[k] = it[k]
+            allo.append(o)
+    head = {"화": "상비소품", "기준만": False, "기준다시": [], "변형끔": True, "레트로끔": True, "읽기크기": 0, "인물축소": 512, "걸음": 4,
+            "덧칠": {"소품도": True, "세기": 0.45}}
+    return [dict(head, 그림=allo[i:i + per]) for i in range(0, len(allo), per)]
 
 
 def eval_sheets(tag, parts=2):
@@ -128,9 +137,9 @@ def eval_sheets(tag, parts=2):
 def build(tag, reqdir, kinds=("표정", "눈입", "설정", "소품", "평가")):
     os.makedirs(reqdir, exist_ok=True)
     made = []   # (우선, 요청이름, 요청, 장수, 종류)
+    solo = []   # 2026-12-02 뿌리 고침: 자체 모델 단독 그리기 주문은 만들지 않는다(요청 입구도 거절). 큐원 4걸음 + 덧칠 틀로 옮기기 전까지 사유만 남김
     def put(pri, name, rn, orders, kind):
-        json.dump(orders, open(os.path.join(ORD, rn + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        made.append((pri, name, {"작업": "그리기", "회차": rn, "단계": "완성", "상비": kind}, len(orders), kind))
+        solo.append({"회차": rn, "종류": kind, "장수": len(orders), "까닭": "자체 모델 단독 그리기(painter) — 큐원 4걸음 + 덧칠 틀이 없어 올리지 않음"})
     if "표정" in kinds:
         for pid in MAIN: put(1, f"표정_{pid}", f"상비{tag}_표정_{pid}", face_sheet(tag, pid), "표정판")
     if "눈입" in kinds:
@@ -138,14 +147,21 @@ def build(tag, reqdir, kinds=("표정", "눈입", "설정", "소품", "평가"))
     if "설정" in kinds:
         for pid in SUPPORT: put(2, f"설정_{pid}", f"상비{tag}_설정_{pid}", support_sheet(tag, pid), "조연설정")
     if "소품" in kinds:
-        for i, ch in enumerate(prop_sheets(tag), 1): put(3, f"소품_{i}", f"상비{tag}_소품_{i}", ch, "소품설정")
+        import 주문서점검 as JC
+        blocked = []
+        for i, ch in enumerate(prop_sheets(tag), 1):
+            rn = f"상비{tag}_소품_{i}_화그림"; bad = [m for lv, n, m in JC.공정점검(ch) if lv == JC.오류]
+            if bad: blocked.append({"회차": rn, "까닭": bad}); continue   # 고정 공정 순서가 아니면 주문서도 요청도 만들지 않음
+            json.dump(ch, open(os.path.join(ORD, rn + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+            made.append((3, f"소품_{i}", {"작업": "큐원", "회차": rn, "상비": "소품설정"}, len(ch["그림"]), "소품설정"))
+        if blocked:
+            json.dump(blocked, open(os.path.join(reqdir, "막힘_공정.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if "평가" in kinds:
         ev = eval_sheets(tag)
         for i, ch in enumerate(ev):
             put(4, f"평가_{'가나다라'[i]}", f"상비{tag}_평가_{'가나다라'[i]}", ch, "평가그림")
-        for i in range(len(ev)):
-            rn = f"상비{tag}_평가_{'가나다라'[i]}"
-            made.append((5, f"채점_{'가나다라'[i]}", {"작업": "채점", "회차": rn, "단계": "완성", "상비": "평가채점"}, 0, "평가채점"))
+    if solo:
+        json.dump(solo, open(os.path.join(reqdir, "막힘_단독그리기.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     seq = {}
     for pri, name, req, n, kind in made:
         seq[pri] = seq.get(pri, 0) + 1
@@ -155,11 +171,12 @@ def build(tag, reqdir, kinds=("표정", "눈입", "설정", "소품", "평가"))
 
 def count(reqdir):
     rows, tot_n, tot_s = [], 0, 0
-    for f in sorted(x for x in os.listdir(reqdir) if x.endswith(".json")):
+    for f in sorted(x for x in os.listdir(reqdir) if x.endswith(".json") and not x.startswith("막힘_")):
         j = jload(os.path.join(reqdir, f), {}) or {}
         if j.get("작업") == "채점": n, s = 0, SEC["채점"]
         else:
             L = jload(os.path.join(ORD, str(j.get("회차")) + ".json"), []) or []
+            if isinstance(L, dict): L = L.get("그림") or []
             n = len(L); s = SEC["올리기"] + sum(SEC["인물"] if o.get("인물") else SEC["소품"] for o in L)
         rows.append((f, n, s)); tot_n += n; tot_s += s
     return rows, tot_n, tot_s
@@ -172,8 +189,11 @@ def self_test():
     f = face_sheet("t", "sae"); must(len(f) == 24 and all("full body" not in o["공통"] for o in f), "새댁 표정 판 12표정 × 2, 전신 낱말 뺌")
     b = blink_mouth("t", "rang"); must(len(b) == 18 and len({o["씨앗"] for o in b if o["묶음"] == "rang-1"}) == 1, "눈입 판 9칸 × 2묶음, 묶음 안은 같은 씨앗")
     s = support_sheet("t", "jini"); must(len(s) == 14 and len({o["id"] for o in s}) == 14, "조연 설정표 7장 × 씨앗 2, 이름 겹침 없음")
-    p = prop_sheets("t"); must(sum(map(len, p)) == 180 and max(map(len, p)) <= 20, "소품 60종 × 3각도 = 180, 회차당 20장 이하")
-    must(all(o["학습파일"] == [["공개:90s슬라이더", 1.0]] for ch in p for o in ch), "소품은 허가 확인된 공개 판만(셀채색 기본값이 안 걸림)")
+    p = prop_sheets("t"); must(sum(len(ch["그림"]) for ch in p) == 180 and max(len(ch["그림"]) for ch in p) <= 20, "소품 60종 × 3각도 = 180, 회차당 20장 이하")
+    must(all(ch["걸음"] == 4 and ch["읽기크기"] == 0 and ch["인물축소"] == 512 and (ch.get("덧칠") or {}).get("소품도") for ch in p)
+         and "공개:" not in json.dumps(p, ensure_ascii=False), "소품은 큐원 4걸음 화그림(읽기크기 0·인물축소 512) + 자체 모델 덧칠, 공개 그림체 파일 없음")
+    import 주문서점검 as JC
+    must(all("뼈대 없음" in str(JC.공정점검(ch, {"초당": 8})) for ch in p), "3D 배경·뼈대가 없는 소품 주문은 공정 점검에서 막힘(줄에 안 올림)")
     e = eval_sheets("t"); must(sum(map(len, e)) == 50, "평가 그림 = 고정 시험 50건")
     import re
     txt = json.dumps([f, b, s, p], ensure_ascii=False).lower()

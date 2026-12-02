@@ -104,10 +104,37 @@ def _comfy_up():
         urllib.request.urlopen("http://127.0.0.1:8188/system_stats", timeout=3).read(); return True
     except Exception: return False
 
+# 2026-12-02 뿌리 고침(대표 09:47·09:49, 기록\큐원_전면_지시.md): 요청을 받아들이는 이 한 자리에서 자체 모델 단독 그리기를 거절한다.
+#   자체 모델(painter)은 큐원 4걸음 뒤의 덧칠 걸음(qwen_edit 안)으로만 돈다. 「큐원」 요청은 주문서점검(공정 순서 + 큐원제작 허용목록 대조)을 통과해야 띄운다.
+#   단독 그리기 작업·도구 이름은 규격서\큐원제작_허용목록.json 한 곳에서 읽는다(도구\큐원허용목록.py). 못 읽으면 기본값(막음).
+SOLO_DEFAULT = (["그리기", "첫시험", "회차", "묶음", "묶음다시", "묶음주문"], ["집그리기", "자산시험", "빠른그리기시험"])
+
+def _solo_lists():
+    try:
+        d = json.load(open(os.path.join(ART, "규격서", "큐원제작_허용목록.json"), encoding="utf-8"))
+        return list(d.get("단독그리기_작업") or SOLO_DEFAULT[0]), list(d.get("단독그리기_도구") or SOLO_DEFAULT[1])
+    except Exception: return SOLO_DEFAULT
+
+def _gate(j):
+    """큐원 전면 문 막기 → 거절 까닭(통과면 "")."""
+    w = (j or {}).get("작업"); jobs, tools = _solo_lists()
+    if w in jobs: return f"자체 모델 단독 그리기({w}) 거절 — 큐원 4걸음 + 덧칠로만 그림(대표 12-02 09:49 뿌리 고침)"
+    if w == "실행" and str(j.get("파일") or "") in tools: return f"단독 그리기 도구({j.get('파일')}) 거절 — 큐원 4걸음 + 덧칠로만 그림"
+    if w == "큐원":
+        rn = str(j.get("회차") or "")
+        if not SAFE.match(rn): return ""
+        try:
+            sys.path.insert(0, os.path.join(CODE, "도구")); import 주문서점검 as JC
+            why = JC.입구점검(rn, ART)
+        except Exception as e: why = f"주문서점검을 못 부름({str(e)[:80]}) — 대조 못 해 올리지 않음"
+        return f"주문서점검 막힘: {why}" if why else ""
+    return ""
+
 def _cmd(j):
     w = j.get("작업"); rn = j.get("회차", "고정시험"); st = j.get("단계", "초안"); pid = j.get("인물", "")
     for v in (rn, st, pid):
         if v and not SAFE.match(str(v)): return None
+    if _gate(j): return None
     py = lambda *a: [EPY, "-u", os.path.join(CODE, a[0])] + list(a[1:])
     if w == "첫시험": return py("painter.py", "첫시험", "완성")
     if w == "그리기": return py("painter.py", rn, st)
@@ -155,6 +182,8 @@ def _bad_args(j):
 def _reject(j):
     """허용 안 된 요청의 까닭(판단필요·기록에 씀)."""
     w = (j or {}).get("작업")
+    g = _gate(j or {})
+    if g: return g
     if w == "실행":
         f = str(j.get("파일") or "")
         if not SAFE.match(f): return f"실행 파일 이름이 안 맞음({f!r})"
@@ -397,7 +426,12 @@ def wrap_main(a):
     """감싸기: art_jobs.py 감싸기 <종료파일> -- <명령…> → 자식 종료 값을 그대로 돌려주고 파일로 남김."""
     xf, cmd = a[0], a[2:]
     t0 = time.time()
-    try: rc = subprocess.call(cmd, cwd=CODE, creationflags=0x08000000 if os.name == "nt" else 0)
+    # 2026-12-02 긴급(5_레트로입히기_1_03-5): 창 없이(CREATE_NO_WINDOW) 띄우며 출력 통로를 넘기지 않으면 자식이 숨은 새 콘솔에 써서
+    # 기록\<일감>.txt 에 자식 출력이 한 줄도 안 남았다(원인 추적 불가). 감싸기의 출력(=일감 기록 파일)을 자식에게 그대로 넘긴다.
+    try: out = sys.stdout.fileno() if sys.stdout else None
+    except Exception: out = None
+    try: rc = subprocess.call(cmd, cwd=CODE, stdout=out, stderr=subprocess.STDOUT if out is not None else None,
+                              creationflags=0x08000000 if os.name == "nt" else 0)
     except Exception as e: rc = -1; print(f"감싸기: 시작 못 함 {type(e).__name__} {e}", flush=True)
     try:
         os.makedirs(os.path.dirname(xf), exist_ok=True)
@@ -712,6 +746,17 @@ def self_test():
         must(_cmd({"작업": "인물학습밤", "인물": "../x"}) is None, "인물 이름 검사(경로 글자 거부)")
         src_ = inspect.getsource(run)
         must(src_.index("_low_guard()") < src_.index("game_check"), "멈춤 요청은 게임 검사보다 먼저 봄(학습 중에도 그리기 요청을 놓치지 않음)")
+        # 2026-12-02 뿌리 고침: 단독 그리기 거절 · 큐원 요청은 주문서점검(공정·허용목록) 통과해야
+        gk = g["_gate"]; ART_ = globals()["ART"]
+        try:
+            must(_cmd({"작업": "그리기", "회차": "고정시험"}) is None and "단독 그리기" in _reject({"작업": "그리기", "회차": "고정시험"}), "「그리기」 단독 요청은 거절(까닭 남김)")
+            must(_cmd({"작업": "회차", "회차": "x"}) is None and _cmd({"작업": "첫시험"}) is None, "자체 모델 단독 회차·첫시험도 거절")
+            must(_cmd({"작업": "실행", "파일": "집그리기"}) is None and "단독 그리기 도구" in _reject({"작업": "실행", "파일": "집그리기"}), "단독 그리기 도구(집그리기) 거절")
+            os.makedirs(os.path.join(d, "주문"), exist_ok=True); globals()["ART"] = d
+            must("주문서 없음" in _reject({"작업": "큐원", "회차": "없는회차"}), "주문서가 없는 큐원 요청은 거절")
+            json.dump([{"id": "p1", "종류": "소품설정"}], open(os.path.join(d, "주문", "옛판.json"), "w", encoding="utf-8"))
+            must("큐원 4걸음 아님" in _reject({"작업": "큐원", "회차": "옛판"}), "큐원 모양이 아닌 주문은 주문서점검에서 막힘")
+        finally: globals()["ART"] = ART_
         ok = lane_test(must, d) and ok
     finally: REQ, RUNNING, WATCH, WLOG, SIDE = old; ROOT = old_root
     print("자체 검사", "통과" if ok else "실패")
@@ -720,10 +765,14 @@ def self_test():
 def lane_test(must, d):
     """2026-12-01 줄 나눔 흉내(임시 폴더·가짜 프로세스·가짜 측정 — 대표 컴퓨터의 도는 처리기·그래픽 카드를 건드리지 않음)."""
     import shutil as _sh
-    g = globals(); keep = {k: g[k] for k in ("_alive", "_kill_tree", "_popen", "_hung", "_idle_since", "_cmd")}
+    g = globals(); keep = {k: g[k] for k in ("_alive", "_kill_tree", "_popen", "_hung", "_idle_since", "_cmd", "_comfy_interrupt", "_gate")}
+    g["_gate"] = lambda j: ""   # 줄 나눔 흉내는 옛 요청 모양(그리기)을 그대로 씀 — 문 막기는 self_test 의 gate 시험에서 따로 잼
+    # 2026-12-02 긴급(5_영상째11_8_03-4a1): 선점 흉내가 진짜 _comfy_interrupt 를 불러 실제 그림 프로그램(127.0.0.1:8188)에 /interrupt 를 보냈음
+    # → 자체검사를 돌릴 때마다 그리던 작업(영상째 03-4, 09:16:13·09:44:50)이 멈춤. 흉내 안에서는 가짜 멈춤으로 바꾸고 부른 횟수만 셈.
+    g["_comfy_interrupt"] = lambda: (st["멈춤"].append(1), True)[1]
     g["_cmd"] = lambda j, _c=keep["_cmd"]: (["가짜", j.get("파일")] if j.get("작업") == "실행" else _c(j))   # 도구 폴더가 없는 시험 상자에서도
     lk = (LN.free_ram_mb, LN.free_3060_mb)
-    st = {"산": set(), "죽임": [], "띄움": [], "pid": 5000, "램": 30000, "3060": 11000, "쉼": 1e9, "rc": 0}
+    st = {"산": set(), "죽임": [], "띄움": [], "pid": 5000, "램": 30000, "3060": 11000, "쉼": 1e9, "rc": 0, "멈춤": []}
     class P_:
         def __init__(s_, cmd, lane):
             st["pid"] += 1; s_.pid = st["pid"]; st["산"].add(s_.pid); st["띄움"].append((lane, cmd, LN.lane_env(lane, {})))
@@ -866,6 +915,8 @@ def lane_test(must, d):
         put("9_컷그리기판정_y_1", {"작업": "실행", "파일": "컷그리기요청", "인자": ["판정", "y", "1"]}); out = _run_locked()
         chk(7777 in st["죽임"] and not os.path.exists(SIDE) and os.path.exists(os.path.join(os.path.dirname(SIDE), "0_눈입.json")) and running("그림") == "9_컷그리기판정_y_1",
             f"곁줄(상비 painter) 도는 중 주공정 도착 → 곁줄을 끝내고 요청을 상비 줄(0_눈입)로 되돌린 뒤 주공정 시작({out})")
+        chk(len(st["멈춤"]) >= 1 and _comfy_interrupt is not keep["_comfy_interrupt"],
+            f"선점 때 그림 프로그램 멈춤 신호를 보냄 — 흉내에서는 가짜로만 보내 실제 그림 프로그램을 건드리지 않음(가짜 멈춤 {len(st['멈춤'])}번)")
         reset(); tn = time.time()
         prev = {"작업": "실행", "파일": "컷그리기요청", "인자": ["시작", "--컷", "03-1"], "공정": {"조각": "03", "단계": "그리기"}}
         put("5_공정03_4조립", {"작업": "실행", "파일": "시사조립", "인자": ["조각", "03"], "줄": "계산", "준비됨": [{"파일": "기록/컷그리기/조각끝_03.json"}],
@@ -915,6 +966,13 @@ def lane_test(must, d):
         xf = os.path.join(d, "종료시험.json")
         rc_ = wrap_main([xf, "--", sys.executable, "-c", "import sys; sys.exit(3)"])
         chk(rc_ == 3 and (_jl(xf) or {}).get("종료값") == 3, "감싸기가 자식 종료 값(3)을 그대로 돌려주고 파일로 남김")
+        # 2026-12-02 긴급: 자식 출력이 일감 기록 파일에 남음(예전엔 숨은 콘솔로 사라져 기록이 비었음)
+        lf_ = os.path.join(d, "감싸기출력.txt")
+        with open(lf_, "w", encoding="utf-8") as f_:
+            subprocess.call([sys.executable, "-u", os.path.abspath(__file__), "감싸기", xf, "--", sys.executable, "-u", "-c", "print('자식출력' + '확인')"],
+                            stdout=f_, stderr=subprocess.STDOUT, creationflags=FLAGS, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+        txt_ = open(lf_, encoding="utf-8", errors="replace").read()
+        chk("자식출력확인" in txt_ and "=== 종료 값 0" in txt_, f"감싸기로 띄운 자식의 출력이 기록 파일에 남음({txt_.strip()[-80:]!r})")
         # 효2: 순찰이 죽었으면 10분 대기 처리가 창 없이 다시 세움
         sp_ = []; P0 = subprocess.Popen
         class _FP:

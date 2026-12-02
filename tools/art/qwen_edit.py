@@ -601,6 +601,9 @@ EP_THING = ("통장",)   # 사람이 아닌 인물(기준 후보 지시문을 �
 EP_REF_FILES = {"엄마": ("eomma_기준.png", "엄마_가안.png")}
 EP_NO_CAND = ("엄마",)   # 설정표(painter)가 기준을 만드는 인물 — 기준이 없으면 큐원 기준 후보를 뽑지 않고 그 장을 건너뜀(옛 회색 머리 후보가 다시 나오지 않게)
 def _ep_ref(who, art=ART):
+    # 2026-12-02 절대 규칙(대표 09:47): 큐원 인물표에서 올린 규격서\인물\<인물>_큐원기준.png 가 있으면 그것만 기준으로 씀(도구\큐원허용목록.py 기준).
+    q = os.path.join(art, "규격서", "인물", f"{who}_큐원기준.png")
+    if os.path.exists(q): return q
     names = EP_REF_FILES.get(who)
     if names:
         ps = [os.path.join(art, "규격서", "인물", n) for n in names]

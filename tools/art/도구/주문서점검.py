@@ -8,6 +8,7 @@ r"""주문서 점검 — 그림 주문서(art/주문/*.json, D:\art_train\주문
 주문서 한 파일은 {…} 한 장 또는 […] 여러 장. 읽기만 하고 고치지 않는다.
 규칙을 더할 때는 아래 「규칙」 에 (이름, 종류들, 검사함수) 한 줄을 넣는다. 기계가 잴 수 있는 것만."""
 import json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # 큐원허용목록 을 옆에서 읽음
 
 if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     try: sys.stdout.reconfigure(encoding="utf-8")
@@ -131,9 +132,114 @@ def 점검(x):
     return out
 
 
+# ── 고정 공정 순서(2026-12-02 09:12 대표 지시, 기록\큐원_전면_지시.md): 3D 배경 → 뼈대 → 큐원 4걸음 → 덧칠. 예외 없음.
+# 주문서 한 파일 통째로 잰다(장 하나가 아니라). 초당 장수·순서는 규격서\움직임.json 한 곳에서만 읽는다(여기에 숫자를 두지 않음).
+규격_움직임 = os.environ.get("주문서점검_움직임") or r"D:\art_train\규격서\움직임.json"
+
+
+def 움직임규격(경로=None):
+    try: return json.load(open(경로 or 규격_움직임, encoding="utf-8"))
+    except Exception: return None
+
+
+def 공정점검(d, 규격=None):
+    """주문서 통째(d) → [(등급, 이름, 까닭)]. 큐원 4걸음 아님 / 뼈대 없음 / 3D 배경 없음 / 덧칠 없음 / 초당 장수 초과(근거 없음) → 오류(줄에 올리지 않음)."""
+    out = []
+    규격 = 규격 if 규격 is not None else 움직임규격()
+    if not 규격: return [(오류, "공정", f"규격서 움직임 값을 못 읽음({규격_움직임}) — 초당 장수·공정 순서를 잴 수 없음")]
+    그림 = d.get("그림") if isinstance(d, dict) else None
+    if not (isinstance(그림, list) and isinstance(d, dict) and str(d.get("걸음")) == "4"):
+        return [(오류, "공정", "큐원 4걸음 아님 — 큐원 화그림 주문(「그림」 목록 + 「걸음」 4)이 아님(자체 모델·공개 그림체 원본 주문)")]
+    장 = [x for x in 그림 if isinstance(x, dict)]
+    뼈 = [x.get("id", "?") for x in 장 if not any(x.get(k) for k in ("뼈대", "배치캔버스", "인형층", "입체"))]
+    if 뼈: out.append((오류, "공정", f"뼈대 없음({len(뼈)}장: {', '.join(map(str, 뼈[:5]))})"))
+    입체 = [x.get("id", "?") for x in 장 if not any(x.get(k) for k in ("3D배경", "배경판", "입체"))]
+    if 입체: out.append((오류, "공정", f"3D 배경 없음({len(입체)}장: {', '.join(map(str, 입체[:5]))})"))
+    if not d.get("덧칠"): out.append((오류, "공정", "덧칠 없음 — 큐원 4걸음 뒤 자체 모델 덧칠(「덧칠」 칸)이 있어야 함"))
+    elif not isinstance(d["덧칠"], dict) or not (d["덧칠"].get("소품도") or any(x.get("인물") not in (None, "", "소품") for x in 장)):
+        out.append((오류, "공정", "덧칠 없음 — 사물 그림인데 「덧칠」.「소품도」가 없어 덧칠이 건너뛰어짐"))
+    초당 = d.get("초당") or d.get("프레임율")
+    if 초당 is not None and float(초당) > float(규격["초당"]) and not d.get("3단계근거"):
+        out.append((오류, "공정", f"초당 {초당}장 — 규격 {규격['초당']}장 초과(근거 없음, 「3단계근거」 칸 필요)"))
+    return out
+
+
+# ── 큐원제작 허용목록 대조(대표 12-02 09:47 절대 규칙): 컷 주문에 쓰는 모든 그림(기준 그림·배치 그림·배경판·참고)이
+# 규격서\큐원제작_허용목록.json 에 있어야 한다. 3D 밑작업·뼈대 지도(입체\·뼈대\·자세\·세트\ 아래)는 그림이 아니라 밑작업이라 통과.
+# 인물 기준 그림은 규격서\인물\<인물>_큐원기준.png(큐원 인물표에서 올린 것)만 인정 — 옛 <인물>_기준.png(자체 모델 단독)로는 컷을 그리지 않는다.
+# 설정표 주문(화 「큐원인물표」·「상비소품」 등, 또는 「설정표」: true)은 그 큐원 기준을 처음 만드는 일이라 옛 기준을 얼굴·옷 참고로만 쓰는 것을 경고로 둔다.
+설정표화 = ("큐원인물표", "상비소품", "소품표", "소품벌크", "큐원소품표")
+그림끝 = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def _그림경로들(x, 건너뛸=()):
+    if isinstance(x, str): return [x] if x.lower().endswith(그림끝) else []
+    if isinstance(x, list): return [p for v in x for p in _그림경로들(v)]
+    if isinstance(x, dict): return [p for k, v in x.items() if k not in 건너뛸 for p in _그림경로들(v)]
+    return []
+
+
+def 허용목록점검(d, 목록=None, art=None):
+    """큐원 화그림 주문서 통째(d) → [(등급, 이름, 까닭)]. 목록=None 이면 규격서\\큐원제작_허용목록.json 을 읽음."""
+    if not (isinstance(d, dict) and isinstance(d.get("그림"), list)): return []   # 자체 모델 주문은 공정점검이 「큐원 4걸음 아님」으로 막음
+    try:
+        import 큐원허용목록 as QA
+    except Exception as e:
+        return [(오류, "허용목록", f"허용목록 도구를 못 읽음({e}) — 대조할 수 없어 올리지 않음")]
+    art = art or QA.ART
+    목록 = 목록 if 목록 is not None else QA.읽기()
+    if not 목록.get("그림"): return [(오류, "허용목록", f"허용목록이 비었거나 없음({QA.목록파일}) — 큐원허용목록.py 갱신 먼저")]
+    설정표 = bool(d.get("설정표")) or str(d.get("화") or "") in 설정표화
+    out, 빠진인물, 빠진그림 = [], {}, {}
+    def 봐(p, 누구):
+        if QA.밑작업인가(p, art) or QA.허용(p, 목록, art): return
+        빠진그림.setdefault(QA.상대(p, art), []).append(누구)
+    for p in _그림경로들(d, 건너뛸=("그림",)): 봐(p, "(주문서 전체)")
+    for g in d["그림"]:
+        if not isinstance(g, dict): continue
+        gid = str(g.get("id", "?"))
+        for p in _그림경로들(g): 봐(p, gid)
+        f = g.get("함께"); f = [f] if isinstance(f, str) else list(f or [])
+        for who in [g.get("인물")] + f:
+            if not who or who == "소품": continue
+            q = os.path.join(art, "규격서", "인물", f"{who}_큐원기준.png")
+            if not (os.path.exists(q) and QA.허용(q, 목록, art)): 빠진인물.setdefault(str(who), []).append(gid)
+    for who, ids in 빠진인물.items():
+        if 설정표: out.append((경고, "허용목록", f"인물 {who}: 큐원 기준 없음 — 설정표 주문이라 옛 기준은 얼굴·옷 참고로만 씀({len(ids)}장)"))
+        else: out.append((오류, "허용목록", f"인물 {who}: 규격서\\인물\\{who}_큐원기준.png(큐원 인물표) 없음 — 자체 모델 기준으로는 컷을 그리지 않음({len(ids)}장: {', '.join(ids[:4])})"))
+    for p, ids in 빠진그림.items():
+        out.append((오류, "허용목록", f"허용목록에 없는 그림 {p}({len(ids)}곳: {', '.join(ids[:3])}) — 큐원 4걸음으로 만든 것만 씀"))
+    return out
+
+
+def 파일점검(경로):
+    """한 파일 → (장 점검 오류·경고 목록, 공정 점검 목록(허용목록 대조 포함)). 다른 도구가 줄에 올리기 전에 부른다."""
+    d = json.load(open(경로, encoding="utf-8"))
+    장목록 = 장들(경로) if not (isinstance(d, dict) and isinstance(d.get("그림"), list)) else [x for x in d["그림"] if isinstance(x, dict)]
+    return [(lv, x.get("id", "?"), n, m) for x in 장목록 for lv, n, m in 점검(x)], 공정점검(d) + 허용목록점검(d)
+
+
+def 입구점검(회차, art=None):
+    """요청 입구(art_jobs)가 「큐원」 요청을 받기 전에 부름 → 막는 까닭 글(통과면 ""). 주문\\<회차>.json 의 공정·허용목록 오류만 막음."""
+    p = os.path.join(art or r"D:\art_train", "주문", str(회차) + ".json")
+    if not os.path.exists(p): return f"주문서 없음(주문\\{회차}.json)"
+    try: d = json.load(open(p, encoding="utf-8"))
+    except Exception as e: return f"주문서를 못 읽음({e})"
+    bad = [f"{n}: {m}" for lv, n, m in 공정점검(d) + 허용목록점검(d) if lv == 오류]
+    return " / ".join(bad[:4])
+
+
 def main(경로들):
     n_오류 = n_경고 = n_장 = 0
     for p in 경로들:
+        try:
+            _d = json.load(open(p, encoding="utf-8"))
+            for 등급, 이름, 까닭 in 공정점검(_d) + 허용목록점검(_d):
+                print(f"[{등급}] {os.path.basename(p)} · (주문서 전체) · {이름}: {까닭}")
+                if 등급 == 오류: n_오류 += 1
+                else: n_경고 += 1
+        except Exception as e:
+            print(f"[읽기 실패] {p}: {e}"); n_오류 += 1; continue
         try: 목록 = 장들(p)
         except Exception as e:
             print(f"[읽기 실패] {p}: {e}"); n_오류 += 1; continue
@@ -161,6 +267,45 @@ def 자체검사():
     b = 점검(좋은)
     ok = {"가는선", "개수", "색번호", "숫자글자", "크기", "학습파일"} <= a and not [t for t in b if t[0] == 오류]
     print("자체검사:", "통과" if ok else f"실패 — 나쁜 주문에서 잡힌 것 {sorted(a)} · 좋은 주문 {b}")
+    # 공정 순서(3D 배경 → 뼈대 → 큐원 4걸음 → 덧칠, 초당 장수는 규격 값)
+    규 = {"초당": 8}
+    좋은공정 = {"걸음": 4, "덧칠": {"세기": 0.45}, "그림": [{"id": "g1", "인물": "sae", "배치캔버스": True, "배경판": "a.png"}]}
+    c1 = 공정점검(좋은공정, 규) == []
+    c2 = "큐원 4걸음 아님" in str(공정점검([나쁜], 규)) and "큐원 4걸음 아님" in str(공정점검(dict(좋은공정, 걸음=20), 규))
+    c3 = "뼈대 없음" in str(공정점검(dict(좋은공정, 그림=[{"id": "g2", "인물": "sae", "배경판": "a.png"}]), 규))
+    c4 = "3D 배경 없음" in str(공정점검(dict(좋은공정, 그림=[{"id": "g3", "인물": "sae", "배치캔버스": True}]), 규))
+    c5 = "덧칠 없음" in str(공정점검({k: v for k, v in 좋은공정.items() if k != "덧칠"}, 규))
+    c6 = "덧칠 없음" in str(공정점검(dict(좋은공정, 그림=[{"id": "p1", "인물": "소품", "뼈대": "b.png", "3D배경": "c.png"}]), 규))
+    c7 = "초당" in str(공정점검(dict(좋은공정, 프레임율=30), 규)) and 공정점검(dict(좋은공정, **{"프레임율": 30, "3단계근거": "충격 컷"}), 규) == []
+    c8 = "못 읽음" in str(공정점검(좋은공정, {}))
+    ok2 = all((c1, c2, c3, c4, c5, c6, c7, c8))
+    print("자체검사(공정 순서):", "통과" if ok2 else f"실패 {[c1, c2, c3, c4, c5, c6, c7, c8]}")
+    ok = ok and ok2
+    # 허용목록 대조(대표 12-02 09:47): 컷 주문은 큐원 기준·허용 그림만, 설정표 주문은 옛 기준을 경고로만
+    import tempfile, shutil
+    t = tempfile.mkdtemp()
+    try:
+        os.makedirs(os.path.join(t, "규격서", "인물")); os.makedirs(os.path.join(t, "결과", "판17_큐원_평가용", "완성"))
+        ok_png = "결과/판17_큐원_평가용/완성/a.png"
+        목 = {"그림": [ok_png], "기준": {}, "손추가": []}
+        컷 = {"걸음": 4, "덧칠": {"세기": 0.45}, "그림": [{"id": "k1", "인물": "sae", "배치": "입체/x/k1_배치.png", "3D배경": "입체/x/k1_색.png", "배치캔버스": True}]}
+        h1 = 허용목록점검(컷, 목, t)
+        open(os.path.join(t, "규격서", "인물", "sae_큐원기준.png"), "wb").write(b"x"); 목["기준"]["sae"] = "규격서/인물/sae_큐원기준.png"
+        h2 = 허용목록점검(컷, 목, t)
+        h3 = 허용목록점검(dict(컷, 그림=[dict(컷["그림"][0], 배경판="결과/설정_sae/완성/b.png")]), 목, t)
+        h4 = 허용목록점검(dict(컷, 그림=[dict(컷["그림"][0], 배경판=ok_png)]), 목, t)
+        h5 = 허용목록점검(dict(컷, 화="큐원인물표", 그림=[dict(컷["그림"][0], 인물="sin")]), 목, t)
+        h6 = 허용목록점검(dict(컷, 기준가져오기=[{"그림": "결과/설정_eomma/완성/x.png", "이름": "eomma_기준.png"}]), 목, t)
+        d1 = "큐원기준" in str(h1) and any(l == 오류 for l, _, _ in h1)
+        d2 = h2 == [] and h4 == []
+        d3 = "허용목록에 없는 그림" in str(h3)
+        d4 = h5 and all(l == 경고 for l, _, _ in h5)
+        d5 = "허용목록에 없는 그림" in str(h6)
+        d6 = "비었거나" in str(허용목록점검(컷, {"그림": []}, t))
+        ok3 = all((d1, d2, d3, d4, d5, d6))
+        print("자체검사(허용목록):", "통과" if ok3 else f"실패 {[d1, d2, d3, d4, d5, d6]} {h1} {h3} {h5}")
+    finally: shutil.rmtree(t, ignore_errors=True)
+    ok = ok and ok3
     return 0 if ok else 1
 
 
