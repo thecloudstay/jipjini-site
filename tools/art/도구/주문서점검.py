@@ -201,7 +201,7 @@ def 허용목록점검(d, 목록=None, art=None):
         for p in _그림경로들(g): 봐(p, gid)
         f = g.get("함께"); f = [f] if isinstance(f, str) else list(f or [])
         for who in [g.get("인물")] + f:
-            if not who or who == "소품": continue
+            if not who or who in ("소품", "배경"): continue   # 사람 아닌 장(qwen_edit.EP_NOPERSON)
             q = os.path.join(art, "규격서", "인물", f"{who}_큐원기준.png")
             if not (os.path.exists(q) and QA.허용(q, 목록, art)): 빠진인물.setdefault(str(who), []).append(gid)
     for who, ids in 빠진인물.items():
@@ -295,13 +295,14 @@ def 자체검사():
         h3 = 허용목록점검(dict(컷, 그림=[dict(컷["그림"][0], 배경판="결과/설정_sae/완성/b.png")]), 목, t)
         h4 = 허용목록점검(dict(컷, 그림=[dict(컷["그림"][0], 배경판=ok_png)]), 목, t)
         h5 = 허용목록점검(dict(컷, 화="큐원인물표", 그림=[dict(컷["그림"][0], 인물="sin")]), 목, t)
+        h7 = 허용목록점검(dict(컷, 그림=[dict(컷["그림"][0], 인물="배경")]), {"그림": [ok_png], "기준": {}}, t)
         h6 = 허용목록점검(dict(컷, 기준가져오기=[{"그림": "결과/설정_eomma/완성/x.png", "이름": "eomma_기준.png"}]), 목, t)
         d1 = "큐원기준" in str(h1) and any(l == 오류 for l, _, _ in h1)
         d2 = h2 == [] and h4 == []
         d3 = "허용목록에 없는 그림" in str(h3)
         d4 = h5 and all(l == 경고 for l, _, _ in h5)
         d5 = "허용목록에 없는 그림" in str(h6)
-        d6 = "비었거나" in str(허용목록점검(컷, {"그림": []}, t))
+        d6 = "비었거나" in str(허용목록점검(컷, {"그림": []}, t)) and h7 == []
         ok3 = all((d1, d2, d3, d4, d5, d6))
         print("자체검사(허용목록):", "통과" if ok3 else f"실패 {[d1, d2, d3, d4, d5, d6]} {h1} {h3} {h5}")
     finally: shutil.rmtree(t, ignore_errors=True)
