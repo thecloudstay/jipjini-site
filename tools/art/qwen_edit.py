@@ -2895,6 +2895,12 @@ def self_test():
     ok = True
     def must(c, m):
         nonlocal ok; print(("  통과 " if c else "  실패 ") + m); ok = ok and c
+    _rd = tempfile.mkdtemp(prefix="갈래_"); os.makedirs(os.path.join(_rd, "주문"))
+    json.dump({"걸음": 4, "그림": [{"id": "s01_tape_measure_정면", "인물": "소품"}]}, open(os.path.join(_rd, "주문", "큐원소품_2_4화_첫장.json"), "w", encoding="utf-8"))
+    json.dump([{"id": "p1"}], open(os.path.join(_rd, "주문", "옛판.json"), "w", encoding="utf-8"))
+    must(_route("큐원소품_2_4화_첫장", _rd) == "main_episode" and _route("s01L본편_화그림", _rd) == "main_episode" and _route("옛판", _rd) == "main"
+         and _route("판17_큐원", _rd) == "main" and _route("판17_2511몰", _rd) == "main_batch" and _route("x_걸음비교", _rd) == "main_steps21",
+         "갈래: 주문서가 화그림 주문(「그림」 목록)이면 이름에 「화그림」이 없어도 화그림 갈래(12-02 새댁 표정 시험으로 빠짐 재발 막기)")
     fr = ("Close-up of her face. Background: a small real estate office with a desk. Framing rule: keep this exact shot size; crop the picture tightly as described, "
           "the legs and feet are outside the frame and must not be shown; do not pull the camera back to a full body view.")
     a = ep_canvas({"인물": "sin", "지시문": fr}, False)
@@ -3368,6 +3374,19 @@ def self_test_cast():
     must("the mother wears no shoes, pantyhose" in sS and "the man wears black slippers" in sS and "older woman" not in sS, f"실내: 의상 대장 신발 낱말 — {sS[-140:]}")
     return ok
 
+def _route(rn, art=None):
+    """요청 이름 → 돌릴 갈래 함수 이름. 2026-12-02 14시: 「큐원소품_2_4화_첫장」(이름에 「화그림」 없음)이 맨 끝 기본 갈래(main, 새댁 표정 시험 8종)로
+    빠져 소품 대신 새댁 그림 10장이 나왔다. 뿌리: 갈래를 이름 글자로만 골랐음 → 이제 주문\\<이름>.json 이 화그림 주문(「그림」 목록)이면
+    이름과 상관없이 main_episode. 이름으로 고르던 다른 시험 갈래(걸음비교·속도·몰아·2511·고침)는 그대로, 기본 갈래만 주문서 내용을 먼저 본다."""
+    if "화그림" in rn: return "main_episode"
+    for key, fn in (("걸음비교", "main_steps21"), ("속도", "main_speed21"), ("몰아", "main_batch21"), ("2511몰", "main_batch"), ("고침", "main_fix"), ("2511", "main2511")):
+        if key in rn: return fn
+    try:
+        with open(os.path.join(art or ART, "주문", rn + ".json"), encoding="utf-8") as f: od = json.load(f)
+        if isinstance(od, dict) and isinstance(od.get("그림"), list): return "main_episode"
+    except Exception: pass
+    return "main"
+
 def _tmp_img(d, name, arr):
     from PIL import Image
     p = os.path.join(d, name); Image.fromarray(arr).save(p); return p
@@ -3378,4 +3397,6 @@ if __name__ == "__main__":
     if _rn.startswith("검수_"):   # 감시를 다시 띄우지 않고도 검수를 돌리려고 같은 작업 이름을 빌림. 「검수_<결과 폴더>」 또는 「검수_<결과 폴더>@<모델>」
         import inspector; _f, _, _m = _rn[3:].partition("@"); inspector.main(_f, _m or inspector.MODEL); sys.exit(0)
     if _rn.startswith("덧칠"): main_retouch(_rn); sys.exit(0)   # 「화그림」보다 앞: 2.1 기준 후보를 우리 그림체로 약하게 덧그림
-    main_episode(_rn) if "화그림" in _rn else main_steps21(_rn) if "걸음비교" in _rn else main_speed21(_rn) if "속도" in _rn else main_batch21(_rn) if "몰아" in _rn else main_batch(_rn) if "2511몰" in _rn else main_fix(_rn) if "고침" in _rn else main2511(_rn) if "2511" in _rn else main(_rn)
+    _fn = _route(_rn)
+    if _fn == "main_episode" and "화그림" not in _rn: print(f"  주문\\{_rn}.json 이 화그림 주문(「그림」 목록)이라 이름에 「화그림」이 없어도 화그림 갈래로 감(새댁 표정 시험으로 빠지지 않게)", flush=True)
+    globals()[_fn](_rn)
