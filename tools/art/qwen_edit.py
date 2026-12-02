@@ -1112,11 +1112,18 @@ def ep_canvas(g, two):
     if mode == "흰바탕" and not who:   # 사람 없는 소품 컷: 노랑 상자만 소품으로
         return say.rstrip() + EP_CANVAS_WHITE_PROPS + EP_NO_TEXT + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
     if mode == "흰바탕": return say.rstrip() + EP_CANVAS_WHITE.format(first=first, second=second, things=things) + props + EP_NO_TEXT + doll + ep_facing(g) + ep_looks(g) + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
+    if not who and not mode and g.get("인물") == "배경":   # 2026-12-02 배경판(1화 재제작 5단계): 세트 3D 셀 지도를 사람 없는 배경 그림으로
+        return say.rstrip() + EP_CANVAS_PLACE + EP_NO_TEXT + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
     if not who and not mode:   # 2026-12-02 소품 설정표(1화 재제작 4단계): 물건 하나의 3D 렌더(회색 셀 음영 + 윤곽)를 그대로 셀 그림으로
         return say.rstrip() + EP_CANVAS_PROP + EP_NO_TEXT + ("" if g.get("_레트로끔") else EP_RETRO_FIG)
     tail = EP_BG_REF.format(t="<image4>" if two else "<image3>") if mode == "참고" else ""
     return say.rstrip() + EP_CANVAS1.format(first=first, second=second) + tail + doll + ep_looks(g) + ep_retro(g)
 
+EP_CANVAS_PLACE = (" Redraw the picture in <image1> as a finished background painting for a hand-painted 1990s TV cel animation. <image1> is a rough 3D layout of this empty place "
+                   "made of flat colored shapes: keep its composition exactly — the same camera angle, height, perspective and framing, every wall, door, window, piece of furniture and object "
+                   "at the same position and size. Turn the flat shapes into the real things described above with their natural colors and simple honest details, "
+                   "in the same thick outline, line color and flat cel coloring as <image2>, with soft painted light for the time of day. "
+                   "Do not draw any person and do not draw the girl from <image2>: use <image2> only as the reference for the art style. No people, no animals.")
 EP_CANVAS_PROP = (" Redraw the object in <image1> as a finished prop drawing for a hand-painted 1990s TV cel animation. <image1> is a plain gray 3D render of the object: "
                   "keep its shape, proportions, parts, viewing angle and its position and size in the frame exactly. Give it the natural colors described above, "
                   "with the same thick outline, line color, flat cel coloring and single hard-edged shadow tone as <image2>. "
