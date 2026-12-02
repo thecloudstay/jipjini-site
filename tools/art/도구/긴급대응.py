@@ -150,10 +150,13 @@ def watch():
             try:
                 with open(os.path.join(os.path.dirname(p["잠금"]), "대응_오류.txt"), "a", encoding="utf-8") as f: f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {type(e).__name__} {e}\n")
             except Exception: pass
-    worker = None
+    worker = None; proxy = None
     while True:   # 고침 2026-12-02: 부르는 동안에도 접수는 30초마다 계속(예전엔 부름이 끝날 때까지 새 실패를 못 받았다) · 부름은 한 번에 하나
         if worker is not None and worker.is_alive(): safe(E.collect)
         else: worker = threading.Thread(target=safe, args=(once,), daemon=True); worker.start()
+        if proxy is None or not proxy.is_alive():   # 2026-12-02 대리 감독: 감독이 한도로 30분 넘게 조용하면 200달러 키로 이어받음
+            import 대리감독 as P
+            proxy = threading.Thread(target=safe, args=(P.tick,), daemon=True); proxy.start()
         time.sleep(30)
 
 
