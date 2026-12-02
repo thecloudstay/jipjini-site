@@ -224,7 +224,7 @@ def guseong():
 def review(ep):
     r"""검수표 → {그림: {"등급", "대상"}} (대표 폴더 점검\ 우선, 없으면 빈 것)."""
     d = _load(os.path.join(art(), "점검", f"검수_{ep}_컷별.json"), {}) or {}
-    return {k: {"등급": v.get("등급"), "대상": v.get("대상")} for k, v in (d.get("컷") or {}).items()}
+    return {k: {"등급": v.get("등급"), "대상": v.get("대상"), "최종검수때": v.get("최종검수때")} for k, v in (d.get("컷") or {}).items()}
 
 
 def place_of(pic, G, ep):
@@ -361,6 +361,12 @@ def plan(ep, a):
         want = (["배경"] if tgt in ("배경만", "둘 다", "모름") else []) + (["배우"] if tgt in ("인물만", "둘 다", "모름") else [])
         if not want: r["건너뜀"] = f"검수 대상 「{tgt}」 — 그릴 층 없음"; continue
         done = [L for L in want if f"{pic}|{L}" in book and os.path.exists(book[f"{pic}|{L}"].get("그림", ""))]
+        # 고침 2026-12-02(최종 검수 돌림): 최종 검수가 걸어 돌려보낸 컷은 그 뒤에 새로 그린 층만 합격으로 침(옛 장부 층은 다시 그림)
+        fk = rv.get("최종검수때")
+        if fk:
+            try: t0 = time.mktime(time.strptime(fk, "%Y-%m-%d %H:%M:%S"))
+            except Exception: t0 = 0
+            done = [L for L in done if os.path.getmtime(book[f"{pic}|{L}"]["그림"]) > t0]
         want = [L for L in want if L not in done]
         r["이미합격층"] = done
         if not want: r["건너뜀"] = "이미 합격(이 도구의 합격 장부: " + "·".join(done) + ")"; continue
