@@ -103,6 +103,10 @@ def machine(video, t, edit, outdir):
     if not pr["소리"]: bad.append("소리 줄 없음")
     q = quiet_spans(video, (edit or {}).get("무음구간", [])) if pr["소리"] else []
     if q: bad.append(f"허용 안 된 빈 소리 {len(q)}곳: {q[:5]}")
+    try:
+        qb = SJ().qwen_bad(SJ().plan(t))
+        if qb: bad.append(f"큐원 아닌 그림 {len(qb)}컷(화면 배치 금지): " + ", ".join(str(x[0]) for x in qb[:10]))
+    except Exception as e: bad.append(f"큐원 대조 실패 {type(e).__name__}")
     rep = {"때": _now(), "영상": video, "재기": pr, "걸림": bad, "빈소리": q, "소리크기": loudness(video, pr["길이"]) if pr["소리"] else [],
            "건수": {"컷": len(t.get("컷", [])), "자막": len(t.get("자막", [])), "효과음": len(t.get("효과음", [])), "음악": len((edit or {}).get("음악", []))},
            "모아보기": sheets(video, t.get("컷", []), outdir)}
