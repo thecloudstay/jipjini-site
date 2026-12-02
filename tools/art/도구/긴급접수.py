@@ -260,6 +260,8 @@ def _collect(art, p, now=None):
         t["줄"] = (t["줄"] + [f"{when} {name}: {msg}"])[-8:]
         t["증거"] = evidence(name, p)
         _dump(tp, t); made.append(t["표"])
+        if "거부" in f"{name} {msg}":   # 고침 2026-12-02(1화 소품 8장 거부가 32분 뒤에야 알려짐): 거부는 곧바로 문제 글
+            알림(p, "거부:" + base(name), f"요청 거부: {base(name)} — {str(msg)[:90]}", "긴급 대응이 거부 까닭을 고치는 중. 같은 거부가 다시 나면 감독 확인", now)
     _dump(p["자리"], {"자리": len(text), "때": time.strftime("%Y-%m-%d %H:%M:%S")})
     try: made += idle_ticket(art, p, now)
     except Exception as e: print("놀고 있음 접수 오류", e, flush=True)
