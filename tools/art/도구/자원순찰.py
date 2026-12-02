@@ -25,6 +25,8 @@ r"""자원 순찰 — 그래픽 카드·CPU·메모리를 재고, 놀고 있으�
 본편 공급(2026-12-02): 상비 공급을 부르는 두 자리(한 바퀴마다 · 30초마다) 바로 앞에서 도구\본편공급.py 를 먼저 부른다 — 1화 공정의 다음 일감
   (그리기 → 검사 → 재작업 → 조정 → 조각 조립 → 최종 조립)이 있으면 그것이 먼저 줄에 들어가고, 없을 때만 상비 공급이 빈 줄을 메움.
   30초 자리는 본 줄이 보조(상비_)로 바빠도 부른다(본편이 보조를 선점). 까닭: 대표 「예정표 없이 그때그때 한다」 — 다음 본편 일감을 감독이 손으로 넣던 자리.
+문제 알림(2026-12-02): 한 바퀴 끝에 도구\긴급접수.py 접수를 한 번 부른다 → 3060 두 번 연속(약 10분) 「놀고 있음」 등 문제면 기록\알림대기\문제_*.json.
+  까닭: 12-02 14:12~15:08 3060 이 30분 놀았는데 감독요약·긴급 표에만 올라 텔레그램이 한 건도 안 감.
 다른 작업을 멈추거나 지우지 않는다. 인증 키 등은 다루지 않음.
 """
 import json, os, subprocess, sys, time
@@ -229,7 +231,17 @@ def 한바퀴():
               open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     try: 감독요약(한줄, 횟수)
     except Exception as e: print("감독요약 오류", e, flush=True)
+    try: 문제접수()
+    except Exception as e: print("문제 접수 오류", e, flush=True)
     return 한줄
+
+
+def 문제접수():
+    """2026-12-02 대표 「텔레그램은 문제가 생길 때만」: 놀고있음.json 을 쓴 바로 뒤 긴급 접수를 한 번 부른다 — 3060 10분 놀음·요청 사라짐·
+    엉뚱한 그림·30분 안 풀림이면 기록\\알림대기\\문제_*.json 이 생김(글·1시간 한 번·8시 규칙은 긴급접수 한 곳). 긴급대응 지킴이 멈춰도 순찰이 대신 접수.
+    겹침은 긴급접수의 접수.lock 이 막음."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import 긴급접수 as E
+    return E.collect(ART)
 
 
 def 감독요약(한줄, 횟수):
@@ -357,6 +369,17 @@ def 판정시험():
         봐("빠른 공급: 준비 안 된 요청만 있으면 안 바쁨", 본줄바쁨() is False)
         json.dump({"작업": "그리기", "회차": "x"}, open(os.path.join(q, "b.json"), "w", encoding="utf-8"))
         봐("돌 수 있는 요청은 대기", 돌수있는대기(q) == ["b.json"] and 본줄바쁨() is True)
+    finally:
+        ART, REC = 옛; shutil.rmtree(t, ignore_errors=True)
+    # 10) 문제 알림: 순찰이 두 번 연속 「놀고 있음」을 적으면 순찰 쪽 접수만으로도 알림 대기에 문제 글이 생김(긴급대응 지킴이 없어도)
+    t = tempfile.mkdtemp(); 옛 = (ART, REC)
+    try:
+        ART = t; REC = os.path.join(t, "기록"); os.makedirs(REC)
+        json.dump({"갱신": "2026-12-02 14:22:00", "횟수": {"그래픽카드": 2}, "지금": {"3060판정": {"상태": "놀고 있음", "평균": 3.0, "원인": ["일감 없음(메모리·CPU 모두 여유)"]}}},
+                  open(os.path.join(REC, "놀고있음.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        문제접수(); 문제접수()
+        글 = [json.load(open(f, encoding="utf-8")) for f in __import__("glob").glob(os.path.join(REC, "알림대기", "문제_3060놀음_*.json"))]
+        봐("순찰 → 문제 글 하나", len(글) == 1 and 글[0]["문제"] is True and 글[0]["글"].startswith("3060 10분째 놀음"))
     finally:
         ART, REC = 옛; shutil.rmtree(t, ignore_errors=True)
     if 실패: print("  실패 항목:", ", ".join(실패))

@@ -219,13 +219,24 @@ def 파일점검(경로):
     return [(lv, x.get("id", "?"), n, m) for x in 장목록 for lv, n, m in 점검(x)], 공정점검(d) + 허용목록점검(d)
 
 
+def 갈래점검(회차, d):
+    """큐원 화그림 주문(「그림」 목록)인데 회차 이름이 qwen_edit 의 화그림 갈래(main_episode)로 가지 않으면 오류.
+    2026-12-02 14시: 「큐원소품_2_4화_첫장」(이름에 「화그림」 없음)이 qwen_edit 맨 끝 갈래 고르기에서 기본 갈래(새댁 표정 시험)로 빠져
+    소품 대신 새댁 그림 10장이 나옴. qwen_edit 는 「덧칠」·「검수_」로 시작하면 그쪽이 먼저라 그런 이름도 막는다."""
+    if not (isinstance(d, dict) and isinstance(d.get("그림"), list)): return []
+    rn = str(회차)
+    if rn.startswith(("덧칠", "검수_")): return [(오류, "갈래", f"주문 이름 「{rn}」이 「덧칠」·「검수_」로 시작함 — qwen_edit 가 화그림 대신 덧칠·검수 갈래로 감")]
+    if "화그림" not in rn: return [(오류, "갈래", f"주문 이름 「{rn}」에 「화그림」 없음 — qwen_edit 가 소품·컷 그리기 대신 새댁 표정 시험으로 빠짐. 주문·요청 이름 끝에 「_화그림」을 붙일 것")]
+    return []
+
+
 def 입구점검(회차, art=None):
-    """요청 입구(art_jobs)가 「큐원」 요청을 받기 전에 부름 → 막는 까닭 글(통과면 ""). 주문\\<회차>.json 의 공정·허용목록 오류만 막음."""
+    """요청 입구(art_jobs)가 「큐원」 요청을 받기 전에 부름 → 막는 까닭 글(통과면 ""). 주문\\<회차>.json 의 갈래·공정·허용목록 오류만 막음."""
     p = os.path.join(art or r"D:\art_train", "주문", str(회차) + ".json")
     if not os.path.exists(p): return f"주문서 없음(주문\\{회차}.json)"
     try: d = json.load(open(p, encoding="utf-8"))
     except Exception as e: return f"주문서를 못 읽음({e})"
-    bad = [f"{n}: {m}" for lv, n, m in 공정점검(d) + 허용목록점검(d) if lv == 오류]
+    bad = [f"{n}: {m}" for lv, n, m in 갈래점검(회차, d) + 공정점검(d) + 허용목록점검(d) if lv == 오류]
     return " / ".join(bad[:4])
 
 
@@ -234,7 +245,7 @@ def main(경로들):
     for p in 경로들:
         try:
             _d = json.load(open(p, encoding="utf-8"))
-            for 등급, 이름, 까닭 in 공정점검(_d) + 허용목록점검(_d):
+            for 등급, 이름, 까닭 in 갈래점검(os.path.splitext(os.path.basename(p))[0], _d) + 공정점검(_d) + 허용목록점검(_d):
                 print(f"[{등급}] {os.path.basename(p)} · (주문서 전체) · {이름}: {까닭}")
                 if 등급 == 오류: n_오류 += 1
                 else: n_경고 += 1
@@ -307,6 +318,18 @@ def 자체검사():
         print("자체검사(허용목록):", "통과" if ok3 else f"실패 {[d1, d2, d3, d4, d5, d6]} {h1} {h3} {h5}")
     finally: shutil.rmtree(t, ignore_errors=True)
     ok = ok and ok3
+    # 갈래(2026-12-02 14시 엉뚱한 그림 10장): 큐원 화그림 주문은 이름에 「화그림」이 있어야 qwen_edit 화그림 갈래로 감
+    e1 = "화그림」 없음" in str(갈래점검("큐원소품_2_4화_첫장", 좋은공정))
+    e2 = 갈래점검("큐원소품_2_4화_첫장_화그림", 좋은공정) == [] and 갈래점검("상비a_소품_1_화그림", 좋은공정) == []
+    e3 = "덧칠" in str(갈래점검("덧칠_화그림", 좋은공정)) and 갈래점검("아무이름", [나쁜]) == []   # 그림 목록이 아닌 주문은 공정점검이 따로 막음
+    t = tempfile.mkdtemp()
+    try:
+        os.makedirs(os.path.join(t, "주문")); json.dump(좋은공정, open(os.path.join(t, "주문", "큐원소품_x_첫장.json"), "w", encoding="utf-8"))
+        e4 = "화그림」 없음" in 입구점검("큐원소품_x_첫장", t)
+    finally: shutil.rmtree(t, ignore_errors=True)
+    ok4 = all((e1, e2, e3, e4))
+    print("자체검사(갈래):", "통과" if ok4 else f"실패 {[e1, e2, e3, e4]}")
+    ok = ok and ok4
     return 0 if ok else 1
 
 
