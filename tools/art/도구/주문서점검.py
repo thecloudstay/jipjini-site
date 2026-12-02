@@ -155,7 +155,9 @@ def 공정점검(d, 규격=None):
     if 뼈: out.append((오류, "공정", f"뼈대 없음({len(뼈)}장: {', '.join(map(str, 뼈[:5]))})"))
     입체 = [x.get("id", "?") for x in 장 if not any(x.get(k) for k in ("3D배경", "배경판", "입체"))]
     if 입체: out.append((오류, "공정", f"3D 배경 없음({len(입체)}장: {', '.join(map(str, 입체[:5]))})"))
-    if not d.get("덧칠"): out.append((오류, "공정", "덧칠 없음 — 큐원 4걸음 뒤 자체 모델 덧칠(「덧칠」 칸)이 있어야 함"))
+    배경만 = bool(장) and all(x.get("인물") == "배경" for x in 장 if isinstance(x, dict))   # 규칙 18(12-02 19:18): 배경 층은 덧칠 안 함 — 덧칠 없음이 맞음
+    if not d.get("덧칠"):
+        if not 배경만: out.append((오류, "공정", "덧칠 없음 — 큐원 4걸음 뒤 자체 모델 덧칠(「덧칠」 칸)이 있어야 함"))
     elif not isinstance(d["덧칠"], dict) or not ("소품도" in d["덧칠"] or any(x.get("인물") not in (None, "", "소품") for x in 장)):
         out.append((오류, "공정", "덧칠 없음 — 사물 그림인데 「덧칠」.「소품도」가 없어 덧칠이 건너뛰어짐"))
     초당 = d.get("초당") or d.get("프레임율")
