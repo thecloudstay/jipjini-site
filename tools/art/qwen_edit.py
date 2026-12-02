@@ -1174,6 +1174,9 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
     """주문 → (기준 후보 일감, 본 그림 일감, 변형 일감 만들 정보, 건너뛴 것, 기준 없는 인물). 파일은 만들지 않는다."""
     root = os.path.join(art, "결과", rn + "_평가용"); out = os.path.join(root, "완성"); cand = os.path.join(root, "기준후보")
     items = order.get("그림") or []; sae = _ep_ref("sae", art)
+    # 2026-12-02 배경판: 빈 장소 지도(무대처럼 벽·바닥뿐)에 새댁 그림체 참고를 주면 그 인물이 새어 들어옴 → 주문 「그림체참고」(큐원 배경판 등)가 있으면 사람 없는 장의 둘째 그림으로
+    style = order.get("그림체참고"); style = (style if _isabs(style) else os.path.join(art, style)) if style else None
+    style = style if (style and exists(style)) else sae
     first = {}
     for g in items:
         w = g.get("인물")
@@ -1221,7 +1224,7 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
                 for t in cast_rec: print(f"  {gid}: {t}", flush=True)
         if any(p in EP_NO_CAND and not exists(_ep_ref(p, art)) for p in ep_who(g)[:EP_REF_MAX]):
             skipped.append(gid); print(f"  {gid}: {[p for p in ep_who(g) if p in EP_NO_CAND]} 기준 그림 없음 — 건너뜀(설정표·기준 가져오기 먼저)", flush=True); continue
-        if w in EP_NOPERSON: ref, pose = sae, None
+        if w in EP_NOPERSON: ref, pose = style, None
         else:
             if w in missing: skipped.append(gid); continue
             ref = _ep_ref(w, art); pp = _ep_ref(ep_with(g), art) if ep_with(g) else _ep_pose(g.get("자세"), art); pose = pp if (pp and exists(pp)) else None
