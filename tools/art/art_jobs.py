@@ -124,7 +124,8 @@ def _gate(j):
         rn = str(j.get("회차") or "")
         if not SAFE.match(rn): return ""
         try:
-            sys.path.insert(0, os.path.join(CODE, "도구")); import 주문서점검 as JC
+            sys.path.insert(0, os.path.join(CODE, "도구")); import importlib, 주문서점검 as JC, 큐원허용목록 as QA
+            importlib.reload(QA); JC = importlib.reload(JC)   # 감시는 오래 도는 한 프로세스 — 배달된 새 점검 규칙을 매번 다시 읽음(12-02 배경판 잘못 거절)
             why = JC.입구점검(rn, ART)
         except Exception as e: why = f"주문서점검을 못 부름({str(e)[:80]}) — 대조 못 해 올리지 않음"
         return f"주문서점검 막힘: {why}" if why else ""
