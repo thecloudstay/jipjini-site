@@ -1224,7 +1224,9 @@ def ep_plan(order, rn, art=ART, exists=os.path.exists):
                 for t in cast_rec: print(f"  {gid}: {t}", flush=True)
         if any(p in EP_NO_CAND and not exists(_ep_ref(p, art)) for p in ep_who(g)[:EP_REF_MAX]):
             skipped.append(gid); print(f"  {gid}: {[p for p in ep_who(g) if p in EP_NO_CAND]} 기준 그림 없음 — 건너뜀(설정표·기준 가져오기 먼저)", flush=True); continue
-        if w in EP_NOPERSON: ref, pose = style, None
+        if w in EP_NOPERSON:   # 2026-12-02 18:58 감독: 그림체 참고의 내용(거실 소파 등)이 다른 장소로 새어 듦 → 장마다 같은 장소의 합격 배경을 참고로(뱅크 재사용과 같은 뜻)
+            gs = g.get("그림체참고"); gs = (gs if _isabs(gs) else os.path.join(art, gs)) if gs else None
+            ref, pose = (gs if (gs and exists(gs)) else style), None
         else:
             if w in missing: skipped.append(gid); continue
             ref = _ep_ref(w, art); pp = _ep_ref(ep_with(g), art) if ep_with(g) else _ep_pose(g.get("자세"), art); pose = pp if (pp and exists(pp)) else None
