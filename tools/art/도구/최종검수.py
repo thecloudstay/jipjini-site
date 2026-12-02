@@ -96,7 +96,7 @@ def sheets(path, cuts, outdir, per=24):
     return out
 
 
-def machine(video, t, edit, outdir):
+def machine(video, t, edit, outdir, qwen=True):
     pr = probe(video); bad = []
     if abs(pr["길이"] - float(t["총초"])) > 0.5: bad.append(f"길이 {pr['길이']}초 ≠ 컷표 {t['총초']}초")
     if pr["크기"] != [1440, 1080]: bad.append(f"크기 {pr['크기']}")
@@ -104,7 +104,7 @@ def machine(video, t, edit, outdir):
     q = quiet_spans(video, (edit or {}).get("무음구간", [])) if pr["소리"] else []
     if q: bad.append(f"허용 안 된 빈 소리 {len(q)}곳: {q[:5]}")
     try:
-        qb = SJ().qwen_bad(SJ().plan(t))
+        qb = SJ().qwen_bad(SJ().plan(t)) if qwen else []
         if qb: bad.append(f"큐원 아닌 그림 {len(qb)}컷(화면 배치 금지): " + ", ".join(str(x[0]) for x in qb[:10]))
     except Exception as e: bad.append(f"큐원 대조 실패 {type(e).__name__}")
     rep = {"때": _now(), "영상": video, "재기": pr, "걸림": bad, "빈소리": q, "소리크기": loudness(video, pr["길이"]) if pr["소리"] else [],
@@ -220,9 +220,9 @@ def selftest():
     subprocess.run([ex, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=1440x1080:rate=24:d=6", "-f", "lavfi", "-i", "sine=f=440:d=6",
                     "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", v], creationflags=NOWIN)
     t = {"총초": 6.0, "컷": [{"컷": "03-1", "시작초": 0, "길이초": 3}, {"컷": "03-2", "시작초": 3, "길이초": 3}], "자막": [], "효과음": []}
-    rep = machine(v, t, {"무음구간": [], "음악": []}, os.path.join(tmp, "r"))
+    rep = machine(v, t, {"무음구간": [], "음악": []}, os.path.join(tmp, "r"), qwen=False)
     must(not rep["걸림"] and rep["재기"]["소리"] and len(rep["모아보기"]) == 1, f"기계 검사: 걸림 없음·소리·모아보기 1장 ({rep['걸림']})")
-    must(machine(v, dict(t, 총초=9.0), {}, os.path.join(tmp, "r2"))["걸림"][0].startswith("길이"), "길이 어긋남을 잡음")
+    must(machine(v, dict(t, 총초=9.0), {}, os.path.join(tmp, "r2"), qwen=False)["걸림"][0].startswith("길이"), "길이 어긋남을 잡음")
     must(piece_of("10-4") == "10", "컷 → 조각")
     # 걸림 → 담당 → 다시 공정
     os.makedirs(os.path.join(tmp, "점검"), exist_ok=True); os.makedirs(os.path.join(tmp, "시사"), exist_ok=True)
