@@ -1,0 +1,141 @@
+{
+ "화": "큐원소품표",
+ "기준만": false,
+ "기준다시": [],
+ "변형끔": true,
+ "레트로끔": true,
+ "따름재시도": 0,
+ "읽기크기": 0,
+ "인물축소": 512,
+ "걸음": 4,
+ "장수": 2,
+ "덧칠": {
+  "소품도": true,
+  "세기": 0.45
+ },
+ "초당": 8,
+ "설명": "1화 재제작 4단계: 본편 소품 25종 × 정면·비스듬·옆 을 블렌더 3D(소품입체.py) → 깊이·윤곽 → 큐원 4걸음 + 자체 모델 덧칠. 그림체 참고 = sae_큐원기준. [감독 12-02 10:50 줄임: 손소품 8종 정면만. 나머지 67장은 큐원소품_1화_보류분.json 에 보관]",
+ "그림": [
+  {
+   "id": "p01_highlighter_정면",
+   "인물": "소품",
+   "씨앗": 71011,
+   "배치": "입체/큐원소품/highlighter_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single highlighter pen with a pale yellow body, a separate white cap and a slanted flat chisel tip, short chubby round body, lying horizontally, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/highlighter_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/highlighter_정면_깊이.png",
+    "윤곽": "입체/큐원소품/highlighter_정면_윤곽.png"
+   },
+   "키": "highlighter",
+   "비고": "1 형광펜 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p02_phone_정면",
+   "인물": "소품",
+   "씨앗": 71021,
+   "배치": "입체/큐원소품/phone_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single plain 1990s-style phone, a rounded rectangle with a dark navy blue body, a thin black bezel and a blank black screen that is turned off, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/phone_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/phone_정면_깊이.png",
+    "윤곽": "입체/큐원소품/phone_정면_윤곽.png"
+   },
+   "키": "phone",
+   "비고": "2 휴대전화 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p03_laptop_정면",
+   "인물": "소품",
+   "씨앗": 71031,
+   "배치": "입체/큐원소품/laptop_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single open laptop with a light silver gray body, a thick dark charcoal screen bezel, a blank empty screen and a flat gray keyboard panel, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/laptop_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/laptop_정면_깊이.png",
+    "윤곽": "입체/큐원소품/laptop_정면_윤곽.png"
+   },
+   "키": "laptop",
+   "비고": "3 노트북 · 정면 — 3D 모형"
+  },
+  {
+   "id": "p04_contract_정면",
+   "인물": "소품",
+   "씨앗": 71041,
+   "배치": "입체/큐원소품/contract_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single stack of three off-white paper sheets of a contract, one thick dark title bar near the top, thin gray bars instead of text, one round red seal stamp at the bottom right, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/contract_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/contract_정면_깊이.png",
+    "윤곽": "입체/큐원소품/contract_정면_윤곽.png"
+   },
+   "키": "contract",
+   "비고": "4 계약서 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p05_keys_정면",
+   "인물": "소품",
+   "씨앗": 71051,
+   "배치": "입체/큐원소품/keys_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single silver gray round key ring holding exactly two simple brass yellow house keys with big round heads and one small orange tag, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/keys_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/keys_정면_깊이.png",
+    "윤곽": "입체/큐원소품/keys_정면_윤곽.png"
+   },
+   "키": "keys",
+   "비고": "5 열쇠 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p06_glasses_정면",
+   "인물": "소품",
+   "씨앗": 71061,
+   "배치": "입체/큐원소품/glasses_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single pair of round glasses with a slim black round frame and two clear empty lenses, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/glasses_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/glasses_정면_깊이.png",
+    "윤곽": "입체/큐원소품/glasses_정면_윤곽.png"
+   },
+   "키": "glasses",
+   "비고": "6 안경 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p20_tape_measure_정면",
+   "인물": "소품",
+   "씨앗": 71201,
+   "배치": "입체/큐원소품/tape_measure_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a yellow tape measure with a little tape pulled out, no numbers on the tape, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/tape_measure_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/tape_measure_정면_깊이.png",
+    "윤곽": "입체/큐원소품/tape_measure_정면_윤곽.png"
+   },
+   "키": "tape_measure",
+   "비고": "20 줄자 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p21_mug_정면",
+   "인물": "소품",
+   "씨앗": 71211,
+   "배치": "입체/큐원소품/mug_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a plain white ceramic mug, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/mug_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/mug_정면_깊이.png",
+    "윤곽": "입체/큐원소품/mug_정면_윤곽.png"
+   },
+   "키": "mug",
+   "비고": "21 머그컵 · 정면 — 3D 도형"
+  }
+ ],
+ "풍경": []
+}

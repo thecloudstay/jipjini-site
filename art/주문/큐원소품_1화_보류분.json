@@ -1,0 +1,1026 @@
+{
+ "화": "큐원소품표_보류분",
+ "기준만": false,
+ "기준다시": [],
+ "변형끔": true,
+ "레트로끔": true,
+ "따름재시도": 0,
+ "읽기크기": 0,
+ "인물축소": 512,
+ "걸음": 4,
+ "장수": 2,
+ "덧칠": {
+  "소품도": true,
+  "세기": 0.45
+ },
+ "초당": 8,
+ "설명": "1화 재제작 4단계: 본편 소품 25종 × 정면·비스듬·옆 을 블렌더 3D(소품입체.py) → 깊이·윤곽 → 큐원 4걸음 + 자체 모델 덧칠. 그림체 참고 = sae_큐원기준. [감독 12-02 10:50 줄임: 손소품 8종 정면만. 나머지 67장은 큐원소품_1화_보류분.json 에 보관]",
+ "그림": [
+  {
+   "id": "p01_highlighter_비스듬",
+   "인물": "소품",
+   "씨앗": 71012,
+   "배치": "입체/큐원소품/highlighter_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single highlighter pen with a pale yellow body, a separate white cap and a slanted flat chisel tip, short chubby round body, lying horizontally, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/highlighter_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/highlighter_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/highlighter_비스듬_윤곽.png"
+   },
+   "키": "highlighter",
+   "비고": "1 형광펜 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p01_highlighter_옆",
+   "인물": "소품",
+   "씨앗": 71013,
+   "배치": "입체/큐원소품/highlighter_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single highlighter pen with a pale yellow body, a separate white cap and a slanted flat chisel tip, short chubby round body, lying horizontally, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/highlighter_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/highlighter_옆_깊이.png",
+    "윤곽": "입체/큐원소품/highlighter_옆_윤곽.png"
+   },
+   "키": "highlighter",
+   "비고": "1 형광펜 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p02_phone_비스듬",
+   "인물": "소품",
+   "씨앗": 71022,
+   "배치": "입체/큐원소품/phone_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single plain 1990s-style phone, a rounded rectangle with a dark navy blue body, a thin black bezel and a blank black screen that is turned off, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/phone_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/phone_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/phone_비스듬_윤곽.png"
+   },
+   "키": "phone",
+   "비고": "2 휴대전화 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p02_phone_옆",
+   "인물": "소품",
+   "씨앗": 71023,
+   "배치": "입체/큐원소품/phone_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single plain 1990s-style phone, a rounded rectangle with a dark navy blue body, a thin black bezel and a blank black screen that is turned off, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/phone_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/phone_옆_깊이.png",
+    "윤곽": "입체/큐원소품/phone_옆_윤곽.png"
+   },
+   "키": "phone",
+   "비고": "2 휴대전화 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p03_laptop_비스듬",
+   "인물": "소품",
+   "씨앗": 71032,
+   "배치": "입체/큐원소품/laptop_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single open laptop with a light silver gray body, a thick dark charcoal screen bezel, a blank empty screen and a flat gray keyboard panel, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/laptop_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/laptop_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/laptop_비스듬_윤곽.png"
+   },
+   "키": "laptop",
+   "비고": "3 노트북 · 비스듬 — 3D 모형"
+  },
+  {
+   "id": "p03_laptop_옆",
+   "인물": "소품",
+   "씨앗": 71033,
+   "배치": "입체/큐원소품/laptop_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single open laptop with a light silver gray body, a thick dark charcoal screen bezel, a blank empty screen and a flat gray keyboard panel, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/laptop_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/laptop_옆_깊이.png",
+    "윤곽": "입체/큐원소품/laptop_옆_윤곽.png"
+   },
+   "키": "laptop",
+   "비고": "3 노트북 · 옆 — 3D 모형"
+  },
+  {
+   "id": "p04_contract_비스듬",
+   "인물": "소품",
+   "씨앗": 71042,
+   "배치": "입체/큐원소품/contract_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single stack of three off-white paper sheets of a contract, one thick dark title bar near the top, thin gray bars instead of text, one round red seal stamp at the bottom right, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/contract_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/contract_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/contract_비스듬_윤곽.png"
+   },
+   "키": "contract",
+   "비고": "4 계약서 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p04_contract_옆",
+   "인물": "소품",
+   "씨앗": 71043,
+   "배치": "입체/큐원소품/contract_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single stack of three off-white paper sheets of a contract, one thick dark title bar near the top, thin gray bars instead of text, one round red seal stamp at the bottom right, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/contract_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/contract_옆_깊이.png",
+    "윤곽": "입체/큐원소품/contract_옆_윤곽.png"
+   },
+   "키": "contract",
+   "비고": "4 계약서 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p05_keys_비스듬",
+   "인물": "소품",
+   "씨앗": 71052,
+   "배치": "입체/큐원소품/keys_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single silver gray round key ring holding exactly two simple brass yellow house keys with big round heads and one small orange tag, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/keys_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/keys_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/keys_비스듬_윤곽.png"
+   },
+   "키": "keys",
+   "비고": "5 열쇠 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p05_keys_옆",
+   "인물": "소품",
+   "씨앗": 71053,
+   "배치": "입체/큐원소품/keys_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single silver gray round key ring holding exactly two simple brass yellow house keys with big round heads and one small orange tag, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/keys_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/keys_옆_깊이.png",
+    "윤곽": "입체/큐원소품/keys_옆_윤곽.png"
+   },
+   "키": "keys",
+   "비고": "5 열쇠 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p06_glasses_비스듬",
+   "인물": "소품",
+   "씨앗": 71062,
+   "배치": "입체/큐원소품/glasses_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single pair of round glasses with a slim black round frame and two clear empty lenses, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/glasses_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/glasses_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/glasses_비스듬_윤곽.png"
+   },
+   "키": "glasses",
+   "비고": "6 안경 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p06_glasses_옆",
+   "인물": "소품",
+   "씨앗": 71063,
+   "배치": "입체/큐원소품/glasses_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single pair of round glasses with a slim black round frame and two clear empty lenses, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/glasses_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/glasses_옆_깊이.png",
+    "윤곽": "입체/큐원소품/glasses_옆_윤곽.png"
+   },
+   "키": "glasses",
+   "비고": "6 안경 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p07_desk_정면",
+   "인물": "소품",
+   "씨앗": 71071,
+   "배치": "입체/큐원소품/desk_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single simple wooden desk in reddish brown wood with one drawer with a small brass yellow knob, nothing on top, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/desk_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/desk_정면_깊이.png",
+    "윤곽": "입체/큐원소품/desk_정면_윤곽.png"
+   },
+   "키": "desk",
+   "비고": "7 책상 · 정면 — 3D 모형"
+  },
+  {
+   "id": "p07_desk_비스듬",
+   "인물": "소품",
+   "씨앗": 71072,
+   "배치": "입체/큐원소품/desk_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single simple wooden desk in reddish brown wood with one drawer with a small brass yellow knob, nothing on top, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/desk_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/desk_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/desk_비스듬_윤곽.png"
+   },
+   "키": "desk",
+   "비고": "7 책상 · 비스듬 — 3D 모형"
+  },
+  {
+   "id": "p07_desk_옆",
+   "인물": "소품",
+   "씨앗": 71073,
+   "배치": "입체/큐원소품/desk_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single simple wooden desk in reddish brown wood with one drawer with a small brass yellow knob, nothing on top, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/desk_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/desk_옆_깊이.png",
+    "윤곽": "입체/큐원소품/desk_옆_윤곽.png"
+   },
+   "키": "desk",
+   "비고": "7 책상 · 옆 — 3D 모형"
+  },
+  {
+   "id": "p08_lamp_정면",
+   "인물": "소품",
+   "씨앗": 71081,
+   "배치": "입체/큐원소품/lamp_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single desk lamp with a round grayish green base, a short grayish green stand bent once near the top and a small bell-shaped warm yellow lampshade, turned off, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/lamp_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/lamp_정면_깊이.png",
+    "윤곽": "입체/큐원소품/lamp_정면_윤곽.png"
+   },
+   "키": "lamp",
+   "비고": "8 스탠드 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p08_lamp_비스듬",
+   "인물": "소품",
+   "씨앗": 71082,
+   "배치": "입체/큐원소품/lamp_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single desk lamp with a round grayish green base, a short grayish green stand bent once near the top and a small bell-shaped warm yellow lampshade, turned off, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/lamp_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/lamp_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/lamp_비스듬_윤곽.png"
+   },
+   "키": "lamp",
+   "비고": "8 스탠드 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p08_lamp_옆",
+   "인물": "소품",
+   "씨앗": 71083,
+   "배치": "입체/큐원소품/lamp_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single desk lamp with a round grayish green base, a short grayish green stand bent once near the top and a small bell-shaped warm yellow lampshade, turned off, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/lamp_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/lamp_옆_깊이.png",
+    "윤곽": "입체/큐원소품/lamp_옆_윤곽.png"
+   },
+   "키": "lamp",
+   "비고": "8 스탠드 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p09_clock_정면",
+   "인물": "소품",
+   "씨앗": 71091,
+   "배치": "입체/큐원소품/clock_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single round wall clock with a white face, a thick dark brown frame, twelve small black dots instead of numbers and short black hands, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/clock_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/clock_정면_깊이.png",
+    "윤곽": "입체/큐원소품/clock_정면_윤곽.png"
+   },
+   "키": "clock",
+   "비고": "9 벽시계 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p09_clock_비스듬",
+   "인물": "소품",
+   "씨앗": 71092,
+   "배치": "입체/큐원소품/clock_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single round wall clock with a white face, a thick dark brown frame, twelve small black dots instead of numbers and short black hands, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/clock_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/clock_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/clock_비스듬_윤곽.png"
+   },
+   "키": "clock",
+   "비고": "9 벽시계 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p09_clock_옆",
+   "인물": "소품",
+   "씨앗": 71093,
+   "배치": "입체/큐원소품/clock_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single round wall clock with a white face, a thick dark brown frame, twelve small black dots instead of numbers and short black hands, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/clock_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/clock_옆_깊이.png",
+    "윤곽": "입체/큐원소품/clock_옆_윤곽.png"
+   },
+   "키": "clock",
+   "비고": "9 벽시계 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p10_sign_정면",
+   "인물": "소품",
+   "씨앗": 71101,
+   "배치": "입체/큐원소품/sign_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single long horizontal blank shop signboard, a teal green board with a thick off-white rounded border and one small off-white round house symbol at the right end, no letters, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/sign_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/sign_정면_깊이.png",
+    "윤곽": "입체/큐원소품/sign_정면_윤곽.png"
+   },
+   "키": "sign",
+   "비고": "10 부동산 간판 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p10_sign_비스듬",
+   "인물": "소품",
+   "씨앗": 71102,
+   "배치": "입체/큐원소품/sign_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single long horizontal blank shop signboard, a teal green board with a thick off-white rounded border and one small off-white round house symbol at the right end, no letters, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/sign_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/sign_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/sign_비스듬_윤곽.png"
+   },
+   "키": "sign",
+   "비고": "10 부동산 간판 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p10_sign_옆",
+   "인물": "소품",
+   "씨앗": 71103,
+   "배치": "입체/큐원소품/sign_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single long horizontal blank shop signboard, a teal green board with a thick off-white rounded border and one small off-white round house symbol at the right end, no letters, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/sign_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/sign_옆_깊이.png",
+    "윤곽": "입체/큐원소품/sign_옆_윤곽.png"
+   },
+   "키": "sign",
+   "비고": "10 부동산 간판 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p11_railing_정면",
+   "인물": "소품",
+   "씨앗": 71111,
+   "배치": "입체/큐원소품/railing_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single section of grayish blue metal apartment balcony railing with a slanting top rail, two end posts with the right post tilted outward and thick vertical bars, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/railing_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/railing_정면_깊이.png",
+    "윤곽": "입체/큐원소품/railing_정면_윤곽.png"
+   },
+   "키": "railing",
+   "비고": "11 기울어진 난간 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p11_railing_비스듬",
+   "인물": "소품",
+   "씨앗": 71112,
+   "배치": "입체/큐원소품/railing_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single section of grayish blue metal apartment balcony railing with a slanting top rail, two end posts with the right post tilted outward and thick vertical bars, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/railing_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/railing_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/railing_비스듬_윤곽.png"
+   },
+   "키": "railing",
+   "비고": "11 기울어진 난간 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p11_railing_옆",
+   "인물": "소품",
+   "씨앗": 71113,
+   "배치": "입체/큐원소품/railing_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single section of grayish blue metal apartment balcony railing with a slanting top rail, two end posts with the right post tilted outward and thick vertical bars, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/railing_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/railing_옆_깊이.png",
+    "윤곽": "입체/큐원소품/railing_옆_윤곽.png"
+   },
+   "키": "railing",
+   "비고": "11 기울어진 난간 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p12_coffee_table_정면",
+   "인물": "소품",
+   "씨앗": 71121,
+   "배치": "입체/큐원소품/coffee_table_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single low rectangular coffee table in medium warm brown wood with big rounded corners and thick legs, nothing on top, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/coffee_table_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/coffee_table_정면_깊이.png",
+    "윤곽": "입체/큐원소품/coffee_table_정면_윤곽.png"
+   },
+   "키": "coffee_table",
+   "비고": "12 거실 탁자 · 정면 — 3D 모형"
+  },
+  {
+   "id": "p12_coffee_table_비스듬",
+   "인물": "소품",
+   "씨앗": 71122,
+   "배치": "입체/큐원소품/coffee_table_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single low rectangular coffee table in medium warm brown wood with big rounded corners and thick legs, nothing on top, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/coffee_table_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/coffee_table_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/coffee_table_비스듬_윤곽.png"
+   },
+   "키": "coffee_table",
+   "비고": "12 거실 탁자 · 비스듬 — 3D 모형"
+  },
+  {
+   "id": "p12_coffee_table_옆",
+   "인물": "소품",
+   "씨앗": 71123,
+   "배치": "입체/큐원소품/coffee_table_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single low rectangular coffee table in medium warm brown wood with big rounded corners and thick legs, nothing on top, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/coffee_table_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/coffee_table_옆_깊이.png",
+    "윤곽": "입체/큐원소품/coffee_table_옆_윤곽.png"
+   },
+   "키": "coffee_table",
+   "비고": "12 거실 탁자 · 옆 — 3D 모형"
+  },
+  {
+   "id": "p13_cloth_table_정면",
+   "인물": "소품",
+   "씨앗": 71131,
+   "배치": "입체/큐원소품/cloth_table_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single four-person rectangular dining table covered with a plain white tablecloth hanging evenly on all four sides, nothing on top, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/cloth_table_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/cloth_table_정면_깊이.png",
+    "윤곽": "입체/큐원소품/cloth_table_정면_윤곽.png"
+   },
+   "키": "cloth_table",
+   "비고": "13 식탁(식탁보) · 정면 — 3D 도형"
+  },
+  {
+   "id": "p13_cloth_table_비스듬",
+   "인물": "소품",
+   "씨앗": 71132,
+   "배치": "입체/큐원소품/cloth_table_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single four-person rectangular dining table covered with a plain white tablecloth hanging evenly on all four sides, nothing on top, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/cloth_table_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/cloth_table_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/cloth_table_비스듬_윤곽.png"
+   },
+   "키": "cloth_table",
+   "비고": "13 식탁(식탁보) · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p13_cloth_table_옆",
+   "인물": "소품",
+   "씨앗": 71133,
+   "배치": "입체/큐원소품/cloth_table_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a single four-person rectangular dining table covered with a plain white tablecloth hanging evenly on all four sides, nothing on top, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/cloth_table_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/cloth_table_옆_깊이.png",
+    "윤곽": "입체/큐원소품/cloth_table_옆_윤곽.png"
+   },
+   "키": "cloth_table",
+   "비고": "13 식탁(식탁보) · 옆 — 3D 도형"
+  },
+  {
+   "id": "p14_sofa_정면",
+   "인물": "소품",
+   "씨앗": 71141,
+   "배치": "입체/큐원소품/sofa_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a small two-seat fabric sofa in a soft muted color with wooden legs, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/sofa_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/sofa_정면_깊이.png",
+    "윤곽": "입체/큐원소품/sofa_정면_윤곽.png"
+   },
+   "키": "sofa",
+   "비고": "14 2인 소파 · 정면 — 3D 모형"
+  },
+  {
+   "id": "p14_sofa_비스듬",
+   "인물": "소품",
+   "씨앗": 71142,
+   "배치": "입체/큐원소품/sofa_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a small two-seat fabric sofa in a soft muted color with wooden legs, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/sofa_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/sofa_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/sofa_비스듬_윤곽.png"
+   },
+   "키": "sofa",
+   "비고": "14 2인 소파 · 비스듬 — 3D 모형"
+  },
+  {
+   "id": "p14_sofa_옆",
+   "인물": "소품",
+   "씨앗": 71143,
+   "배치": "입체/큐원소품/sofa_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a small two-seat fabric sofa in a soft muted color with wooden legs, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/sofa_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/sofa_옆_깊이.png",
+    "윤곽": "입체/큐원소품/sofa_옆_윤곽.png"
+   },
+   "키": "sofa",
+   "비고": "14 2인 소파 · 옆 — 3D 모형"
+  },
+  {
+   "id": "p15_dining_table_정면",
+   "인물": "소품",
+   "씨앗": 71151,
+   "배치": "입체/큐원소품/dining_table_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a plain wooden dining table for four, nothing on top, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/dining_table_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/dining_table_정면_깊이.png",
+    "윤곽": "입체/큐원소품/dining_table_정면_윤곽.png"
+   },
+   "키": "dining_table",
+   "비고": "15 식탁 · 정면 — 3D 모형"
+  },
+  {
+   "id": "p15_dining_table_비스듬",
+   "인물": "소품",
+   "씨앗": 71152,
+   "배치": "입체/큐원소품/dining_table_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a plain wooden dining table for four, nothing on top, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/dining_table_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/dining_table_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/dining_table_비스듬_윤곽.png"
+   },
+   "키": "dining_table",
+   "비고": "15 식탁 · 비스듬 — 3D 모형"
+  },
+  {
+   "id": "p15_dining_table_옆",
+   "인물": "소품",
+   "씨앗": 71153,
+   "배치": "입체/큐원소품/dining_table_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a plain wooden dining table for four, nothing on top, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/dining_table_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/dining_table_옆_깊이.png",
+    "윤곽": "입체/큐원소품/dining_table_옆_윤곽.png"
+   },
+   "키": "dining_table",
+   "비고": "15 식탁 · 옆 — 3D 모형"
+  },
+  {
+   "id": "p16_wood_chair_정면",
+   "인물": "소품",
+   "씨앗": 71161,
+   "배치": "입체/큐원소품/wood_chair_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a simple wooden kitchen chair, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/wood_chair_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/wood_chair_정면_깊이.png",
+    "윤곽": "입체/큐원소품/wood_chair_정면_윤곽.png"
+   },
+   "키": "wood_chair",
+   "비고": "16 나무 의자 · 정면 — 3D 모형"
+  },
+  {
+   "id": "p16_wood_chair_비스듬",
+   "인물": "소품",
+   "씨앗": 71162,
+   "배치": "입체/큐원소품/wood_chair_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a simple wooden kitchen chair, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/wood_chair_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/wood_chair_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/wood_chair_비스듬_윤곽.png"
+   },
+   "키": "wood_chair",
+   "비고": "16 나무 의자 · 비스듬 — 3D 모형"
+  },
+  {
+   "id": "p16_wood_chair_옆",
+   "인물": "소품",
+   "씨앗": 71163,
+   "배치": "입체/큐원소품/wood_chair_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a simple wooden kitchen chair, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/wood_chair_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/wood_chair_옆_깊이.png",
+    "윤곽": "입체/큐원소품/wood_chair_옆_윤곽.png"
+   },
+   "키": "wood_chair",
+   "비고": "16 나무 의자 · 옆 — 3D 모형"
+  },
+  {
+   "id": "p17_drawers_정면",
+   "인물": "소품",
+   "씨앗": 71171,
+   "배치": "입체/큐원소품/drawers_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a wooden chest of four drawers with round knobs, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/drawers_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/drawers_정면_깊이.png",
+    "윤곽": "입체/큐원소품/drawers_정면_윤곽.png"
+   },
+   "키": "drawers",
+   "비고": "17 3단 서랍장 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p17_drawers_비스듬",
+   "인물": "소품",
+   "씨앗": 71172,
+   "배치": "입체/큐원소품/drawers_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a wooden chest of four drawers with round knobs, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/drawers_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/drawers_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/drawers_비스듬_윤곽.png"
+   },
+   "키": "drawers",
+   "비고": "17 3단 서랍장 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p17_drawers_옆",
+   "인물": "소품",
+   "씨앗": 71173,
+   "배치": "입체/큐원소품/drawers_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a wooden chest of four drawers with round knobs, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/drawers_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/drawers_옆_깊이.png",
+    "윤곽": "입체/큐원소품/drawers_옆_윤곽.png"
+   },
+   "키": "drawers",
+   "비고": "17 3단 서랍장 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p18_crt_tv_정면",
+   "인물": "소품",
+   "씨앗": 71181,
+   "배치": "입체/큐원소품/crt_tv_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a 1990s boxy CRT television with a wooden-look cabinet, a blank dark screen and two dials, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/crt_tv_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/crt_tv_정면_깊이.png",
+    "윤곽": "입체/큐원소품/crt_tv_정면_윤곽.png"
+   },
+   "키": "crt_tv",
+   "비고": "18 브라운관 TV · 정면 — 3D 도형"
+  },
+  {
+   "id": "p18_crt_tv_비스듬",
+   "인물": "소품",
+   "씨앗": 71182,
+   "배치": "입체/큐원소품/crt_tv_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a 1990s boxy CRT television with a wooden-look cabinet, a blank dark screen and two dials, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/crt_tv_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/crt_tv_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/crt_tv_비스듬_윤곽.png"
+   },
+   "키": "crt_tv",
+   "비고": "18 브라운관 TV · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p18_crt_tv_옆",
+   "인물": "소품",
+   "씨앗": 71183,
+   "배치": "입체/큐원소품/crt_tv_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a 1990s boxy CRT television with a wooden-look cabinet, a blank dark screen and two dials, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/crt_tv_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/crt_tv_옆_깊이.png",
+    "윤곽": "입체/큐원소품/crt_tv_옆_윤곽.png"
+   },
+   "키": "crt_tv",
+   "비고": "18 브라운관 TV · 옆 — 3D 도형"
+  },
+  {
+   "id": "p19_fridge_정면",
+   "인물": "소품",
+   "씨앗": 71191,
+   "배치": "입체/큐원소품/fridge_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a two-door 1990s refrigerator in pale ivory, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/fridge_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/fridge_정면_깊이.png",
+    "윤곽": "입체/큐원소품/fridge_정면_윤곽.png"
+   },
+   "키": "fridge",
+   "비고": "19 냉장고 · 정면 — 3D 모형"
+  },
+  {
+   "id": "p19_fridge_비스듬",
+   "인물": "소품",
+   "씨앗": 71192,
+   "배치": "입체/큐원소품/fridge_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a two-door 1990s refrigerator in pale ivory, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/fridge_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/fridge_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/fridge_비스듬_윤곽.png"
+   },
+   "키": "fridge",
+   "비고": "19 냉장고 · 비스듬 — 3D 모형"
+  },
+  {
+   "id": "p19_fridge_옆",
+   "인물": "소품",
+   "씨앗": 71193,
+   "배치": "입체/큐원소품/fridge_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a two-door 1990s refrigerator in pale ivory, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/fridge_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/fridge_옆_깊이.png",
+    "윤곽": "입체/큐원소품/fridge_옆_윤곽.png"
+   },
+   "키": "fridge",
+   "비고": "19 냉장고 · 옆 — 3D 모형"
+  },
+  {
+   "id": "p20_tape_measure_비스듬",
+   "인물": "소품",
+   "씨앗": 71202,
+   "배치": "입체/큐원소품/tape_measure_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a yellow tape measure with a little tape pulled out, no numbers on the tape, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/tape_measure_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/tape_measure_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/tape_measure_비스듬_윤곽.png"
+   },
+   "키": "tape_measure",
+   "비고": "20 줄자 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p20_tape_measure_옆",
+   "인물": "소품",
+   "씨앗": 71203,
+   "배치": "입체/큐원소품/tape_measure_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a yellow tape measure with a little tape pulled out, no numbers on the tape, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/tape_measure_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/tape_measure_옆_깊이.png",
+    "윤곽": "입체/큐원소품/tape_measure_옆_윤곽.png"
+   },
+   "키": "tape_measure",
+   "비고": "20 줄자 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p21_mug_비스듬",
+   "인물": "소품",
+   "씨앗": 71212,
+   "배치": "입체/큐원소품/mug_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a plain white ceramic mug, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/mug_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/mug_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/mug_비스듬_윤곽.png"
+   },
+   "키": "mug",
+   "비고": "21 머그컵 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p21_mug_옆",
+   "인물": "소품",
+   "씨앗": 71213,
+   "배치": "입체/큐원소품/mug_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a plain white ceramic mug, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/mug_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/mug_옆_깊이.png",
+    "윤곽": "입체/큐원소품/mug_옆_윤곽.png"
+   },
+   "키": "mug",
+   "비고": "21 머그컵 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p22_rubber_plant_정면",
+   "인물": "소품",
+   "씨앗": 71221,
+   "배치": "입체/큐원소품/rubber_plant_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a rubber plant with big glossy dark green leaves in a terracotta pot, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/rubber_plant_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/rubber_plant_정면_깊이.png",
+    "윤곽": "입체/큐원소품/rubber_plant_정면_윤곽.png"
+   },
+   "키": "rubber_plant",
+   "비고": "22 고무나무 화분 · 정면 — 3D 모형"
+  },
+  {
+   "id": "p22_rubber_plant_비스듬",
+   "인물": "소품",
+   "씨앗": 71222,
+   "배치": "입체/큐원소품/rubber_plant_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a rubber plant with big glossy dark green leaves in a terracotta pot, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/rubber_plant_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/rubber_plant_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/rubber_plant_비스듬_윤곽.png"
+   },
+   "키": "rubber_plant",
+   "비고": "22 고무나무 화분 · 비스듬 — 3D 모형"
+  },
+  {
+   "id": "p22_rubber_plant_옆",
+   "인물": "소품",
+   "씨앗": 71223,
+   "배치": "입체/큐원소품/rubber_plant_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a rubber plant with big glossy dark green leaves in a terracotta pot, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/rubber_plant_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/rubber_plant_옆_깊이.png",
+    "윤곽": "입체/큐원소품/rubber_plant_옆_윤곽.png"
+   },
+   "키": "rubber_plant",
+   "비고": "22 고무나무 화분 · 옆 — 3D 모형"
+  },
+  {
+   "id": "p23_box_정면",
+   "인물": "소품",
+   "씨앗": 71231,
+   "배치": "입체/큐원소품/box_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a cardboard moving box taped shut, with a blank label, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/box_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/box_정면_깊이.png",
+    "윤곽": "입체/큐원소품/box_정면_윤곽.png"
+   },
+   "키": "box",
+   "비고": "23 이삿짐 상자 · 정면 — 3D 모형"
+  },
+  {
+   "id": "p23_box_비스듬",
+   "인물": "소품",
+   "씨앗": 71232,
+   "배치": "입체/큐원소품/box_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a cardboard moving box taped shut, with a blank label, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/box_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/box_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/box_비스듬_윤곽.png"
+   },
+   "키": "box",
+   "비고": "23 이삿짐 상자 · 비스듬 — 3D 모형"
+  },
+  {
+   "id": "p23_box_옆",
+   "인물": "소품",
+   "씨앗": 71233,
+   "배치": "입체/큐원소품/box_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a cardboard moving box taped shut, with a blank label, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/box_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/box_옆_깊이.png",
+    "윤곽": "입체/큐원소품/box_옆_윤곽.png"
+   },
+   "키": "box",
+   "비고": "23 이삿짐 상자 · 옆 — 3D 모형"
+  },
+  {
+   "id": "p24_box_stack_정면",
+   "인물": "소품",
+   "씨앗": 71241,
+   "배치": "입체/큐원소품/box_stack_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a stack of three cardboard moving boxes of different sizes, taped shut, blank labels, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/box_stack_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/box_stack_정면_깊이.png",
+    "윤곽": "입체/큐원소품/box_stack_정면_윤곽.png"
+   },
+   "키": "box_stack",
+   "비고": "24 이삿짐 상자 더미 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p24_box_stack_비스듬",
+   "인물": "소품",
+   "씨앗": 71242,
+   "배치": "입체/큐원소품/box_stack_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a stack of three cardboard moving boxes of different sizes, taped shut, blank labels, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/box_stack_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/box_stack_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/box_stack_비스듬_윤곽.png"
+   },
+   "키": "box_stack",
+   "비고": "24 이삿짐 상자 더미 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p24_box_stack_옆",
+   "인물": "소품",
+   "씨앗": 71243,
+   "배치": "입체/큐원소품/box_stack_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a stack of three cardboard moving boxes of different sizes, taped shut, blank labels, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/box_stack_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/box_stack_옆_깊이.png",
+    "윤곽": "입체/큐원소품/box_stack_옆_윤곽.png"
+   },
+   "키": "box_stack",
+   "비고": "24 이삿짐 상자 더미 · 옆 — 3D 도형"
+  },
+  {
+   "id": "p25_bedding_정면",
+   "인물": "소품",
+   "씨앗": 71251,
+   "배치": "입체/큐원소품/bedding_정면_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a rolled-up soft blanket with a pastel pattern tied with a rope, front view, alone and centered.",
+   "3D배경": "입체/큐원소품/bedding_정면_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/bedding_정면_깊이.png",
+    "윤곽": "입체/큐원소품/bedding_정면_윤곽.png"
+   },
+   "키": "bedding",
+   "비고": "25 개어 둔 이불 · 정면 — 3D 도형"
+  },
+  {
+   "id": "p25_bedding_비스듬",
+   "인물": "소품",
+   "씨앗": 71252,
+   "배치": "입체/큐원소품/bedding_비스듬_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a rolled-up soft blanket with a pastel pattern tied with a rope, three-quarter view, seen from slightly above, alone and centered.",
+   "3D배경": "입체/큐원소품/bedding_비스듬_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/bedding_비스듬_깊이.png",
+    "윤곽": "입체/큐원소품/bedding_비스듬_윤곽.png"
+   },
+   "키": "bedding",
+   "비고": "25 개어 둔 이불 · 비스듬 — 3D 도형"
+  },
+  {
+   "id": "p25_bedding_옆",
+   "인물": "소품",
+   "씨앗": 71253,
+   "배치": "입체/큐원소품/bedding_옆_색.png",
+   "배치캔버스": true,
+   "지시문": "A prop model sheet drawing of a rolled-up soft blanket with a pastel pattern tied with a rope, side view, alone and centered.",
+   "3D배경": "입체/큐원소품/bedding_옆_색.png",
+   "뼈대": {
+    "깊이": "입체/큐원소품/bedding_옆_깊이.png",
+    "윤곽": "입체/큐원소품/bedding_옆_윤곽.png"
+   },
+   "키": "bedding",
+   "비고": "25 개어 둔 이불 · 옆 — 3D 도형"
+  }
+ ],
+ "풍경": []
+}

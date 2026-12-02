@@ -1,0 +1,147 @@
+{
+ "화": "큐원배경판",
+ "기준만": false,
+ "기준다시": [],
+ "변형끔": true,
+ "레트로끔": true,
+ "따름재시도": 0,
+ "읽기크기": 0,
+ "인물축소": 512,
+ "걸음": 4,
+ "장수": 2,
+ "덧칠": {
+  "소품도": true,
+  "세기": 0.45
+ },
+ "초당": 8,
+ "설명": "1화 재제작 5단계: 배경판 세트 11곳(3D 세트 셀·깊이·윤곽) → 큐원 4걸음 + 자체 모델 덧칠. 옛 painter 배경판(s01L본편*_배경판)은 지우지 않고 참고용. [감독 12-02 10:50 줄임: 장소 7곳 대표 1장 + 컷 전용 2장. 나머지는 큐원배경판_1화_보류분.json 에 보관, 시간대 다른 곳은 색만 바꿈]",
+ "그림": [
+  {
+   "id": "거실_아침_중간",
+   "인물": "배경",
+   "씨앗": 81036,
+   "배치": "입체/세트/s01L_거실_아침/거실_중간_셀.png",
+   "배치캔버스": true,
+   "지시문": "Background art of the living room of an old small Korean apartment from the 1990s in the morning, bright soft daylight, with nobody in it. Living room details: a worn two-seat sofa with a white lace cover, a glass-top low table, a small cathode-ray tube television on a cherry-colored cabinet, a potted rubber plant by the window, floral curtains on both sides of the balcony window, cherry-colored baseboards and ceiling molding, a long fluorescent ceiling light, a framed picture on the wall, two cardboard moving boxes in a corner, wall sockets and a light switch. Walls: flowered wallpaper with cherry-colored molding.",
+   "3D배경": "입체/세트/s01L_거실_아침/거실_중간_셀.png",
+   "뼈대": {
+    "깊이": "입체/세트/s01L_거실_아침/거실_중간_깊이8.png",
+    "윤곽": "입체/세트/s01L_거실_아침/거실_중간_윤곽.png"
+   },
+   "비고": "배경판 거실 아침 거실_중간 — 3D 세트 s01L_거실_아침"
+  },
+  {
+   "id": "무대_무대_중간",
+   "인물": "배경",
+   "씨앗": 81078,
+   "배치": "입체/세트/s01L_무대_무대/무대_중간_셀.png",
+   "배치캔버스": true,
+   "지시문": "Background art of an imaginary theatrical stage on a theatrical stage under spotlights, with nobody in it. Walls:  ( , ·  ).",
+   "3D배경": "입체/세트/s01L_무대_무대/무대_중간_셀.png",
+   "뼈대": {
+    "깊이": "입체/세트/s01L_무대_무대/무대_중간_깊이8.png",
+    "윤곽": "입체/세트/s01L_무대_무대/무대_중간_윤곽.png"
+   },
+   "비고": "배경판 무대 무대 무대_중간 — 3D 세트 s01L_무대_무대"
+  },
+  {
+   "id": "방_밤_중간",
+   "인물": "배경",
+   "씨앗": 81120,
+   "배치": "입체/세트/s01L_방_밤/방_중간_셀.png",
+   "배치캔버스": true,
+   "지시문": "Background art of a small bedroom of an old Korean apartment from the 1990s at night, warm indoor lamp light, dark blue night outside the window, with nobody in it. Moving-in details: two or three cardboard moving boxes stacked in a corner, a neatly folded blanket on the floor, a small white plastic three-drawer chest, faded floral curtains on both sides of the window, a long fluorescent ceiling light, cherry-colored baseboards and ceiling molding, a small wall clock, a light switch and a wall socket, and a cheap fabric zip-up wardrobe against the wall. Walls: flowered wallpaper with cherry-colored molding.",
+   "3D배경": "입체/세트/s01L_방_밤/방_중간_셀.png",
+   "뼈대": {
+    "깊이": "입체/세트/s01L_방_밤/방_중간_깊이8.png",
+    "윤곽": "입체/세트/s01L_방_밤/방_중간_윤곽.png"
+   },
+   "비고": "배경판 방 밤 방_중간 — 3D 세트 s01L_방_밤"
+  },
+  {
+   "id": "부동산앞_낮_중간",
+   "인물": "배경",
+   "씨앗": 81162,
+   "배치": "입체/세트/s01L_부동산앞_낮/부동산앞_중간_셀.png",
+   "배치캔버스": true,
+   "지시문": "Background art of the street in front of a small old real estate agency shop in the daytime, clear bright daylight, with nobody in it. Walls:    (   ).",
+   "3D배경": "입체/세트/s01L_부동산앞_낮/부동산앞_중간_셀.png",
+   "뼈대": {
+    "깊이": "입체/세트/s01L_부동산앞_낮/부동산앞_중간_깊이8.png",
+    "윤곽": "입체/세트/s01L_부동산앞_낮/부동산앞_중간_윤곽.png"
+   },
+   "비고": "배경판 부동산앞 낮 부동산앞_중간 — 3D 세트 s01L_부동산앞_낮"
+  },
+  {
+   "id": "식탁_밤_중간",
+   "인물": "배경",
+   "씨앗": 81246,
+   "배치": "입체/세트/s01L_식탁_밤/식탁_중간_셀.png",
+   "배치캔버스": true,
+   "지시문": "Background art of the dining area with a dining table in an old small Korean apartment from the 1990s at night, warm indoor lamp light, dark blue night outside the window, with nobody in it. Along the near wall: a low cream shelf with a microwave on it, a small trash bin, two cardboard moving boxes stacked in the corner, cherry-colored baseboards and ceiling molding. Walls:  (  ).",
+   "3D배경": "입체/세트/s01L_식탁_밤/식탁_중간_셀.png",
+   "뼈대": {
+    "깊이": "입체/세트/s01L_식탁_밤/식탁_중간_깊이8.png",
+    "윤곽": "입체/세트/s01L_식탁_밤/식탁_중간_윤곽.png"
+   },
+   "비고": "배경판 식탁 밤 식탁_중간 — 3D 세트 s01L_식탁_밤"
+  },
+  {
+   "id": "식탁_밤_컷k08b",
+   "인물": "배경",
+   "씨앗": 81253,
+   "배치": "입체/세트/s01L_식탁_밤/식탁_컷k08b_셀.png",
+   "배치캔버스": true,
+   "지시문": "Background art of the dining area with a dining table in an old small Korean apartment from the 1990s at night, warm indoor lamp light, dark blue night outside the window, with nobody in it. Along the near wall: a low cream shelf with a microwave on it, a small trash bin, two cardboard moving boxes stacked in the corner, cherry-colored baseboards and ceiling molding. Walls:  (  ).",
+   "3D배경": "입체/세트/s01L_식탁_밤/식탁_컷k08b_셀.png",
+   "뼈대": {
+    "깊이": "입체/세트/s01L_식탁_밤/식탁_컷k08b_깊이8.png",
+    "윤곽": "입체/세트/s01L_식탁_밤/식탁_컷k08b_윤곽.png"
+   },
+   "비고": "배경판 식탁 밤 식탁_컷k08b — 3D 세트 s01L_식탁_밤"
+  },
+  {
+   "id": "식탁_밤_컷k12e",
+   "인물": "배경",
+   "씨앗": 81260,
+   "배치": "입체/세트/s01L_식탁_밤/식탁_컷k12e_셀.png",
+   "배치캔버스": true,
+   "지시문": "Background art of the dining area with a dining table in an old small Korean apartment from the 1990s at night, warm indoor lamp light, dark blue night outside the window, with nobody in it. Along the near wall: a low cream shelf with a microwave on it, a small trash bin, two cardboard moving boxes stacked in the corner, cherry-colored baseboards and ceiling molding. Walls:  (  ).",
+   "3D배경": "입체/세트/s01L_식탁_밤/식탁_컷k12e_셀.png",
+   "뼈대": {
+    "깊이": "입체/세트/s01L_식탁_밤/식탁_컷k12e_깊이8.png",
+    "윤곽": "입체/세트/s01L_식탁_밤/식탁_컷k12e_윤곽.png"
+   },
+   "비고": "배경판 식탁 밤 식탁_컷k12e — 3D 세트 s01L_식탁_밤"
+  },
+  {
+   "id": "아파트앞_새벽_중간",
+   "인물": "배경",
+   "씨앗": 81386,
+   "배치": "입체/세트/s01L_아파트앞_새벽/아파트앞_중간_셀.png",
+   "배치캔버스": true,
+   "지시문": "Background art of the front of a very old gray four-story apartment building with a cracked entrance at early dawn, pale cold blue light, with nobody in it. Walls:      ,   .",
+   "3D배경": "입체/세트/s01L_아파트앞_새벽/아파트앞_중간_셀.png",
+   "뼈대": {
+    "깊이": "입체/세트/s01L_아파트앞_새벽/아파트앞_중간_깊이8.png",
+    "윤곽": "입체/세트/s01L_아파트앞_새벽/아파트앞_중간_윤곽.png"
+   },
+   "비고": "배경판 아파트앞 새벽 아파트앞_중간 — 3D 세트 s01L_아파트앞_새벽"
+  },
+  {
+   "id": "현관_오후_중간",
+   "인물": "배경",
+   "씨앗": 81470,
+   "배치": "입체/세트/s01L_현관_오후/현관_중간_셀.png",
+   "배치캔버스": true,
+   "지시문": "Background art of the small entrance hall with a shoe area of an old Korean apartment from the 1990s in the afternoon, warm slanting sunlight, with nobody in it. Entrance details: the thick green steel front door stands wide open and through it the outdoor corridor with its gray railing is visible, a gray cement entry floor with a raised light-beige tiled floor step and a cherry-colored edge strip, a cherry-colored shoe cabinet with a small mirror, a round motion-sensor ceiling light and a fluorescent light, an umbrella stand by the door, a small doormat, a fuse box and an intercom on the wall, a coat hanging on a wall hook, a small potted plant on the shoe cabinet, and an opening with a cherry-colored frame leading into the apartment. Walls:   ,  .",
+   "3D배경": "입체/세트/s01L_현관_오후/현관_중간_셀.png",
+   "뼈대": {
+    "깊이": "입체/세트/s01L_현관_오후/현관_중간_깊이8.png",
+    "윤곽": "입체/세트/s01L_현관_오후/현관_중간_윤곽.png"
+   },
+   "비고": "배경판 현관 오후 현관_중간 — 3D 세트 s01L_현관_오후"
+  }
+ ],
+ "풍경": []
+}

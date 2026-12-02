@@ -88,5 +88,40 @@ class JJLoadLatent:
         return (dict(torch.load(os.path.join(_dir(), os.path.basename(name) + ".lat.pt"), map_location="cpu", weights_only=True)),)
 
 
-NODE_CLASS_MAPPINGS = {"JJSaveCond": JJSaveCond, "JJLoadCond": JJLoadCond, "JJSaveLatent": JJSaveLatent, "JJLoadLatent": JJLoadLatent}
+class _OnceClip:
+    """긍정 쪽 읽기 결과를 부정 쪽에도 그대로 돌려준다(읽는 모델은 한 번만 돈다). 부정 쪽 결과는 그리기에서 안 쓴다."""
+    def __init__(self, clip): self._c = clip; self._r = None
+    def tokenize(self, *a, **k): return self._c.tokenize(*a, **k)
+    def encode_from_tokens_scheduled(self, tokens, *a, **k):
+        if self._r is None: self._r = self._c.encode_from_tokens_scheduled(tokens, *a, **k)
+        return self._r
+    def __getattr__(self, n): return getattr(self._c, n)
+
+
+class JJTextEncodeQwenImage21Once:
+    @classmethod
+    def INPUT_TYPES(cls):
+        opt = {"image_%d" % i: ("IMAGE",) for i in range(1, 17)}
+        return {"required": {"clip": ("CLIP",), "prompt": ("STRING", {"multiline": True, "default": ""}),
+                             "resolution": ("INT", {"default": 0, "min": 0, "max": 4096, "step": 32})},
+                "optional": dict({"vae": ("VAE",)}, **opt)}
+    RETURN_TYPES = ("CONDITIONING", "CONDITIONING", "LATENT")
+    FUNCTION = "run"
+    CATEGORY = "jipjini"
+
+    def run(self, clip, prompt, resolution=0, vae=None, **kw):
+        from comfy_extras.nodes_qwen import TextEncodeQwenImage21 as N
+        imgs = {k: v for k, v in kw.items() if k.startswith("image_") and v is not None}
+        def go(c):
+            o = N.execute(c, prompt, "", vae=vae, resolution=resolution, images=imgs)
+            r = getattr(o, "args", None) or getattr(o, "result", None) or tuple(o)
+            return tuple(r)
+        try:
+            return go(_OnceClip(clip))
+        except Exception as e:
+            print("[집지니] 읽기 한 번 노드 실패, 원래 방식으로 읽음:", str(e)[:200], flush=True)
+            return go(clip)
+
+
+NODE_CLASS_MAPPINGS = {"JJSaveCond": JJSaveCond, "JJLoadCond": JJLoadCond, "JJSaveLatent": JJSaveLatent, "JJLoadLatent": JJLoadLatent, "JJTextEncodeQwenImage21Once": JJTextEncodeQwenImage21Once}
 NODE_DISPLAY_NAME_MAPPINGS = {"JJSaveCond": "집지니 읽은 결과 보관", "JJLoadCond": "집지니 읽은 결과 불러오기", "JJSaveLatent": "집지니 빈 그림판 보관", "JJLoadLatent": "집지니 빈 그림판 불러오기"}

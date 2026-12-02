@@ -341,7 +341,11 @@ def wf_read21(ref, pose, prompt, key, res=1024, te=None, layout=None, extra=()):
     n = 1 + bool(pose) + bool(layout)
     for i, x in enumerate(extra or ()):   # 덧붙임 참고 그림(배경판 참고 방식 B: <image4>). 읽기 노드는 16장까지 받음(nodes_qwen.py Autogrow image_1~16)
         wf[str(40 + i)] = {"class_type": "LoadImage", "inputs": {"image": comfy.to_input(x)}}; enc[f"images.image_{n + 1 + i}"] = [str(40 + i), 0]
-    wf["6"] = {"class_type": "TextEncodeQwenImage21", "inputs": enc}
+    if comfy.has_node("JJTextEncodeQwenImage21Once"):   # 부정 쪽 읽기를 건너뛰어 읽기 시간 절반(2026-12-02 감독)
+        enc = {("image_" + k.split("image_")[1] if k.startswith("images.image_") else k): v for k, v in enc.items() if k != "negative_prompt"}
+        wf["6"] = {"class_type": "JJTextEncodeQwenImage21Once", "inputs": enc}
+    else:
+        wf["6"] = {"class_type": "TextEncodeQwenImage21", "inputs": enc}
     wf["20"] = {"class_type": "JJSaveCond", "inputs": {"conditioning": ["6", 0], "name": key}}
     wf["22"] = {"class_type": "JJSaveLatent", "inputs": {"latent": ["6", 2], "name": key}}
     return wf
