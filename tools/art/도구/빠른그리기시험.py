@@ -48,7 +48,7 @@ LIC = {"ByteDance/Hyper-SD": "CreativeML Open RAIL++-M(LICENSE.md 「For other S
        "ByteDance/SDXL-Lightning": "openrail++(모델 카드 표기)"}
 OK_NAME = re.compile(r"^(Hyper-SDXL-[0-9]+steps?(-CFG)?-lora|sdxl_lightning_[0-9]step_lora)\.safetensors$")   # SDXL 만. FLUX·SD3·SD15 는 이름에서 막힘
 ROUNDS = {"1차": ["기준", "H8C", "L8"], "2차": ["기준", "H4", "L4"], "덧칠": ["기준", "H8C", "L8", "L8N", "L8C"]}
-PREFER = {"1차": ["H8C", "L8"], "덧칠": ["H8C", "L8N", "L8C", "L8"], "2차": []}   # 2차(4걸음)는 보고만
+PREFER = {"1차": ["H8C", "L8"], "덧칠": ["L8C", "H8C", "L8N", "L8"], "2차": []}   # 2차(4걸음)는 보고만
 LOCK_STALE = 6 * 3600
 WAIT_COMFY = 20 * 60
 MAX_REQUEUE = 30
