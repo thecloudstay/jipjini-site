@@ -111,8 +111,9 @@ ASSET_WORDS = {
     "쓰레기통": ["trashcan", "bin"], "이삿짐상자": ["cardboardbox", "box"], "브라운관TV": ["televisionvintage", "television"], "TV장식장": ["cabinettelevision", "cabinet"],
     "화분": ["pottedplant", "plant"], "신발장": ["bookcaseclosed", "cabinet"], "스탠드": ["lampsquaretable", "lamp"], "서랍장": ["drawer", "cabinet"],
     "옷장": ["wardrobe", "closet"], "노트북": ["laptop"], "관목": ["bush"], "머그": ["mug"], "방문": ["doorway"], "거울": ["mirror"], "전기밥솥": ["ricecooker", "toaster"], "자판기": ["vending"], "가로수": ["tree"], "단지나무": ["tree"],
+    "공중전화": ["phone", "booth"], "볼라드": ["bollard", "post"], "평상": ["bench", "platform"], "우체통": ["mailbox", "postbox"], "전봇대": ["pole"], "가로등": ["streetlight", "lamp"], "입간판": ["sign"],
 }
-ASSET_PACKS = ["kenney_furniture_kit", "kaykit_furniture_bits", "kenney_furniture_pack_2018", "polyhaven_all_models", "kenney_nature_kit", "quaternius_stylized_nature_megakit"]
+ASSET_PACKS = ["kenney_car_kit", "kenney_retro_urban_kit", "kenney_city_kit_commercial", "kenney_furniture_kit", "kaykit_furniture_bits", "kenney_furniture_pack_2018", "polyhaven_all_models", "kenney_nature_kit", "quaternius_stylized_nature_megakit"]
 
 
 def _load(p, d=None):

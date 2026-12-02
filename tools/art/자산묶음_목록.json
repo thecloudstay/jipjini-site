@@ -974,6 +974,80 @@
    "작품": [
     "공통"
    ]
+  },
+  {
+   "id": "kenney_car_kit",
+   "창고": "Kenney",
+   "이름": "Car Kit",
+   "갈래": "도시",
+   "꼬리표": [
+    "차",
+    "트럭",
+    "승합차",
+    "경차"
+   ],
+   "방식": "쪽찾기",
+   "쪽주소": "https://kenney.nl/assets/car-kit",
+   "무늬": "https?://kenney\\.nl/media/pages/assets/[^\\\"'\\s]+?\\.zip",
+   "조건확인무늬": "CC0",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "kenney.nl 쪽 License: Creative Commons CC0(2026-12-02 감독 확인)",
+   "예상MB": 5,
+   "확인날짜": "2026-12-02",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_retro_urban_kit",
+   "창고": "Kenney",
+   "이름": "Retro Urban Kit",
+   "갈래": "도시",
+   "꼬리표": [
+    "도시",
+    "거리",
+    "소품",
+    "레트로"
+   ],
+   "방식": "쪽찾기",
+   "쪽주소": "https://kenney.nl/assets/retro-urban-kit",
+   "무늬": "https?://kenney\\.nl/media/pages/assets/[^\\\"'\\s]+?\\.zip",
+   "조건확인무늬": "CC0",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "kenney.nl 쪽 License: Creative Commons CC0(2026-12-02 감독 확인)",
+   "예상MB": 10,
+   "확인날짜": "2026-12-02",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
+  },
+  {
+   "id": "kenney_city_kit_commercial",
+   "창고": "Kenney",
+   "이름": "City Kit (Commercial)",
+   "갈래": "도시",
+   "꼬리표": [
+    "가게",
+    "간판",
+    "거리"
+   ],
+   "방식": "쪽찾기",
+   "쪽주소": "https://kenney.nl/assets/city-kit-commercial",
+   "무늬": "https?://kenney\\.nl/media/pages/assets/[^\\\"'\\s]+?\\.zip",
+   "조건확인무늬": "CC0",
+   "이용조건": "CC0 1.0",
+   "조건주소": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "조건근거": "kenney.nl 쪽 License: Creative Commons CC0(2026-12-02 감독 확인)",
+   "예상MB": 8,
+   "확인날짜": "2026-12-02",
+   "상태": "받기",
+   "작품": [
+    "공통"
+   ]
   }
  ]
 }
