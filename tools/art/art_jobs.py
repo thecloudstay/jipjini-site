@@ -119,7 +119,10 @@ def _gate(j):
     """큐원 전면 문 막기 → 거절 까닭(통과면 "")."""
     w = (j or {}).get("작업"); jobs, tools = _solo_lists()
     if w in jobs: return f"자체 모델 단독 그리기({w}) 거절 — 큐원 4걸음 + 덧칠로만 그림(대표 12-02 09:49 뿌리 고침)"
-    if w == "실행" and str(j.get("파일") or "") in tools: return f"단독 그리기 도구({j.get('파일')}) 거절 — 큐원 4걸음 + 덧칠로만 그림"
+    if w == "실행" and str(j.get("파일") or "") in tools:
+        # 2026-12-02 감독: 빠른그리기시험 의 「덧칠」 걸음은 큐원이 그린 그림을 입력으로 덧칠 걸음만 시험함(새로 그리지 않음) → 통과. 1차·2차(단독 그리기)는 계속 거절.
+        if str(j.get("파일")) == "빠른그리기시험" and (j.get("인자") or [""])[0] == "덧칠": return ""
+        return f"단독 그리기 도구({j.get('파일')}) 거절 — 큐원 4걸음 + 덧칠로만 그림"
     if w == "큐원":
         rn = str(j.get("회차") or "")
         if not SAFE.match(rn): return ""

@@ -374,7 +374,11 @@ def judge(rows, k, base="기준"):
     B = {r["주문"]: r for r in rows if r["변형"] == base}
     C = {r["주문"]: r for r in rows if r["변형"] == k}
     why = []
-    tb, tc = mean([r.get("실행초") for r in B.values()]), mean([r.get("실행초") for r in C.values()])
+    # 2026-12-02 감독: 첫 장은 학습 파일 올리는 시간이 섞이므로(실제 작업에선 한 번만) 속도 계산에서 뺀다. 장수가 3장 이하면 그대로.
+    def _warm(D):
+        v = [r for r in D.values()]
+        return [r.get("실행초") for r in v[1:]] if len(v) > 3 else [r.get("실행초") for r in v]
+    tb, tc = mean(_warm(B)), mean(_warm(C))
     if not (tb and tc): return False, ["실행초를 못 잼"], {}
     if tc > tb * TH["속도배"]: why.append(f"속도: 장당 {tc}초 — 기준 {tb}초의 {tc / tb:.2f}배(0.6배 넘음)")
     for oid, c in C.items():
@@ -383,7 +387,10 @@ def judge(rows, k, base="기준"):
             why.append(f"{oid} 세트 선따름 {c['세트선따름']} < 기준 {b['세트선따름']} −{TH['선따름']}")
         if c.get("밑그림색이탈") is not None and b.get("밑그림색이탈") is not None and c["밑그림색이탈"] > b["밑그림색이탈"] + TH["색이탈"]:
             why.append(f"{oid} 색 밑그림 대비 색 이탈 {c['밑그림색이탈']} > 기준 {b['밑그림색이탈']} +{TH['색이탈']}")
-        if c.get("채도") is not None and b.get("채도") is not None and abs(c["채도"] - b["채도"]) > TH["채도차"]:
+        if c.get("입력채도") is not None and c.get("채도") is not None:   # 덧칠: 입력 그림 채도와 비교(기준 28걸음 덧칠이 선잡기에서 채도를 올리는 오차를 기준으로 삼지 않음)
+            if abs(c["채도"] - c["입력채도"]) > TH["채도차"]:
+                why.append(f"{oid} 채도 {c['채도']} (입력 {c['입력채도']}, 차 {abs(c['채도'] - c['입력채도']):.2f})")
+        elif c.get("채도") is not None and b.get("채도") is not None and abs(c["채도"] - b["채도"]) > TH["채도차"]:
             why.append(f"{oid} 채도 {c['채도']} (기준 {b['채도']}, 차 {abs(c['채도'] - b['채도']):.2f})")
         if c.get("얼굴수") is not None and b.get("얼굴수") is not None and c["얼굴수"] != b["얼굴수"]:
             why.append(f"{oid} 얼굴 {c['얼굴수']}개(기준 {b['얼굴수']}개)")
@@ -583,7 +590,7 @@ def run_retouch(Pp, rnd="덧칠"):
             dst = os.path.join(Pp["out"], "덧칠", k, j["이름"] + ".png"); rec = _jload(dst[:-4] + ".json", {}) or {}
             import painter
             m = {"입력선따름": round(painter.line_follow(painter.edges_of(src), dst), 3), "입력색이탈": round(painter.grid_de(dst, src), 2),
-                 "채도": round(painter.sat_of(dst), 3)}
+                 "채도": round(painter.sat_of(dst), 3), "입력채도": round(painter.sat_of(src), 3)}
             if j.get("인물수", 1) and not j.get("장면"): m["얼굴수"], _ = faces(dst)
             nf = dst[:-4] + "_빼는말없음.png"
             if os.path.exists(nf): m["빼는말효과"] = absdiff(dst, nf)
