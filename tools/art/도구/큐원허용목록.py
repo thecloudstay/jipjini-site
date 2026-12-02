@@ -2,7 +2,7 @@
 r"""큐원제작 허용목록 — 큐원 4걸음(+자체 모델 덧칠)으로 만든 그림만 화면 배치·기준 그림으로 쓴다(대표 12-02 09:47 절대 규칙).
 
 목록 파일: D:\art_train\규격서\큐원제작_허용목록.json (이 도구가 만든다. 손으로 고쳐도 됨 — 「손추가」 칸은 갱신 때 지우지 않음)
-  {"갱신": 시각, "폴더": [큐원 결과 폴더(art_train 기준)], "그림": [허용 그림], "기준": {"sae": "규격서/인물/sae_큐원기준.png", ...},
+  {"갱신": 시각, "폴더": [큐원 결과 폴더(art_train 기준)], "그림": [허용 그림], "뺌": [결함 — 결과\큐원_전면\결함_목록.txt], "기준": {"sae": "규격서/인물/sae_큐원기준.png", ...},
    "기준원본": {"규격서/인물/sae_큐원기준.png": "결과/.../sae_정면_1.png"}, "손추가": [...],
    "단독그리기_작업": ["그리기", ...],  "단독그리기_도구": ["집그리기", ...],  "곁줄_단독그리기": false}
 판정: 그림 경로가 「그림」·「손추가」에 있거나, 「기준」 값이면 허용. 입체\·뼈대\·자세\·세트\ 아래(3D 밑작업·뼈대 지도)는 그림이 아니라 밑작업이라 따로 허용.
@@ -55,6 +55,7 @@ def 밑작업인가(p, art=None):
 def 허용(p, d=None, art=None):
     d = d if d is not None else 읽기()
     r = 상대(p, art).lower()
+    if r in {상대(x, art).lower() for x in (d.get("뺌") or [])}: return False   # 큐원이지만 결함(눈검수)으로 배치·기준 금지
     s = {상대(x, art).lower() for x in (d.get("그림") or []) + (d.get("손추가") or []) + list((d.get("기준") or {}).values())}
     return r in s
 
@@ -89,7 +90,10 @@ def 갱신(art=None, 경로=None):
     기준 = {k: v for k, v in (d.get("기준") or {}).items() if os.path.exists(os.path.join(art, v.replace("/", os.sep)))}
     d.update({"갱신": time.strftime("%Y-%m-%d %H:%M:%S"), "폴더": 폴더, "그림": 그림, "기준": 기준,
               "설명": "큐원 4걸음(+자체 모델 덧칠)으로 만든 그림만 허용. 주문서점검이 컷 주문의 기준 그림·배치 그림을 이 목록과 대조하고, 요청 입구(art_jobs)가 단독 그리기를 거절함. 도구\\큐원허용목록.py 갱신 으로 다시 씀."})
-    d.setdefault("손추가", [])
+    d.setdefault("손추가", []); d.setdefault("뺌", [])
+    뺌파일 = os.path.join(art, "결과", "큐원_전면", "결함_목록.txt")   # 눈검수 결함 목록(탭 앞이 그림 경로)
+    if os.path.exists(뺌파일):
+        d["뺌"] = sorted(set(d["뺌"]) | {l.split("	")[0].strip() for l in open(뺌파일, encoding="utf-8") if l.strip() and not l.startswith("#")})
     os.makedirs(os.path.dirname(경로 or 목록파일), exist_ok=True)
     json.dump(d, open(경로 or 목록파일, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return d
@@ -131,6 +135,8 @@ def 자체검사():
         must(os.path.exists(dst) and 허용(dst, d, t), "큐원 그림을 기준으로 올리면 기준도 허용")
         try: 기준올리기("sin", os.path.join(p, "b.png"), t, lp); must(False, "자체 모델 그림은 기준으로 못 올림")
         except SystemExit: must(True, "자체 모델 그림은 기준으로 못 올림")
+        d2 = dict(d, 뺌=["결과/판17_큐원_평가용/완성/a.png"])
+        must(not 허용(os.path.join(q, "a.png"), d2, t), "결함 목록(뺌)에 있으면 큐원 그림이어도 허용 안 됨")
         must(밑작업인가("입체/큐원인물표/x.png", t) and not 밑작업인가("결과/x.png", t), "입체\\ 아래는 밑작업")
         must("그리기" in 읽기(lp)["단독그리기_작업"] and 읽기(lp)["곁줄_단독그리기"] is False, "단독 그리기 작업 이름·곁줄 막음 기본값")
     finally: shutil.rmtree(t, ignore_errors=True)
