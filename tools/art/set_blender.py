@@ -172,6 +172,9 @@ def import_fit(path, name, ctr_bottom, size, rot_deg, col, kind, group):
     if len(new) > 1: bpy.ops.object.join()
     o = bpy.context.active_object; o.name = name
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    xs = [v.co.x for v in o.data.vertices]; ys = [v.co.y for v in o.data.vertices]
+    if (max(xs) - min(xs) > max(ys) - min(ys)) != (size[0] > size[1]) and abs(size[0] - size[1]) > 0.15 * max(size[0], size[1]):
+        for v in o.data.vertices: v.co.x, v.co.y = -v.co.y, v.co.x   # 2026-12-02 긴 쪽 맞춤: 모형 길이 방향이 상자와 다르면 90도 돌려 넣음(차가 옆으로 눌리지 않게)
     xs = [v.co.x for v in o.data.vertices]; ys = [v.co.y for v in o.data.vertices]; zs = [v.co.z for v in o.data.vertices]
     dx, dy, dz = max(xs) - min(xs) or 1e-3, max(ys) - min(ys) or 1e-3, max(zs) - min(zs) or 1e-3
     cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
@@ -234,8 +237,25 @@ TIME = ["낮"]
 
 def build_items(S, idx):
     n_asset = 0
+    # 2026-12-02 19:55 대표 「1~3 동시 적용」 1번: 조각 차량(바퀴·차체·캐빈 상자)을 같은 소품끼리 묶어 공개 차 모형 하나로(받아 둔 모형이 있을 때만)
+    VEH = (("트럭", ["truck", "delivery", "pickup"]), ("승합", ["van"]), ("오토바이", ["scooter", "motorcycle"]), ("자전거", ["bicycle", "bike"]),
+           ("세단", ["sedan", "car"]), ("경차", ["hatchback", "sedan", "car"]))
+    groups = {}
+    for it in (S.get("차량조각") or []) + [x for x in (S.get("살림") or []) if str(x.get("_소품", "")).find("트럭") >= 0]:
+        if it.get("_소품"): groups.setdefault(it["_소품"], []).append(it)
+    took = set()
+    for tag, parts in groups.items():
+        words = next((w for k, w in VEH if k in tag), None)
+        p, pid = find_asset(idx, words) if (idx and words) else (None, None)
+        if not p: continue
+        x0 = min(q["자리"][0] - q["크기"][0] / 2 for q in parts); x1 = max(q["자리"][0] + q["크기"][0] / 2 for q in parts)
+        y0 = min(q["자리"][1] - q["크기"][1] / 2 for q in parts); y1 = max(q["자리"][1] + q["크기"][1] / 2 for q in parts)
+        z0 = min(float(q.get("바닥", 0.0)) for q in parts); z1 = max(float(q.get("바닥", 0.0)) + q["크기"][2] for q in parts)
+        o = import_fit(p, f"차량모형_{len(took)}", ((x0 + x1) / 2, (y0 + y1) / 2, z0), (x1 - x0, y1 - y0, z1 - z0), 0.0, parts[0].get("색") or DEF_COL, "차체", "차량조각")
+        if o is not None: n_asset += 1; o["자산"] = f"{pid}:{os.path.basename(p)}"; took.update(id(q) for q in parts)
     for grp in ("붙박이", "살림", "소품", "간판", "차량", "차량조각", "나무"):
         for i, it in enumerate(S.get(grp) or []):
+            if id(it) in took: continue   # 차 모형으로 바뀐 조각
             k = it.get("종류", grp); xy = it["자리"]; sz = (list(it.get("크기") or [0.5, 0.5, 0.5]) + [0.5])[:3]
             z0 = float(it.get("바닥", 0.0)); rot = float(it.get("방향", 0.0)); col = it.get("색") or DEF_COL
             name = f"{grp}_{k}_{i}"
