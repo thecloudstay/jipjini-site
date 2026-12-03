@@ -17,8 +17,9 @@ import ctypes, glob, json, os, random, subprocess, sys, time
 MODELS = {
     "qwen_image_2.1_int8": r"D:\comfy_models\diffusion_models\qwen_image_2.1_int8_convrot.safetensors",
     "qwen3vl_8b_int8": r"D:\comfy_models\text_encoders\qwen3vl_8b_int8_convrot.safetensors",
-    "Controlnet-Union": r"D:\comfy_models\model_patches\Qwen-Image-2.1-Fun-Controlnet-Union.safetensors",
+    "Controlnet-Union": r"D:\comfy_models\model_patches\Qwen-Image-2.1-Fun-Controlnet-Union_w4a8.safetensors",   # 12-04: 제어 4비트 확정(2.1GB)
 }
+# 12-04 00:10 D:\comfy_models 는 E:\comfy_models 로 이어진 연결 — E:(반도체 디스크)에서 읽어 메모리 대기 캐시에 올림
 KEYS = {"qwen_image_2.1_int8": ["qwen_image_2.1_int8", "QwenImage21"], "qwen3vl_8b_int8": ["qwen3vl_8b_int8"],
         "Controlnet-Union": ["Controlnet-Union", "Fun-Controlnet", "Union.safetensors"]}
 LOG = r"C:\comfy\ComfyUI_windows_portable\자동실행_기록.txt"
