@@ -1,0 +1,8 @@
+{
+ "out": "s01L_46_c",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "새댁의 속마음 혼잣말. 입을 거의 안 벌리고 작게 중얼거리듯, 지쳐서 체념한 듯 한숨 섞어 느리게.",
+ "text": "…엄마의 아는 사람은, 늘 아는 사람의 아는 사람이지."
+}
