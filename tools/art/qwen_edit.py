@@ -3404,3 +3404,15 @@ if __name__ == "__main__":
     _fn = _route(_rn)
     if _fn == "main_episode" and "화그림" not in _rn: print(f"  주문\\{_rn}.json 이 화그림 주문(「그림」 목록)이라 이름에 「화그림」이 없어도 화그림 갈래로 감(새댁 표정 시험으로 빠지지 않게)", flush=True)
     globals()[_fn](_rn)
+    if _fn == "main_episode":   # 2026-12-03 23:50 감독: 그림 서버가 모델을 못 올려 0장인데도 종료 값 0(「성공」)으로 끝나 줄이 다음으로 넘어간 일(9_경량_q5_인물·시운전 첫 번)
+        try:   # → 주문한 그림이 결과 폴더에 한 장도 없으면 종료 값 3 — 줄(art_jobs)이 「실패」로 적고 바로 한 번 다시, 또 실패면 판단필요
+            import glob as _gl
+            _o = json.load(open(os.path.join(ART, "주문", _rn + ".json"), encoding="utf-8"))
+            _ids = [g.get("id") for g in (_o.get("그림") or []) if isinstance(g, dict) and g.get("id")]
+            _dir = os.path.join(ART, "결과", _rn + "_평가용")
+            _have = [i for i in _ids if _gl.glob(os.path.join(_dir, "**", _gl.escape(i) + "*.png"), recursive=True)]
+            if _ids and not _have:
+                print(f"  ✗ 주문 {len(_ids)}장 중 결과 0장 — 실패로 끝냄(종료 값 3). 그림 서버 기록을 볼 것", flush=True); sys.exit(3)
+            if _ids and len(_have) < len(_ids): print(f"  ! 주문 {len(_ids)}장 중 {len(_have)}장만 있음", flush=True)
+        except SystemExit: raise
+        except Exception as _ex: print(f"  0장 검사 못 함: {_ex}", flush=True)
