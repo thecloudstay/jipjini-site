@@ -1,0 +1,8 @@
+{
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Schedar",
+ "out": "ani_마무리_01",
+ "text": "마법 같은 건축! 집지니!",
+ "prompt": "1990년대 더빙 만화의 해설자, 사십 대 중반 남자. 마지막 광고 한마디. 밝고 힘차게, 「집지니」에서 한 박자 쉬고 또렷하게 끊는다."
+}
