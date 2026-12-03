@@ -201,8 +201,8 @@
       "첫장도": true,
       "묶음당_최대": 8,
       "요원": {
-        "배경": "ani-inspect-bg",
-        "배우": "ani-inspect-body"
+        "배경": "ani-inspect",
+        "배우": "ani-inspect"
       },
       "모델": "오퍼스 이상",
       "비교판_긴변": 768,
