@@ -1,0 +1,8 @@
+{
+ "out": "s01L_01_t",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 비명. 통장을 펼쳐 본 순간 목청껏 지르다 끝에서 갈라진다. 1.5초 안에 짧게.",
+ "text": "끼야아아아악!"
+}
