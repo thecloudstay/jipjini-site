@@ -508,6 +508,18 @@ def add_controls(wf, o, R, exists=os.path.exists, union_ok=None):
         if comfy.has_node("SetUnionControlNetType"):
             wf[str(b + 1)] = {"class_type": "SetUnionControlNetType", "inputs": {"control_net": ["11", 0], "type": CTRL_TYPE[k]}}; cn = [str(b + 1), 0]
         s0, e0 = CTRL_DEF[k]
+        if k == "깊이" and not (c.get("시험값고정") or o.get("시험값고정")):
+            # 2026-12-03 23:40 대표 「세기 0.5 끝 0.5 로 하기로 했는데 왜 또 자기 마음대로」 — 확정값을 깊이제어시험 한 길에만 걸어 두어
+            # 다른 길(일꾼이 직접 만든 주문·장면흐름 등)은 옛 값으로 그릴 수 있었다. 그림 서버에 넘기기 바로 앞, 마지막 관문에서 확정값을 건다.
+            try:
+                sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "도구"))
+                import 확정값 as _F
+                _g = {"깊이세기": c.get("세기", s0), "깊이시작": c.get("시작", 0.0), "깊이끝": c.get("끝", e0)}
+                _s, _a, _e, _why = _F.깊이맞춤(_g, p)
+                c = dict(c, 세기=_s, 시작=_a, 끝=_e)
+                if _why: print(f"  ★ {o.get('id')}: {_why}", flush=True)
+            except Exception as ex:
+                print(f"  {o.get('id')}: 확정값 못 읽음 {ex}", flush=True)
         wf[str(b + 2)] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": wf["5"]["inputs"]["positive"], "negative": wf["5"]["inputs"]["negative"],
                           "control_net": cn, "image": [str(b), 0], "strength": float(c.get("세기", s0)), "start_percent": float(c.get("시작", 0.0)),
                           "end_percent": float(c.get("끝", e0)), "vae": ["1", 2]}}
