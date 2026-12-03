@@ -517,7 +517,12 @@ def add_controls(wf, o, R, exists=os.path.exists, union_ok=None):
                 _g = {"깊이세기": c.get("세기", s0), "깊이시작": c.get("시작", 0.0), "깊이끝": c.get("끝", e0)}
                 _s, _a, _e, _why = _F.깊이맞춤(_g, p)
                 c = dict(c, 세기=_s, 시작=_a, 끝=_e)
-                if _why: print(f"  ★ {o.get('id')}: {_why}", flush=True)
+                if _why:
+                    print(f"  ★ {o.get('id')}: {_why}", flush=True)
+                    try:   # 확정을 어긴 주문이 들어왔다는 뜻 — 감독이 누가 옛 값을 냈는지 바로 찾도록 대장에 남김(자원순찰이 읽어 텔레그램)
+                        with open(r"D:\art_train\기록\확정값위반.jsonl", "a", encoding="utf-8") as _f:
+                            _f.write(json.dumps({"때": time.strftime("%m-%d %H:%M:%S"), "그림": o.get("id"), "고침": _why}, ensure_ascii=False) + "\n")
+                    except Exception: pass
             except Exception as ex:
                 print(f"  {o.get('id')}: 확정값 못 읽음 {ex}", flush=True)
         wf[str(b + 2)] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": wf["5"]["inputs"]["positive"], "negative": wf["5"]["inputs"]["negative"],
