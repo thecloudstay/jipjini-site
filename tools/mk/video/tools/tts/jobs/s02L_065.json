@@ -1,0 +1,8 @@
+{
+ "out": "s02L_065",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "새댁의 속마음 혼잣말. 시청자에게 털어놓듯 차분하게, 조금 느리게. 정면을 보며 담담하게. 약 3.9초 안에.",
+ "text": "그때는 몰랐어요. 공정이 열 개가 넘는다는 걸."
+}

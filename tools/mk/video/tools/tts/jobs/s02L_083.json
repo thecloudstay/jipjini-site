@@ -1,0 +1,8 @@
+{
+ "out": "s02L_083",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "잔소리하는 친정엄마, 빠르고 단호하게. 숨넘어가듯 빠르게. 약 5.2초 안에.",
+ "text": "견적서가 왜 석 장이나 필요하니! 아는 사람 한 명이면 되지!"
+}

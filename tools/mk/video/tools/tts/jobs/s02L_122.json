@@ -1,0 +1,8 @@
+{
+ "out": "s02L_122",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "잔소리하는 친정엄마, 빠르고 단호하게. 당황해서 빨라짐. 약 4.6초 안에.",
+ "text": "그럴 사람이 아닌데… 걔 엄마랑 내가 목욕탕 동기야!"
+}

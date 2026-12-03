@@ -1,0 +1,8 @@
+{
+ "out": "s02L_041",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "새댁의 속마음 혼잣말. 시청자에게 털어놓듯 차분하게, 조금 느리게. 절망을 담담하게. 약 3.9초 안에.",
+ "text": "옆집 아주머니까지 외계어를 쓰셨어요."
+}

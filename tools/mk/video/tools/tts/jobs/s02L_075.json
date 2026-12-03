@@ -1,0 +1,8 @@
+{
+ "out": "s02L_075",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Iapetus",
+ "prompt": "전화기 너머 견적 업체 사장님, 사십 대 남자, 시원시원하지만 건성으로. 전화 목소리, 시원시원. 약 2.6초 안에.",
+ "text": "아유, 다 들어 있어요. 다."
+}

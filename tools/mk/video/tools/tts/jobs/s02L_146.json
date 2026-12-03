@@ -1,0 +1,8 @@
+{
+ "out": "s02L_146",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Alnilam",
+ "prompt": "현장 설비 기사, 오십 대 남자, 퉁명스럽게 남 탓하듯. 실루엣. 약 2.6초 안에.",
+ "text": "타일이 잘못 붙었네."
+}

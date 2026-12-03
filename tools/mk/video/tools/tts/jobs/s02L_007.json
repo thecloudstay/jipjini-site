@@ -1,0 +1,8 @@
+{
+ "out": "s02L_007",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 화면 밖 목소리, 근거 없이 당당. 약 3.9초 안에.",
+ "text": "새싹도 전문가야! 떡잎부터 다르잖아!"
+}

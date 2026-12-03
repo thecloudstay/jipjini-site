@@ -1,0 +1,8 @@
+{
+ "out": "s02L_080",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "젊은 남편의 속마음 혼잣말. 입 속으로 중얼거리듯 작게. 통장(소품)을 슬쩍 펴 보며, 조심스럽게. 약 2.6초 안에.",
+ "text": "싼 게… 비지떡이라던데…"
+}

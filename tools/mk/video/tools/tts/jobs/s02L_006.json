@@ -1,0 +1,8 @@
+{
+ "out": "s02L_006",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 화면을 읽으며 김빠지게. 약 2초 안에.",
+ "text": "등급이… 새싹이래."
+}
