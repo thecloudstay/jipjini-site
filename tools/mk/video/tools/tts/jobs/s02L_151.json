@@ -1,0 +1,8 @@
+{
+ "out": "s02L_151",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 지쳐서. 약 3.3초 안에.",
+ "text": "그래서 누가 고쳐 주는 거예요?"
+}

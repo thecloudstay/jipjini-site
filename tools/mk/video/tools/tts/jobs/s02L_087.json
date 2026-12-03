@@ -1,0 +1,8 @@
+{
+ "out": "s02L_087",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "잔소리하는 친정엄마, 빠르고 단호하게. 화면 밖, 타박. 약 3.3초 안에.",
+ "text": "얘는, 사람 앞에 두고 서류 타령이야!"
+}

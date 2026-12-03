@@ -1,0 +1,8 @@
+{
+ "out": "s02L_128",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Sadachbia",
+ "prompt": "시원시원하고 붙임성 좋은 오십 대 동네 인테리어 사장님, 호탕하고 천연덕스럽게. 화면 밖, 호탕하게. 약 3.9초 안에.",
+ "text": "걱정 마요, 밀린 만큼 한꺼번에 하면 돼!"
+}

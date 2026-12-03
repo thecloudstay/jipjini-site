@@ -1,0 +1,8 @@
+{
+ "out": "s02L_070",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 읽을수록 목소리가 가늘어짐. 약 3.3초 안에.",
+ "text": "욕실 공사 일식… 기타 일식… 잡비 일식…"
+}

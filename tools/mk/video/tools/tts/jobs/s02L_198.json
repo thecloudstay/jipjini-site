@@ -1,0 +1,8 @@
+{
+ "out": "s02L_198",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 놀라서 혼잣말. 약 3.9초 안에.",
+ "text": "…어? 타일이 붙고 있어. 내가 여기 있는데."
+}

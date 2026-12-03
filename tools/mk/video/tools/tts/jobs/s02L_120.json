@@ -1,0 +1,8 @@
+{
+ "out": "s02L_120",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 이를 악물고. 약 2.6초 안에.",
+ "text": "읽씹이야. 사흘째 읽씹."
+}

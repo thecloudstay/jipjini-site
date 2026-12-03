@@ -1,0 +1,8 @@
+{
+ "out": "s02L_196",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "잔소리하는 친정엄마, 빠르고 단호하게. 자랑하듯. 약 3.9초 안에.",
+ "text": "어, 영숙아. 아는 사람 생겼어. 코디라고."
+}

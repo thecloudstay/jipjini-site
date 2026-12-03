@@ -1,0 +1,8 @@
+{
+ "out": "s02L_061",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "젊은 남편의 속마음 혼잣말. 입 속으로 중얼거리듯 작게. 통장(소품)을 슬쩍 펴 보며, 기대 반 불안 반. 약 2초 안에.",
+ "text": "싸지는 거… 맞겠지…?"
+}

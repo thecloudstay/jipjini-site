@@ -1,0 +1,8 @@
+{
+ "out": "s02L_202",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 신기해서. 약 3.3초 안에.",
+ "text": "오늘 누가 왔는지, 뭘 했는지도 있어."
+}

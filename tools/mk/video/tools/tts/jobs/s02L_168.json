@@ -1,0 +1,8 @@
+{
+ "out": "s02L_168",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "젊은 남편의 속마음 혼잣말. 입 속으로 중얼거리듯 작게. 통장(소품)을 펴 보며, 조심스럽게 밝아짐. 약 2.6초 안에.",
+ "text": "보이는 숫자는… 덜 무섭네."
+}

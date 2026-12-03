@@ -1,0 +1,8 @@
+{
+ "out": "s02L_134",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Puck",
+ "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 목소리가 뒤집힘. 약 2.6초 안에.",
+ "text": "안 들어가는데 왜 와요?!"
+}

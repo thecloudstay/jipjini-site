@@ -1,0 +1,8 @@
+{
+ "out": "s02L_185",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Gacrux",
+ "prompt": "잔소리하는 친정엄마, 빠르고 단호하게. 세 번째, 가장 크게. 약 3.3초 안에.",
+ "text": "계약서는 무슨! 사람을 믿어야지!"
+}

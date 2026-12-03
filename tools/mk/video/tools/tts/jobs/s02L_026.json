@@ -1,0 +1,8 @@
+{
+ "out": "s02L_026",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 아주 작게, 고개 숙이며. 약 1.3초 안에.",
+ "text": "…네."
+}

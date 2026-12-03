@@ -1,0 +1,8 @@
+{
+ "out": "s02L_166",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 깨달은 듯 천천히. 약 3.9초 안에.",
+ "text": "숫자가 싼 게 아니라, 숫자가 보이는 거야."
+}

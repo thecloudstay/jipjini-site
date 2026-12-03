@@ -1,0 +1,8 @@
+{
+ "out": "s02L_178",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Kore",
+ "prompt": "또렷하고 밝은 삼십 대 여자 인테리어 코디, 차분하고 믿음직하게, 또박또박. 화면 밖, 웃으며. 약 3.3초 안에.",
+ "text": "일식은 초밥집에만 있어야죠."
+}

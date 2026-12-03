@@ -1,0 +1,8 @@
+{
+ "out": "s02L_143",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Laomedeia",
+ "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 천장을 올려보며. 약 2초 안에.",
+ "text": "사장님, 물이 새요."
+}

@@ -1,0 +1,8 @@
+{
+ "out": "s02L_110",
+ "engine": "gemini_api",
+ "model": "gemini-3.8-flash-tts",
+ "voice": "Sadachbia",
+ "prompt": "시원시원하고 붙임성 좋은 오십 대 동네 인테리어 사장님, 호탕하고 천연덕스럽게. 손바닥을 펴 보이며. 약 2.6초 안에.",
+ "text": "견적? 손 씻어서 없는데."
+}
