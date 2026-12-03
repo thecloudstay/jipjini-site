@@ -399,7 +399,7 @@ QUESTIONS = {
              "팔·손·다리 모양이 꺾이거나 늘어나 어색한 곳이 있는가(몇 번째 사람의 어느 쪽인지)",
              "손가락 수·얼굴 부위 수가 이상한가",
              "두 사람이 서로 녹아 붙거나 몸이 잘린 곳이 있는가"]}
-AGENT = {"배경": "ani-inspect-bg", "배우": "ani-inspect-body"}
+AGENT = {"배경": "ani-inspect", "배우": "ani-inspect"}   # 2026-12-03 검수 9자리를 ani-inspect 하나로 합침
 
 
 def compare_sheet(r, out, base=None, doll=None, n=768):
@@ -583,7 +583,7 @@ def selftest():
     must(_finish({"수치": {"구멍_결무늬비": None, "뭉갬면적": 0.01}}, L["배경"])["판정"] == "통과", "못 잼이 섞여도 잰 항목이 통과면 통과")
     must(grade(0.3, {"통과": 0.5, "걸림": 0.25}) == "경계" and grade(0.2, {"통과": 0.5, "걸림": 0.25}) == "걸림" and grade(0.04, {"통과": 0.03, "걸림": 0.07, "큰게좋음": False}) == "경계", "통과·경계·걸림 세 단계")
     rq = eye_request(dict(rs, id="시험-배경", 판정="경계"), "시험묶음", pre + "_배경_셀.png", pre + "_배우_가림.png", os.path.join(d, "눈검수대기"))
-    j = _load(rq, {}); must(j.get("요원") == "ani-inspect-bg" and j.get("모델") == "오퍼스 이상" and os.path.exists(j.get("비교판", "")) and Image.open(j["비교판"]).size[0] <= 774, f"눈 검수 요청서 + 비교판(긴변 768 안) ({os.path.basename(rq)})")
+    j = _load(rq, {}); must(j.get("요원") == "ani-inspect" and j.get("모델") == "오퍼스 이상" and os.path.exists(j.get("비교판", "")) and Image.open(j["비교판"]).size[0] <= 774, f"눈 검수 요청서 + 비교판(긴변 768 안) ({os.path.basename(rq)})")
     must(eye_answer(smear) is None, "답이 없으면 None(기다림)")
     _dump(os.path.splitext(smear)[0] + "_눈검수.json", {"판정": "걸림", "결함": []}); must(eye_answer(smear) == "걸림", "답 파일 읽기")
     # ── 밑그림 확인: 셀에 인형 없음

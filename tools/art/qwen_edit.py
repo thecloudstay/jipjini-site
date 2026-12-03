@@ -2640,6 +2640,23 @@ def _ep_retouch(mjobs, rd):
     print(f"  ── 덧칠 끝 {n}장, {time.time() - t0:.0f}초", flush=True)
     return n
 
+def _retouch_on(order):
+    """2026-12-04 00:07 감독: 「덧칠」: {"세기": 0} 도 참(빈 dict 아님)이라 덧칠 단계가 장마다 약 16초 돌았다(1화 200장 ≈ 50분).
+    덧칠은 12-03 폐지 → 확정값(설정\\확정값.json 「덧칠」)이 0 이면 주문에 세기가 적혀 있어도 건너뛴다. 일부러 시험할 때만 "시험값고정": true."""
+    rt = order.get("덧칠")
+    if not rt: return False
+    st = rt.get("세기", 0.35) if isinstance(rt, dict) else rt
+    try: st = float(st or 0)
+    except Exception: st = 0.0
+    if st <= 0: print("  ── 덧칠 세기 0 — 덧칠 단계 건너뜀", flush=True); return False
+    if not order.get("시험값고정"):
+        try:
+            fx = json.load(open(os.path.join(ART, "설정", "확정값.json"), encoding="utf-8")).get("덧칠")
+            if fx is not None and float(fx) <= 0: print(f"  ── 확정값 덧칠 0(폐지) — 주문 세기 {st} 무시, 덧칠 단계 건너뜀", flush=True); return False
+        except Exception: pass
+    return True
+
+
 def main_episode(rn):
     """한 화의 그림 주문을 통째로: ① 기준 없는 인물의 기준 후보 ② 본 그림 ③ 눈 감음·입 벌림 변형. 결과는 결과\\<회차>_평가용\\."""
     path = os.path.join(ART, "주문", rn + ".json")
@@ -2672,7 +2689,7 @@ def main_episode(rn):
     print(f"  ── 본 그림 끝 {n}장, {time.time() - t1:.0f}초", flush=True)
     _ep_follow(plan["본"], fast, order)   # 배치검수가 있는 장만: 화면 맞춤 → 따름 검사 → 어긋나면 씨앗 바꿔 2번까지
     ep_bg_finish(plan["본"], order, plan["out"])   # 배경판 방식: 되돌리기(A)·오려 합성(C)·비교표 — 화면 맞춤(자르기) 뒤에 해야 배경판과 자리가 맞음
-    if order.get("덧칠"): _ep_retouch(plan["본"], order["덧칠"])
+    if _retouch_on(order): _ep_retouch(plan["본"], order["덧칠"])
     if order.get("변형끔"): print(f"  ── 변형 끔 / 전체 {time.time() - t0:.0f}초", flush=True); return
     t2 = time.time(); n2 = _ep_batch(ep_variants(plan["본"]), fast, "변형 그림")
     print(f"  ── 변형 그림 끝 {n2}장, {time.time() - t2:.0f}초 / 전체 {time.time() - t0:.0f}초", flush=True)
