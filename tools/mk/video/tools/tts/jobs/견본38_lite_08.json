@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_08",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Schedar",
+ "style": "low ominous prophetic narrator",
+ "text": "새댁의 한쪽 눈이 가늘어졌다. <short pause> 이 눈빛은 훗날 가계부 앞에서 자주 보게 될 것이다.",
+ "줄id": "S05-04",
+ "누가": "해설",
+ "쓸것_chirp": "s01L_22_b"
+}
