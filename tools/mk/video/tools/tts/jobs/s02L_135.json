@@ -1,8 +1,9 @@
 {
  "out": "s02L_135",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Sadachbia",
- "prompt": "시원시원하고 붙임성 좋은 오십 대 동네 인테리어 사장님, 호탕하고 천연덕스럽게. 당연하다는 듯. 약 2.6초 안에.",
- "text": "일정이 그렇게 잡혔으니까."
+ "rate": 1.0,
+ "text": "일정이 그렇게 잡혔으니까.",
+ "연기지시_참고": "시원시원하고 붙임성 좋은 오십 대 동네 인테리어 사장님, 호탕하고 천연덕스럽게. 당연하다는 듯. 약 2.6초 안에.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }

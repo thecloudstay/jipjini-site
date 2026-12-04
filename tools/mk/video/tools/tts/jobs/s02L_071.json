@@ -1,8 +1,9 @@
 {
  "out": "s02L_071",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Puck",
- "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 순진하게. 약 2초 안에.",
- "text": "일식? 초밥도 나와?"
+ "rate": 1.0,
+ "text": "일식? 초밥도 나와?",
+ "연기지시_참고": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 순진하게. 약 2초 안에.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }

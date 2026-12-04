@@ -1,8 +1,9 @@
 {
  "out": "s01L_55",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Laomedeia",
- "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 졸림·어이없음. 졸린 목소리로 어이없게.",
- "text": "…이 시간에?"
+ "rate": 1.0,
+ "text": "…이 시간에?",
+ "연기지시_참고": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 졸림·어이없음. 졸린 목소리로 어이없게.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }

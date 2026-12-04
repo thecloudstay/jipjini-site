@@ -1,8 +1,9 @@
 {
  "out": "s02L_181",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Puck",
- "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 화면 밖, 신나서. 약 2.6초 안에.",
- "text": "싼 데가 왜 싼지도 보여!"
+ "rate": 1.0,
+ "text": "싼 데가 왜 싼지도 보여!",
+ "연기지시_참고": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 화면 밖, 신나서. 약 2.6초 안에.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }

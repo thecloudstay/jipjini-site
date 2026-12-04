@@ -1,8 +1,9 @@
 {
  "out": "s01L_47",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Gacrux",
- "prompt": "전화기 너머 잔소리하는 친정엄마, 빠르고 단호하게. 빠르게. 당당. 당당하고 거침없이.",
- "text": "계약서는 무슨, 사람을 믿어야지."
+ "rate": 1.0,
+ "text": "계약서는 무슨, 사람을 믿어야지.",
+ "연기지시_참고": "전화기 너머 잔소리하는 친정엄마, 빠르고 단호하게. 빠르게. 당당. 당당하고 거침없이.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }

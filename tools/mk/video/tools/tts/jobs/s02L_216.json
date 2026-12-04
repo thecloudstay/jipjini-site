@@ -1,8 +1,9 @@
 {
  "out": "s02L_216",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Gacrux",
- "prompt": "잔소리하는 친정엄마, 빠르고 단호하게. 호들갑. 약 3.9초 안에.",
- "text": "어머 얘, 욕실 봐라. 모서리가 칼이네, 칼!"
+ "rate": 1.0,
+ "text": "어머 얘, 욕실 봐라. 모서리가 칼이네, 칼!",
+ "연기지시_참고": "잔소리하는 친정엄마, 빠르고 단호하게. 호들갑. 약 3.9초 안에.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }
