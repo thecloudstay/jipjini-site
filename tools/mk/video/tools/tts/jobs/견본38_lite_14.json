@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_14",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Gacrux",
+ "style": "stern and emphatic, scolding word by word",
+ "text": "아는 사람한테 맡기라니까!",
+ "줄id": "S10-03",
+ "누가": "엄마",
+ "쓸것_chirp": "s01L_45"
+}

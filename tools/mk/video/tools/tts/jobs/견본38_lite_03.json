@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_03",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Laomedeia",
+ "style": "tearful and choked up, quiet inner monologue, speaking slowly",
+ "text": "드디어 우리 집 계약한 날, <short pause> 저 그날 울었잖아요.",
+ "줄id": "S03-04",
+ "누가": "sae",
+ "쓸것_chirp": "s01L_07_b"
+}

@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_04",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Puck",
+ "style": "ecstatic, shouting with joy, very loud, rising at the end",
+ "text": "<shout> 여보옷! 우리 이제 집주인이얏!",
+ "줄id": "S03-05",
+ "누가": "sin",
+ "쓸것_chirp": "s01L_08"
+}

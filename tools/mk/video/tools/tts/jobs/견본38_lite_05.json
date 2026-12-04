@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_05",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Schedar",
+ "style": "deadpan, perfectly serious dry humor",
+ "text": "새신랑이 폴짝 뛰었다. <short pause> 후드티도 덩달아 폴짝 뛰었다.",
+ "줄id": "S03-06",
+ "누가": "해설",
+ "쓸것_chirp": "s01L_09_b"
+}

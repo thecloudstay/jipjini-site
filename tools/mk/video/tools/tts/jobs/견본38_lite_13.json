@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_13",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Gacrux",
+ "style": "scolding mother on the phone, fast and furious",
+ "text": "<shout> 말도 안 돼! 그러게 엄마가 뭐랬니,",
+ "줄id": "S10-02",
+ "누가": "엄마",
+ "쓸것_chirp": "s01L_44"
+}

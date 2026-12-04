@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_12",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Puck",
+ "style": "exaggerated shock, shouting each word",
+ "text": "<gasp> 이럴 수가! 이거 실화냐!",
+ "줄id": "S09-02",
+ "누가": "sin",
+ "쓸것_chirp": "s01L_38"
+}

@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_07",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Laomedeia",
+ "style": "worried, muttering quietly to herself",
+ "text": "<whispers> 저 난간은 왜 기울었지…",
+ "줄id": "S04-06",
+ "누가": "sae",
+ "쓸것_chirp": "s01L_17"
+}
