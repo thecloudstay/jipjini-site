@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_02",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Schedar",
+ "style": "calm deadpan documentary narrator, low and measured",
+ "text": "맑게 갠 오후, 부동산 문이 열리고 한 쌍의 부부가 나왔다.",
+ "줄id": "S03-02",
+ "누가": "해설",
+ "쓸것_chirp": "s01L_05"
+}
