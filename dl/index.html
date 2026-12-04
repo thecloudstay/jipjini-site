@@ -49,6 +49,7 @@ td.k{color:var(--pen);width:34%}td.r{text-align:right;font-variant-numeric:tabul
     if(!j||!j.ok){fail((j&&j.err)||'지금 열 수 없습니다');return;}
     var h=head+'<h1>'+esc(j.상품)+'</h1><p class="sub">'+esc(j.고객)+' 님 전용 페이지입니다. 링크를 다른 분께 보내지 말아 주세요.</p>';
     h+='<table><tr><td class="k">공급가</td><td class="r">'+won(j.공급가)+'</td></tr><tr><td class="k">부가세</td><td class="r">'+won(j.부가세)+'</td></tr><tr class="tot"><td class="k">합계</td><td class="r">'+won(j.합계)+'</td></tr></table>';
+    if((j.공개||[]).length) h+='<div class="state"><h2>견적서</h2><ul class="files">'+j.공개.map(function(f){return '<li><span class="n">'+esc(f.이름)+'<small>'+size(f.크기)+'</small></span><a href="'+esc(f.주소)+'" target="_blank" rel="noopener">내려받기</a></li>';}).join('')+'</ul></div>';
     h+='<div class="state">';
     if(j.상태==='입금대기') h+='<h2>입금을 확인하면 이 화면에서 파일을 내려받으실 수 있습니다</h2><p>입금 확인 뒤 24시간 안에 파일이 열립니다. 입금 계좌는 함께 보내 드린 통장 사본에 있습니다.</p>';
     else if(j.상태==='준비중') h+='<h2>입금을 확인했습니다</h2><p>파일을 준비하고 있습니다. '+esc(j.준비기한)+'까지 이 화면에서 열립니다.</p>';
