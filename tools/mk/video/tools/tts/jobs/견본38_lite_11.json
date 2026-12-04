@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_11",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Laomedeia",
+ "style": "horrified shriek, very loud, running out of breath",
+ "text": "<shriek> 끼야아아악!",
+ "줄id": "S06-02",
+ "누가": "sae",
+ "쓸것_chirp": "s01L_26_t"
+}
