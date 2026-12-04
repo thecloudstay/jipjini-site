@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_06",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Laomedeia",
+ "style": "crying with joy, trembling voice, speaking slowly",
+ "text": "<sob> 집주인… 우리가… 집주인이라니…",
+ "줄id": "S03-07",
+ "누가": "sae",
+ "쓸것_chirp": "s01L_10_b"
+}
