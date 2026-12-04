@@ -1,8 +1,9 @@
 {
  "out": "s02L_121",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Puck",
- "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 화면 밖, 스스로를 달래듯. 약 3.3초 안에.",
- "text": "바쁘신가 봐… 그렇지? 바쁘신 거지?"
+ "rate": 1.0,
+ "text": "바쁘신가 봐… 그렇지? 바쁘신 거지?",
+ "연기지시_참고": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 화면 밖, 스스로를 달래듯. 약 3.3초 안에.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }

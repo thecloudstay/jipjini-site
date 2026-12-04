@@ -1,8 +1,9 @@
 {
  "out": "s02L_147",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Umbriel",
- "prompt": "현장 타일 기사, 사십 대 남자, 느긋하게 남 탓하듯. 실루엣. 약 2초 안에.",
- "text": "방수 탓이에요."
+ "rate": 1.0,
+ "text": "방수 탓이에요.",
+ "연기지시_참고": "현장 타일 기사, 사십 대 남자, 느긋하게 남 탓하듯. 실루엣. 약 2초 안에.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }

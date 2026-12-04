@@ -1,8 +1,9 @@
 {
  "out": "s01L_39",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Puck",
- "prompt": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 천천히. 매달림. 울먹이며 매달리듯.",
- "text": "천만 원 아니었어?!"
+ "rate": 1.0,
+ "text": "천만 원 아니었어?!",
+ "연기지시_참고": "해맑고 눈치 없는 젊은 남편, 들뜬 빠른 말투로. 천천히. 매달림. 울먹이며 매달리듯.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }

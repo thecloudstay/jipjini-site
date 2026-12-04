@@ -1,8 +1,9 @@
 {
  "out": "s02L_072",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Laomedeia",
- "prompt": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 무표정하게. 약 2초 안에.",
- "text": "…초밥은 안 나와."
+ "rate": 1.0,
+ "text": "…초밥은 안 나와.",
+ "연기지시_참고": "수다스러운 새댁이 친구에게 이야기하듯, 과장되고 맛깔나게, 빠른 말투로. 무표정하게. 약 2초 안에.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }

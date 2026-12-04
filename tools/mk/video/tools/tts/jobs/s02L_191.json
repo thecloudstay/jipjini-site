@@ -1,8 +1,9 @@
 {
  "out": "s02L_191",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Gacrux",
- "prompt": "잔소리하는 친정엄마, 빠르고 단호하게. 화면 밖, 기웃거리며. 약 3.3초 안에.",
- "text": "얘, 그걸 손가락으로 해? 도장은?"
+ "rate": 1.0,
+ "text": "얘, 그걸 손가락으로 해? 도장은?",
+ "연기지시_참고": "잔소리하는 친정엄마, 빠르고 단호하게. 화면 밖, 기웃거리며. 약 3.3초 안에.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }

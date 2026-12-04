@@ -1,8 +1,9 @@
 {
  "out": "s02L_087",
- "engine": "gemini_api",
- "model": "gemini-3.8-flash-tts",
+ "engine": "chirp",
  "voice": "Gacrux",
- "prompt": "잔소리하는 친정엄마, 빠르고 단호하게. 화면 밖, 타박. 약 3.3초 안에.",
- "text": "얘는, 사람 앞에 두고 서류 타령이야!"
+ "rate": 1.0,
+ "text": "얘는, 사람 앞에 두고 서류 타령이야!",
+ "연기지시_참고": "잔소리하는 친정엄마, 빠르고 단호하게. 화면 밖, 타박. 약 3.3초 안에.",
+ "옛엔진": "gemini_api gemini-3.8-flash-tts"
 }
