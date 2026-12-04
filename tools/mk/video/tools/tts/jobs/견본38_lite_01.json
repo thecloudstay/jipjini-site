@@ -1,0 +1,11 @@
+{
+ "out": "견본38_lite_01",
+ "engine": "gemini38",
+ "model": "gemini-3.8-flash-lite-tts",
+ "voice": "Laomedeia",
+ "style": "terrified piercing scream at the top of her lungs, voice cracking at the end",
+ "text": "<scream> 끼야아아아악!",
+ "줄id": "S01-01",
+ "누가": "sae",
+ "쓸것_chirp": "s01L_01_t"
+}

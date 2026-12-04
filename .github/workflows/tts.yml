@@ -19,6 +19,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python3 tools/mk/video/tools/tts/google_tts.py
       - name: 결과 올리기
+        if: always()   # 합성이 일부 실패해도 된 것과 실패 사유(.txt)는 올린다 — 실행 표시는 실패로 남음
         run: |
           git config user.name "jipjini-bot"
           git config user.email "bot@jipjini.com"
