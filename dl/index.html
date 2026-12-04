@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>데이터 내려받기 | 집지니</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<!-- 2026-12-04 대표 「입금확인뒤 24시간 이내 전용 링크로 다운받게 … 그렇게 구축해」 — 데이터 상품 주문 전용 내려받기 화면 (서버: console data_orders.gs) -->
+<style>
+:root{--ink:#1C1F1B;--pen:#6B7067;--line:#DCDFD8;--g:#1F5E2E;--bg:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans KR',-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:640px;margin:0 auto;padding:36px max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left))}
+.top{font-size:13px;color:var(--pen)}.top b{color:var(--g);font-size:16px;margin-right:8px}
+h1{font-size:22px;margin:10px 0 4px;line-height:1.4}
+.sub{color:var(--pen);font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:22px;font-size:14.5px}
+td{padding:10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.k{color:var(--pen);width:34%}td.r{text-align:right;font-variant-numeric:tabular-nums}
+.tot td{font-weight:600}.tot td.r{color:var(--g)}
+.state{margin-top:28px;padding:16px 0;border-top:2px solid var(--ink)}
+.state h2{font-size:17px;margin-bottom:6px}.state p{font-size:14.5px;color:var(--ink)}
+.files{list-style:none;margin-top:8px}
+.files li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.files .n{min-width:0;word-break:break-all}.files small{display:block;color:var(--pen);font-size:12.5px}
+.files a{flex:none;font-weight:600;color:#fff;background:var(--g);border-radius:4px;padding:9px 14px;text-decoration:none;font-size:14px}
+.terms{margin-top:28px;font-size:13px;color:var(--pen)}
+.foot{margin-top:40px;font-size:12.5px;color:var(--pen)}
+.err{margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="top"><b>집지니</b>데이터 상품</p><p class="sub" style="margin-top:30px">불러오는 중입니다…</p></div>
+<script>
+(function(){
+  var EXEC='https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec';
+  var q=new URLSearchParams(location.search),t=(q.get('t')||'').trim(),pv=q.get('pv')==='1';
+  var app=document.getElementById('app');
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function won(n){return Number(n||0).toLocaleString('ko-KR')+'원';}
+  function size(b){b=Number(b)||0;return b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';}
+  var head='<p class="top"><b>집지니</b>데이터 상품 · 고객 전용 내려받기</p>';
+  var foot='<p class="foot">집지니 · 대표 박찬영 · 사업자등록번호 874-10-00088 · 010-9806-0422</p>';
+  function fail(m){app.innerHTML=head+'<div class="err"><h1>'+esc(m)+'</h1><p class="sub">받으신 메일·문자의 링크로 다시 열어 주시거나 010-9806-0422 로 연락 주세요.</p></div>'+foot;}
+  if(!/^[A-Za-z0-9]{20,40}$/.test(t)){fail('링크가 올바르지 않습니다');return;}
+  fetch(EXEC+'?type=data_dl&t='+encodeURIComponent(t)+(pv?'&pv=1':''),{redirect:'follow',cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
+    if(!j||!j.ok){fail((j&&j.err)||'지금 열 수 없습니다');return;}
+    var h=head+'<h1>'+esc(j.상품)+'</h1><p class="sub">'+esc(j.고객)+' 님 전용 페이지입니다. 링크를 다른 분께 보내지 말아 주세요.</p>';
+    h+='<table><tr><td class="k">공급가</td><td class="r">'+won(j.공급가)+'</td></tr><tr><td class="k">부가세</td><td class="r">'+won(j.부가세)+'</td></tr><tr class="tot"><td class="k">합계</td><td class="r">'+won(j.합계)+'</td></tr></table>';
+    h+='<div class="state">';
+    if(j.상태==='입금대기') h+='<h2>입금을 확인하면 이 화면에서 파일을 내려받으실 수 있습니다</h2><p>입금 확인 뒤 24시간 안에 파일이 열립니다. 입금 계좌는 함께 보내 드린 통장 사본에 있습니다.</p>';
+    else if(j.상태==='준비중') h+='<h2>입금을 확인했습니다</h2><p>파일을 준비하고 있습니다. '+esc(j.준비기한)+'까지 이 화면에서 열립니다.</p>';
+    else h+='<h2>내려받기</h2><ul class="files">'+(j.파일||[]).map(function(f){return '<li><span class="n">'+esc(f.이름)+'<small>'+size(f.크기)+'</small></span><a href="'+esc(f.주소)+'" target="_blank" rel="noopener">내려받기</a></li>';}).join('')+'</ul>';
+    h+='</div>';
+    if(j.이용조건) h+='<p class="terms">이용 조건 — '+esc(j.이용조건)+'</p>';
+    app.innerHTML=h+foot;
+  }).catch(function(){fail('연결이 원활하지 않습니다. 잠시 뒤 다시 열어 주세요');});
+})();
+</script>
+</body>
+</html>
