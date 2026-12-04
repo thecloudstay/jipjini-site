@@ -64,7 +64,7 @@ td.k{color:var(--pen);width:34%}td.r{text-align:right;font-variant-numeric:tabul
   fetch(EXEC+'?type=data_dl&t='+encodeURIComponent(t)+(pv?'&pv=1':''),{redirect:'follow',cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.ok){fail((j&&j.err)||'지금 열 수 없습니다');return;}
     var C=j.구성||{}, paid=j.상태!=='입금대기', opened=j.상태==='열림', D=C.설명||{};
-    function fl(f){var d=D[f.이름]||(/영수증/.test(f.이름)?'판매자·사업자등록번호·주문번호·결제일자·결제 수단이 적힌 영수증':/납품서/.test(f.이름)?'납품 내역과 사용 안내가 적힌 납품서':/견적서/.test(f.이름)?'금액이 확정된 견적서':'');return '<li><span class="n">'+esc(f.이름)+(d?'<span class="d">'+esc(d)+'</span>':'')+'<small>'+size(f.크기)+'</small></span><a href="'+esc(f.주소)+'" target="_blank" rel="noopener">내려받기</a></li>';}
+    function fl(f){var d=D[f.이름]||(/영수증/.test(f.이름)?'판매자·사업자등록번호·주문번호·결제일자·결제 수단이 적힌 영수증':/납품서/.test(f.이름)?'납품 내역과 사용 안내가 적힌 납품서':/견적서/.test(f.이름)?'금액이 확정된 견적서':/사업자등록증/.test(f.이름)?'집지니 사업자등록증 사본':/통장/.test(f.이름)?'입금 계좌 통장 사본':'');return '<li><span class="n">'+esc(f.이름)+(d?'<span class="d">'+esc(d)+'</span>':'')+'<small>'+size(f.크기)+'</small></span><a href="'+esc(f.주소)+'" target="_blank" rel="noopener">내려받기</a></li>';}
     var h=head+'<h1>'+esc(j.상품)+'</h1><p class="sub">'+esc(j.고객)+' 님 전용 페이지입니다'+(C.납품번호?' · 납품번호 '+esc(C.납품번호):'')+(C.주문번호?' · 주문번호 '+esc(C.주문번호):'')+'</p>';
     h+='<div class="steps"><div class="on"><b>주문</b>'+esc((j.주문일||'').slice(5,16))+'</div><div class="'+(paid?'on':'')+'"><b>결제 확인</b>'+(paid?esc((j.입금확인||'').slice(5,16)):'대기')+'</div><div class="'+(opened?'on':'')+'"><b>납품</b>'+(opened?'완료':paid?esc(j.준비기한)+'까지':'—')+'</div></div>';
     if(opened) h+='<div class="done"><b>납품이 끝났습니다.</b> 아래 자료를 내려받으세요. 링크는 고객님 전용입니다.</div>';
@@ -76,7 +76,7 @@ td.k{color:var(--pen);width:34%}td.r{text-align:right;font-variant-numeric:tabul
       if(docs.length) h+='<div class="sec"><h2>서류</h2><ul class="files">'+docs.map(fl).join('')+'</ul></div>';
       if((C.안내||[]).length) h+='<div class="sec"><h2>이렇게 쓰시면 됩니다</h2><ol class="guide">'+C.안내.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol></div>';
     } else {
-      if((j.공개||[]).length) h+='<div class="sec"><h2>견적서</h2><ul class="files">'+j.공개.map(fl).join('')+'</ul></div>';
+      if((j.공개||[]).length) h+='<div class="sec"><h2>서류</h2><ul class="files">'+j.공개.map(fl).join('')+'</ul></div>';
       h+='<div class="state">'+(j.상태==='입금대기'?'<h2>입금을 확인하면 이 화면에서 파일을 내려받으실 수 있습니다</h2><p>입금 확인 뒤 24시간 안에 파일이 열립니다. 입금 계좌는 함께 보내 드린 통장 사본에 있습니다.</p>':'<h2>입금을 확인했습니다</h2><p>파일을 준비하고 있습니다. '+esc(j.준비기한)+'까지 이 화면에서 열립니다.</p>')+'</div>';
     }
     h+='<div class="sec"><h2>결제</h2><table style="margin-top:0"><tr><td class="k">공급가</td><td class="r">'+won(j.공급가)+'</td></tr><tr><td class="k">부가세</td><td class="r">'+won(j.부가세)+'</td></tr><tr class="tot"><td class="k">합계</td><td class="r">'+won(j.합계)+'</td></tr></table></div>';
