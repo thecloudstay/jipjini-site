@@ -26,7 +26,7 @@ body{{width:1080px;height:1350px;background:#fff;color:#1C1F1B;font-family:P,san
 .n{{font-size:250px;font-weight:700;color:#1F5E2E;letter-spacing:-8px;line-height:1.05}}
 .n small{{font-size:84px;letter-spacing:-2px;margin-left:6px}}
 .t{{font-size:76px;font-weight:700;line-height:1.3;margin-top:40px;letter-spacing:-2px}}
-.bars{{margin-top:56px}}
+.bars{{margin-top:56px}} .c.bars{{margin-top:0}}
 .bar{{margin-bottom:38px}}
 .bar p{{display:flex;justify-content:space-between;font-size:42px;margin-bottom:18px}}
 .bar p b{{font-size:56px}}
