@@ -1,6 +1,6 @@
 {
-"at": "2026-12-05T02:57:07.563523",
-"sent": 206,
+"at": "2026-12-06T02:21:34.235028",
+"sent": 5,
 "results": {
 "https://api.indexnow.org/indexnow": 200,
 "https://searchadvisor.naver.com/indexnow": 200
@@ -61,7 +61,7 @@
 "https://jipjini.com/": "2026-11-28",
 "https://jipjini.com/interior-estimate-compare.html": "2026-11-28",
 "https://jipjini.com/interior-margin-30.html": "2026-11-28",
-"https://jipjini.com/interior-price-table.html": "2026-12-05",
+"https://jipjini.com/interior-price-table.html": "2026-12-06",
 "https://jipjini.com/interior-scam-types.html": "2026-11-28",
 "https://jipjini.com/jikyoung-interior.html": "2026-11-28",
 "https://jipjini.com/prepare.html": "2026-11-28",
@@ -17660,7 +17660,7 @@
 "https://jipjini.com/support/": "2026-11-28",
 "https://jipjini.com/story/1/": "2026-11-29",
 "https://jipjini.com/story/2/": "2026-12-01",
-"https://jipjini.com/story/": "2026-12-04",
+"https://jipjini.com/story/": "2026-12-06",
 "https://jipjini.com/apt/A10020958/": "2026-12-02",
 "https://jipjini.com/apt/A10021193/": "2026-11-30",
 "https://jipjini.com/apt/A10021332/": "2026-11-29",
@@ -18040,7 +18040,7 @@
 "https://jipjini.com/cases/q-20261204-gwanak-29py.html": "2026-12-04",
 "https://jipjini.com/py/29py.html": "2026-12-04",
 "https://jipjini.com/story/10/": "2026-12-04",
-"https://jipjini.com/story/11/": "2026-12-04",
+"https://jipjini.com/story/11/": "2026-12-06",
 "https://jipjini.com/apt/A15783806/": "2026-12-02",
 "https://jipjini.com/apt/A15785709/": "2026-11-30",
 "https://jipjini.com/apt/A15786118/": "2026-11-30",
@@ -18246,6 +18246,8 @@
 "https://jipjini.com/apt/A48293810/": "2026-12-02",
 "https://jipjini.com/apt/A48303006/": "2026-11-30",
 "https://jipjini.com/apt/A48373801/": "2026-11-30",
-"https://jipjini.com/apt/A48791103/": "2026-12-01"
+"https://jipjini.com/apt/A48791103/": "2026-12-01",
+"https://jipjini.com/story/12/": "2026-12-06",
+"https://jipjini.com/story/13/": "2026-12-06"
 }
 }
