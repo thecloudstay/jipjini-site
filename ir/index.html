@@ -86,19 +86,44 @@
 .patb{display:inline-block;margin-left:10px;font-size:13px;font-weight:600;color:var(--g,#1F5E2E);border-bottom:1px solid currentColor;line-height:1.3;vertical-align:middle}
 @media(max-width:900px){.pat{padding-top:68px}.pat .pt{grid-template-columns:1fr;gap:28px}}
 </style>
+<style>
+.rev.wide li{grid-template-columns:110px 250px 1fr}
+@media(max-width:900px){.rev.wide li{grid-template-columns:1fr;gap:4px}.rev.wide span{grid-column:auto}}
+.mt{margin-top:22px;overflow-x:auto}
+.mt table{width:100%;border-collapse:collapse;font-size:15.5px}
+.mt th,.mt td{padding:13px 12px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mt th:first-child,.mt td:first-child{text-align:left;padding-left:0}
+.mt thead th{border-top:1.5px solid var(--ink);font-weight:600}
+.mt tbody td{color:var(--pencil)}
+.mt th:nth-child(3),.mt td:nth-child(3){color:var(--g);font-weight:600}
+.pmap{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--rule);border-radius:4px;margin-top:8px;overflow:hidden}
+.pmap .pa{grid-column:1/-1;margin:0;max-width:none;padding:8px 18px;font-size:13px;color:var(--pencil);background:#fafaf7;border-bottom:1px solid var(--rule)}
+.pmap .pa.pt2{border-top:1px solid var(--rule);border-bottom:0}
+.pmap .pa.pl,.pmap .pa.pr{grid-column:auto;border-top:1px solid var(--rule);border-bottom:0}
+.pmap .pa.pr{text-align:right;border-left:1px solid var(--rule)}
+.pmap .pq{padding:26px 22px;min-height:150px}
+.pmap .pq:nth-of-type(2n){border-left:1px solid var(--rule)}
+.pmap .pq:nth-of-type(n+3){border-top:1px solid var(--rule)}
+.pmap .pq b{display:block;font-size:17px;font-weight:600}
+.pmap .pq span{display:block;margin-top:8px;font-size:15px;line-height:1.65}
+.pmap .pq em{display:block;margin-top:10px;font-style:normal;font-size:13.5px;color:var(--pencil)}
+.pmap .pq.me{background:var(--g);color:#fff}
+.pmap .pq.me em{color:rgba(255,255,255,.8)}
+@media(max-width:700px){.pmap{grid-template-columns:1fr}.pmap .pq:nth-of-type(2n){border-left:0}.pmap .pq+.pq{border-top:1px solid var(--rule)}.pmap .pa.pl,.pmap .pa.pr{grid-column:1/-1;text-align:left;border-left:0}}
+</style>
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 <header class="top">
   <a href="../" class="brand"><span class="mark">집</span>집지니<small class="btag">집에서 나가는 돈을 줄입니다</small></a>
-  <nav class="nav2"><a class="h" href="#try">직접 해 보기</a><a class="h" href="#asset">데이터</a><a class="h" href="#tech">기술</a><a class="h" href="#num">실적</a><a class="btn" href="../files/jipjini-ir.pdf?v=20261123b" download="집지니_IR.pdf" data-ev="ir_pdf">IR 자료 받기</a></nav>
+  <nav class="nav2"><a class="h" href="#try">직접 해 보기</a><a class="h" href="#asset">데이터</a><a class="h" href="#tech">기술</a><a class="h" href="#num">실적</a><a class="btn" href="../files/jipjini-ir.pdf?v=20261207a" download="집지니_IR.pdf" data-ev="ir_pdf">IR 자료 받기</a></nav>
 </header>
 
 <section class="irh">
   <p class="ey">투자자께 드리는 안내<a class="patb" href="#patent">특허 출원 중 · 10-2026-0234005</a></p>
   <h1>도면 한 장으로<br>공사비까지.</h1>
-  <p class="ld">인테리어 견적의 30%는 보이지 않는 업체 몫이고, 물량은 평수로 어림합니다. 집지니는 그 집의 도면에서 물량과 금액을 바로 셉니다.</p>
-  <div class="bt"><a class="btn" href="#try">30초 직접 해 보기</a><a class="btn ghost" href="../files/jipjini-ir.pdf?v=20261123b" download="집지니_IR.pdf" data-ev="ir_pdf">IR 자료 받기 (PDF)</a></div>
+  <p class="ld">인테리어 견적에는 보이지 않는 업체 몫이 약 30% 들어 있다고 집지니는 추정하고(<a href="../interior-margin-30.html" style="color:inherit;text-decoration:underline">근거</a>), 물량은 평수로 어림합니다. 집지니는 그 집의 도면에서 물량과 금액을 바로 셉니다.</p>
+  <div class="bt"><a class="btn" href="#try">30초 직접 해 보기</a><a class="btn ghost" href="../files/jipjini-ir.pdf?v=20261207a" download="집지니_IR.pdf" data-ev="ir_pdf">IR 자료 받기 (PDF)</a></div>
   <dl class="irn">
       <div><dt>지도에 올린 수도권 단지</dt><dd data-live="all">10,242</dd></div>
       <div><dt>모은 평면도 원본</dt><dd>47,981</dd></div>
@@ -110,6 +135,19 @@
       <div><dt>건물 입체 자료 단지</dt><dd>7,729</dd></div>
       <div><dt>특허 · 평면도 → 물량 산출</dt><dd><a href="#patent" style="color:inherit">출원 중</a></dd></div>
     </dl>
+</section>
+
+<section class="irx" id="summary">
+  <h2>한 장 요약</h2>
+  <p class="sub">여기만 읽으셔도 됩니다. 자세한 근거는 칸마다 아래에 있습니다.</p>
+  <ul class="rev">
+    <li><i>문제</i><b>평수로 어림하는 견적</b><span>같은 84㎡대 아파트도 벽 면적이 192~235㎡로 22% 차이 납니다. 평수 × 단가로 낸 견적은 집마다 틀립니다. <a href="#asset" style="color:inherit;text-decoration:underline">견본 보기</a></span></li>
+    <li><i>해법</i><b>주소 하나로 도면, 물량, 공사비</b><span>평면도에서 물량을 세는 방법을 특허로 출원했습니다(10-2026-0234005). <a href="#try" style="color:inherit;text-decoration:underline">30초 직접 해 보기</a></span></li>
+    <li><i>검증</i><b>견적 의뢰 39건 · 계약 4건</b><span>2026년 11월 22일 기준. 보낸 견적 23건 중 4건(17%)입니다. <a href="#num" style="color:inherit;text-decoration:underline">숫자 보기</a></span></li>
+    <li><i>시장</i><b>수도권 노후 아파트 380만 세대</b><span>연 올수리 비율을 1.5%로 두면 코디비 기준 연 약 1,080억 원입니다. 가정은 그대로 적었습니다. <a href="#market" style="color:inherit;text-decoration:underline">계산 보기</a></span></li>
+    <li><i>수익</i><b>코디비 약 7% · 자재 수수료 10%</b><span>거래로 현금과 실제 공사 자료를 쌓고, 그 자료와 프로그램을 업계에 판매합니다. <a href="#rev" style="color:inherit;text-decoration:underline">구조 보기</a></span></li>
+    <li><i>단계</i><b>팀 · 제품 · 초기 검증 단계</b><span>다음에 증명할 것은 돈을 넣으면 커지는 구조입니다. <a href="#milestone" style="color:inherit;text-decoration:underline">마일스톤 보기</a></span></li>
+  </ul>
 </section>
 
 <section class="irx" id="try">
@@ -275,13 +313,38 @@
 
 <section class="irx" id="num">
   <h2>지금까지의 숫자</h2>
-  <p class="sub">공개한 지 열흘입니다. 계약은 아직 적지만, 들어오는 속도는 매달 빨라지고 있습니다.</p>
+  <p class="sub">2026년 11월 22일 기준 집계입니다. 계약은 아직 적습니다. 늘어난 비율이 아니라 건수 그대로 적었습니다.</p>
   <div class="fun">
-    <div><em>39건</em><b>견적 의뢰 · 고객 공사 규모 12.2억 원</b><span>공사 총액은 매출이 아닙니다. 회사 매출은 코디 수수료(실견적 14건 평균 공사비의 약 6%)</span></div>
-    <div><em>+133%</em><b>월 견적 9월 6건 → 10월 14건</b><span>11월은 20일까지 17건으로 이미 10월을 넘었습니다</span></div>
+    <div><em>39건</em><b>견적 의뢰 · 고객 공사 규모 12.2억 원</b><span>공사 총액은 매출이 아닙니다. 회사 매출은 코디비이고, 실견적 19건에서 공사비의 가운데값 7%입니다</span></div>
+    <div><em>6 → 14 → 17건</em><b>월별 견적 · 9월 → 10월 → 11월(20일까지)</b><span>건수가 작아 증가율로는 말하지 않습니다</span></div>
     <div><em>4건</em><b>계약 · 공사액 8천만 원</b><span>보낸 견적 23건 중(계약률 17%) · 숨기지 않고 그대로 적습니다</span></div>
-    <div><em>107배</em><b>공개 평형 10일 성장</b><span>11월 12일 53개 → 22일 5,675개, 사람 손 없이</span></div>
+    <div><em>5,675개</em><b>도면 · 물량 공개 평형</b><span>자동 변환 · 채점을 통과한 것만 올립니다. 11월 12일 53개에서 22일 5,675개로, 처음 기준이 작아 배수로는 말하지 않습니다</span></div>
   </div>
+</section>
+
+
+<section class="irx" id="market">
+  <h2>시장 규모는 아래에서 위로 셌습니다</h2>
+  <p class="sub">업계 전체 추정치를 가져다 쓰지 않고, 집지니 단지 대장의 세대수에서 출발했습니다. 가정은 가정이라고 적었고, 계약이 쌓이면 실제 값으로 바꿉니다.</p>
+  <div class="fun">
+    <div><em>596만</em><b>수도권 아파트 세대</b><span>집지니 단지 대장 10,242단지의 세대수 합계</span></div>
+    <div><em>380만</em><b>준공 15년 이상 세대</b><span>같은 대장에서 준공 연도 기준(64%). 올수리 대상으로 봅니다</span></div>
+    <div><em>5.7만 건</em><b>연 올수리 건수 (가정)</b><span>노후 세대의 1.5%가 한 해에 올수리한다고 둔 값입니다</span></div>
+    <div><em>1.5조 원</em><b>연 공사 규모</b><span>건당 2,700만 원 (실견적 19건 가운데값 2,679만 원, 평형별 올수리 예상 가운데값 2,699만 원)</span></div>
+  </div>
+  <ul class="rev wide" style="margin-top:22px">
+    <li><i>집지니 몫</i><b>코디비 연 약 1,080억 원</b><span>공사비의 7%(실견적 가운데값). 부가세 별도입니다.</span></li>
+    <li><i>점유율 1%</i><b>연 약 570건 · 코디비 약 10.8억 원</b><span>처음 목표로 삼는 크기입니다. 수도권 노후 아파트 100집 중 1집에서 계약하는 규모입니다.</span></li>
+  </ul>
+  <div class="mt"><table>
+    <thead><tr><th style="text-align:left">연 올수리 비율 가정</th><th>1.0%</th><th>1.5% (기준)</th><th>2.0%</th></tr></thead>
+    <tbody>
+      <tr><td>연 올수리 건수</td><td>약 3.8만 건</td><td>약 5.7만 건</td><td>약 7.6만 건</td></tr>
+      <tr><td>연 공사 규모</td><td>약 1.0조 원</td><td>약 1.5조 원</td><td>약 2.1조 원</td></tr>
+      <tr><td>코디비 (7%)</td><td>약 720억 원</td><td>약 1,080억 원</td><td>약 1,440억 원</td></tr>
+    </tbody>
+  </table></div>
+  <p class="mapn">연 올수리 비율은 확인된 통계가 아니라 가정입니다. 서울·경기·인천 수도권 아파트만 셌고, 신축·상가·단독주택·부분 공사는 넣지 않았습니다. 참고로 국내 리모델링 시장 전체는 약 19조 원으로 보도된 적이 있습니다(<a href="https://www.asiae.co.kr/en/article/2022100222470200259" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">2022년, 아시아경제</a>). 그 숫자는 쓰지 않았습니다.</p>
 </section>
 
 <section class="irx" id="rev">
@@ -296,8 +359,51 @@
   </ul>
 </section>
 
+
+<section class="irx" id="position">
+  <h2>이 산업에서 집지니가 서 있는 자리</h2>
+  <p class="sub">같은 일을 하는 곳이 따로 있는 시장이 아니라, 일부씩 나눠 맡은 곳이 모여 있는 시장입니다. 두 가지로 나눠 놓으면 자리가 보입니다.</p>
+  <div class="pmap">
+    <p class="pa pt1">위쪽 · 계약, 공정, 정산까지 이어집니다</p>
+    <div class="pq"><b>업체가 직접 짓습니다</b><span>동네 인테리어 업체 · 종합 인테리어 업체</span><em>견적은 평수와 경험으로 어림합니다</em></div>
+    <div class="pq me"><b>집지니</b><span>도면에서 물량을 세고, 견적 · 공정 · 정산까지 한 흐름으로 잇습니다</span><em>견적의 근거가 도면입니다</em></div>
+    <div class="pq"><b>정보만 줍니다</b><span>견적 비교 플랫폼</span><em>견적은 평수와 경험으로 어림합니다</em></div>
+    <div class="pq"><b>도면은 있지만 공사와 끊깁니다</b><span>부동산 평면도 서비스 · 3D 인테리어 꾸미기 앱 · 범용 캐드 프로그램</span><em>물량 계산과 계약은 따로 해야 합니다</em></div>
+    <p class="pa pt2">아래쪽 · 정보 제공에서 끝납니다</p>
+    <p class="pa pl">왼쪽 · 평수와 경험으로 어림</p>
+    <p class="pa pr">오른쪽 · 도면에서 물량 계산</p>
+  </div>
+  <p class="mapn">위치는 집지니가 공개된 서비스 설명으로 본 일반적인 경우이며, 위 비교표와 같은 기준입니다. 「최초」라는 말은 쓰지 않습니다.</p>
+</section>
+
+<section class="irx" id="moat">
+  <h2>따라 하기 어려운 것은 이 셋입니다</h2>
+  <p class="sub">인력, 기술, 선점, 사업 모델, 가격 가운데 무엇을 내세우고 무엇을 내세우지 않는지 나눠 적었습니다.</p>
+  <ul class="rev">
+    <li><i>기술</i><b>평면도에서 물량을 세는 방법</b><span>특허 출원 10-2026-0234005(청구항 12개, 심사청구 완료). 고친 값이 쌓일수록 같은 단지 다음 집의 계산이 정확해집니다.</span></li>
+    <li><i>데이터</i><b>단지 단위로 쌓은 자료</b><span>평면도 원본 47,981장, 단지 10,242, 관리비 9,620단지, 입찰 207,134건. 하루 466개 평형씩 자동으로 늘어납니다.</span></li>
+    <li><i>인력</i><b>시공 100건 이상, 13년</b><span>단가와 공법의 기준을 직접 지어 본 사람이 정합니다. 시스템이 계산하고, 기준은 현장에서 나옵니다.</span></li>
+    <li class="nx"><i>가격</i><b>결과이지 뿌리가 아닙니다</b><span>중간 마진을 걷어 낸 가격은 위 세 가지의 결과입니다. 가격만 내리는 경쟁은 하지 않습니다.</span></li>
+    <li class="nx"><i>선점</i><b>내세우지 않습니다</b><span>같은 일을 시도한 곳이 있을 수 있어 「최초」라고 쓰지 않고, 위 지도의 위치로 말합니다.</span></li>
+  </ul>
+</section>
+
+<section class="irx" id="milestone">
+  <h2>다음에 증명할 것</h2>
+  <p class="sub">지금은 팀 · 제품 · 초기 검증 단계입니다. 다음 단계에서 증명할 것은 돈을 넣으면 커지는 구조(확장 가능한 사업 모델)이고, 그 뒤가 매출 · 사용자 · 건당 수익 같은 지표입니다. 아래는 계획이며 확정된 실적이 아닙니다.</p>
+  <ul class="rev wide">
+    <li><i>2026. 12</i><b>사업을 법인으로 모두 옮깁니다</b><span>주식회사 운휴원으로 사업 양수도, 계약, 입금, 도메인, 저장소, 특허, 상표를 옮깁니다. 특허 출원인은 개인에서 법인으로 승계합니다. 증명할 것: 법인 단위의 실적.</span></li>
+    <li><i>~3개월</i><b>코디 계약과 누수 복구 정액 상품</b><span>목표는 월 3~4건 계약입니다. 지금은 보낸 견적 23건 중 4건(17%)입니다. 증명할 것: 방문 → 상담 → 계약 전환율.</span></li>
+    <li><i>3~6개월</i><b>업체 구독 시험</b><span>소형 인테리어 업체 · 1인 코디네이터에게 콘솔을 월 구독으로 빌려줍니다. 증명할 것: 사 쓰는 업체가 있는가.</span></li>
+    <li><i>3~9개월</i><b>복구 공사비 산정서</b><span>손해사정 사무소 · 관리사무소용 도구입니다. 증명할 것: 보험 · 관리 쪽에서 값을 내는가.</span></li>
+    <li><i>9개월 이후</i><b>콘솔을 다른 지역 코디네이터에게</b><span>대표 없이도 같은 방식으로 도는 구조입니다. 증명할 것: 확장 가능성.</span></li>
+    <li class="nx"><i>2027</i><b>데이터바우처 공급기업 · 기업 자료 계약</b><span>단지 관리비 · 입찰 · 물량 자료를 기업에 공급합니다.</span></li>
+    <li class="nx"><i>진행 중</i><b>실내건축공사업 등록 · 팁스 준비</b><span>면허 등록을 추진하고 있고, 비용에 팁스 자금을 쓸 수 있는지 살피고 있습니다.</span></li>
+  </ul>
+</section>
+
 <section class="irx" id="team">
-  <h2>세 사람이 공사 회사 30명 몫을 합니다</h2>
+  <h2>반복은 시스템이, 판단은 사람이</h2>
   <p class="sub">사람을 늘려 크는 회사가 아니라, 시스템이 일하고 사람은 판단만 하는 회사로 짭니다.</p>
   <ul class="rev">
     <li><i>대표</i><b>박찬영</b><span>방향 · 큰 계약 · 투자 · 단가와 공법 기준</span></li>
@@ -330,7 +436,7 @@
 
 <section class="ask" id="ask">
   <h2>더 궁금하신 점은 바로 물어 주세요</h2>
-  <div class="bt" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px"><a class="btn" href="../files/jipjini-ir.pdf?v=20261123b" download="집지니_IR.pdf" data-ev="ir_pdf">IR 자료 받기 (PDF)</a><a class="btn ghost" href="https://pf.kakao.com/_NjpxhC/chat" target="_blank" rel="noopener" data-ev="ir_kakao">카톡으로 문의</a></div>
+  <div class="bt" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px"><a class="btn" href="../files/jipjini-ir.pdf?v=20261207a" download="집지니_IR.pdf" data-ev="ir_pdf">IR 자료 받기 (PDF)</a><a class="btn ghost" href="https://pf.kakao.com/_NjpxhC/chat" target="_blank" rel="noopener" data-ev="ir_kakao">카톡으로 문의</a></div>
 </section>
 
 <footer class="foot" style="margin-top:96px"><p>집지니 · 박찬영 · 사업자번호 874-10-00088<br>서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 · 카카오톡 @집지니</p></footer>
