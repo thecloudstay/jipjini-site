@@ -1,10 +1,30 @@
 {
- "때": "2026-12-08 16:09",
+ "때": "2026-12-09 14:56",
  "키": true,
  "단지": "A10027118",
  "결과": {
   "AptCmnuseManageCostServiceV3/getHsmpLaborCostInfoV3": {
-   "오류": "HTTP Error 500: Internal Server Error"
+   "response": {
+    "body": {
+     "item": {
+      "kaptCode": "A10027118",
+      "kaptName": "경희궁자이2단지 아파트",
+      "pay": 41616209,
+      "sundryCost": 6436991,
+      "bonus": 0,
+      "pension": 4949289,
+      "accidentPremium": 447874,
+      "employPremium": 538728,
+      "nationalPension": 1361327,
+      "healthPremium": 1931821,
+      "welfareBenefit": 1832860
+     }
+    },
+    "header": {
+     "resultCode": "00",
+     "resultMsg": "NORMAL SERVICE."
+    }
+   }
   },
   "AptCmnuseManageCostServiceV3/getHsmpCleaningCostInfoV3": {
    "response": {
@@ -37,7 +57,19 @@
    }
   },
   "AptCmnuseManageCostServiceV3/getHsmpElevatorMntncCostInfoV3": {
-   "오류": "HTTP Error 500: Internal Server Error"
+   "response": {
+    "body": {
+     "item": {
+      "kaptCode": "A10027118",
+      "kaptName": "경희궁자이2단지 아파트",
+      "elevCost": 6279700
+     }
+    },
+    "header": {
+     "resultCode": "00",
+     "resultMsg": "NORMAL SERVICE."
+    }
+   }
   },
   "AptCmnuseManageCostServiceV3/getHsmpRepairsCostInfoV3": {
    "response": {
@@ -151,13 +183,16 @@
    }
   },
   "AptIndvdlzManageCostServiceV3/getHsmpWaterCostInfoV3": {
+   "오류": "<urlopen error _ssl.c:1063: The handshake operation timed out>"
+  },
+  "AptIndvdlzManageCostServiceV3/getHsmpGasRentalFeeInfoV3": {
    "response": {
     "body": {
      "item": {
       "kaptCode": "A10027118",
       "kaptName": "경희궁자이2단지 아파트",
-      "waterCoolC": "3068910",
-      "waterCoolP": "26041860"
+      "gasC": "0",
+      "gasP": "0"
      }
     },
     "header": {
@@ -165,9 +200,6 @@
      "resultMsg": "NORMAL SERVICE."
     }
    }
-  },
-  "AptIndvdlzManageCostServiceV3/getHsmpGasRentalFeeInfoV3": {
-   "오류": "HTTP Error 500: Internal Server Error"
   }
  }
 }
