@@ -351,6 +351,8 @@ def 끝난기록(n=400):
         a = _초(m.group(1) + " " + m.group(3)); b = _초(m.group(1) + " " + m.group(4))
         if a and b and b < a: a -= 86400            # 자정 넘김
         out.append({"줄": "곁줄", "이름": m.group(2), "종류": "상비 그리기", "끝난때": m.group(1) + " " + m.group(4), "걸린초": (b - a) if a and b else None, "정상": True})
+    for r in (jl(os.path.join(REC, "새공정_상태.json"), {}) or {}).get("끝") or []:
+        out.append({"줄": "새공정", "이름": str(r.get("이름")), "종류": "새 공정", "끝난때": str(r.get("때") or ""), "걸린초": r.get("초"), "정상": bool(r.get("정상", True))})
     return out
 
 
@@ -560,10 +562,10 @@ def 다음칸():
 
 def 끝칸(기록, n=5):
     L = ["방금 끝난 일   (끝난 때 · 줄 · 이름 · 걸린 시간)"]
-    for r in sorted(기록, key=lambda r: r["끝난때"])[-n:]:
+    for r in [r for r in sorted(기록, key=lambda r: r["끝난때"]) if (_초(r["끝난때"]) or 0) > time.time() - 86400][-n:]:
         L.append(f"  {r['끝난때'][-8:]}  {맞춤(r['줄'], 6)} {맞춤(r['이름'], 40)} {시간글(r['걸린초']) if r['걸린초'] is not None else '걸린 시간 모름'}"
                  + ("" if r["정상"] else " · 정상 끝 아님"))
-    if len(L) == 1: L.append("  기록 없음")
+    if len(L) == 1: L.append("  최근 24시간 기록 없음")
     return L
 
 
@@ -605,7 +607,10 @@ def 화면():
     for g in n.get("그래픽", []): L.append(f"  그래픽 {g['번호']} {g['이름'][-8:]:<9} {막대(g['평균'])} {g['평균']:5.1f}%  메모리 {g['메모리%']}%")
     L.append(f"  CPU        {막대(n.get('CPU평균'))} {n.get('CPU평균', 0):5.1f}%"); L.append(f"  메모리     {막대(n.get('메모리%'))} {n.get('메모리%') or 0:5.1f}%")
     보 = 놀.get("보고") or []; L.append("  ▶ 놀고 있음(두 번 이어짐): " + ", ".join(보) if 보 else "  놀고 있는 자원 없음")
-    for x in n.get("남는자리") or []: L.append("  + 더 얹을 수 있음: " + x[:62])
+    새돎 = any(_살아있나(x.get("pid")) for x in ((jl(os.path.join(REC, "새공정_상태.json"), {}) or {}).get("도는일") or []))
+    for x in n.get("남는자리") or []:
+        if 새돎 and "3060" in x: continue   # 새 공정이 3060을 쓰는 중 — 옛 요청 줄 기준 「일감 없음」은 틀린 안내
+        L.append("  + 더 얹을 수 있음: " + x[:62])
     for x in n.get("줄막힘") or []: L.append("  !! 줄 막힘: " + x[:64])
     b = jl(os.path.join(REC, "배포어긋남.json"), {}) or {}
     if b:
@@ -615,7 +620,7 @@ def 화면():
         for x in (b.get('실패') or [])[-2:]: L.append("  !! 배달 실패: " + str(x)[:60])
     L.append("")
     L += 끝칸(기록)
-    오 = [x for x in tail(os.path.join(REQ, "기록", "감시_기록.txt"), 3)]
+    오 = [x for x in tail(os.path.join(REQ, "기록", "감시_기록.txt"), 3) if (_초(x) or 0) > 지금 - 86400]
     L.append(""); L.append("감시 기록(최근)" + (" — 오류 반복이면 줄이 막힌 것" if any("실패" in x or "Error" in x for x in 오) else ""))
     for x in 오: L.append("  " + x[:74])
     return "\n".join(자름(x) for x in L)
