@@ -567,11 +567,28 @@ def 끝칸(기록, n=5):
     return L
 
 
+def 새공정칸(지금):
+    """12-10 개편 공정(애니마 기준판 → 큐원 장면 그림 → 완 영상)은 요청 줄 밖에서 돈다 — 새공정.py 가 남기는 상태 파일을 읽어 보여 준다."""
+    L = ["새 공정 (12-10 개편: 애니마 기준판 → 큐원 장면 그림 → 완 영상)"]
+    s = jl(os.path.join(REC, "새공정_상태.json"), {}) or {}
+    일 = [x for x in (s.get("도는일") or []) if _살아있나(x.get("pid"))]
+    for x in 일: L.append(f"  ▶ {맞춤(str(x.get('이름')), 44)} {시간글(지금 - (x.get('시작') or 지금))}째")
+    if not 일: L.append("  지금 도는 일 없음")
+    대 = s.get("다음") or []
+    if 대: L.append("  다음: " + " → ".join(str(v) for v in 대[:4]))
+    for r in (s.get("끝") or [])[-3:]:
+        L.append(f"  끝 {str(r.get('때'))[-8:]}  {맞춤(str(r.get('이름')), 40)} {시간글(r.get('초') or 0)}" + ("" if r.get("정상", True) else " · 실패"))
+    return L
+
+
 def 화면():
     L = []; 지금 = time.time(); L.append("미술팀 관제창   " + time.strftime("%Y-%m-%d %H:%M:%S") + "   (5초마다 갱신 · 닫아도 일은 계속 돎)"); L.append("=" * 98)
     w = jl(os.path.join(REQ, "감시중.json"), {}) or {}; 나이 = 지금 - os.path.getmtime(os.path.join(REQ, "감시중.json")) if os.path.exists(os.path.join(REQ, "감시중.json")) else None
     상태 = "없음" if 나이 is None else ("정상" if 나이 < 120 else "멈춤 의심")
     L.append(f"감시(줄 처리기): {상태}" + (f" · 마지막 갱신 {int(나이)}초 전" if 나이 is not None else ""))
+    L.append("")
+    try: L += 새공정칸(지금)
+    except Exception as e: L.append(f"새 공정: 읽다가 오류 {type(e).__name__}")
     L.append("")
     try: 카, 그메 = 카드칸(지금)
     except Exception as e: 카, 그메 = ["카드별 지금 하는 일", f"  읽다가 오류 {type(e).__name__} — 모름"], []
