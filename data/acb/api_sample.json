@@ -1,5 +1,5 @@
 {
- "때": "2026-12-09 14:56",
+ "때": "2026-12-10 18:47",
  "키": true,
  "단지": "A10027118",
  "결과": {
@@ -183,7 +183,20 @@
    }
   },
   "AptIndvdlzManageCostServiceV3/getHsmpWaterCostInfoV3": {
-   "오류": "<urlopen error _ssl.c:1063: The handshake operation timed out>"
+   "response": {
+    "body": {
+     "item": {
+      "kaptCode": "A10027118",
+      "kaptName": "경희궁자이2단지 아파트",
+      "waterCoolC": "3068910",
+      "waterCoolP": "26041860"
+     }
+    },
+    "header": {
+     "resultCode": "00",
+     "resultMsg": "NORMAL SERVICE."
+    }
+   }
   },
   "AptIndvdlzManageCostServiceV3/getHsmpGasRentalFeeInfoV3": {
    "response": {
