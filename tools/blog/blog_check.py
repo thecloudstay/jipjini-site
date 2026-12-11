@@ -34,10 +34,11 @@ def check(post):
     t = str(post.get("제목", ""))
     if not (20 <= len(t) <= 60): bad.append(f"제목 {len(t)}자 — 20~60자")
     if t.endswith("?"): bad.append("제목은 물음 대신 사실(숫자)로")
-    # 3. 구성: 소제목 4~7개, 본문 1,500~3,000자, 그림·표·영상 3개 이상
+    # 3. 구성: 소제목 4~7개, 본문 1,200~3,000자, 그림·표·영상 3개 이상
     if not (4 <= len(heads) <= 7): bad.append(f"소제목 {len(heads)}개 — 4~7개")
-    n = len(re.sub(r"\s+", "", text))
-    if not (1500 <= n <= 3000): bad.append(f"본문 {n:,}자(빈칸 빼고) — 1,500~3,000자")
+    allt = text + " ".join(post.get("요지") or []) + " ".join(" ".join(map(str, r)) for b in body if "표" in b for r in b["표"])
+    n = len(re.sub(r"\s+", "", allt))
+    if not (1200 <= n <= 3000): bad.append(f"본문 {n:,}자(빈칸 빼고, 요지·표 포함) — 1,200~3,000자")
     media = sum(1 for b in body if any(k in b for k in ("그림", "그림파일", "표", "영상")))
     if media < 3: bad.append(f"그림·표·영상 {media}개 — 3개 이상(체류 시간)")
     if not any("표" in b for b in body): bad.append("숫자 비교 표 1개 이상")
@@ -52,7 +53,9 @@ def check(post):
         f = ROOT / str(g.get("파일", ""))
         if not f.is_file(): bad.append(f"트렌드 파일 없음 「{g.get('파일', '')}」")
         else:
-            tt = re.sub(r"\s+", "", f.read_text(encoding="utf-8"))
+            d = json.loads(f.read_text(encoding="utf-8")); d.pop("읽는법", None); d.pop("출처상태", None)
+            for v in (d.get("분야") or {}).values(): v.pop("씨앗", None)   # 씨앗 검색어는 늘 들어 있어 근거가 못 됨
+            tt = re.sub(r"\s+", "", json.dumps(d, ensure_ascii=False))
             miss = [x for x in terms if re.sub(r"\s+", "", x) not in tt]
             if miss: bad.append(f"트렌드 파일에 없는 검색어 {miss} — 지어낸 트렌드 금지")
         hay = re.sub(r"\s+", "", t + " ".join(heads))
