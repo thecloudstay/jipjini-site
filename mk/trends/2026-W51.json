@@ -1,26 +1,32 @@
 {
  "주": "2026-W51",
- "만든시각": "2026-12-11 16:07",
+ "만든시각": "2026-12-11 16:19",
  "데이터랩_기준주끝": "2026-12-06",
  "읽는법": "기획 담당은 「추천」에서 글마다 하나 이상 골라 그 글의 「근거」 칸에 적는다. 숫자는 여전히 facts.json 만 — 이 파일의 비율·건수는 글에 숫자로 쓰지 않는다. 「전체 급상승」은 시의성 참고만, 재난·정치·사람 이슈에 숟가락 얹기 금지.",
  "출처상태": {
   "구글 트렌드 급상승 피드": "ok 10개",
-  "네이버 데이터랩": "못 씀 — 열쇠 없음(깃허브 비밀값 NAVER_CLIENT_ID·NAVER_CLIENT_SECRET)",
-  "네이버 뉴스 검색": "못 씀 — 열쇠 없음(깃허브 비밀값 NAVER_CLIENT_ID·NAVER_CLIENT_SECRET)",
+  "네이버 데이터랩": "못 씀 — openapi.naver.com 401 HTTP Error 401: Unauthorized / naverapihub.apigw.ntruss.com 404 HTTP Error 404: Not Found",
+  "네이버 뉴스 검색": "못 씀 — openapi.naver.com 401 HTTP Error 401: Unauthorized / naverapihub.apigw.ntruss.com 401 HTTP Error 401: Unauthorized",
   "구글 뉴스 피드": "ok"
  },
  "추천": [
   {
-   "말": "온실가스",
-   "분야": "누수",
-   "근거": "「누수」 뉴스 4건에 함께 나옴",
-   "점수": 12
+   "말": "황남빵",
+   "분야": "이사",
+   "근거": "「포장 이사」 뉴스 7건에 함께 나옴",
+   "점수": 21
   },
   {
-   "말": "선임",
+   "말": "농업인",
    "분야": "이사",
-   "근거": "「이사」 뉴스 4건에 함께 나옴",
-   "점수": 12
+   "근거": "「포장 이사」 뉴스 6건에 함께 나옴",
+   "점수": 18
+  },
+  {
+   "말": "최진환",
+   "분야": "이사",
+   "근거": "「포장 이사」 뉴스 6건에 함께 나옴",
+   "점수": 18
   },
   {
    "말": "분당",
@@ -29,31 +35,19 @@
    "점수": 9
   },
   {
-   "말": "수자원공사",
+   "말": "모니모",
    "분야": "누수",
-   "근거": "「누수」 뉴스 3건에 함께 나옴",
+   "근거": "「아파트 누수」 뉴스 3건에 함께 나옴",
    "점수": 9
   },
   {
-   "말": "감축량",
-   "분야": "누수",
-   "근거": "「누수」 뉴스 3건에 함께 나옴",
+   "말": "절감사업",
+   "분야": "생활비",
+   "근거": "「생활비」 뉴스 3건에 함께 나옴",
    "점수": 9
   },
   {
-   "말": "저감",
-   "분야": "누수",
-   "근거": "「누수」 뉴스 3건에 함께 나옴",
-   "점수": 9
-  },
-  {
-   "말": "충장지하차",
-   "분야": "누수",
-   "근거": "「누수」 뉴스 3건에 함께 나옴",
-   "점수": 9
-  },
-  {
-   "말": "만에",
+   "말": "지속",
    "분야": "생활비",
    "근거": "「생활비」 뉴스 3건에 함께 나옴",
    "점수": 9
@@ -71,13 +65,7 @@
    "점수": 9
   },
   {
-   "말": "불만",
-   "분야": "생활비",
-   "근거": "「생활비」 뉴스 3건에 함께 나옴",
-   "점수": 9
-  },
-  {
-   "말": "지속",
+   "말": "소비자심리",
    "분야": "생활비",
    "근거": "「생활비」 뉴스 3건에 함께 나옴",
    "점수": 9
@@ -319,6 +307,7 @@
   },
   "누수": {
    "씨앗": [
+    "아파트 누수",
     "누수",
     "아랫집 누수",
     "누수 탐지",
@@ -329,166 +318,161 @@
    "상승검색어": [],
    "연관어": [
     {
-     "말": "온실가스",
-     "기사수": 4
-    },
-    {
-     "말": "수자원공사",
+     "말": "삼성화재",
      "기사수": 3
     },
     {
-     "말": "감축량",
-     "기사수": 3
-    },
-    {
-     "말": "저감",
-     "기사수": 3
-    },
-    {
-     "말": "충장지하차",
+     "말": "모니모",
      "기사수": 3
     }
    ],
    "뉴스": [
     {
-     "제목": "수자원공사, 수돗물 누수 줄여 온실가스 감축 실적 확보",
-     "출처": "기후에너지데이터뱅크",
-     "날짜": "Fri, 11 Dec 2026 03:10:03 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFByUzJsckpGM19QeUEySGtOaDBVM1FUSmwtdDhiNjZsTmQ5SVBCbWdWNkhUYTRRbGtyUGx4MmtSTDk5OTlRWURER3ZPWG5GVmlFQjkxWmVkdWo2eE1LQVE?oc=5"
+     "제목": "삼성화재, 아파트 누수 보장 두 배로…모니모 전용 주택보험 차별화",
+     "출처": "미래경제",
+     "날짜": "Sun, 06 Dec 2026 01:50:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMibEFVX3lxTFB0VXJwczI2RmpPTVFwRXIySWxBVHdiZzRXU1YyU3BZcHRKOERfVE1GNGQwanNaaVMyRTNJdG5FSUdSOVRXUW54VmhaS0x3MHhFN25CLThXWndpYnpVOUxfWHA3MzZiUXF4aU1TRw?oc=5"
     },
     {
-     "제목": "인천 루원복합청사, 콘크리트 피복 탈락 이어 비오자 누수 ‘줄줄’",
-     "출처": "인천투데이",
-     "날짜": "Wed, 09 Dec 2026 09:18:33 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBoRVhFQV8zTWcwWGUtQlVDVzN4emtsU01KQUxqdXFVMFRRWUhjZXF6TGNXZTBZVUF4Sk5kMzlVcEFVN0Zyc2gtNVBUQUowaEVCeFRWdUR5ZUczTXVjTmNVbWh5QWY4WFM2ZWliMVBtOXI?oc=5"
+     "제목": "세대 내 변기 누수로 수도요금 291만원…입대의 상대 손배 ‘기각’",
+     "출처": "아파트관리신문",
+     "날짜": "Fri, 11 Dec 2026 00:48:43 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE50Wk52b3AyS0N2VkotTS1YRmt5WThsTDU1M3lCaFkxblM2MjRST0JGVk9mLUNnaklOa1hyd1J2N3hpM1BYU0M3V1NRajJyRFlEMHltUFVBbVpLTXRkZzlWRnFhWjBYSlNF0gFsQVVfeXFMUEF5NzNtZHhhMFk0ejlMMXh1VndqX2dXTzhHZ1hiZEI3OTJ1em95OThsUktwV2JtU0Qzbm5Hb19tcFVXRW5ZV3Jock54MExwaGJVSWVMVEZlR3h6a182a1FCQ1FXM1ZwNGZrM1J0?oc=5"
     },
     {
-     "제목": "누수 줄여 절감한 전력량, 온실가스 감축량으로 인정된다",
-     "출처": "전기신문",
-     "날짜": "Wed, 09 Dec 2026 04:33:19 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBMeUVmRkZOak41N2RfVlNrc2dKNlJfSW9qb285T0FDTUFKb3k3RU9aeTJmWTF2UDRZdkJDTUNvbzUtcVp4VkdaZlZkVDQzcWNZc1FIR3dwLXZTc2VBVGIwUjZXMjY0WTk3TmdYU9IBcEFVX3lxTE4yZERHYmVmVU54RWFPSm1GNEFQQ0o1YzJ6QnJiZkhwV2VlLUpqdUZYMllxdmswR2pYY2h0R1VucjdhQktlamg5TVRnc0NaZEtiazVmZXo4bVptdDJZSHRpSjk2TG9TeTFkSDl2bWtvc2M?oc=5"
+     "제목": "테라스 무너지고 빗물 샌 송도 아파트의 전화위복…시공사, 하이엔드 업그레이드 선언",
+     "출처": "땅집고",
+     "날짜": "Thu, 10 Dec 2026 00:36:02 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1WckJmbXNrdExzWG1TdlE2UjVTOWJuVnhKUW9CQmVJUkhfWFpLR1BRdm5Xa3J3ZUR2NWhEdnB6LWU4cTVsc1F3UVg3WExrWXlibHhuOGNhNXhETF95ZnBmb2RPYnVXWXpkUzJocTR2RC04T3FyT2VpN2ZXTDdaYTDSAXNBVV95cUxQaFRsRXAtVDEtWmpqOFJ1ZzlGdTJlRjA5RFpRNkZxdk5sQl84RlVkNGhjNUFJSElPQUtFck1famZMa2tnaFFCc2x2dkN0ZU1KOFRSMjRTNm8wWTd6VkZaWF9RemNCYTE3MkVGc0ZGUXdZbDkw?oc=5"
     },
     {
-     "제목": "수자원공사 “‘누수 저감 방법론’… 연간 17만톤 탄소배출권 확보”",
-     "출처": "매일건설신문",
-     "날짜": "Thu, 10 Dec 2026 06:10:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiQ0FVX3lxTE8zSTVFbjNWMERzS1lNM1FjZFlwb0hVV3NvTGdlbjBQa2xQQUdkNWM1bGpJZEdiNmtmVldfRUZjemdhWG8?oc=5"
+     "제목": "CJ대한통운·현대엔지니어링, 방수공법 바꾼다···누수 차단·공기 단축",
+     "출처": "폴리뉴스 Polinews",
+     "날짜": "Wed, 09 Dec 2026 06:33:21 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9qVlQtbHMwLWstd2dVai1wck4tb2FxemVtVXJwRENCc2IyN2FlRGpjT2ZYaFY0NFpsUkdzS2NWM1ZUd2FwdGVpOFpGXzd2dnV3WG1KNnp1eXIyS0hVeUxUY19aSXEyQjlCQWlsQlZn?oc=5"
     },
     {
-     "제목": "충장지하차도 개통 8개월 만에 누수…해수부 “부실시공 아니다”",
-     "출처": "해사신문",
-     "날짜": "Mon, 07 Dec 2026 06:46:24 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1NVDdoS1hFak1NQ3VHd3pVbElZbGpiUFY1azQ0ZWJfODduU3NUaHprd1RWMzBxSnVZZjRpdkVzUzRzSnZvUFZxTFJLbERmT25VVUxYLWJ3eU9TZUl1MXlNd1F3TnJHRnhYYlFR?oc=5"
+     "제목": "범죄·화재·자연재해…일상 속 위험과 보험의 역할 커진다",
+     "출처": "라이센스뉴스",
+     "날짜": "Wed, 09 Dec 2026 03:00:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1LTFNKTm1kX2JLWUJoWXdYby1ORlo3eFBZQTdWbGpVd3lWcFMwQTZRZjBXU0ZscC1jenVqbWZfQmxlUWFXTUhibW1Nck5MMmEwYW9TUW5rSTVJMjNXci14cENzeEVudFRjV1dF?oc=5"
     },
     {
-     "제목": "한국수자원공사, 상수도 누수 저감으로 탄소배출권 확보…물관리 탄소중립 새 지평",
-     "출처": "에너지데일리",
-     "날짜": "Wed, 09 Dec 2026 04:16:59 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMickFVX3lxTE1KdS1ZNTIxLU1KRnRjLWlZT0dyMkl4OWQwa0F6VU5oQm9sNTJ1d2tBZUdWT24zNXpZWDY3VjJtR0x5OVd6QnhJd3BLbnllVTA1VkNfQXVoNW9LbkdWS0V3YlZCMEVTTW9WcU9uVXZUdXlSZw?oc=5"
+     "제목": "미연방지(未然防止), 겨울철 아파트 안전, 사고 예방",
+     "출처": "한국아파트신문",
+     "날짜": "Sun, 06 Dec 2026 23:18:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9IV20xLW15LWFpZXF3U0YxVzlTN3Z4Nzg2a2hVakNMVkFqNGNYcDVuZlROaURycExiT0FaYWNmdkhIdjA5cWtIeVlCOEtfbVMyNVZKMExVN2pUN242UlRiZDJyOUZUQWh1?oc=5"
     },
     {
-     "제목": "충장지하차도 개통 8개월 만에 누수…북항 일대 또 정체",
-     "출처": "국제신문",
-     "날짜": "Sun, 06 Dec 2026 10:41:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMijgFBVV95cUxQTFV6aVNGZjZjQXI3dEFxOWNIYmIzaEtoWVJKUUE0ZEZGMl9rc21kcmZmbWxsMzN3S293QUpiUlBlQ1JLWUVxLTUwOFkwWWY3TmVMcmhRNzVVaU9yLWpnUHgyQ1MyVW5zMlNPb1lGYTdGcklmNjUzQzU3TXpQRzZQYzB1TVpzcG5MV1hLdVhB?oc=5"
+     "제목": "삼성화재, 누수사고 보장 강화 '모니모 주택화재플랜' 출시",
+     "출처": "뉴스드림",
+     "날짜": "Fri, 04 Dec 2026 07:52:24 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiakFVX3lxTE5SeENwZEFjemtVR3VCdlpqRzN4aGcycFl3aEtXV0UtX0o2QzVvQ1RFMTBBMnM4NXFtaEZ6X182em4yRVpMU0ZvOHVmWktFV2xmNXlpeXlwNWtsSFBLSm0ybnJnbTNPMHBxSVHSAW5BVV95cUxOcVNFeDFtajhaVkUteXJ2TFhPZlp3M0c3d0pGX1NaYzJtT2dBdHBHeWRxZloyT0VoNW96MWJDUk45SWVUcGs4X2R6bmlKdll2X2tWamoyaWJpMnhxSDdENGY3STNHWFByTDAxclpydw?oc=5"
     },
     {
-     "제목": "[한국수자원공사] 누수 저감 효과, 온실가스 감축량으로 산정한다",
-     "출처": "워터저널",
-     "날짜": "Thu, 10 Dec 2026 01:05:20 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMidkFVX3lxTE8yZ1Z3MDRmcjhER0ZlYTdrTy1rWTRvZVNfTzR2WVZuam1IZ3VVSEFTWElGc0tqSTF6eU9BWTZhQWJFM3YzWGQzZDI1QS1ybElQTFlDZExyT1hieEFNWXl1ZU1mS2VUVGRsNnZNM1RGTW1KcWV2VVHSAXZBVV95cUxPMmdWdzA0ZnI4REdGZWE3a08ta1k0b2VTX080dllWbmptSGd1VUhBU1hJRnNLakkxenlPQVk2YUFiRTN2M1hkM2QyNUEtcmxJUExZQ2RMck9YYnhBTVl5dWVNZktlVFRkbDZ2TTNURk1tSnFldlVR?oc=5"
+     "제목": "[누수소송] 아파트 누수 손해배상 판결 사례 (임대인 대리)",
+     "출처": "로톡",
+     "날짜": "Tue, 08 Dec 2026 20:46:23 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE5YeTBRdHN1VDlBYWVNNVMtMEExN1dEMmliRkV4ZGRnS0dHaGdqcy1kODN5NU84LUdqXzBuTmRPSUNpOEpQcFAxbnY0dVNaV00?oc=5"
     },
     {
-     "제목": "부산 북항 충장지하차도 누수 하자보수…1개 차로 통제",
-     "출처": "연합뉴스",
-     "날짜": "Mon, 07 Dec 2026 01:15:16 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1mUU9QM0x0Rk8zQ3cweUctYjJjc2VHNFV3S3hvOEk5YTQ0U0hxYllGUDBhQUQ2b1ZrWDJhYTdyYTVHNWI2eGpvLWRGVzZOVGg3dmZMc0RqNm1uTFnSAWBBVV95cUxObEhNWGN4TlQ4emkyNVpIYXJCV1pjZlc1WEY5SXdmQnJOdGZvTDRKNzhuUVhab0pfLVNfTmQwMFpsS0Z1MGZKd0R5Wl95SzZZT0UtSVFfNWdabV9RRDV1WmM?oc=5"
+     "제목": "울산 북구 천곡·상안동 일부 지역 15일 밤 단수",
+     "출처": "울산종합일보",
+     "날짜": "Fri, 11 Dec 2026 02:20:43 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMibkFVX3lxTE85b1ZzZnZhNGhkOXhaN3BqMWtiSFp0YWtfaFdWYWZMMmZjTEE0S3NRR1laTGpnUVVEZGh3aEhCYnNacjViNmNQNFNNQ3hKQ0tzVkkzRW9DcHZhbWpPaWw0UWo4bndROUdFZnVfTGZB?oc=5"
     },
     {
-     "제목": "수자원공사, 누수 줄인 효과 온실가스 감축량으로 산정",
-     "출처": "건설이코노미뉴스",
-     "날짜": "Wed, 09 Dec 2026 04:33:28 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9DMS0tbG5ULVdBdVdOWXNOTmdVZmJBUnNhU2JHdklPT05Ud3pPX3RuZmJJLUZRMXNIYTJNdnk4Q1RzRi1zazJab1lpdjVhY1FwaU1DOHFmWW91Q0RRSlFIdFpGbExHdw?oc=5"
+     "제목": "\"첨단 산업시설 누수 막는다\"…현엔, '복합방수공법'으로 신기술 인증 획득",
+     "출처": "머니투데이",
+     "날짜": "Mon, 07 Dec 2026 01:06:18 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBnYm9ONm1LYWR4MG5ieXJ3ZmszazM0VHNlZmloWmUwU2NrNUo2V0hmdFRKS1JUd1d6R0hlQmk5X3poWW1zaEwwZnJSSFQwX05RaERjeWIzQ1d2TElMeVhyOUdkckhtekdMekHSAW9BVV95cUxOc3lDV0NnRXpqclp0dllya1RkS0dNV1FWOFNVOEV2dUg3aVpXaHQ3U0VsV0hrNmxRcW5DR2NHQ04zaFd3STlNR25xSURlclNudjBsOTg1SEwwZFliazM3ZmotTGVpS1M0dEQtNk9pdXc?oc=5"
     }
    ],
    "급상승_연결": []
   },
   "이사": {
    "씨앗": [
-    "이사",
     "포장 이사",
+    "이사 비용",
     "이사 청소",
     "전입 신고",
-    "이사 비용",
     "손 없는 날"
    ],
    "상승검색어": [],
    "연관어": [
     {
-     "말": "선임",
-     "기사수": 4
+     "말": "황남빵",
+     "기사수": 7
+    },
+    {
+     "말": "농업인",
+     "기사수": 6
+    },
+    {
+     "말": "최진환",
+     "기사수": 6
     }
    ],
    "뉴스": [
     {
-     "제목": "[단독] '여수 1호' 석화재편 타결…차등배당·독립이사가 묘수",
-     "출처": "한국경제",
-     "날짜": "Sun, 06 Dec 2026 08:34:19 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTFA0SWZfQmxDSkVqaU9wb0prUlBtRm0wQkNwQ2NGYjhNbU5YNUowaHpUbFBVVzIxcmlHa2lmYkZzS1hZS3Y5Zk9YeWZOR1FSUS16eHk2cVRwS29EQQ?oc=5"
+     "제목": "최진환 황남빵 이사, 농업인의 날 산업포장 수상",
+     "출처": "경주신문",
+     "날짜": "Tue, 08 Dec 2026 07:25:41 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5vZ0Ytd0h2MUdKU2FBaFhxN1hpU3c5czc5SVozR2d5dFpLT01NVGptZVRvc0s1Q1JSWWJzdEV6a2NTc1JmZDFZVnl6OC1acHFQVldCeUJwSHpwUQ?oc=5"
     },
     {
-     "제목": "트럼프, 연준 이사들에게 직접 메일···“미국이 세계에서 가장 낮은 금리 적용돼야”",
-     "출처": "경향신문",
-     "날짜": "Wed, 09 Dec 2026 12:47:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1OM0RmWGs1bnZTaU1EeFNCb0w4ZFE1SzBBX05wemc0Mnd5Smc2STZ3N3I4UnhmcV9uNXlPbEhpNF9rbW1XYklpMGxKYTJDSk1lLW1TRFFDWTZUQQ?oc=5"
+     "제목": "최진환 황남빵 이사, 농업인의 날 산업포장 수상",
+     "출처": "매일신문",
+     "날짜": "Wed, 09 Dec 2026 02:41:20 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBPYWxtcTZLNG5FODNrX0ZrRFdKMnNkekxrTzZwUDU2Z05qamVBWnVjWV8tcF9YOWUyX3JETUNJMkVPb1BMS0kzdEZvVzVsSkdQc1lEZjVUMkNuVldZSjVWR0Zn?oc=5"
     },
     {
-     "제목": "넥슨, 강대현 넥슨코리아 대표 신임 대표이사 내정 |",
-     "출처": "연합인포맥스",
-     "날짜": "Wed, 09 Dec 2026 07:37:49 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBQZ3p5U1RHYnYzbFMzSmdqOWluOUkyWUluTmd4X0tKLWl1R2N3TWJVTHU5b3I1eUlXU3lzZmVpZ25hcFFoODlrUlNlZWtPSHM3dklhM0FsUThtMVJhRzdhZjc0UC1YT0wtbW9aUm1KRHZMcElO?oc=5"
+     "제목": "경주 황남빵 최진환 이사, 농업인의 날 산업포장 수상",
+     "출처": "경북매일",
+     "날짜": "Wed, 09 Dec 2026 01:24:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9sUDFvNVpndTJLUDcwVHR2M244bW9Wb3NuYTJtZDNRbjk1TDk1QjM2bnk3U2hucnlNaWdiVWdfUXZYS3RKOG1xbjlrTjlQWjlnX2o0R3FtR09HQQ?oc=5"
     },
     {
-     "제목": "류형선 다산제약 대표이사(한국의약품수출입협회장) 모친상",
-     "출처": "약사공론",
-     "날짜": "Wed, 09 Dec 2026 00:51:34 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9nX210U2hIMnlSQ2J5aHBDV2hUQU02dWlubzRCQnd4enZmSGJ5Nmo3N1M3ZElEMW5GV0hjMHQzX3pwdlFFWldPV29TU2JlUWFjVUVyQkZVZGNqTlZxbEhYZlhYaEVlSEJrVE5PeQ?oc=5"
+     "제목": "O-I Glass, 포장업계 베테랑 Sean Fallmann 이사로 선임",
+     "출처": "Investing.com 한국어",
+     "날짜": "Thu, 10 Dec 2026 11:49:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5pZUVXMTg4TXF4U0FWd0lmUHZ0a3oyaGNOVTh5LWJKWWpIeS12Ui1WdHc4ak03MWFMT0xxSnJRaEZCNkNtck5GdjBhSVlMTEEzRHd2TlNjdFVacGVELVdlWlJGOHRpdGJjdjg3azVOV0M?oc=5"
     },
     {
-     "제목": "\"트럼프, '금리 낮춰야' 연준 이사들에 직접 이메일\"(종합)",
-     "출처": "연합뉴스",
-     "날짜": "Wed, 09 Dec 2026 12:16:20 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE5DSXNsS2V6YjIwQkloemtrSWU3aTFsVGxENDhyRmF4OVdpZGFwOC1YSnJUTVRna1ZYWDhHeWd4Vng4Qnl2b05ldFJvSVgxczJSNzJ1WXpVVnNUVUXSAWBBVV95cUxOc09TU2d5Y0prQ2hrR3pZenpKYkYtOFFNbUpQRTZadWZWWVV6Y0ZsTVg5bGFCZGpzbFZsWTRpXzlPTW05TEV1NzVaUGt2WGotalFETFBLRUl0MVIydXNLZlY?oc=5"
+     "제목": "경주시, 황남빵 최진환 이사에 농업인의 날 산업포장 전수",
+     "출처": "경남도민뉴스",
+     "날짜": "Wed, 09 Dec 2026 01:50:26 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE4wUDBVMGg3SDFIbHhRYkI4VV9ObkhTQ1R1R2xKZGFzMGM4YTBYbG5FRWlJM29pNE1WcUdxb1YtUFowVmZHVHFNZHJNZ0JIMkhfckpyc01BZHFDNDJKM2N4SVdESQ?oc=5"
     },
     {
-     "제목": "한미약품 \"이사회, 차기 대표이사 조만간 결정\"",
-     "출처": "바이오스펙테이터",
-     "날짜": "Tue, 08 Dec 2026 07:08:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE5feG1sSFlEd2tLMEg1dGsxb3Jiek4xZklRYlJSYlk5a3JaU3l2VjZPdXVjZEtXQ0g2bTVkMjJUUUNnN0dvQzJRdXV4Z3BQdDNXeWFjQVQ4dw?oc=5"
+     "제목": "황남빵 최진환 이사 '산업포장' 수상…국산 팥 산업 발전 공로 인정",
+     "출처": "노컷뉴스",
+     "날짜": "Wed, 09 Dec 2026 02:11:33 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9vM3dkRGxaU3A4VS0wOHNKeTVKNEdoY1pwU1NoX1dRbjNEWWw1NGRoVHZJZHN3bk4xUENIbEtrNEVBY2l0TTFEdzhOSFM3Qm5zdTVpNTFVUHVaMG1zclR1R2c4MnI?oc=5"
     },
     {
-     "제목": "공정위 \"대기업 소속 상장사와 비상장사간 사외이사 선임 비율 격차 심해\"",
-     "출처": "조세금융신문",
-     "날짜": "Tue, 08 Dec 2026 07:27:43 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE4xOGZseFBEcGxEMU1CbjVLWXZfZjQ2OUQ3VmJDZ1VnVW9KZFhQYnZPcm9jeFdheGFvSHRCRGtnOV9zVVExNWV5WmctWmJQN19VcmVfc1J6N21CUXpsSHN1amI1WQ?oc=5"
+     "제목": "최진환 황남빵 이사, 농업인의 날 산업포장 수상",
+     "출처": "대구신문",
+     "날짜": "Wed, 09 Dec 2026 12:14:59 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMia0FVX3lxTFAyTXpiZ1Fld0lMckJOM09JcUQ5X1BvcllDUWFlckpZNnRQWXdkYjN0cUwtOVhiNk5oZnpYa19tQWRLUlVvcloySVY2NUhFbWNXa2FLUVBCTUE3ZG45OWRUTFJ2UGtkOUFWdEtn?oc=5"
     },
     {
-     "제목": "HUG, 김미선 상임이사 선임…공사 최초 여성 상임이사",
-     "출처": "뉴스토마토",
-     "날짜": "Thu, 10 Dec 2026 08:20:34 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE4xc3d5S252UTdtNG9aM3h5U0ZoUlJXRHFLSzd6YWpsV19NQU4yUUxEaGVaYWxKcmdmUnY2OWdwYmU1MWwxcm8xVmllNWZaVjFUMGwxaVJwQmpDbU4zVzM4Wg?oc=5"
+     "제목": "[Who Is ?] 김민영 동아제약 대표이사 사장",
+     "출처": "비즈니스포스트",
+     "날짜": "Thu, 10 Dec 2026 22:00:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1JLVItTjRJRzg0c2dwNENWQmRjd0ZnQlJfcXdhdEw1SzhmQmRFUnZHVHdDd3hITWdoaENNVnE3b3lVYUZ2RDN3a3RjQ3pmc1FXMXc0c2Vwc0p1dXZCNGVUdzc5RmNGTDRwSE0yVWNOWU1RU0E?oc=5"
     },
     {
-     "제목": "승강기안전공단 김봉섭 안전관리이사, 대통령 표창 수상",
-     "출처": "에너지데일리",
-     "날짜": "Thu, 10 Dec 2026 08:12:41 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMickFVX3lxTE5lbTFLMFc1RmUyQ2pvNW5yazlFRTNwWXNCTkZCbkJOUkdvWEU3R1I4aUY0NG9qeXhwRFVEWURsTk9uVTIyU0dHVWpuM1BFMlRhSmxNNGtyWEdhSl9UcEJUTTBfcjZCZnBfVEd5SWR6OU1Ldw?oc=5"
+     "제목": "경주시, 황남빵에 농업인의 날 산업포장 전수",
+     "출처": "LG헬로비전",
+     "날짜": "Thu, 10 Dec 2026 00:42:21 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMic0FVX3lxTE8xSGx0TEgycGpXcGJmYktTNk1XV09HRENUZjNqV1Vrdm1YbUVieEhmQ3FKY00xX013SHY5bER1ZEwxRUFETEdkN0p3U3VzRG9NenZJbXFyTldvdC1tUlB4aDNHMXFFMlp5bXI3c0tqZ1QxUFXSAXZBVV95cUxOZVNZUDA1N3BKT0FKTEV3b25zUHRxZ0tORFh4anU2S09YRkNkc0tPU0o0eWlERkhPVmFtMzNGalVCTEY3RFVBdTB5VlY0c29uT2RycHpMXzNrVnJSTHJ2d0Vsbkdad200MUpiRWZybktWekhpV3h3?oc=5"
     },
     {
-     "제목": "주택도시보증공사, 김미선 상임이사 선임…공사 첫 여성 상임이사",
-     "출처": "중앙일보",
-     "날짜": "Thu, 10 Dec 2026 08:25:17 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1Kand1MERzM2hKYTMyWm1KSW04NGpkaExUMlRVbkdyZWlXYl9pdmxFam1IOW13WUN4RnRXV2s0VHk2ZG1sRExOVGh5a09oNGRXOU9NSGFR?oc=5"
+     "제목": "고급형 진공포장비닐, 30x40cm, 0.08mm, 300P, 1개",
+     "출처": "toss.im",
+     "날짜": "Fri, 04 Dec 2026 23:57:46 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiP0FVX3lxTFA1ZTlrTmctNVRlVEkxR1hLeE1pSW5sVFVjaFF0MWZkcmltZW5DRmtHWTlPMjRYREQwMDU2czlQZw?oc=5"
     }
    ],
    "급상승_연결": []
@@ -518,10 +502,10 @@
      "주소": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBWUGlXVTEyM2hHVUNTQkVnd3NPNml5SjRuaTlxLWkxSXBWZF95WVItbFdTOFRSNUU5VlVOeEN6aHRWWDM3dmJjSFI4bUl3bThTM2FySG9TcUdlNDI5cWQ4?oc=5"
     },
     {
-     "제목": "“청약통장, 지금부터 넣는 게 정말 의미가 있나요?” [사이다 부동산]",
-     "출처": "시사저널",
-     "날짜": "Sun, 06 Dec 2026 08:00:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5TeXQ5UlczVkR0dHdZTm93Q1hGWWthZ1pGWXl0MlpRbGtBVGxqTmxZVWFDaTZreGlwNkpDaFpHRGR0aEw2cHZ1aEU1UHJ4NGJlTHcwLVliTkx3Z3hrNFBYTnI2S2c5d0dTOXBNM2Rld9IBc0FVX3lxTE0ydE9mdWJiU3dLd1lqSW4wdkdaTVh1TDhyYm1HZkxPbFZQdDlmS0lVX2FRUnFLV1piVmhOQUtLNzZ3MXduX1NTSnVzTzV2QnZReEREU2Nfb24tNUpCejU3b0ZlUzJ6Qi1WX0hWQ29CT1BoZjA?oc=5"
+     "제목": "60㎡ 이하 소형아파트 강세, 거래·청약은 늘고 공급은 감소",
+     "출처": "매일일보",
+     "날짜": "Wed, 09 Dec 2026 04:04:43 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5rRFgwUU5QVVhDTS1YaVpfM1oxWUo2VmFvNUVUdXBMMjQxU3VDZWVlZ2paZjNEVXU4WU01cVFvNTllSU4wLU02MUtXdUkybDFuMS05cGU3Z2FDSFpSRGFyX0xlQVo?oc=5"
     },
     {
      "제목": "[법률라운지] 분양계약에 대한 방문판매법상 청약철회권 행사의 한계",
@@ -530,16 +514,10 @@
      "주소": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBySWJiUG93ZjRTcU1udnRoMFIxMEFJYjkyOUJnZVUycFpFMTljQ3pjY3hQTHZPZ21sOGJaTE1fTW90Z2diYVgwM3U4QnNkbTRWcEdXUlhtY1pWZjFGRVZFSzZZYUhJaVJkR05wVk5TQXBDRHpp?oc=5"
     },
     {
-     "제목": "개발 호재 잇따른 경북도청신도시…신규 아파트 청약은 미달",
-     "출처": "매일신문",
-     "날짜": "Wed, 09 Dec 2026 06:09:05 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5TenBfVHBIY3FqRXJQOU5uQ2pvaHhDc0NuM2IyMGgwS2FURG1ZUl9LLWU3VlFWc21YR1FaV2NCdkd1T3JlM1BvYnkxaVprSmc3VUxpM0JkWFNvWEluWWhkdDBR?oc=5"
-    },
-    {
-     "제목": "60㎡ 이하 소형아파트 강세, 거래·청약은 늘고 공급은 감소",
-     "출처": "매일일보",
-     "날짜": "Wed, 09 Dec 2026 04:04:43 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5rRFgwUU5QVVhDTS1YaVpfM1oxWUo2VmFvNUVUdXBMMjQxU3VDZWVlZ2paZjNEVXU4WU01cVFvNTllSU4wLU02MUtXdUkybDFuMS05cGU3Z2FDSFpSRGFyX0xlQVo?oc=5"
+     "제목": "'경북도청 푸르지오 퍼스티온' 8일 1순위 청약...특공 소진율은?",
+     "출처": "스트레이트뉴스",
+     "날짜": "Mon, 07 Dec 2026 16:44:21 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9ZbkhfTll5ek9YRFlYc3g4NFZoZmVJVDJlR3U3cC1vVFgxVUNnQ0FSd2pSSmZqWU42YnY5M2NXcEpFOVF2LWQ5VE5DbVhSY0JpLXo1LUlHN19NM3BHVFhMY2sxa2tscDlQQllnRlZnTzIwcVXSAXdBVV95cUxPUndWN2pmV2VqX2RVSzZyX01jT2pfWFdpcFFpSngzUmIwZ2s0ME1DNXJ4NWtrRUo0V1h6R3dKMnNPbmFOeGNxb0xMMmxtVTA2azI2ODdYczViekhTdld2SDFWSXBNblJzQ0lIc1diRmNFbl8ydHViYw?oc=5"
     },
     {
      "제목": "세종 스마트시티 선도지구 첫 분양 '엘 수자인', 1순위 청약 8900명 몰려…26단지 평균 25대 1",
@@ -548,22 +526,28 @@
      "주소": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9nMDBGUk4wemlOOEVtQkVTNHNNSFA2ZnExX3VHT2NMRjBSTXEtczhWcHRHMnh3dlAxYy1IM21KVXI0cW95ak1mNzFEdl9jdDRjblpValUxMXgtZHZvdTZNV2o0eWU2VFpVRS1kS1B1dkZDS3lwSnV4LXk1U1ZsMW_SAXNBVV95cUxNYlhFY0hjZ1FHN1NwNWgtYlNmc2Y5ejRsVW1MWmhJN3U4ZnBpOWxsYmhuWFh2RjAzZlpmaU1icHhKWTNTX0d0VnJISEFKQWl3TFE4UUwtdXN4WWk1MnFmV0NzdHZ0c1laMGttTUFLbWxKZEpB?oc=5"
     },
     {
-     "제목": "'경북도청 푸르지오 퍼스티온' 8일 1순위 청약...특공 소진율은?",
-     "출처": "스트레이트뉴스",
-     "날짜": "Mon, 07 Dec 2026 16:44:21 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9ZbkhfTll5ek9YRFlYc3g4NFZoZmVJVDJlR3U3cC1vVFgxVUNnQ0FSd2pSSmZqWU42YnY5M2NXcEpFOVF2LWQ5VE5DbVhSY0JpLXo1LUlHN19NM3BHVFhMY2sxa2tscDlQQllnRlZnTzIwcVXSAXdBVV95cUxPUndWN2pmV2VqX2RVSzZyX01jT2pfWFdpcFFpSngzUmIwZ2s0ME1DNXJ4NWtrRUo0V1h6R3dKMnNPbmFOeGNxb0xMMmxtVTA2azI2ODdYczViekhTdld2SDFWSXBNblJzQ0lIc1diRmNFbl8ydHViYw?oc=5"
-    },
-    {
-     "제목": "당첨되면 시세차익 30억 안팎…로또 반포 124 청약, 59㎡ 경쟁 치열",
-     "출처": "매일경제",
-     "날짜": "Sun, 06 Dec 2026 20:58:42 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1rZmZSX1dqdlZkRHlMekNVQWo2N1JyVVo4dG84SmNDMndtdV9BSms1YWtVM0g5YTB2Um4xNVdWZnBZejZkaHk0Q0NjaktRTndqMnNBTUhMWVk?oc=5"
+     "제목": "개발 호재 잇따른 경북도청신도시…신규 아파트 청약은 미달",
+     "출처": "매일신문",
+     "날짜": "Wed, 09 Dec 2026 06:09:05 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5TenBfVHBIY3FqRXJQOU5uQ2pvaHhDc0NuM2IyMGgwS2FURG1ZUl9LLWU3VlFWc21YR1FaV2NCdkd1T3JlM1BvYnkxaVprSmc3VUxpM0JkWFNvWEluWWhkdDBR?oc=5"
     },
     {
      "제목": "아파트 청약 열기에도 상가 시장은 ‘냉랭’···통매각 택하는 조합들",
      "출처": "시사저널e",
      "날짜": "Tue, 08 Dec 2026 08:17:15 GMT",
      "주소": "https://news.google.com/rss/articles/CBMickFVX3lxTE5RZnpQeDlkMlFkeU40TldtOVBHYmhXdEExTjh4UTRHc3JPTmpZeHRjeEw3NWYxX1ZNU3hMSmxhcFlKV2t2b1lOMmROdVJEd0pUYmVDdGVCalRzbVRKQ2lUQlNUX0c4QUFVck11X3lwdzQtUdIBdkFVX3lxTE42R3g5eUltSkF3ZTE1ZU1JTEtfdGdWZ3FwOWxfUGJfZjNHV2RHRk0zLVdUNmJiU2praUhlZkg0ZnJ3VGxFQmkyTC1Da1V0TTVVMExMakd5WGlNUFhFUU1nNFBjc0tUVldOdk5FSi1LWkRkNkxLVWc?oc=5"
+    },
+    {
+     "제목": "증권사 연금 상품 된 개인국채…청약 신청액 3조원 '껑충'",
+     "출처": "전자신문",
+     "날짜": "Tue, 08 Dec 2026 06:00:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5wXzRrOTNuQmU4Tm01c0t3OGF4ODdscVphNC1vM2Q2Wl9XY2RPLUhBbEpRRlpYcGZ3eDJKaDJZRnMwODlaMzVVVzVtQ2ZYdw?oc=5"
+    },
+    {
+     "제목": "'세종스마트시티 엘 수자인' 등 9666가구 다음주 청약",
+     "출처": "뉴시스",
+     "날짜": "Sun, 06 Dec 2026 05:11:50 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9ERVZlMkNoa1g4eTIzaUc5OHB5MUd2QmpMZUROUGZzeDJ2aGJrNVdIeUJmUHlnV1dGNkxzVndpV0JYSWhvRmswQVdwS190d2RPLTdOUE84TTh3WFBERDUyMtIBeEFVX3lxTFBUaWZwQkVULThqRkxMUlZSenM1bVpLcHV2LWxFTzFodXJKSmZxbjl4WVlLNjJWbzlCR09oSFBpNGJaSHJ5YXkxR19fdWRWNHhEWVc0T0R5bEZIWER6NjhHZ0N5czRDZHZzWkhoZEI5UnRMWnVudkIyNg?oc=5"
     }
    ],
    "급상승_연결": []
@@ -599,16 +583,16 @@
      "주소": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5KN1l4Um1yOUNKNEhTT25xb2lfTFZ6Q0ZNRDJtVzJ5VGgtSmRVeTNUcmg1U21Tamg1cXFaNE5wa0R1YzI0WWxfdmw2WTlJejJSaFBDWEdn?oc=5"
     },
     {
-     "제목": "[부동산 현장탐방] 학군 성수기도 안 통했다…대치동 9억 낮춘 급매도 '유찰'",
-     "출처": "연합인포맥스",
-     "날짜": "Wed, 09 Dec 2026 00:31:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMicEFVX3lxTFByRXNrOEV6Ujh0N0lWS2ExZ19la3ZfVmRyX1pTWXFSNXBrOFU4c3o3NWs3REJCVlNGWmVDeVo1b09nQTRxN1hKeEJPd3MycERweEpiQ09BT1ljSEFYMXRHX0hqbjdxdjNFZXhDZjg3YTY?oc=5"
-    },
-    {
      "제목": "\"2억 있다면 '이 곳'\"…부동산 전문가가 꼽은 10년 뒤 달라질 서울 입지는",
      "출처": "뉴시스",
      "날짜": "Thu, 10 Dec 2026 16:30:00 GMT",
      "주소": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5ibFU2YTh2T2R4ekZtVldFMUY3OXlVS1NmVWk2THNqWjJBQ2E3ekthbnhUT1UyeWRrUnF2eTRhQWFGME9YbGtlc2xyUmtCUnpubG4xX1dZa1FWOW83bXRDVdIBeEFVX3lxTE5DZWxMR3JqZkwtWEdCNDJMY2t1OXhjZXlTazk0QVBmRlJmYmJYRklsNmE5amJmWFU5TFlJVmpTdDNsQUxRQzBCSXExN0p4bmk0SmVtQmtscDg3Q0NBdUFIUzg0QTM1aGZxSkJ1MmZha2R4LTBYSnFxbw?oc=5"
+    },
+    {
+     "제목": "[부동산 현장탐방] 학군 성수기도 안 통했다…대치동 9억 낮춘 급매도 '유찰'",
+     "출처": "연합인포맥스",
+     "날짜": "Wed, 09 Dec 2026 00:31:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMicEFVX3lxTFByRXNrOEV6Ujh0N0lWS2ExZ19la3ZfVmRyX1pTWXFSNXBrOFU4c3o3NWs3REJCVlNGWmVDeVo1b09nQTRxN1hKeEJPd3MycERweEpiQ09BT1ljSEFYMXRHX0hqbjdxdjNFZXhDZjg3YTY?oc=5"
     },
     {
      "제목": "상위 20% 자산, ‘비거주 부동산·금융 투자’가 70% 늘렸다",
@@ -635,10 +619,10 @@
      "주소": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBQMjJWa1lOd085Zm4ySGxCRDVtc2FuSmFpbGRjQ0xmUVZsMGhTWHVDcl9MWWFZVEt6WlBGTXM2ZUhhQjdSNDB5Tnp2VGxOQTV5RTBVRWtCMWFBQjE1YmktOEdLaw?oc=5"
     },
     {
-     "제목": "[최헌규의 오늘 중국] '주택 공급차단 거래촉진' 中 부동산 회복 총력",
-     "출처": "뉴스핌",
-     "날짜": "Fri, 11 Dec 2026 06:49:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiXEFVX3lxTFBnZVZOZ0txVUl0a2VzOUktT2xLeENEcFl0d3NqWnhJNXJVdGt2QnNWZzRib2swTFYyWXVISHVZV2JWYlVtN192Z2VaeWxKbTZjY1VYWUM1NkJpSXBX?oc=5"
+     "제목": "“부동산 정책 제1 목표는 주거안정”",
+     "출처": "매일노동뉴스",
+     "날짜": "Tue, 08 Dec 2026 08:00:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1DX29YeHlLcDIxaDF2bl9ZSlp2VmUtWV9zLXI5NFJaNUZ1MGhJUXIyN2pncWZvd29LZS1ZcUtFRXhNOFB1UWFVem1YMWFKSFRITHd1N3dWRXNpSG9xNy01YTF6UFRyRjVleTFKSmcxVTg?oc=5"
     }
    ],
    "급상승_연결": []
@@ -655,7 +639,11 @@
    "상승검색어": [],
    "연관어": [
     {
-     "말": "만에",
+     "말": "절감사업",
+     "기사수": 3
+    },
+    {
+     "말": "지속",
      "기사수": 3
     },
     {
@@ -667,19 +655,15 @@
      "기사수": 3
     },
     {
-     "말": "불만",
-     "기사수": 3
-    },
-    {
-     "말": "지속",
-     "기사수": 3
-    },
-    {
      "말": "소비자심리",
      "기사수": 3
     },
     {
-     "말": "절감사업",
+     "말": "불만",
+     "기사수": 3
+    },
+    {
+     "말": "만에",
      "기사수": 3
     }
    ],
@@ -691,10 +675,10 @@
      "주소": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1XZDhZcnhkTG5aVERId1ZnSkJDMGZ3QVBTV2tycDJ2VnN3MUZLNGVEMHFCeGE3eUhPTHo3Tk1yaW1VZUpFNUM4VXItVkstdw?oc=5"
     },
     {
-     "제목": "美 소비자심리 10개월 만에 최고…\"생활비 불만은 지속\"",
-     "출처": "연합뉴스",
-     "날짜": "Fri, 04 Dec 2026 16:32:04 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE43SGpST291THUwRDVuMnJBSzFzWDlmZWN2Qnc5ZDBaOWZUZWx6OGZNSGh2Y2J4b05LM2s1bGc5Ni1YaGRFZGJkOEl0OTZxSFBxZTlJdnZRMVJrRFXSAWBBVV95cUxOZ1E0NVZIclA4NkV1N0o2MGtOZUVfTlNJam9nU0tkTmFFZUpyb040eTRnWkVzSWQ0SFdvMURiY29BTG1QQWhPT3p1NWZsclNBaGZmLUgxeUtFTlFoRVlQYjA?oc=5"
+     "제목": "우리 집을 노후 생활비로 바꾸는 두 가지 길",
+     "출처": "이투데이",
+     "날짜": "Tue, 08 Dec 2026 04:38:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5fcnBXSWdpQ1R4M29ZZ0pmakJXTjdUemxibk9fazB6NGNQODNmMDJ6WmY1dEw0UkJKY09uaUt5OGNLMGRQb181d0lJYzJwNmN1OTI5LXlLM0Z1UQ?oc=5"
     },
     {
      "제목": "[시민의 생활비가 줄어듭니다] 수원특례시, 시민의 삶 달라지게 할 생활비 절감사업 추진",
@@ -709,22 +693,16 @@
      "주소": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1VYk5RZktDN0R0bVJZN3hjNXlVS0tZRlh6bnBIdEtzTmZfdmtNMlpMSk9PTE90WTBJUHg0Qm9wSGY5R0ZWRnItOW56X0NqNmV3M3RJNm9YNC1xZkFxaFE?oc=5"
     },
     {
-     "제목": "우리 집을 노후 생활비로 바꾸는 두 가지 길",
-     "출처": "이투데이",
-     "날짜": "Tue, 08 Dec 2026 04:38:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5fcnBXSWdpQ1R4M29ZZ0pmakJXTjdUemxibk9fazB6NGNQODNmMDJ6WmY1dEw0UkJKY09uaUt5OGNLMGRQb181d0lJYzJwNmN1OTI5LXlLM0Z1UQ?oc=5"
+     "제목": "美 소비자심리 10개월 만에 최고…\"생활비 불만은 지속\"",
+     "출처": "연합뉴스",
+     "날짜": "Fri, 04 Dec 2026 16:32:04 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE43SGpST291THUwRDVuMnJBSzFzWDlmZWN2Qnc5ZDBaOWZUZWx6OGZNSGh2Y2J4b05LM2s1bGc5Ni1YaGRFZGJkOEl0OTZxSFBxZTlJdnZRMVJrRFXSAWBBVV95cUxOZ1E0NVZIclA4NkV1N0o2MGtOZUVfTlNJam9nU0tkTmFFZUpyb040eTRnWkVzSWQ0SFdvMURiY29BTG1QQWhPT3p1NWZsclNBaGZmLUgxeUtFTlFoRVlQYjA?oc=5"
     },
     {
      "제목": "유한재단, 복지사각지대 대학·대학원생 391명에 생활비 장학금",
      "출처": "더나은미래",
      "날짜": "Wed, 09 Dec 2026 02:03:00 GMT",
      "주소": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5qZlFlZkN6YmxwZE1iYVZzYXA4b3FwMU5CZW1ENHZOWXcxc0lrMS05Q05EWEtDM2JBYm1RZUFLNHZUVFlCS0JDQ3piTDIyTXpJR2c?oc=5"
-    },
-    {
-     "제목": "미 소비자심리 10개월 만에 최고‥\"생활비 불만은 지속\"",
-     "출처": "MBC 뉴스",
-     "날짜": "Fri, 04 Dec 2026 19:24:34 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1yOVppdTZKbkNKYm9mYzJtbzZPRUxxNTc2VVBUa1lmTVFYOEpwX2hjRW5OUUNKdDVyV0E1U1V1T2NXMG1rNmpOcEdhNE9iUl9TRHZvdHpMNzBmYUNzZ1dvd3VFUzNzdjdsT1JjcFZFS3BRQ1J20gF0QVVfeXFMT3V5OXFFenpmY2cwTmJQUkpwWTRhNWJNNzUxYnVHeHhFRGd3RG9lTDFBRXk3MWFFZFktV3NMdTRYRnlpSmVrdHhZeXExeWhVNlpLOVRCckJVeU0wMjNCd1E5aGdxZkZ3TjF6SkRpdnlZN0V1Uks?oc=5"
     },
     {
      "제목": "학비·생활비 벌면서 직무 경험 쌓아요",
@@ -743,12 +721,36 @@
      "출처": "불교닷컴",
      "날짜": "Mon, 07 Dec 2026 05:09:43 GMT",
      "주소": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBIRlEtamNLbGdsRjI5YWJYWDdnZFVKRzM1V2hWNEUzN1F6aWM4YVBrYXp0NUV5TmlyRWtVQzlhbzFMNllJRGU2U0xST2ZURGp1T1ZvXzFfa1puSzFsdzlkajM3UHF4bDlZbVE?oc=5"
+    },
+    {
+     "제목": "수원시, 교통·교육·의료비 등 생활비 절감사업 34개 추진",
+     "출처": "광역행정신문",
+     "날짜": "Mon, 07 Dec 2026 00:37:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiREFVX3lxTE1HbWd3QTRhVWVtVm0zczdZemFDbjh2TUczUWp1S2dvUDQ0cjZoaVNmTWF3YW5OY3pvUDhwY3NQYjRDYUh0?oc=5"
     }
    ],
    "급상승_연결": []
   }
  },
  "전체 급상승": [
+  {
+   "말": "nba",
+   "검색량": "200+",
+   "날짜": "Thu, 10 Dec 2026 22:10:00 -0800",
+   "뉴스": [
+    {
+     "제목": "Utah Jazz vs Los Angeles Lakers Dec 10, 2026 Box Scores",
+     "출처": "NBA.com",
+     "주소": "https://www.nba.com/game/uta-vs-lal-0022601224/box-score"
+    },
+    {
+     "제목": "Toronto Raptors vs Milwaukee Bucks Dec 10, 2026 Box Scores",
+     "출처": "NBA.com",
+     "주소": "https://www.nba.com/game/tor-vs-mil-0022601221/box-score"
+    }
+   ],
+   "금기": false
+  },
   {
    "말": "네일",
    "검색량": "200+",
@@ -778,9 +780,9 @@
      "주소": "https://www.chosun.com/sports/sports_general/2026/12/10/MRQTQYJRMM2DEMTBGI3TGZRWME/"
     },
     {
-     "제목": "짜릿한 59분 역전극‥\"기록 부담감이 컸어요\"",
+     "제목": "안세영, 왕중왕전서 왕즈이에 0대2 충격 패‥57연승 마감·대회 탈락",
      "출처": "MBC 뉴스",
-     "주소": "https://imnews.imbc.com/replay/2026/nwdesk/article/6872524_37004.html"
+     "주소": "https://imnews.imbc.com/news/2026/sports/article/6872752_36946.html"
     }
    ],
    "금기": false
@@ -859,18 +861,18 @@
   },
   {
    "말": "권역 응급 의료 센터",
-   "검색량": "500+",
+   "검색량": "1000+",
    "날짜": "Thu, 10 Dec 2026 21:00:00 -0800",
    "뉴스": [
-    {
-     "제목": "권역응급센터 14곳 ‘A등급’ 29곳 ‘B등급’",
-     "출처": "데일리메디",
-     "주소": "https://dailymedi.com/news/news_view.php?wr_id=943590"
-    },
     {
      "제목": "응급실 중증환자 진료 개선‥의료취약지 인력난은 심화",
      "출처": "MBC 뉴스",
      "주소": "https://imnews.imbc.com/news/2026/society/article/6872712_36918.html"
+    },
+    {
+     "제목": "권역응급센터 14곳 ‘A등급’ 29곳 ‘B등급’",
+     "출처": "데일리메디",
+     "주소": "https://dailymedi.com/news/news_view.php?wr_id=943590"
     }
    ],
    "금기": false
@@ -898,24 +900,6 @@
    "검색량": "200+",
    "날짜": "Thu, 10 Dec 2026 20:40:00 -0800",
    "뉴스": [],
-   "금기": false
-  },
-  {
-   "말": "부평구",
-   "검색량": "500+",
-   "날짜": "Thu, 10 Dec 2026 20:30:00 -0800",
-   "뉴스": [
-    {
-     "제목": "옹진군, 2026년 군·구 행정실적 종합평가…소통·공감 분야 대상 수상",
-     "출처": "연합뉴스",
-     "주소": "https://www.yna.co.kr/view/RPR20261211004700353"
-    },
-    {
-     "제목": "서해구, 인천시 행정평가 복지 분야 최우수상 수상",
-     "출처": "뉴스타운",
-     "주소": "https://www.newstown.co.kr/news/articleView.html?idxno=725313"
-    }
-   ],
    "금기": false
   }
  ],
