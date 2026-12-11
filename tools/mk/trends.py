@@ -34,6 +34,13 @@ STOP = set("""주째 계속 오르는 확인한다 한곳에서 줄여 확보 �
 기자 뉴스 오늘 내일 어제 올해 지난해 이번 지난 최근 관련 위해 통해 대한 대해 가운데 이후 이전 경우 때문 정도 이상 이하 사진 제공 단독 종합 속보
 지역 서울 경기 인천 부산 대구 광주 대전 울산 세종 전국 정부 국토부 국토교통부 시장 대표 회장 사업 시행 추진 발표 공개 확대 강화 지원 개최 진행 예정 가능 방안 대책 문제
 있다 없다 한다 했다 된다 됐다 위한 하는 있는 없는 같은 많은 모든 그리고 하지만 그러나 또한 이날 이에 당시 현재 오전 오후 만원 억원 천원 퍼센트 기준 전년 대비 증가 감소 상승 하락""".split())
+# 2026-12-11 추천에 「따르면」(기사 상투어)·「부담」(뜻 없는 일반 명사)이 섞였다 — 상투어·일반 명사를 더 막는다
+STOP |= set("""따르면 밝혔다 밝혔 밝힌 전했다 말했다 설명했다 강조했다 덧붙였다 나타났다 알려졌다 보인다 보였다 예상된다 전망된다 꼽힌다
+대해 대한 관련 관해 관한 지난 이번 오는 다음 해당 각각 일부 전체 주요 다양 새로운 최대 최고 최저 가장 함께 다시 모두 무엇 어떻게 얼마나 이른바
+부담 평균 수준 상황 영향 효과 분석 조사 비중 규모 전망 우려 기대 필요 사실 내용 부분 방식 정보 사례 분야 효과적 실제 기간 시기 하루 이틀 주간 연간 월간
+열린 따른 위한 통한 의한 오른 내린 이른 나선 나온 들어 받은 맞아 앞두고 앞둔 가진 같은""".split())
+# 조사·어미가 붙은 꼴(동사·형용사 활용) — 명사가 아니므로 연관어에서 뺀다
+VERBISH = re.compile(r"(르면|하면|되면|으면|라면|다면|이면|하며|되며|으며|했다|한다|된다|됐다|였다|었다|았다|겠다|밝혀|밝혔|했고|하고|되고|하는|되는|하던|되던|위한|열린|오른|내린|따른|대한|관한|통한|의한|하게|하여|되어|해서|지만|도록|려는|려고|이라|라는|다는|한다는|된다는|했던|됐던|하기|되기|했으며|이며)$")
 # 숟가락 얹지 않는 이슈(재난·사망·정치·범죄) — 「전체 급상승」에서 표시만 하고 추천에는 넣지 않는다
 TABOO = re.compile(r"사망|숨져|숨진|참사|추락|화재|폭발|살인|사고|피해자|실종|부고|별세|대통령|국회|의원|선거|탄핵|여당|야당|민주당|국민의힘|검찰|구속|기소|재판|전쟁|북한|테러")
 
@@ -163,18 +170,41 @@ def tokens(text):
     out = []
     for w in re.findall(r"[가-힣]{2,8}", re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", text)):
         w = JOSA.sub("", w) if len(w) > 2 else w
-        if 2 <= len(w) <= 6 and w not in STOP and not MEDIA.search(w): out.append(w)
+        if 2 <= len(w) <= 6 and w not in STOP and not MEDIA.search(w) and not VERBISH.search(w): out.append(w)
     return out
 
 
-def related_words(field, seeds, items, k=8):
-    """뉴스 제목·요약에서 씨앗과 함께 자주 나온 낱말 — 「연관검색어」를 공식 경로로 근사한다."""
+SENT = re.compile(r"(?<=[.!?…])\s+|[\n|…]+|\s[-–—]\s")
+
+
+def anchors(seeds):
+    """분야 씨앗어 — 붙여 쓴 꼴까지. 「포장 이사」는 「포장이사」도 본다(「포장」 하나로는 포장재·수출 기사가 걸린다)."""
+    a = set()
+    for s in seeds:
+        a.add(s); a.add(s.replace(" ", ""))
+    return a
+
+
+def related_words(field, seeds, items, k=10):
+    """연관어 = 분야 씨앗어와 「같은 문장」 안에 함께 나온 명사만. 같은 기사라도 다른 문장(다른 화제)에 나온 말은 연관어가 아니다.
+    2026-12-11 「포장 이사」 뉴스에서 포장재 수출 기사의 「수출」「무역」이 연관어로 올라온 일을 막는다."""
     seed_parts = set(t for s in seeds for t in s.split()) | {v[0] for v in FIELDS.values()}   # 다른 분야 대표어(아파트·부동산 등)는 연관어로 치지 않음
+    anc = anchors(seeds)
     c = collections.Counter()
     for x in items:
-        seen = set(tokens(x["제목"] + " " + x.get("요약", "")))
+        seen = set()
+        for sent in SENT.split(x["제목"] + " . " + x.get("요약", "")):
+            if not any(a in sent for a in anc): continue   # 씨앗어가 없는 문장은 보지 않는다
+            seen.update(tokens(sent))
         c.update(w for w in seen if w not in seed_parts and not any(w in s or s in w for s in seed_parts))
-    return [{"말": w, "기사수": n} for w, n in c.most_common(k) if n >= 3]   # 기사 3건 이상에 함께 나온 것만(한 기사 잡음 빼기)
+    return [{"말": w, "기사수": n, "근거": "씨앗어와 같은 문장"} for w, n in c.most_common(k) if n >= 3]   # 기사 3건 이상에서 같은 문장에 나온 것만
+
+
+def rel_score(r):
+    """연관어 추천 점수 — 근거(같은 문장 동시 출현)가 있는 말만 들어온다. 데이터랩 상승률이 오르는 말을 앞에, 내리는 말은 상승분 없이."""
+    s = r.get("상승률")
+    up = s is not None and s > 0
+    return r["기사수"] * 2 + (min(s, 300) if up else 0) + (20 if up else 0)
 
 
 def memes(today):
@@ -231,14 +261,14 @@ def main():
         rel = related_words(name, seeds, items or [{"제목": x["제목"]} for x in gn])
         if rel and naver_keys():
             try:
-                g2 = datalab_growth([r["말"] for r in rel[:5]], end)
+                g2 = datalab_growth([r["말"] for r in rel[:10]], end)
                 for r in rel:
                     if r["말"] in g2: r["상승률"] = g2[r["말"]]["상승률"]
             except Exception:  # noqa: BLE001
                 pass
         f["연관어"] = rel
         # 급상승 중 이 분야와 닿는 것
-        keys = set(t for s in seeds for t in s.split()) | {r["말"] for r in rel[:5]}
+        keys = anchors(seeds) | {r["말"] for r in rel[:5]}   # 씨앗어 낱조각(「포장」 등)으로 넓게 잇지 않는다
         f["급상승_연결"] = [t["말"] for t in gt if any(k in (t["말"] + " ".join(n["제목"] for n in t["뉴스"])) for k in keys)]
         fields[name] = f
 
@@ -248,14 +278,14 @@ def main():
         for r in f["상승검색어"]:
             if r["상승률"] is not None and r["상승률"] >= 15 and r["지난주"] >= 5:
                 picks.append({"말": r["말"], "분야": name, "근거": f"데이터랩 지난주 {r['상승률']:+d}% (앞 4주 평균 대비)", "점수": r["상승률"]})
-        for r in f["연관어"][:5]:
+        for r in f["연관어"][:6]:
             s = r.get("상승률")
-            picks.append({"말": r["말"], "분야": name, "근거": f"「{f['씨앗'][0]}」 뉴스 {r['기사수']}건에 함께 나옴" + (f", 데이터랩 {s:+d}%" if s is not None else ""), "점수": r["기사수"] * 3 + (s or 0)})
+            picks.append({"말": r["말"], "분야": name, "근거": f"「{f['씨앗'][0]}」 뉴스 {r['기사수']}건에서 씨앗어와 같은 문장에 나옴" + (f", 데이터랩 {s:+d}%" if s is not None else ""), "점수": rel_score(r)})
         for t in f["급상승_연결"]:
             picks.append({"말": t, "분야": name, "근거": "구글 트렌드 급상승(한국) — 이 분야 낱말과 닿음", "점수": 60})
     seen, rec = set(), []
     for p in sorted(picks, key=lambda p: -p["점수"]):
-        if p["말"] in seen or TABOO.search(p["말"]): continue
+        if p["말"] in seen or TABOO.search(p["말"]) or p["말"] in STOP or VERBISH.search(p["말"]): continue
         seen.add(p["말"]); rec.append(p)
     out = {
         "주": week, "만든시각": now.strftime("%Y-%m-%d %H:%M"), "데이터랩_기준주끝": end.isoformat(),
