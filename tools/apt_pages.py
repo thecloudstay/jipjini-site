@@ -581,6 +581,32 @@ def near_html(code, loc):
     return f'<section id="near"><h2>{esc(loc)} 다른 단지 공사비</h2><ul class="pts">{li}</ul></section>'
 
 
+CASES = []   # 실견적 목록 — main 이 채운다
+TRADE_LINKS = [("bath", "욕실"), ("dobae", "도배"), ("floor", "바닥"), ("kitchen", "주방·싱크대"), ("window", "창호(샷시)"), ("tile", "타일")]
+
+
+def money_html(name, loc, ts):
+    """2026-12-11 대표 「인테리어 쪽 노출을 높이고 싶다」: 단지 대문 4,375쪽이 평형별·공종별 비용 쪽과 실견적으로 거의 이어지지 않아
+    (공종별 쪽은 들어오는 링크 1~2개, 평형별 22개) 구글이 그 쪽들을 약하게 봤다 → 대문마다 같은 평형 비용·공종 단가·가까운 실견적을 잇는다."""
+    pys = []
+    for t in ts:
+        k = int(round(supply(t)))
+        if k and k not in pys and os.path.exists(os.path.join(ROOT, "py", f"{k}py.html")): pys.append(k)
+    li = "".join(f'<li><a href="../../py/{k}py.html">{k}평 인테리어 비용</a> <small>{k}평대 아파트 올수리 금액 비교</small></li>' for k in sorted(pys)[:4])
+    tl = " · ".join(f'<a href="../../trade/{s}.html">{esc(n)}</a>' for s, n in TRADE_LINKS if os.path.exists(os.path.join(ROOT, "trade", f"{s}.html")))
+    if tl: li += f'<li>공종별 실견적 단가: {tl}</li>'
+    cs = near_cases(loc, CASES)
+    if len(cs) < 3:
+        sido = loc.split(" ")[0]
+        ty = [supply(t) for t in ts] or [0]
+        more = sorted([c for c in CASES if c.get('file') and c not in cs and c['region'].startswith(sido) and c.get('py')], key=lambda c: min(abs(float(c['py']) - y) for y in ty))
+        cs = cs + more[:3 - len(cs)]
+    cl = "".join(f'<li><a href="../../{esc(c["file"])}">{esc(c["region"])} {float(c["py"]):g}평 실견적 {man(c["total"])}</a></li>' for c in cs if c.get('file'))
+    if not li and not cl: return ""
+    return (f'<section id="money"><h2>{esc(name)} 공사비, 다른 집과 비교</h2><ul class="pts">{li}</ul>'
+            + (f'<h3>가까운 지역 실견적</h3><ul class="pts">{cl}</ul><p class="note">집지니가 고객에게 실제로 보낸 견적서입니다. 상표·수량·단가를 줄마다 공개합니다.</p>' if cl else '') + '</section>')
+
+
 def apt_page(code, row, d, pr, nq):
     name, loc, dong, year, hh = d['단지'], row[2], row[3], row[4], row[5]
     ts = d['평형']
@@ -647,6 +673,7 @@ def apt_page(code, row, d, pr, nq):
 </section>
 {('<section id="leak"><h2>' + esc(name) + ' 누수 복구 비용</h2>' + leak_risk_html(code, name, year) + '<h3>평형별 복구 비용</h3><div style="overflow-x:auto"><table class="tb"><thead><tr><th>평형</th><th class=n>가장 가벼운 경우</th><th class=n>가장 큰 경우</th><th class=n></th></tr></thead><tbody>' + ltr + '</tbody></table></div><p class="note">이 단지 평형 도면의 방 크기로 계산했습니다. 원인 세대의 일상생활배상책임 보험에 낼 산정서를 바로 만들 수 있습니다. 부가세 10% 별도.</p></section>') if ltr else ""}
 {support_html(code, name, loc, year, hh, tuple(WARNK) if ltr else ())}
+{money_html(name, loc, ts)}
 {near_html(code, loc)}
 </main>
 """
@@ -781,6 +808,7 @@ def main():
     nq = int(m.group(1)) if m else 0
     rq = os.path.join(ROOT, "data", "real-quotes.json")
     cases = json.load(open(rq, encoding="utf-8")).get("cases", []) if os.path.exists(rq) else []
+    CASES[:] = [c for c in cases if c.get('file') and os.path.exists(os.path.join(ROOT, c['file']))]
     groups, keep, changed, n_type, made, recs = {}, set(), 0, 0, [], []
     # 이웃 단지 표 — 대문이 실제로 만들어지고 색인 제외(thin)가 아닌 단지만 잇는다
     live = []
