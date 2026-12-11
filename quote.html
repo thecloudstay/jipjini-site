@@ -52,7 +52,50 @@ summary::after{content:'＋';color:var(--gray)}details[open] summary::after{cont
 .err{text-align:center;padding:80px 0;color:var(--gray);line-height:1.9}
 .tip{margin-top:8px;font-size:12px;color:#7B5E00;background:#EAF2E6;border:1px solid #B4CDAC;border-radius:8px;padding:8px 10px;line-height:1.6}
 .tools{display:flex;gap:8px;margin-top:12px}.tools a,.tools button{flex:1;font:inherit;font-size:13.5px;font-weight:600;color:var(--charcoal);background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 8px;text-align:center;text-decoration:none;cursor:pointer}
-@media print{body{background:#fff}.wrap{max-width:none;padding:0}.tabs,.tools,.cta{display:none}.pane{display:block !important}.pane+.pane{margin-top:18px}details{break-inside:avoid}details:not([open])>*:not(summary){display:block}summary::after{content:''}.total{-webkit-print-color-adjust:exact;print-color-adjust:exact}.card{break-inside:avoid}}
+/* 2026-12-11 인쇄 전용 모양(슈퍼베이스 이전 2차 4단계) — 화면은 그대로, 종이·PDF만 집지니 문서 양식으로: 흰 종이·가는 선 표·초록은 로고·합계만·장식 상자 없음.
+   크롬으로 찍는 견적서 파일(quote-pdf)이 10~11쪽 → 옛 드라이브 파일 수준(6~7쪽)이 되도록 상자 여백·통째 넘김을 걷어 낸다. */
+.pr-head{display:none}
+@media print{
+@page{size:A4;margin:14mm 13mm 16mm}
+html,body{background:#fff !important}
+body{font-size:10pt;line-height:1.6;color:#1C1F1B}
+.wrap{max-width:none;padding:0}
+.tabs,.tools,.cta,.scr,.tip{display:none !important}
+.pr-head{display:flex;justify-content:space-between;align-items:flex-end;padding:0 0 7pt;margin-bottom:12pt;border-bottom:1.2pt solid #1C1F1B}
+.pr-head b{font-size:15pt;font-weight:700;color:#1F5E2E;letter-spacing:1pt}
+.pr-head span{font-size:8.5pt;color:#6B7067;text-align:right;line-height:1.5}
+.brand{display:none}
+h1{font-size:17pt;font-weight:600;line-height:1.4;margin:0 0 4pt}
+.meta{font-size:9pt;line-height:1.65;color:#6B7067}
+.total{background:#fff !important;color:#1C1F1B !important;border:none;border-top:1pt solid #1C1F1B;border-bottom:1pt solid #1C1F1B;border-radius:0;padding:4pt 0;margin-top:12pt;break-inside:avoid}
+.total .kv{border-color:#DCDFD8;padding:4.5pt 0;font-size:9.5pt}.total .kv span:first-child{color:#6B7067 !important}
+.total .kv:has(.big){border-top:1pt solid #1C1F1B}
+.total .big{font-size:14pt;font-weight:700;color:#1F5E2E}
+.card{background:#fff;border:none !important;border-radius:0;padding:0;margin-top:16pt;break-inside:auto}
+.card h2,.memo-h b{font-size:11.5pt;font-weight:600;margin:0 0 6pt;padding-bottom:4pt;border-bottom:1pt solid #1C1F1B;break-after:avoid}
+.kv{padding:3.5pt 0;font-size:9pt;border-bottom:0.6pt solid #DCDFD8}.kv b{font-weight:500}
+.pane{display:block !important}
+details{border:none;break-inside:auto}
+details:not([open])>*:not(summary){display:block}
+summary{padding:8pt 0 3pt;font-size:10pt;font-weight:600;break-after:avoid}summary::after{content:'' !important}
+.tbl{font-size:8.6pt;line-height:1.45;margin:0 0 4pt}
+.tbl thead{display:table-header-group}
+.tbl{table-layout:fixed}.tbl th:nth-child(1){width:54%}.tbl th:nth-child(2){width:13%}.tbl th:nth-child(3){width:15%}.tbl th:nth-child(4){width:18%}
+.tbl tr{break-inside:avoid}
+.tbl th{background:#fff;color:#6B7067;font-weight:500;padding:3pt 4pt;border-top:0.6pt solid #DCDFD8;border-bottom:0.6pt solid #DCDFD8}
+.tbl td{padding:3pt 4pt;border-bottom:0.6pt solid #DCDFD8}
+.tbl .sp{font-size:7.8pt;line-height:1.35}
+.ph{padding:3.5pt 0;gap:10pt;border-bottom:0.6pt solid #DCDFD8;break-inside:avoid}
+.ph .d{min-width:86pt;font-size:8.5pt;color:#1C1F1B;font-weight:500}.ph b{display:inline;font-size:9.5pt;font-weight:600}.ph span{font-size:8.5pt;margin-left:6pt}
+.bar{display:none}
+.note{background:#fff;border-radius:0;padding:0;margin-top:12pt;font-size:9pt;line-height:1.65}
+.memo{border-top:none;margin-top:16pt}.memo-h{display:block;padding:0}.memo-h span,.memo-t{display:none}
+.memo-s{border-bottom:none}.memo-s summary{padding:6pt 0 2pt;font-size:9.5pt}.memo-s summary::after{content:'' !important}
+.memo-s div{padding:0 0 4pt}.memo-s p,.memo-1{font-size:9pt;line-height:1.65;margin:0 0 3pt;padding:0;border:none}
+.foot{text-align:left;font-size:8.5pt;line-height:1.7;margin-top:18pt;padding-top:6pt;border-top:0.6pt solid #DCDFD8;break-inside:avoid}
+a{color:inherit;text-decoration:none}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 <style>body,p,li,td,th,h1,h2,h3,h4,dd,dt,blockquote,figcaption{word-break:keep-all;overflow-wrap:break-word}</style>
 <link rel="stylesheet" href="css/new.css?v=20261113b">
@@ -124,20 +167,20 @@ summary::after{content:'＋';color:var(--gray)}details[open] summary::after{cont
       (pm?'<div class="kv"><span>현장관리 미선택 시</span><b>'+won(t+codi)+'</b></div>':'')+
       ((d.alternatives||[]).map(function(a){return'<div class="kv"><span>'+esc(a.label)+' (시공 '+won(a.total)+')</span><b>'+won(a.total+Math.round(a.codi||0))+'</b></div>'}).join(''))+'</div>';
     /* 2026-11-03 점검 4번: 실측을 마친 고객에게는 「실측 신청」 상자 대신 「계약 진행」 안내 */
-    if(d.measured){sum+='<div class="card" style="border:1.5px solid #1F5E2E"><h2>실측 치수로 맞춘 견적입니다</h2><p style="font-size:14px;line-height:1.8;color:#2E322C">현장 실측 치수로 수량을 맞춘 정밀 견적입니다. 내용이 맞으면 받으신 문자에 「진행」이라고 답장하시거나 아래로 연락 주세요. 계약서(전자 서명)를 바로 보내 드립니다.</p><a href="https://pf.kakao.com/_NjpxhC/chat" style="display:block;text-align:center;margin-top:12px;background:#1F5E2E;color:#FFFFFF;padding:14px;border-radius:10px;text-decoration:none;font-weight:700">카톡으로 진행 요청 →</a></div>';}
-    else if(d.precise){sum+='<div class="card" style="border:1.5px solid #1F5E2E"><h2>고르신 사양으로 낸 정밀 견적입니다</h2><p style="font-size:14px;line-height:1.8;color:#2E322C">고르신 자재와 상담에서 정한 내용을 항목마다 반영했습니다. 수량은 도면 기준이어서, 현장 실측 뒤 달라지는 부분만 조정합니다. 견본을 실물로 보시거나 실측을 원하시면 아래에서 신청해 주세요.</p><a href="visit.html" style="display:block;text-align:center;margin-top:12px;background:#1C1F1B;color:#FFFFFF;padding:14px;border-radius:10px;text-decoration:none;font-weight:700">실측·방문 상담 신청 (3만 원, 네이버 결제) →</a></div>';}   // 2026-11-11 정밀 견적용 안내
-    else{sum+='<div class="card" style="border:1.5px solid #1F5E2E"><h2>먼저 샘플실에서 뵙겠습니다</h2><p style="font-size:14px;line-height:1.8;color:#2E322C">이 견적은 의뢰서 숫자로 낸 예상 금액입니다. 가양동 샘플실에서 견본을 실물로 보며 등급·색을 고르고, 이 견적서를 펴 놓고 빼거나 바꿀 공사를 함께 정리합니다(예약제). 상담 뒤 코디가 직접 실측하고 24시간 안에 정밀 견적을 드립니다.</p><a href="showroom.html" style="display:block;text-align:center;margin-top:12px;background:#1F5E2E;color:#FFFFFF;padding:14px;border-radius:4px;text-decoration:none;font-weight:700">샘플실 상담 예약</a><p style="margin-top:10px;font-size:13px;color:#6B7067;text-align:center">샘플실에 오기 어려우시면 <a href="visit.html" style="color:#6B7067">실측·방문 상담(3만 원)</a></p></div>';}   // 2026-10-14 유료 실측·방문 상담 → 2026-11-20 대표 「현장 방문보다 샘플실 먼저 — 상담받아야 친근해지고 계약률 올라감」
+    if(d.measured){sum+='<div class="card scr" style="border:1.5px solid #1F5E2E"><h2>실측 치수로 맞춘 견적입니다</h2><p style="font-size:14px;line-height:1.8;color:#2E322C">현장 실측 치수로 수량을 맞춘 정밀 견적입니다. 내용이 맞으면 받으신 문자에 「진행」이라고 답장하시거나 아래로 연락 주세요. 계약서(전자 서명)를 바로 보내 드립니다.</p><a href="https://pf.kakao.com/_NjpxhC/chat" style="display:block;text-align:center;margin-top:12px;background:#1F5E2E;color:#FFFFFF;padding:14px;border-radius:10px;text-decoration:none;font-weight:700">카톡으로 진행 요청 →</a></div>';}
+    else if(d.precise){sum+='<div class="card scr" style="border:1.5px solid #1F5E2E"><h2>고르신 사양으로 낸 정밀 견적입니다</h2><p style="font-size:14px;line-height:1.8;color:#2E322C">고르신 자재와 상담에서 정한 내용을 항목마다 반영했습니다. 수량은 도면 기준이어서, 현장 실측 뒤 달라지는 부분만 조정합니다. 견본을 실물로 보시거나 실측을 원하시면 아래에서 신청해 주세요.</p><a href="visit.html" style="display:block;text-align:center;margin-top:12px;background:#1C1F1B;color:#FFFFFF;padding:14px;border-radius:10px;text-decoration:none;font-weight:700">실측·방문 상담 신청 (3만 원, 네이버 결제) →</a></div>';}   // 2026-11-11 정밀 견적용 안내
+    else{sum+='<div class="card scr" style="border:1.5px solid #1F5E2E"><h2>먼저 샘플실에서 뵙겠습니다</h2><p style="font-size:14px;line-height:1.8;color:#2E322C">이 견적은 의뢰서 숫자로 낸 예상 금액입니다. 가양동 샘플실에서 견본을 실물로 보며 등급·색을 고르고, 이 견적서를 펴 놓고 빼거나 바꿀 공사를 함께 정리합니다(예약제). 상담 뒤 코디가 직접 실측하고 24시간 안에 정밀 견적을 드립니다.</p><a href="showroom.html" style="display:block;text-align:center;margin-top:12px;background:#1F5E2E;color:#FFFFFF;padding:14px;border-radius:4px;text-decoration:none;font-weight:700">샘플실 상담 예약</a><p style="margin-top:10px;font-size:13px;color:#6B7067;text-align:center">샘플실에 오기 어려우시면 <a href="visit.html" style="color:#6B7067">실측·방문 상담(3만 원)</a></p></div>';}   // 2026-10-14 유료 실측·방문 상담 → 2026-11-20 대표 「현장 방문보다 샘플실 먼저 — 상담받아야 친근해지고 계약률 올라감」
     // 2026-12-10 박 대표 「제외한 집은 제외를 넣어야」 — 0원 「…들어 있지 않은 것(제외)」 줄은 금액 표에서 빼고 따로 보여 준다(금액 칸이 「실측 후」로 보여 나중에 값이 붙는 줄처럼 읽혔음)
     var EXC=[];d.sections.forEach(function(s){s.lines=s.lines.filter(function(l){if(!l.amount&&/들어 있지 않은 것|\(제외\)\s*$/.test(String(l.item||''))){EXC.push(l);return false}return true})});
     d.sections=d.sections.filter(function(s){return s.lines.length||s.subtotal});
-    var gap='<div class="card"><h2>견적서 갑지 · 공종별 총괄표</h2><table class="tbl"><tr><th>공종</th><th class="r">항목</th><th class="r">금액</th><th class="r">비중</th></tr>';
+    var gap='<div class="card"><h2>견적서 갑지 · 공종별 총괄표</h2><table class="tbl"><thead><tr><th>공종</th><th class="r">항목</th><th class="r">금액</th><th class="r">비중</th></tr></thead><tbody>';
     d.sections.forEach(function(s){gap+='<tr><td>'+esc(s.trade)+'</td><td class="r">'+s.lines.length+'</td><td class="r">'+won(s.subtotal)+'</td><td class="r">'+(s.subtotal/t*100).toFixed(1)+'%</td></tr>'});
-    gap+='<tr><td><b>시공 총액</b></td><td></td><td class="r"><b>'+won(t)+'</b></td><td class="r">100%</td></tr></table></div>';
+    gap+='<tr><td><b>시공 총액</b></td><td></td><td class="r"><b>'+won(t)+'</b></td><td class="r">100%</td></tr></tbody></table></div>';
     var spec='<div class="card"><h2>견적서 명세 · 공종별 세부</h2>';
     d.sections.forEach(function(s){
-      spec+='<details><summary><span>'+esc(s.trade)+'</span><span>'+won(s.subtotal)+'</span></summary><table class="tbl"><tr><th>품목 · 규격</th><th class="r">수량</th><th class="r">단가</th><th class="r">금액</th></tr>';
+      spec+='<details><summary><span>'+esc(s.trade)+'</span><span>'+won(s.subtotal)+'</span></summary><table class="tbl"><thead><tr><th>품목 · 규격</th><th class="r">수량</th><th class="r">단가</th><th class="r">금액</th></tr></thead><tbody>';
       s.lines.forEach(function(l){spec+='<tr><td>'+esc(l.item)+(l.spec?'<span class="sp">'+esc(l.spec)+'</span>':'')+'</td><td class="r">'+num(l.qty)+' '+esc(l.unit)+'</td><td class="r">'+(l.price?l.price.toLocaleString('ko-KR'):'실측 후')+'</td><td class="r">'+(l.amount?l.amount.toLocaleString('ko-KR'):'-')+'</td></tr>'});
-      spec+='</table></details>'});
+      spec+='</tbody></table></details>'});
     spec+='</div>';
     if(EXC.length){var exI=[];EXC.forEach(function(l){String(l.spec||'').replace(/\.\s*필요하시면[^.]*\.?\s*$/,'').split(/,\s*(?![^()]*\))/).forEach(function(x){x=x.replace(/\.$/,'').trim();if(x&&exI.indexOf(x)<0)exI.push(x)})});
       if(exI.length)spec+='<div class="card"><h2>이 견적에 들어 있지 않은 것</h2><p style="font-size:13px;color:var(--gray);margin-bottom:8px">아래는 금액에 넣지 않았습니다. 필요하시면 따로 견적 드립니다.</p><ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.9">'+exI.map(function(x){return'<li>'+esc(x)+'</li>'}).join('')+'</ul></div>'}
@@ -163,12 +206,12 @@ summary::after{content:'＋';color:var(--gray)}details[open] summary::after{cont
       (d.lump?'<div class="kv"><span>시공 하자 책임</span><b>완공 후 12개월 집지니가 책임 보수</b></div>':'<div class="kv"><span>시공 하자 책임</span><b>시공한 기술자·자재상</b></div>')+
       '<div class="kv"><span>하자 조율</span><b>완공 후 12개월 집지니 코디 무상 지원</b></div>'+
       '<div class="kv"><span>운영비 결제·증빙</span><b>계좌 입금 또는 카드(스마트스토어) · 현금영수증·세금계산서 발행</b></div></div>';
-    var h='<div class="brand">집지니 · 견적서</div><h1>'+esc(d.name)+' 고객님 견적서</h1>'+
+    var h='<div class="pr-head"><b>집지니</b><span>견적서 '+esc(d.quoteId||'')+(d.revision?' · '+esc(d.revision):'')+'<br>견적일 '+esc(d.date)+'</span></div><div class="brand">집지니 · 견적서</div><h1>'+esc(d.name)+' 고객님 견적서</h1>'+
       '<div class="meta">'+esc(d.site)+'<br>'+esc(d.spec)+(d.scope?'<br>공사 범위: '+esc(d.scope):'')+'<br>견적일 '+esc(d.date)+(d.quoteId?' · '+esc(d.quoteId):'')+(d.revision?' · '+esc(d.revision):'')+'</div>'+
       sum+'<div class="tabs"><div class="tab on" data-p="q">견적서</div>'+(sch?'<div class="tab" data-p="s">공정표</div>':'')+'<div class="tab" data-p="i">안내</div></div>'+
       '<div class="pane on" id="p-q">'+gap+spec+'</div>'+(sch?'<div class="pane" id="p-s">'+sch+'</div>':'')+'<div class="pane" id="p-i">'+info+'</div>'+
       '<div class="tools">'+(d.pdfUrl?'<a href="'+esc(d.pdfDownload||d.pdfUrl)+'" target="_blank" rel="noopener" onclick="return openPdf(this.href)">📄 PDF 저장 · 내려받기</a>':'')+'<button type="button" onclick="printQuote()">'+(d.pdfUrl?'인쇄':'인쇄 · PDF로 저장')+'</button></div>'+
-      (inApp()?'<div class="tip">카카오톡 안에서 보고 계십니다 — 인쇄는 되지 않으니 「PDF 저장」을 누르시거나, 오른쪽 위 메뉴에서 「다른 브라우저로 열기」 뒤 인쇄해 주세요.</div>':'')+
+      (inApp()?'<div class="tip scr">카카오톡 안에서 보고 계십니다 — 인쇄는 되지 않으니 「PDF 저장」을 누르시거나, 오른쪽 위 메뉴에서 「다른 브라우저로 열기」 뒤 인쇄해 주세요.</div>':'')+
       '<a class="cta" href="https://pf.kakao.com/_NjpxhC/chat">카톡으로 상담하기</a>'+
       '<div class="foot">집지니 · 박찬영 · 사업자번호 874-10-00088<br>서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 · 카카오톡 @집지니<br>'+(d.measured?'실측 치수로 산출한 정밀 견적입니다. 자재 등급·수량 변경 시 금액이 달라질 수 있습니다.':d.precise?'고르신 사양으로 낸 정밀 견적입니다. 수량은 현장 실측 후 확정됩니다.':'금액은 예상 견적이며 현장 실측 후 확정됩니다.')+'</div>';
     CUR_PDF=d.pdfDownload||d.pdfUrl||'';
