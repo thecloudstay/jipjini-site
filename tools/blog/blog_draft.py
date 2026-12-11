@@ -121,6 +121,12 @@ def render_body(post, pid, made):
             src = f"{SITE}blog-draft/{pid}/{blk['_파일']}"
             body.append(f'<p style="margin:24px 0 8px"><img src="{src}" alt="{e(blk.get("설명", ""))}" style="max-width:100%"></p>'
                         + (f'<p style="font-size:14px;line-height:1.7;color:#6B7067;margin:0 0 26px">그림. {e(blk["설명"])}</p>' if blk.get("설명") else ""))
+        elif "영상" in blk:   # 2026-12-11 분투기 묶음 글: 같은 화 쇼츠(유튜브)·릴스와 같은 영상 — 표지 그림 + 유튜브 주소(네이버 글쓰기에 주소를 붙이면 영상 카드가 된다)
+            v = blk["영상"]
+            yt = f"https://youtube.com/shorts/{v['유튜브']}"
+            body.append(f'<p style="margin:24px 0 8px"><a href="{yt}"><img src="{e(v.get("표지", ""))}" alt="{e(blk.get("설명", "영상"))}" style="max-width:360px;width:100%"></a></p>'
+                        f'<p style="font-size:14px;line-height:1.7;color:#6B7067;margin:0 0 6px">영상. {e(blk.get("설명", ""))}</p>'
+                        f'<p style="font-size:14px;line-height:1.7;margin:0 0 26px"><a href="{yt}">{yt}</a></p>')
         elif "표" in blk:
             rows = blk["표"]
             t = ['<table style="border-collapse:collapse;width:100%;font-size:15px;line-height:1.6;margin:14px 0 28px;border-top:1px solid #1C1F1B">']
@@ -140,6 +146,11 @@ def render_body(post, pid, made):
 
 def build(post_path):
     post = json.loads(Path(post_path).read_text(encoding="utf-8"))
+    # 2026-12-11 대표 「블로그에도 같은 논리(트렌드·이슈·연관검색어 근거)」 — 검사를 통과해야 초안 쪽을 만든다
+    from blog_check import check as _check
+    bad = _check(post)
+    if bad:
+        print("블로그 검사 실패 " + str(len(bad)) + "건\n" + "\n".join(bad)); return 1
     facts = {}
     fp = ROOT / "tools" / "blog" / "_facts.json"
     if fp.exists():
@@ -213,8 +224,8 @@ function cpHtml(){{var a=document.getElementById('a');try{{navigator.clipboard.w
     rec = next((r for r in m.records if r.get("글번호") == pid), None)
     if not rec:
         m.add(**{"글번호": pid, "종류": post.get("종류") or facts.get("종류", ""), "주제키": post.get("주제키") or facts.get("주제키", pid),
-                 "제목": post["제목"], "태그": post.get("태그", []), "초안주소": url, "집지니주소": link})
-    m.update_record_status(pid, "초안", 제목=post["제목"], 초안주소=url, 태그=post.get("태그", []))
+                 "제목": post["제목"], "태그": post.get("태그", []), "초안주소": url, "집지니주소": link, "예정일": post.get("예정일", "")})
+    m.update_record_status(pid, "초안", 제목=post["제목"], 초안주소=url, 태그=post.get("태그", []), 예정일=post.get("예정일", ""))
     print(f"초안 쪽: {out / 'index.html'} · 그림 {len(made)}/{len(jobs)} · 주소 {url}")
     return 0
 

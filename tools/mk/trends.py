@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""집지니 마케팅 팀 ⓪ 트렌드 수집기 — 매주 기획 전에 돈다(깃허브 작업 「마케팅 트렌드 모으기」, 토요일 08:10).
+2026-12-11 대표 지시: 「콘텐츠 제작 시에는 요즘 트렌드를 항상 검색하고, 이슈, 그리고 연관검색어로 상승하는
+관련 분야, 그런 것들을 종합적으로 판단해서 콘텐츠를 작성할 수 있도록 구성하자.」
+조사 기록: mk/research/2026-12-11-트렌드-조사.md
+
+쓰는 자료(모두 무료·공식 공개 경로만. 비공식 자동완성 긁기·pytrends 류 비공식 수집은 쓰지 않는다):
+ ① 네이버 데이터랩 검색어 트렌드 공식 API — 분야별 검색어의 지난주 대 앞 4주 평균(상승률)   [열쇠 NAVER_CLIENT_ID·NAVER_CLIENT_SECRET]
+ ② 네이버 검색 공식 API(뉴스) — 분야별 이번 주 뉴스 제목 → 함께 나온 낱말(연관어) → ①로 연관어 상승률   [같은 열쇠]
+ ③ 구글 트렌드 「지금 뜨는 검색어」 공개 피드(RSS, 한국) — 급상승 검색어와 붙은 뉴스
+ ④ 구글 뉴스 공개 피드(RSS) — 분야별 최근 7일 이슈 뉴스(열쇠 없이도 이슈는 모인다)
+ ⑤ 밈·신조어: 이미 쌓아 둔 mk/trends.json(밈 데이터베이스)을 그대로 읽는다 — 여기서 새로 조사하지 않는다.
+쓰임: python3 tools/mk/trends.py [--week 2026-W52]  → mk/trends/<주>.json (주 = 다음 월요일이 속한 주)
+열쇠가 없거나 막힌 출처는 「출처상태」에 이유를 적고 나머지로 만든다(작업이 멈추지 않음)."""
+import json, os, re, sys, datetime, urllib.request, urllib.parse, collections, xml.etree.ElementTree as ET, pathlib, html
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+KST = datetime.timezone(datetime.timedelta(hours=9))
+UA = {"User-Agent": "Mozilla/5.0 (compatible; jipjini-trends/1.0)"}
+
+# 분야와 씨앗 검색어 — 씨앗은 첫 번째가 대표어. 데이터랩 한 번에 5묶음까지라 5개씩 끊어 묻는다.
+FIELDS = {
+    "인테리어": ["인테리어", "아파트 인테리어", "셀프 인테리어", "욕실 리모델링", "샷시 교체", "인테리어 견적", "도배", "싱크대 교체", "입주 청소"],
+    "아파트": ["아파트", "아파트 시세", "재건축", "리모델링 아파트", "아파트 하자", "입주 박람회"],
+    "관리비": ["관리비", "아파트 관리비", "관리비 조회", "난방비", "장기수선충당금", "관리비 고지서"],
+    "누수": ["누수", "아랫집 누수", "누수 탐지", "일상생활배상책임", "결로", "동파"],
+    "이사": ["이사", "포장 이사", "이사 청소", "전입 신고", "이사 비용", "손 없는 날"],
+    "청약": ["청약", "청약홈", "무순위 청약", "줍줍", "특별공급", "청약 통장"],
+    "부동산": ["부동산", "전세", "월세", "아파트 매매", "경매", "주택담보대출"],
+    "생활비": ["생활비", "전기 요금", "가스 요금", "난방비 절약", "고정비", "가계부"],
+}
+# 연관어 뽑을 때 버리는 말(기사 상투어·기관명 꼬리 등)
+STOP = set("""기자 뉴스 오늘 내일 어제 올해 지난해 이번 지난 최근 관련 위해 통해 대한 대해 가운데 이후 이전 경우 때문 정도 이상 이하 사진 제공 단독 종합 속보
+지역 서울 경기 인천 부산 대구 광주 대전 울산 세종 전국 정부 국토부 국토교통부 시장 대표 회장 사업 시행 추진 발표 공개 확대 강화 지원 개최 진행 예정 가능 방안 대책 문제
+있다 없다 한다 했다 된다 됐다 위한 하는 있는 없는 같은 많은 모든 그리고 하지만 그러나 또한 이날 이에 당시 현재 오전 오후 만원 억원 천원 퍼센트 기준 전년 대비 증가 감소 상승 하락""".split())
+# 숟가락 얹지 않는 이슈(재난·사망·정치·범죄) — 「전체 급상승」에서 표시만 하고 추천에는 넣지 않는다
+TABOO = re.compile(r"사망|숨져|숨진|참사|추락|화재|폭발|살인|사고|피해자|실종|부고|별세|대통령|국회|의원|선거|탄핵|여당|야당|민주당|국민의힘|검찰|구속|기소|재판|전쟁|북한|테러")
+
+
+def fetch(url, data=None, headers=None, timeout=20):
+    req = urllib.request.Request(url, data=data, headers={**UA, **(headers or {})})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def naver_keys():
+    i, s = os.environ.get("NAVER_CLIENT_ID", "").strip(), os.environ.get("NAVER_CLIENT_SECRET", "").strip()
+    return (i, s) if i and s else None
+
+
+def naver_call(path_openapi, path_hub, body=None, qs=""):
+    """개발자센터 열쇠(openapi.naver.com)와 네이버 클라우드 API 허브 열쇠 둘 다 시도 — 콘솔(site_watch.gs)과 같은 순서의 반대로, 데이터랩은 개발자센터가 본 창구."""
+    k = naver_keys()
+    if not k: raise RuntimeError("열쇠 없음(깃허브 비밀값 NAVER_CLIENT_ID·NAVER_CLIENT_SECRET)")
+    data = json.dumps(body, ensure_ascii=False).encode() if body is not None else None
+    ct = {"Content-Type": "application/json"} if data else {}
+    errs = []
+    for url, hd in ((f"https://openapi.naver.com{path_openapi}{qs}", {"X-Naver-Client-Id": k[0], "X-Naver-Client-Secret": k[1]}),
+                    (f"https://naverapihub.apigw.ntruss.com{path_hub}{qs}", {"X-NCP-APIGW-API-KEY-ID": k[0], "X-NCP-APIGW-API-KEY": k[1]})):
+        try:
+            return json.loads(fetch(url, data, {**hd, **ct}))
+        except Exception as e:  # noqa: BLE001
+            errs.append(f"{url.split('/')[2]} {getattr(e, 'code', '')} {str(e)[:60]}")
+    raise RuntimeError(" / ".join(errs))
+
+
+def datalab_growth(words, end):
+    """검색어마다 지난주 값·앞 4주 평균·상승률(%). 한 번에 5개, 같은 호출 안에서만 비교되므로 상승률만 쓴다."""
+    out = {}
+    start = end - datetime.timedelta(weeks=9)
+    for i in range(0, len(words), 5):
+        chunk = words[i:i + 5]
+        body = {"startDate": start.isoformat(), "endDate": end.isoformat(), "timeUnit": "week",
+                "keywordGroups": [{"groupName": w, "keywords": [w, w.replace(" ", "")] if " " in w else [w]} for w in chunk]}
+        j = naver_call("/v1/datalab/search", "/datalab/v1/search", body)
+        for r in j.get("results", []):
+            v = [d["ratio"] for d in r.get("data", [])]
+            if len(v) < 3: continue
+            last, prev = v[-1], v[-5:-1] if len(v) >= 5 else v[:-1]
+            avg = sum(prev) / len(prev) if prev else 0
+            out[r["title"]] = {"말": r["title"], "지난주": round(last, 1), "앞4주평균": round(avg, 1),
+                              "상승률": round((last / avg - 1) * 100) if avg > 0 else None}
+    return out
+
+
+def naver_news(q, n=50):
+    j = naver_call("/v1/search/news.json", "/search/v1/news", qs="?" + urllib.parse.urlencode({"query": q, "display": n, "sort": "date"}))
+    clean = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s or ""))
+    return [{"제목": clean(x.get("title")), "요약": clean(x.get("description")), "날짜": x.get("pubDate", ""), "주소": x.get("originallink") or x.get("link")} for x in j.get("items", [])]
+
+
+def google_news(q, n=8):
+    url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": q + " when:7d", "hl": "ko", "gl": "KR", "ceid": "KR:ko"})
+    root = ET.fromstring(fetch(url))
+    out = []
+    for it in root.iter("item"):
+        src = it.find("source")
+        out.append({"제목": it.findtext("title", ""), "출처": src.text if src is not None else "", "날짜": it.findtext("pubDate", ""), "주소": it.findtext("link", "")})
+        if len(out) >= n: break
+    return out
+
+
+def google_trending():
+    """구글 트렌드 「지금 뜨는 검색어」 공개 피드(한국). 항목마다 검색량 대략치와 붙은 뉴스."""
+    root = ET.fromstring(fetch("https://trends.google.com/trending/rss?geo=KR"))
+    ns = {"ht": "https://trends.google.com/trending/rss"}
+    out = []
+    for it in root.iter("item"):
+        news = [{"제목": n.findtext("ht:news_item_title", "", ns), "출처": n.findtext("ht:news_item_source", "", ns), "주소": n.findtext("ht:news_item_url", "", ns)}
+                for n in it.findall("ht:news_item", ns)]
+        out.append({"말": it.findtext("title", ""), "검색량": it.findtext("ht:approx_traffic", "", ns), "날짜": it.findtext("pubDate", ""), "뉴스": news[:2]})
+    return out
+
+
+def tokens(text):
+    return [w for w in re.findall(r"[가-힣]{2,6}", text) if w not in STOP]
+
+
+def related_words(field, seeds, items, k=8):
+    """뉴스 제목·요약에서 씨앗과 함께 자주 나온 낱말 — 「연관검색어」를 공식 경로로 근사한다."""
+    seed_parts = set(t for s in seeds for t in s.split()) | {v[0] for v in FIELDS.values()}   # 다른 분야 대표어(아파트·부동산 등)는 연관어로 치지 않음
+    c = collections.Counter()
+    for x in items:
+        seen = set(tokens(x["제목"] + " " + x.get("요약", "")))
+        c.update(w for w in seen if w not in seed_parts and not any(w in s or s in w for s in seed_parts))
+    return [{"말": w, "기사수": n} for w, n in c.most_common(k) if n >= 2]
+
+
+def memes(today):
+    f = ROOT / "mk" / "trends.json"
+    if not f.exists(): return {"상태": "밈 데이터베이스 없음", "쓸것": [], "다시확인": []}
+    d = json.load(open(f, encoding="utf-8"))
+    base = d.get("확인일", "")
+    fresh, stale = [], []
+    for m in d.get("밈", []):
+        day = m.get("확인일", base)
+        try: age = (today - datetime.date.fromisoformat(day)).days
+        except ValueError: age = 999
+        (fresh if age <= 90 else stale).append({"단어": m["단어"], "뜻": m.get("뜻", ""), "쓰임": m.get("쓰임", [])[:2], "확인일": day})
+    return {"상태": f"mk/trends.json 에서 읽음(확인일 {base})", "규칙": d.get("규칙", []), "쓸것": fresh, "다시확인": [m["단어"] for m in stale]}
+
+
+def main():
+    now = datetime.datetime.now(KST); today = now.date()
+    nxt = today + datetime.timedelta(days=(7 - today.weekday()) % 7 or 7)  # 다음 월요일
+    y, w, _ = nxt.isocalendar()
+    week = sys.argv[sys.argv.index("--week") + 1] if "--week" in sys.argv else f"{y}-W{w:02d}"
+    end = today - datetime.timedelta(days=today.weekday() + 1)  # 지난 일요일(데이터랩 주 단위가 꽉 찬 주)
+    status, fields = {}, {}
+
+    # ③ 구글 급상승
+    try:
+        gt = google_trending(); status["구글 트렌드 급상승 피드"] = f"ok {len(gt)}개"
+    except Exception as e:  # noqa: BLE001
+        gt = []; status["구글 트렌드 급상승 피드"] = f"실패 {str(e)[:80]}"
+
+    for name, seeds in FIELDS.items():
+        f = {"씨앗": seeds, "상승검색어": [], "연관어": [], "뉴스": []}
+        # ① 데이터랩
+        try:
+            g = datalab_growth(seeds, end)
+            f["상승검색어"] = sorted(g.values(), key=lambda r: -(r["상승률"] if r["상승률"] is not None else -999))
+            status["네이버 데이터랩"] = "ok"
+        except Exception as e:  # noqa: BLE001
+            status["네이버 데이터랩"] = f"못 씀 — {str(e)[:120]}"
+        # ② 네이버 뉴스 → 연관어 (+ 연관어 상승률)
+        items = []
+        try:
+            items = naver_news(seeds[0]) + naver_news(seeds[1], 30)
+            status["네이버 뉴스 검색"] = "ok"
+        except Exception as e:  # noqa: BLE001
+            status["네이버 뉴스 검색"] = f"못 씀 — {str(e)[:120]}"
+        # ④ 구글 뉴스(열쇠 없이) — 이슈 목록, 네이버가 없으면 연관어도 여기서
+        try:
+            gn = google_news(seeds[0]) + google_news(seeds[1], 6)
+            status["구글 뉴스 피드"] = "ok"
+        except Exception as e:  # noqa: BLE001
+            gn = []; status["구글 뉴스 피드"] = f"실패 {str(e)[:80]}"
+        f["뉴스"] = ([{"제목": x["제목"], "출처": "네이버 뉴스", "날짜": x["날짜"], "주소": x["주소"]} for x in items[:5]] + gn)[:10]
+        rel = related_words(name, seeds, items or [{"제목": x["제목"]} for x in gn])
+        if rel and naver_keys():
+            try:
+                g2 = datalab_growth([r["말"] for r in rel[:5]], end)
+                for r in rel:
+                    if r["말"] in g2: r["상승률"] = g2[r["말"]]["상승률"]
+            except Exception:  # noqa: BLE001
+                pass
+        f["연관어"] = rel
+        # 급상승 중 이 분야와 닿는 것
+        keys = set(t for s in seeds for t in s.split()) | {r["말"] for r in rel[:5]}
+        f["급상승_연결"] = [t["말"] for t in gt if any(k in (t["말"] + " ".join(n["제목"] for n in t["뉴스"])) for k in keys)]
+        fields[name] = f
+
+    # 추천: 분야를 가로질러 점수 — 상승률(데이터랩) · 급상승 연결 · 뉴스에 반복 등장
+    picks = []
+    for name, f in fields.items():
+        for r in f["상승검색어"]:
+            if r["상승률"] is not None and r["상승률"] >= 15 and r["지난주"] >= 5:
+                picks.append({"말": r["말"], "분야": name, "근거": f"데이터랩 지난주 {r['상승률']:+d}% (앞 4주 평균 대비)", "점수": r["상승률"]})
+        for r in f["연관어"][:5]:
+            s = r.get("상승률")
+            picks.append({"말": r["말"], "분야": name, "근거": f"「{f['씨앗'][0]}」 뉴스 {r['기사수']}건에 함께 나옴" + (f", 데이터랩 {s:+d}%" if s is not None else ""), "점수": r["기사수"] * 3 + (s or 0)})
+        for t in f["급상승_연결"]:
+            picks.append({"말": t, "분야": name, "근거": "구글 트렌드 급상승(한국) — 이 분야 낱말과 닿음", "점수": 60})
+    seen, rec = set(), []
+    for p in sorted(picks, key=lambda p: -p["점수"]):
+        if p["말"] in seen or TABOO.search(p["말"]): continue
+        seen.add(p["말"]); rec.append(p)
+    out = {
+        "주": week, "만든시각": now.strftime("%Y-%m-%d %H:%M"), "데이터랩_기준주끝": end.isoformat(),
+        "읽는법": "기획 담당은 「추천」에서 글마다 하나 이상 골라 그 글의 「근거」 칸에 적는다. 숫자는 여전히 facts.json 만 — 이 파일의 비율·건수는 글에 숫자로 쓰지 않는다. 「전체 급상승」은 시의성 참고만, 재난·정치·사람 이슈에 숟가락 얹기 금지.",
+        "출처상태": status,
+        "추천": rec[:15],
+        "분야": fields,
+        "전체 급상승": [{**t, "금기": bool(TABOO.search(t["말"] + " ".join(n["제목"] for n in t["뉴스"])))} for t in gt[:20]],
+        "밈": memes(today),
+    }
+    d = ROOT / "mk" / "trends"; d.mkdir(parents=True, exist_ok=True)
+    p = d / f"{week}.json"
+    json.dump(out, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"저장 {p.relative_to(ROOT)} — 추천 {len(rec[:15])}개 · 출처 {status}")
+    if not rec and not any(f["뉴스"] for f in fields.values()):
+        print("모든 출처가 비었음 — 출처상태를 보세요"); return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
