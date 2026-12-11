@@ -8,10 +8,12 @@ EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B50\u2B55]")
 OK_N = {"1", "2", "3", "10", "30", "2026", "2027"}
 # 2026-12-11 채널 기준(mk/채널기준.md) — 이미 예약된 글은 건드리지 않게 이 날짜 예약분부터 기계 검사
 CH_FROM = "2026-12-20"
+# 2026-12-11 대표 지시로 12-12~12-19 예약 스레드 8편을 반말로 다시 씀 → 스레드 규칙만 12-12 예약분부터(인스타 카드·본문은 그대로 두었으므로 인스타 규칙은 CH_FROM 부터)
+TH_FROM = "2026-12-12"
 JONDAE = re.compile(r"(니다|세요|해요|에요|예요|어요|아요|네요|군요|나요|까요|거든요|잖아요|데요|드려요|게요|죠)(?=[\s.?!,~…)」]|$)")
 TAG = re.compile(r"#[^\s#]+")
 
-def channel_rules(i, it, cs):
+def channel_rules(i, it, cs, insta=True):
     """채널별 점검 — 인스타는 보여 주기(릴스·여러 장), 스레드는 반말 말 걸기. 실패 목록, 경고 목록을 돌려준다."""
     bad, warn = [], []
     th, body, title = it.get("스레드", "") or "", it.get("본문", "") or "", (it.get("제목", "") or "").strip()
@@ -26,6 +28,7 @@ def channel_rules(i, it, cs):
     if sim > 0.5: bad.append(f"{i}: 스레드 글이 인스타 본문과 {sim:.0%} 같음 — 채널마다 새로 쓴다 (50% 넘으면 탈락)")
     if not (80 <= len(th) <= 280): warn.append(f"{i}: 스레드 {len(th)}자 — 권장 80~280자")
     if "?" not in th: warn.append(f"{i}: 스레드 끝에 경험 묻는 질문 없음 (채널기준 2-2)")
+    if not insta: return bad, warn
     # 인스타그램
     n_tag = len(TAG.findall(body))
     if not (3 <= n_tag <= 5): bad.append(f"{i}: 인스타 해시태그 {n_tag}개 — 3~5개 (인스타 한도 5개)")
@@ -63,8 +66,8 @@ def main(qf):
         if EMOJI.search(txt): bad.append(f"{i}: 이모지")
         if re.search(r"[A-Za-z]{3,}", re.sub(r"https?://\S+|jipjini\.com\S*|CAD", "", txt)): bad.append(f"{i}: 영어 낱말")
         if any(f.startswith("cost") for f in it.get("소재", [])) and "부가세 10% 별도" not in txt: bad.append(f"{i}: 공사비 글은 「부가세 10% 별도」")
-        if it.get("예약시각", "")[:10] >= CH_FROM:
-            b, w = channel_rules(i, it, cs); bad += b; warn += w
+        if it.get("예약시각", "")[:10] >= TH_FROM:
+            b, w = channel_rules(i, it, cs, insta=it.get("예약시각", "")[:10] >= CH_FROM); bad += b; warn += w
         for u in it.get("사진", []):
             if not (ROOT / "mk" / "img" / u.rsplit("/", 1)[-1]).exists(): bad.append(f"{i}: 사진 파일 없음 {u}")
     new = [it for it in q.get("글", []) if it.get("예약시각", "")[:10] >= CH_FROM]
