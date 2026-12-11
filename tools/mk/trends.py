@@ -10,9 +10,17 @@
  ③ 구글 트렌드 「지금 뜨는 검색어」 공개 피드(RSS, 한국) — 급상승 검색어와 붙은 뉴스
  ④ 구글 뉴스 공개 피드(RSS) — 분야별 최근 7일 이슈 뉴스(열쇠 없이도 이슈는 모인다)
  ⑤ 밈·신조어: 이미 쌓아 둔 mk/trends.json(밈 데이터베이스)을 그대로 읽는다 — 여기서 새로 조사하지 않는다.
+ ⑥ 일반 인기 검색어(2026-12-11 대표 「분위기 환기용 멘트를 … 인기 검색어를 섞어 화두로 선두에 던진 다음」) — 집 분야와 무관한
+    수능·드라마·영화·스포츠·날씨·명절 등. 열쇠 없는 공개 경로: 구글 트렌드 급상승 피드 · 시그널 실시간 검색어 · 네이트 실시간 이슈 키워드 ·
+    줌 이슈 검색어 · 네이버 뉴스 많이 본 뉴스(제목만, 화두 맥락용). 금지 목록·인물 거름은 tools/mk/hwangi.py.
+    → mk/trends/hot/<수집일>.json(시점성이 짧아 수집일을 같이 저장) + 주간 파일 「일반인기」 칸.
 쓰임: python3 tools/mk/trends.py [--week 2026-W52]  → mk/trends/<주>.json (주 = 다음 월요일이 속한 주)
+      python3 tools/mk/trends.py --hot              → 일반 인기 검색어만(수요일 추가 수집, 1분 안)
 열쇠가 없거나 막힌 출처는 「출처상태」에 이유를 적고 나머지로 만든다(작업이 멈추지 않음)."""
 import json, os, re, sys, time, datetime, urllib.request, urllib.parse, collections, xml.etree.ElementTree as ET, pathlib, html
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import hwangi as HW  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 KST = datetime.timezone(datetime.timedelta(hours=9))
@@ -207,6 +215,109 @@ def rel_score(r):
     return r["기사수"] * 2 + (min(s, 300) if up else 0) + (20 if up else 0)
 
 
+# ── ⑥ 일반 인기 검색어 ─────────────────────────────────
+def _txt(raw):
+    for enc in ("utf-8", "euc-kr", "cp949"):
+        try: return raw.decode(enc)
+        except UnicodeDecodeError: pass
+    return raw.decode("utf-8", "replace")
+
+
+def hot_signal():
+    """시그널(signal.bz) — 네이버 앱 기반 실시간 검색어를 다시 보여 주는 공개 누리집. 공개 주소가 돌려주는 순위 목록."""
+    j = json.loads(_txt(fetch("https://api.signal.bz/news/realtime", headers={"Referer": "https://www.signal.bz/"})))
+    rows = j.get("top10") or j.get("data") or j.get("list") or (j if isinstance(j, list) else [])
+    return [str(r.get("keyword") or r.get("word") or r.get("title") or "").strip() for r in rows if isinstance(r, dict)]
+
+
+def hot_nate():
+    """네이트 첫 화면 「실시간 이슈 키워드」 자료(자바스크립트 배열, euc-kr). 칸 [순위, 검색어, …]."""
+    t = _txt(fetch("https://www.nate.com/js/data/jsonLiveKeywordDataV1.js?v=" + str(int(time.time())), headers={"Referer": "https://www.nate.com/"}))
+    try:
+        rows = json.loads(t[t.index("["): t.rindex("]") + 1])
+        return [str(r[1]).strip() for r in rows if isinstance(r, list) and len(r) > 1]
+    except (ValueError, json.JSONDecodeError):
+        return re.findall(r'\[\s*"\d+"\s*,\s*"([^"]+)"', t)
+
+
+def hot_zum():
+    """줌 첫 화면 「이슈 검색어」 — 쪽 안에 박힌 자료에서 검색어만 뽑는다(모양이 바뀌면 0개 → 출처상태에 남음)."""
+    t = _txt(fetch("https://zum.com/"))
+    words = re.findall(r'"(?:issueKeyword|keyword|word)"\s*:\s*"([^"]{2,30})"', t)
+    return list(dict.fromkeys(w for w in words if re.search(r"[가-힣A-Za-z0-9]", w)))[:20]
+
+
+def hot_naver_news():
+    """네이버 뉴스 「많이 본 뉴스」 언론사별 상위 제목(화두 맥락용, 검색어 아님)"""
+    t = _txt(fetch("https://news.naver.com/main/ranking/popularDay.naver"))
+    return [html.unescape(x).strip() for x in re.findall(r'class="list_title[^"]*"[^>]*>([^<]{6,120})<', t)][:60]
+
+
+def collect_hot(gt=None):
+    """일반 인기 검색어 — 출처마다 순위 점수(1위 10점 … 10위 1점)를 더해 묶는다. 실패한 출처는 「출처상태」에 이유만 남긴다."""
+    now = datetime.datetime.now(KST)
+    status, pool = {}, collections.OrderedDict()
+    def add(src, words, news=None):
+        for r, w in enumerate(words[:20]):
+            w = re.sub(r"\s+", " ", w).strip()
+            if not w: continue
+            k = HW.norm(w)
+            e = pool.setdefault(k, {"말": w, "점수": 0, "출처": [], "뉴스": []})
+            e["점수"] += max(1, 10 - r); e["출처"].append(f"{src} {r + 1}위")
+            if news and news.get(w): e["뉴스"] = (e["뉴스"] + news[w])[:3]
+    if gt is None:
+        try: gt = google_trending()
+        except Exception as e:  # noqa: BLE001
+            gt = []; status["구글 트렌드 급상승"] = f"실패 {str(e)[:80]}"
+    if gt:
+        status["구글 트렌드 급상승"] = f"ok {len(gt)}개"
+        add("구글", [t["말"] for t in gt], {t["말"]: [{"제목": n["제목"], "출처": n["출처"]} for n in t["뉴스"]] for t in gt})
+    for name, fn in (("시그널 실시간 검색어", hot_signal), ("네이트 실시간 이슈", hot_nate), ("줌 이슈 검색어", hot_zum)):
+        try:
+            ws = [w for w in fn() if w]
+            status[name] = f"ok {len(ws)}개" if ws else "0개(쪽 모양이 바뀌었을 수 있음)"
+            add(name.split()[0], ws)
+        except Exception as e:  # noqa: BLE001
+            status[name] = f"실패 {str(e)[:80]}"
+    try:
+        top_news = hot_naver_news(); status["네이버 많이 본 뉴스"] = f"ok {len(top_news)}개"
+    except Exception as e:  # noqa: BLE001
+        top_news = []; status["네이버 많이 본 뉴스"] = f"실패 {str(e)[:80]}"
+    # 구글 외 출처의 검색어는 붙은 뉴스가 없어 많이 본 뉴스 제목에서 같은 낱말이 든 제목을 붙인다(금지 판단·맥락용)
+    for e in pool.values():
+        if not e["뉴스"]:
+            e["뉴스"] = [{"제목": t, "출처": "네이버 많이 본 뉴스"} for t in top_news if HW.norm(e["말"].split()[0]) in HW.norm(t)][:2]
+    ok, out = [], []
+    for e in sorted(pool.values(), key=lambda e: -e["점수"]):
+        nt = " ".join(n["제목"] for n in e["뉴스"])
+        cat = HW.category(e["말"], nt)
+        good, why = HW.judge(e["말"], nt, cat)
+        row = {"말": e["말"], "분류": cat, "점수": e["점수"], "출처": e["출처"], "수집일": now.date().isoformat(),
+               "뉴스": e["뉴스"], "금지": not good, "금지이유": why}
+        (ok if good else out).append(row)
+    return {
+        "수집일": now.date().isoformat(), "수집시각": now.strftime("%Y-%m-%d %H:%M"),
+        "쓸수있는날까지": (now.date() + datetime.timedelta(days=HW.FRESH_DAYS)).isoformat(),
+        "읽는법": "환기 글(주 7편 중 1~2편)의 첫 줄 화두는 「목록」에서 「금지」가 아닌 것만 고른다. 수집일부터 7일 넘은 화두는 쓰지 않는다. "
+                 "사람 이름은 쓰지 않고 작품·행사명만. 비극을 우스개로 쓰지 않는다. 규칙: mk/채널기준.md 8절.",
+        "출처상태": status,
+        "목록": ok + out,
+        "쓸수있음": [r["말"] for r in ok][:15],
+        "걸러짐": [{"말": r["말"], "이유": r["금지이유"]} for r in out],
+        "많이본뉴스": [t for t in top_news if not HW.BAN_NEWS.search(t) and not HW.BAN_WORD.search(t)][:20],
+    }
+
+
+def save_hot(h):
+    d = ROOT / "mk" / "trends" / "hot"; d.mkdir(parents=True, exist_ok=True)
+    p = d / f"{h['수집일']}.json"
+    json.dump(h, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"일반 인기 검색어 {p.relative_to(ROOT)} — 쓸 수 있음 {len(h['쓸수있음'])}개 · 걸러짐 {len(h['걸러짐'])}개 · 출처 {h['출처상태']}")
+    print("  상위 10(쓸 수 있음): " + " · ".join(h["쓸수있음"][:10]))
+    print("  걸러짐: " + " · ".join(f"{x['말']}({x['이유'][0]})" for x in h["걸러짐"][:15]))
+    return p
+
+
 def memes(today):
     f = ROOT / "mk" / "trends.json"
     if not f.exists(): return {"상태": "밈 데이터베이스 없음", "쓸것": [], "다시확인": []}
@@ -222,6 +333,9 @@ def memes(today):
 
 
 def main():
+    if "--hot" in sys.argv:   # 수요일 추가 수집 — 일반 인기 검색어만
+        h = collect_hot(); save_hot(h)
+        return 0 if h["목록"] else 1
     now = datetime.datetime.now(KST); today = now.date()
     nxt = today + datetime.timedelta(days=(7 - today.weekday()) % 7 or 7)  # 다음 월요일
     y, w, _ = nxt.isocalendar()
@@ -296,6 +410,11 @@ def main():
         "전체 급상승": [{**t, "금기": bool(TABOO.search(t["말"] + " ".join(n["제목"] for n in t["뉴스"])))} for t in gt[:20]],
         "밈": memes(today),
     }
+    # ⑥ 일반 인기 검색어 — 하나도 못 모아도 주간 수집은 그대로(따로 감싼다)
+    try:
+        h = collect_hot(gt); save_hot(h); out["일반인기"] = h
+    except Exception as e:  # noqa: BLE001
+        out["일반인기"] = {"출처상태": {"전체": f"실패 {str(e)[:120]}"}, "목록": []}
     d = ROOT / "mk" / "trends"; d.mkdir(parents=True, exist_ok=True)
     p = d / f"{week}.json"
     json.dump(out, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
