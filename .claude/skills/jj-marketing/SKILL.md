@@ -7,7 +7,9 @@ description: 집지니 마케팅 자동화 팀을 돌린다 — 소재(jj-scout)
 흐름 — 사람 손 없음:
 1. 저장소 최신으로: `git pull`.
 2. **소재** jj-scout: `python3 tools/mk/scout.py` → mk/facts.json.
+2-1. **트렌드** (2026-12-11 대표 「요즘 트렌드·이슈·연관검색어로 상승하는 분야를 종합 판단」): 깃허브 작업 「마케팅 트렌드 모으기」가 토요일 08:10 `mk/trends/<다음 주>.json` 을 만들어 둔다. 없으면 `python3 tools/mk/trends.py`. 기획은 이 파일 없이 시작하지 않는다(기준 `mk/채널기준.md` 7절).
 3. **기획** jj-strategist: 다음 월요일~일요일 7편(19:30). 인자가 주제면 그 주제 위주. 먼저 `mk/채널기준.md` 를 읽고 인스타(릴스 3편 이상 + 사진 넘겨 보기)와 스레드(반말 글) 각도를 따로 짠다.
+3-1. **분투기 릴스·블로그(자동)**: 유튜브에 올라간 분투기 쇼츠는 같은 mp4 가 `mk/queue/reels.json` 으로 매일 12:10 인스타 릴스 예약된다(`tools/mk/reels.py`, 장부 `mk/reels/예약.json` 으로 두 번 예약 막음). 주간 글은 19:30 이므로 겹치지 않는다. 같은 화 블로그 글감은 `tools/blog/ep/sNN.json` — 앞으로 7일 안 예정일인 화의 블로그 글을 작성 담당이 써서 `blog_draft.py` 로 초안까지 만든다(`mk/채널기준.md` 6절).
 4. **글·카드** jj-writer: mk/queue/<연도>-W<주>.json 작성 → `python3 tools/mk/cards.py <파일>`.
 5. **검수** jj-inspector: `python3 tools/mk/check.py <파일>` 통과(채널 검사 포함) + 카드·영상 눈 검사 + 채널별 눈 검사표.
 6. **내보내기**: `python3 tools/mk/build_queue.py` → mk/queue.json.

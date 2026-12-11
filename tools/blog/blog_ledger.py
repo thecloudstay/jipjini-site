@@ -66,7 +66,8 @@ class PostRecord(BaseModel):
     created: Optional[str] = Field(None, alias="만든날")
     published: Optional[str] = Field(None, alias="발행날")
     attempt_count: int = Field(0, alias="시도횟수")
-    notify: Optional[str] = Field("", alias="알릴것")       # 콘솔이 텔레그램으로 보낼 일(보낸 뒤 콘솔이 기억)
+    notify: Optional[str] = Field("", alias="알릴것")
+    scheduled: Optional[str] = Field("", alias="예정일")     # 2026-12-11 분투기 묶음 글: 같은 화 릴스·쇼츠와 같은 날 올릴 날(대표가 붙여넣는 날)       # 콘솔이 텔레그램으로 보낼 일(보낸 뒤 콘솔이 기억)
 
 
 # 3. 알림 갈래 — 이 저장소에는 텔레그램 열쇠를 두지 않는다. 콘솔이 읽어 갈 표시만 남긴다.

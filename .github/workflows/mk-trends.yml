@@ -1,0 +1,38 @@
+# 2026-12-11 대표 「콘텐츠 제작 시에는 요즘 트렌드를 항상 검색하고, 이슈, 그리고 연관검색어로 상승하는 관련 분야, 그런 것들을 종합적으로 판단해서」
+# 마케팅 주간 기획(jj-marketing) 앞단: 매주 토요일 08:10(한국) 트렌드를 모아 mk/trends/<다음 주>.json 으로 남긴다. 사람 손 없음.
+# 같은 작업이 분투기 릴스 장부(tools/mk/reels.py)와 블로그 글감(tools/blog/ep_blog.py)도 다시 맞추고 mk/queue.json 을 다시 묶는다.
+# 네이버 데이터랩·뉴스 검색은 깃허브 비밀값 NAVER_CLIENT_ID · NAVER_CLIENT_SECRET 이 있어야 쓴다(없으면 구글 공개 피드만으로 만들고 「출처상태」에 적힘).
+name: 마케팅 트렌드 모으기
+on:
+  schedule:
+    - cron: "10 23 * * 5"   # 한국 토요일 08:10
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mk-trends
+  cancel-in-progress: false
+jobs:
+  trends:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: 트렌드 모으기
+        env:
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+        run: python3 tools/mk/trends.py | tee -a $GITHUB_STEP_SUMMARY
+      - name: 분투기 릴스 · 블로그 글감 맞추기
+        run: |
+          git fetch -q origin video:refs/remotes/origin/video || true
+          python3 tools/mk/reels.py | tee -a $GITHUB_STEP_SUMMARY
+          pip install -q pydantic && python3 tools/blog/ep_blog.py | tee -a $GITHUB_STEP_SUMMARY
+          python3 tools/mk/build_queue.py | tee -a $GITHUB_STEP_SUMMARY
+      - name: 올리기
+        run: |
+          git config user.name "jipjini-bot"; git config user.email "bot@jipjini.com"
+          git add mk/trends mk/reels mk/queue/reels.json mk/queue.json tools/blog/ep data/blog-ledger.json
+          git diff --cached --quiet || (git commit -q -m "마케팅 트렌드 $(date -u +%F) (자동)" && git pull -q --rebase origin main && git push -q origin HEAD:main)
