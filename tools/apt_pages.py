@@ -569,6 +569,18 @@ def acb_html(code, depth):
             f'<link rel="stylesheet" href="{up}assets/acb/acb.css?v=20261122h"><script src="{up}assets/acb/acb.js?v=20261122j" defer></script>')
 
 
+NEAR = {}   # 단지번호 → 같은 시·구 이웃 단지 [(번호, 이름, 동, 연도, 세대)] — main 이 먼저 채운다
+
+
+def near_html(code, loc):
+    """2026-12-11 구글 「등록 안 된 쪽」 10,455개 원인 점검: 단지 대문 4,375쪽이 아파트별 공사비 목록 한 쪽(링크 4,453개)으로만 이어져
+    구글이 대문을 찾아도 차례를 뒤로 미뤘다(발견됨·색인 안 함). → 같은 구의 이웃 단지 8곳을 대문끼리 서로 잇는다."""
+    nb = NEAR.get(code) or []
+    if not nb: return ""
+    li = "".join(f'<li><a href="../{c}/">{esc(n)} 인테리어 비용</a> <small>{esc(dg)}{yh(y, h, " · ", 3)}</small></li>' for c, n, dg, y, h in nb)
+    return f'<section id="near"><h2>{esc(loc)} 다른 단지 공사비</h2><ul class="pts">{li}</ul></section>'
+
+
 def apt_page(code, row, d, pr, nq):
     name, loc, dong, year, hh = d['단지'], row[2], row[3], row[4], row[5]
     ts = d['평형']
@@ -635,6 +647,7 @@ def apt_page(code, row, d, pr, nq):
 </section>
 {('<section id="leak"><h2>' + esc(name) + ' 누수 복구 비용</h2>' + leak_risk_html(code, name, year) + '<h3>평형별 복구 비용</h3><div style="overflow-x:auto"><table class="tb"><thead><tr><th>평형</th><th class=n>가장 가벼운 경우</th><th class=n>가장 큰 경우</th><th class=n></th></tr></thead><tbody>' + ltr + '</tbody></table></div><p class="note">이 단지 평형 도면의 방 크기로 계산했습니다. 원인 세대의 일상생활배상책임 보험에 낼 산정서를 바로 만들 수 있습니다. 부가세 10% 별도.</p></section>') if ltr else ""}
 {support_html(code, name, loc, year, hh, tuple(WARNK) if ltr else ())}
+{near_html(code, loc)}
 </main>
 """
     hd = head(url, title, desc, ld, 2, kw)
@@ -769,6 +782,27 @@ def main():
     rq = os.path.join(ROOT, "data", "real-quotes.json")
     cases = json.load(open(rq, encoding="utf-8")).get("cases", []) if os.path.exists(rq) else []
     groups, keep, changed, n_type, made, recs = {}, set(), 0, 0, [], []
+    # 이웃 단지 표 — 대문이 실제로 만들어지고 색인 제외(thin)가 아닌 단지만 잇는다
+    live = []
+    for row in op['목록']:
+        p = os.path.join(ROOT, "data", "plans", row[0] + ".json")
+        if not os.path.exists(p):
+            continue
+        try: dd = json.load(open(p, encoding="utf-8"))
+        except Exception: continue
+        nts = sum(1 for t in dd.get('평형') or [] if t.get('plan') and t['plan'].get('rooms'))
+        if not nts or (nts < 2 and not (str(row[4] or '').strip() and str(row[5] or '').strip())):
+            continue
+        live.append((row[0], dd.get('단지') or row[1], row[2], row[3], row[4], row[5]))
+    bygu = {}
+    for x in live: bygu.setdefault(x[2], []).append(x)
+    def _yr(v):
+        try: return int(str(v)[:4])
+        except Exception: return 0
+    for row in op['목록']:
+        me = row[0]; pool = [x for x in bygu.get(row[2], []) if x[0] != me]
+        pool.sort(key=lambda x: (x[3] != row[3], abs(_yr(x[4]) - _yr(row[4])) if _yr(x[4]) and _yr(row[4]) else 99, x[1]))
+        NEAR[me] = [(c, n, dg, y, h) for c, n, _l, dg, y, h in pool[:8]]
     for row in op['목록']:
         code = row[0]
         p = os.path.join(ROOT, "data", "plans", code + ".json")

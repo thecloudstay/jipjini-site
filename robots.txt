@@ -11,6 +11,8 @@ Disallow: /acb/lab/
 # 2026-11-27 단지·평형 쪽마다 붙은 의뢰·누수 바로가기(?apt=…) 7만여 개가 같은 쪽의 「대체 페이지」로 잡혀 수집 차례를 먹었다
 Disallow: /*?apt=
 Disallow: /*&apt=
+# 2026-12-11 단지 대문마다 붙은 지원사업 바로가기(/support/?c=…) 4,453개도 대표 주소가 /support/ 하나라 같은 「대체 페이지」로만 쌓인다
+Disallow: /support/?c=
 Allow: /
 
 # 네이버 검색 봇 (Yeti) — 강조
@@ -24,6 +26,8 @@ Disallow: /acb/lab/
 # 2026-11-27 단지·평형 쪽마다 붙은 의뢰·누수 바로가기(?apt=…) 7만여 개가 같은 쪽의 「대체 페이지」로 잡혀 수집 차례를 먹었다
 Disallow: /*?apt=
 Disallow: /*&apt=
+# 2026-12-11 단지 대문마다 붙은 지원사업 바로가기(/support/?c=…) 4,453개도 대표 주소가 /support/ 하나라 같은 「대체 페이지」로만 쌓인다
+Disallow: /support/?c=
 Allow: /
 
 # 구글봇
@@ -37,6 +41,8 @@ Disallow: /acb/lab/
 # 2026-11-27 단지·평형 쪽마다 붙은 의뢰·누수 바로가기(?apt=…) 7만여 개가 같은 쪽의 「대체 페이지」로 잡혀 수집 차례를 먹었다
 Disallow: /*?apt=
 Disallow: /*&apt=
+# 2026-12-11 단지 대문마다 붙은 지원사업 바로가기(/support/?c=…) 4,453개도 대표 주소가 /support/ 하나라 같은 「대체 페이지」로만 쌓인다
+Disallow: /support/?c=
 Allow: /
 
 # 빙봇
@@ -50,6 +56,8 @@ Disallow: /acb/lab/
 # 2026-11-27 단지·평형 쪽마다 붙은 의뢰·누수 바로가기(?apt=…) 7만여 개가 같은 쪽의 「대체 페이지」로 잡혀 수집 차례를 먹었다
 Disallow: /*?apt=
 Disallow: /*&apt=
+# 2026-12-11 단지 대문마다 붙은 지원사업 바로가기(/support/?c=…) 4,453개도 대표 주소가 /support/ 하나라 같은 「대체 페이지」로만 쌓인다
+Disallow: /support/?c=
 Allow: /
 
 # 다음봇
@@ -63,6 +71,8 @@ Disallow: /acb/lab/
 # 2026-11-27 단지·평형 쪽마다 붙은 의뢰·누수 바로가기(?apt=…) 7만여 개가 같은 쪽의 「대체 페이지」로 잡혀 수집 차례를 먹었다
 Disallow: /*?apt=
 Disallow: /*&apt=
+# 2026-12-11 단지 대문마다 붙은 지원사업 바로가기(/support/?c=…) 4,453개도 대표 주소가 /support/ 하나라 같은 「대체 페이지」로만 쌓인다
+Disallow: /support/?c=
 Allow: /
 
 # 사이트맵 위치
