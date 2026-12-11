@@ -41,6 +41,12 @@ def test_person_filter():
     assert not H.person_like("한국시리즈", "스포츠")          # 행사명은 가능
     assert not H.person_like("오징어 게임 시즌3", "드라마·방송")  # 작품명은 가능
     assert not H.person_like("크리스마스", H.category("크리스마스"))
+    # 2026-12-11 첫 실제 수집에서 빠져나간 것들
+    for w in ("마이클 조던", "김수현, 지뢰 부상장병에 3억 기부", "장동혁 대표의 규탄 발언", "안세영, 월드투어 충격패"):
+        assert not H.judge(w)[0], w
+    for w in ("nba", "김장철 배추값", "수능 등급컷", "한국시리즈"):
+        assert H.judge(w)[0], (w, H.judge(w))
+    assert not H.judge("코스피 5% 급락 마감")[0]   # 남의 손해를 갈고리로 쓰지 않음
 
 
 def test_category():
