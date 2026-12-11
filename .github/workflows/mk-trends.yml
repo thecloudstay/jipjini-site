@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: 연관어 거름 시험
+        run: python3 tools/mk/test_trends.py
       - name: 트렌드 모으기
         env:
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
