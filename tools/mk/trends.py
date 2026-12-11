@@ -44,6 +44,22 @@ def fetch(url, data=None, headers=None, timeout=20):
         return r.read()
 
 
+def fetch_exact(url, data=None, headers=None, timeout=20):
+    """헤더 이름 대소문자를 그대로 보낸다. urllib 은 「X-NCP-APIGW-API-KEY-ID」를 「X-ncp-apigw-api-key-id」로 바꿔 보내는데,
+    2026-12-11 허브가 이를 「Authentication information are missing」(열쇠 없음)으로 거절 — http.client 로 직접 보낸다."""
+    import http.client
+    u = urllib.parse.urlsplit(url)
+    c = http.client.HTTPSConnection(u.netloc, timeout=timeout)
+    try:
+        c.request("POST" if data is not None else "GET", u.path + ("?" + u.query if u.query else ""), body=data, headers={**UA, **(headers or {})})
+        r = c.getresponse(); raw = r.read()
+        if r.status >= 400:
+            raise urllib.error.HTTPError(url, r.status, r.reason, r.headers, __import__("io").BytesIO(raw))
+        return raw
+    finally:
+        c.close()
+
+
 def naver_keys():
     i, s = os.environ.get("NAVER_CLIENT_ID", "").strip(), os.environ.get("NAVER_CLIENT_SECRET", "").strip()
     return (i, s) if i and s else None
@@ -62,7 +78,7 @@ def naver_call(path_hub, path_openapi, body=None, qs=""):
     for url, hd in ((f"https://naverapihub.apigw.ntruss.com{path_hub}{qs}", {"X-NCP-APIGW-API-KEY-ID": k[0], "X-NCP-APIGW-API-KEY": k[1]}),
                     (f"https://openapi.naver.com{path_openapi}{qs}", {"X-Naver-Client-Id": k[0], "X-Naver-Client-Secret": k[1]})):
         try:
-            return json.loads(fetch(url, data, {**hd, **ct}))
+            return json.loads(fetch_exact(url, data, {**hd, **ct}))
         except urllib.error.HTTPError as e:
             try: detail = re.sub(r"\s+", " ", e.read().decode("utf-8", "replace"))[:160]
             except Exception: detail = ""  # noqa: BLE001,E701
