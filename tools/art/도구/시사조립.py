@@ -77,7 +77,7 @@ class Log:
     def __init__(self): self.path = None
     def __call__(self, *a):
         s = f"[{_now()}] " + " ".join(str(x) for x in a)
-        if self.path:
+        if self.path and (os.name == "nt" or not re.match(r"^[A-Za-z]:", self.path)):   # 12-11: 윈도 경로를 리눅스에서 쓰면 이상한 파일이 생겨 저장소에 섞임(사이트 공개 9일 멈춤) → 윈도 밖에서는 안 씀
             try:
                 os.makedirs(os.path.dirname(self.path), exist_ok=True)
                 with open(self.path, "a", encoding="utf-8") as f: f.write(s + "\n")
