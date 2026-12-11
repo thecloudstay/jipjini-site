@@ -12,7 +12,7 @@
  ⑤ 밈·신조어: 이미 쌓아 둔 mk/trends.json(밈 데이터베이스)을 그대로 읽는다 — 여기서 새로 조사하지 않는다.
 쓰임: python3 tools/mk/trends.py [--week 2026-W52]  → mk/trends/<주>.json (주 = 다음 월요일이 속한 주)
 열쇠가 없거나 막힌 출처는 「출처상태」에 이유를 적고 나머지로 만든다(작업이 멈추지 않음)."""
-import json, os, re, sys, datetime, urllib.request, urllib.parse, collections, xml.etree.ElementTree as ET, pathlib, html
+import json, os, re, sys, time, datetime, urllib.request, urllib.parse, collections, xml.etree.ElementTree as ET, pathlib, html
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 KST = datetime.timezone(datetime.timedelta(hours=9))
@@ -30,7 +30,8 @@ FIELDS = {
     "생활비": ["생활비", "전기 요금", "가스 요금", "난방비 절약", "고정비", "가계부"],
 }
 # 연관어 뽑을 때 버리는 말(기사 상투어·기관명 꼬리 등)
-STOP = set("""기자 뉴스 오늘 내일 어제 올해 지난해 이번 지난 최근 관련 위해 통해 대한 대해 가운데 이후 이전 경우 때문 정도 이상 이하 사진 제공 단독 종합 속보
+STOP = set("""주째 계속 오르는 확인한다 한곳에서 줄여 확보 전략 시세 소진율 대상 결과 이유 모습 마련 계획 운영 관계자 업계 시장의 기업 제품 출시 판매 선정 수상 대상 우수상 공모전 개최 체결 협약
+기자 뉴스 오늘 내일 어제 올해 지난해 이번 지난 최근 관련 위해 통해 대한 대해 가운데 이후 이전 경우 때문 정도 이상 이하 사진 제공 단독 종합 속보
 지역 서울 경기 인천 부산 대구 광주 대전 울산 세종 전국 정부 국토부 국토교통부 시장 대표 회장 사업 시행 추진 발표 공개 확대 강화 지원 개최 진행 예정 가능 방안 대책 문제
 있다 없다 한다 했다 된다 됐다 위한 하는 있는 없는 같은 많은 모든 그리고 하지만 그러나 또한 이날 이에 당시 현재 오전 오후 만원 억원 천원 퍼센트 기준 전년 대비 증가 감소 상승 하락""".split())
 # 숟가락 얹지 않는 이슈(재난·사망·정치·범죄) — 「전체 급상승」에서 표시만 하고 추천에는 넣지 않는다
@@ -90,12 +91,20 @@ def naver_news(q, n=50):
 
 
 def google_news(q, n=8):
+    """구글 뉴스 공개 피드. 2026-12-11 첫 실행에서 연달아 부르다 429(너무 잦음) — 부를 때마다 3초 쉬고, 429 면 20초 뒤 한 번 더."""
     url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": q + " when:7d", "hl": "ko", "gl": "KR", "ceid": "KR:ko"})
-    root = ET.fromstring(fetch(url))
+    time.sleep(3)
+    try: raw = fetch(url)
+    except urllib.error.HTTPError as e:
+        if e.code != 429: raise
+        time.sleep(20); raw = fetch(url)
+    root = ET.fromstring(raw)
     out = []
     for it in root.iter("item"):
         src = it.find("source")
-        out.append({"제목": it.findtext("title", ""), "출처": src.text if src is not None else "", "날짜": it.findtext("pubDate", ""), "주소": it.findtext("link", "")})
+        t = it.findtext("title", "")
+        if src is not None and src.text and t.endswith(" - " + src.text): t = t[: -len(src.text) - 3]   # 제목 끝 「 - 언론사」 떼기(연관어에 언론사 이름이 끼던 것)
+        out.append({"제목": t, "출처": src.text if src is not None else "", "날짜": it.findtext("pubDate", ""), "주소": it.findtext("link", "")})
         if len(out) >= n: break
     return out
 
@@ -112,8 +121,17 @@ def google_trending():
     return out
 
 
+JOSA = re.compile(r"(으로|에서|에게|까지|부터|보다|처럼|이다|했다|한다|된다|의|은|는|이|가|을|를|에|로|도|와|과|만)$")
+MEDIA = re.compile(r"(일보|신문|뉴스|방송|경제|타임즈|타임스|투데이|데일리|저널|미디어|인포맥스|포스트|헤럴드|통신|매거진|스트레이트)$")
+
+
 def tokens(text):
-    return [w for w in re.findall(r"[가-힣]{2,6}", text) if w not in STOP]
+    """2~6자 한글 낱말 — 조사 떼고, 언론사 이름·상투어 빼기"""
+    out = []
+    for w in re.findall(r"[가-힣]{2,8}", re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", text)):
+        w = JOSA.sub("", w) if len(w) > 2 else w
+        if 2 <= len(w) <= 6 and w not in STOP and not MEDIA.search(w): out.append(w)
+    return out
 
 
 def related_words(field, seeds, items, k=8):
@@ -123,7 +141,7 @@ def related_words(field, seeds, items, k=8):
     for x in items:
         seen = set(tokens(x["제목"] + " " + x.get("요약", "")))
         c.update(w for w in seen if w not in seed_parts and not any(w in s or s in w for s in seed_parts))
-    return [{"말": w, "기사수": n} for w, n in c.most_common(k) if n >= 2]
+    return [{"말": w, "기사수": n} for w, n in c.most_common(k) if n >= 3]   # 기사 3건 이상에 함께 나온 것만(한 기사 잡음 빼기)
 
 
 def memes(today):
@@ -172,7 +190,7 @@ def main():
             status["네이버 뉴스 검색"] = f"못 씀 — {str(e)[:120]}"
         # ④ 구글 뉴스(열쇠 없이) — 이슈 목록, 네이버가 없으면 연관어도 여기서
         try:
-            gn = google_news(seeds[0]) + google_news(seeds[1], 6)
+            gn = google_news(seeds[0], 12)
             status["구글 뉴스 피드"] = "ok"
         except Exception as e:  # noqa: BLE001
             gn = []; status["구글 뉴스 피드"] = f"실패 {str(e)[:80]}"
