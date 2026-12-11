@@ -283,6 +283,20 @@ def collect_hot(gt=None):
         top_news = hot_naver_news(); status["네이버 많이 본 뉴스"] = f"ok {len(top_news)}개"
     except Exception as e:  # noqa: BLE001
         top_news = []; status["네이버 많이 본 뉴스"] = f"실패 {str(e)[:80]}"
+    # 많이 본 뉴스 제목에 여러 번 나온 낱말·두 낱말 묶음도 화두 후보(예: 「수능 만점」이 제목 3건) — 2026-12-11 첫 실행에서
+    # 실검형 출처가 정치·사건 위주라 쓸 만한 가벼운 화두가 적었다. 한 낱말은 분류가 잡히는 것(시험·날씨·명절 등)만, 묶음은 2건 이상이면.
+    if top_news:
+        uni, bi = collections.Counter(), collections.Counter()
+        for t in top_news:
+            tk = tokens(t)
+            tk = [x for x in tk if not re.search(r"(한|된|는|던|을|진|운|른|웠|았|었)$", x)]   # 「공개한」 같은 꾸밈꼴 빼기
+            uni.update(set(tk)); bi.update(set(f"{a} {b}" for a, b in zip(tk, tk[1:])))
+        cand = [(w, n) for w, n in bi.items() if n >= 2] + [(w, n) for w, n in uni.items() if n >= 2 and HW.category(w) != "기타"]
+        for w, n in sorted(cand, key=lambda x: -x[1])[:15]:
+            k = HW.norm(w)
+            e = pool.setdefault(k, {"말": w, "점수": 0, "출처": [], "뉴스": []})
+            e["점수"] += 3 * n; e["출처"].append(f"네이버 많이 본 뉴스 제목 {n}건")
+            e["뉴스"] = (e["뉴스"] + [{"제목": t, "출처": "네이버 많이 본 뉴스"} for t in top_news if all(x in t for x in w.split())])[:3]
     # 구글 외 출처의 검색어는 붙은 뉴스가 없어 많이 본 뉴스 제목에서 같은 낱말이 든 제목을 붙인다(금지 판단·맥락용)
     for e in pool.values():
         if not e["뉴스"]:
