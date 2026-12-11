@@ -1,5 +1,5 @@
 {
- "만든시각": "2026-12-11 07:50",
+ "만든시각": "2026-12-11 08:13",
  "글": [
   {
    "id": "mk261209a",
@@ -16,7 +16,8 @@
    "형식": null,
    "영상": null,
    "표지": null,
-   "길이초": null
+   "길이초": null,
+   "유형": null
   },
   {
    "id": "mk261210a",
@@ -34,7 +35,8 @@
    "형식": null,
    "영상": null,
    "표지": null,
-   "길이초": null
+   "길이초": null,
+   "유형": null
   },
   {
    "id": "mk261211a",
@@ -52,7 +54,8 @@
    "형식": null,
    "영상": null,
    "표지": null,
-   "길이초": null
+   "길이초": null,
+   "유형": null
   },
   {
    "id": "mk261212a",
@@ -69,7 +72,8 @@
    "형식": null,
    "영상": null,
    "표지": null,
-   "길이초": null
+   "길이초": null,
+   "유형": null
   },
   {
    "id": "mk261213a",
@@ -87,7 +91,8 @@
    "형식": null,
    "영상": null,
    "표지": null,
-   "길이초": null
+   "길이초": null,
+   "유형": null
   },
   {
    "id": "mk261214a",
@@ -106,7 +111,8 @@
    "형식": null,
    "영상": null,
    "표지": null,
-   "길이초": null
+   "길이초": null,
+   "유형": null
   },
   {
    "id": "mk261215a",
@@ -124,7 +130,8 @@
    "형식": null,
    "영상": null,
    "표지": null,
-   "길이초": null
+   "길이초": null,
+   "유형": null
   },
   {
    "id": "mk261216a",
@@ -142,7 +149,8 @@
    "형식": null,
    "영상": null,
    "표지": null,
-   "길이초": null
+   "길이초": null,
+   "유형": null
   },
   {
    "id": "mk261217a",
@@ -160,7 +168,8 @@
    "형식": null,
    "영상": null,
    "표지": null,
-   "길이초": null
+   "길이초": null,
+   "유형": null
   },
   {
    "id": "mk261218a",
@@ -178,7 +187,8 @@
    "형식": null,
    "영상": null,
    "표지": null,
-   "길이초": null
+   "길이초": null,
+   "유형": null
   },
   {
    "id": "mk261219a",
@@ -196,7 +206,8 @@
    "형식": null,
    "영상": null,
    "표지": null,
-   "길이초": null
+   "길이초": null,
+   "유형": null
   },
   {
    "id": "reel-s03",
@@ -209,7 +220,8 @@
    "형식": "릴스",
    "영상": "https://jipjini.com/mk/reels/s03.mp4",
    "표지": "https://jipjini.com/mk/reels/s03.jpg",
-   "길이초": 48
+   "길이초": 48,
+   "유형": null
   },
   {
    "id": "reel-s04",
@@ -222,7 +234,8 @@
    "형식": "릴스",
    "영상": "https://jipjini.com/mk/reels/s04.mp4",
    "표지": "https://jipjini.com/mk/reels/s04.jpg",
-   "길이초": 44
+   "길이초": 44,
+   "유형": null
   },
   {
    "id": "reel-s05",
@@ -235,7 +248,8 @@
    "형식": "릴스",
    "영상": "https://jipjini.com/mk/reels/s05.mp4",
    "표지": "https://jipjini.com/mk/reels/s05.jpg",
-   "길이초": 40
+   "길이초": 40,
+   "유형": null
   },
   {
    "id": "reel-s06",
@@ -248,7 +262,8 @@
    "형식": "릴스",
    "영상": "https://jipjini.com/mk/reels/s06.mp4",
    "표지": "https://jipjini.com/mk/reels/s06.jpg",
-   "길이초": 52
+   "길이초": 52,
+   "유형": null
   },
   {
    "id": "reel-s07",
@@ -261,7 +276,8 @@
    "형식": "릴스",
    "영상": "https://jipjini.com/mk/reels/s07.mp4",
    "표지": "https://jipjini.com/mk/reels/s07.jpg",
-   "길이초": 44
+   "길이초": 44,
+   "유형": null
   },
   {
    "id": "reel-s08",
@@ -274,7 +290,8 @@
    "형식": "릴스",
    "영상": "https://jipjini.com/mk/reels/s08.mp4",
    "표지": "https://jipjini.com/mk/reels/s08.jpg",
-   "길이초": 39
+   "길이초": 39,
+   "유형": null
   },
   {
    "id": "reel-s09",
@@ -287,7 +304,8 @@
    "형식": "릴스",
    "영상": "https://jipjini.com/mk/reels/s09.mp4",
    "표지": "https://jipjini.com/mk/reels/s09.jpg",
-   "길이초": 45
+   "길이초": 45,
+   "유형": null
   },
   {
    "id": "reel-s10",
@@ -300,7 +318,8 @@
    "형식": "릴스",
    "영상": "https://jipjini.com/mk/reels/s10.mp4",
    "표지": "https://jipjini.com/mk/reels/s10.jpg",
-   "길이초": 38
+   "길이초": 38,
+   "유형": null
   },
   {
    "id": "reel-s11",
@@ -313,7 +332,8 @@
    "형식": "릴스",
    "영상": "https://jipjini.com/mk/reels/s11.mp4",
    "표지": "https://jipjini.com/mk/reels/s11.jpg",
-   "길이초": 38
+   "길이초": 38,
+   "유형": null
   },
   {
    "id": "reel-s12",
@@ -326,7 +346,8 @@
    "형식": "릴스",
    "영상": "https://jipjini.com/mk/reels/s12.mp4",
    "표지": "https://jipjini.com/mk/reels/s12.jpg",
-   "길이초": 47
+   "길이초": 47,
+   "유형": null
   },
   {
    "id": "reel-s13",
@@ -339,7 +360,8 @@
    "형식": "릴스",
    "영상": "https://jipjini.com/mk/reels/s13.mp4",
    "표지": "https://jipjini.com/mk/reels/s13.jpg",
-   "길이초": 42
+   "길이초": 42,
+   "유형": null
   }
  ]
 }
