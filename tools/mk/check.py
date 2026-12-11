@@ -1,8 +1,10 @@
 """집지니 마케팅 팀 ④ 검수 — 통과(PASS) 못 하면 올라가지 않는다.
 쓰임: python3 tools/mk/check.py mk/queue/<주>.json   (실패 시 종료 코드 1, 무엇이 왜 틀렸는지 줄마다)
-규칙: 근거 칸(2026-12-21 예약분부터 — mk/trends 의 검색어·이슈, 글에 하나는 들어가야 함) · 분투기 릴스(연속극: 스레드·카드 없음, 이야기용 예시 표기) · 같은 영상 두 번 금지 · 채널 기준(mk/채널기준.md, 2026-12-20 예약분부터 — 스레드 반말·첫 줄 40자·인스타 본문과 다르게, 인스타 해시태그 3~5개·릴스 영상) · 숫자는 mk/facts.json 에 있는 것만 · 공사비 글은 「부가세 10% 별도」 · 이모지·과장 금지어 없음 · 길이 · 카드 3~7장(첫 장 hook, 끝 장 cta) · 링크는 jipjini.com(내부용) · 글·카드엔 「집지니 jipjini.com」(뒤 경로 금지) · 사진 파일 있음"""
+규칙: 근거 칸(2026-12-21 예약분부터 — mk/trends 의 검색어·이슈, 글에 하나는 들어가야 함) · 분투기 릴스(연속극: 스레드·카드 없음, 이야기용 예시 표기) · 같은 영상 두 번 금지 · 채널 기준(mk/채널기준.md, 2026-12-20 예약분부터 — 스레드 반말·첫 줄 40자·인스타 본문과 다르게, 인스타 해시태그 3~5개·릴스 영상) · 숫자는 mk/facts.json 에 있는 것만 · 공사비 글은 「부가세 10% 별도」 · 환기 글(유형 「환기」: 화두가 수집 목록에 있고 7일 안·금지 목록·인물 아님·첫 줄 화두·집 이야기 다리·반복 2번까지·한 묶음 2편까지 — tools/mk/hwangi.py) · 이모지·과장 금지어 없음 · 길이 · 카드 3~7장(첫 장 hook, 끝 장 cta) · 링크는 jipjini.com(내부용) · 글·카드엔 「집지니 jipjini.com」(뒤 경로 금지) · 사진 파일 있음"""
 import json, re, sys, os, pathlib, difflib
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import hwangi  # noqa: E402  환기 글(시사 갈고리) 규칙 — 2026-12-11 대표 「인기 검색어를 화두로 선두에 던진 다음 분위기 환기」
 BAN = ["보장합니다", "최저가 보장", "무조건 싸", "100%", "업계 1위"]   # 2026-11-28 대표 「헐 미친 대박 등 … 더욱더 쌔고 자극적으로」 — 감탄·병맛은 허용, 사실을 장담하는 말만 막음
 EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B50\u2B55]")
 OK_N = {"1", "2", "3", "10", "30", "2026", "2027"}
@@ -111,8 +113,10 @@ def main(qf):
         if it.get("예약시각", "")[:10] >= TH_FROM:
             b, w = channel_rules(i, it, cs, insta=it.get("예약시각", "")[:10] >= CH_FROM); bad += b; warn += w
         if it.get("예약시각", "")[:10] >= GR_FROM and not serial: bad += ground_rules(i, it)
+        bad += hwangi.rules(i, it)
         for u in it.get("사진", []):
             if not (ROOT / "mk" / "img" / u.rsplit("/", 1)[-1]).exists(): bad.append(f"{i}: 사진 파일 없음 {u}")
+    bad += hwangi.week_rules(q.get("글", []))
     vids = [it.get("영상") for it in q.get("글", []) if it.get("영상")]
     for v in sorted(set(x for x in vids if vids.count(x) > 1)): bad.append(f"같은 영상이 두 번 예약됨 {v}")
     new = [it for it in q.get("글", []) if it.get("예약시각", "")[:10] >= CH_FROM]

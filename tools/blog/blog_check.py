@@ -7,6 +7,8 @@ import json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "mk"))
+import hwangi  # noqa: E402  환기 글은 화두를 제목·첫 문단에 한 번씩만(2026-12-11)
 FROM = "2026-12-12"
 EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿⭐⭕]")
 DECOR = ["혁신적인", "완벽한", "한눈에", "업계 1위", "보장합니다", "100%"]
@@ -77,6 +79,7 @@ def check(post):
     for w in DECOR:
         if w in text + t: bad.append(f"꾸밈말·장담 「{w}」")
     if re.search(r"[A-Za-z]{3,}", re.sub(r"https?://\S+|jipjini\.com\S*|CAD", "", text + t)): bad.append("영어 낱말")
+    bad += hwangi.blog_rules(post)
     q = sum(1 for h in heads if h.strip().endswith("?"))
     if q > 1: bad.append(f"물음 소제목 {q}개 — 서술형으로")
     return bad
