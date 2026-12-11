@@ -1,0 +1,16 @@
+# 윈도에서 만들 수 없는 파일 이름 막기(12-11) — 12-02 「D:\art_train/기록/시사조립.txt」 가 섞여 평면도 공개 컴퓨터의 git 이 9일 멈춤
+name: windows-path-check
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 이름 검사
+        run: |
+          bad=$(git ls-files | grep -E '[:\<>|?*"]|(^|/)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|/|$)|[ .](/|$)' || true)
+          if [ -n "$bad" ]; then echo "윈도에서 만들 수 없는 파일 이름:"; echo "$bad"; exit 1; fi
+          echo "문제 없음"
