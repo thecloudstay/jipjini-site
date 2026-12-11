@@ -10,7 +10,9 @@
 import os, subprocess, time
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IN_GAME = ("league of legends.exe",)
-LOBBY = ("leagueclient.exe", "leagueclientux.exe", "riotclientservices.exe", "riot client.exe")
+LOBBY = ("leagueclient.exe", "leagueclientux.exe", "riot client.exe")
+# 12-11: riotclientservices.exe 뺌 — 윈도 시작 때 「--launch-background-mode」 로 늘 떠 있는 뒷단 서비스라, 컴퓨터를 만지기만 해도 「게임 중」 으로 보여
+#        12-10 00:04 부터 평면도 받기·채점이 하루 넘게 쉼(받음 0). 대기실 화면(LeagueClient·Riot Client 창)이 떠 있을 때만 대기실로 본다.
 IDLE_OK = 600
 
 
