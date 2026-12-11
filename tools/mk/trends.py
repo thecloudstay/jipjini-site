@@ -86,6 +86,15 @@ def naver_call(path_hub, path_openapi, body=None, qs=""):
             errs.append(f"{url.split('/')[2]} {e.code} {detail}")
         except Exception as e:  # noqa: BLE001
             errs.append(f"{url.split('/')[2]} {str(e)[:60]}")
+    # 허브가 거절하면 아이디·비밀이 뒤바뀌어 저장됐는지 한 번 더 본다(되면 그대로 씀)
+    try:
+        return json.loads(fetch_exact(f"https://naverapihub.apigw.ntruss.com{path_hub}{qs}", data, {"X-NCP-APIGW-API-KEY-ID": k[1], "X-NCP-APIGW-API-KEY": k[0], **ct}))
+    except urllib.error.HTTPError as e:
+        errs.append(f"허브(아이디·비밀 바꿔) {e.code}")
+    except Exception:  # noqa: BLE001
+        pass
+    shape = lambda v: f"{len(v)}자{'' if re.fullmatch(r'[A-Za-z0-9_-]+', v) else '(영숫자 외 문자 있음)'}"
+    errs.append(f"열쇠 모양 아이디 {shape(k[0])}·비밀 {shape(k[1])}")
     raise RuntimeError(" / ".join(errs))
 
 
@@ -204,14 +213,14 @@ def main():
             f["상승검색어"] = sorted(g.values(), key=lambda r: -(r["상승률"] if r["상승률"] is not None else -999))
             status["네이버 데이터랩"] = "ok"
         except Exception as e:  # noqa: BLE001
-            status["네이버 데이터랩"] = f"못 씀 — {str(e)[:300]}"
+            status["네이버 데이터랩"] = f"못 씀 — {str(e)[:420]}"
         # ② 네이버 뉴스 → 연관어 (+ 연관어 상승률)
         items = []
         try:
             items = naver_news(seeds[0]) + naver_news(seeds[1], 30)
             status["네이버 뉴스 검색"] = "ok"
         except Exception as e:  # noqa: BLE001
-            status["네이버 뉴스 검색"] = f"못 씀 — {str(e)[:300]}"
+            status["네이버 뉴스 검색"] = f"못 씀 — {str(e)[:420]}"
         # ④ 구글 뉴스(열쇠 없이) — 이슈 목록, 네이버가 없으면 연관어도 여기서
         try:
             gn = google_news(seeds[0], 12)
