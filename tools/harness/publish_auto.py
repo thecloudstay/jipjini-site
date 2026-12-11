@@ -29,7 +29,7 @@ def sh(args, check=True, t=240):
     try:
         p = subprocess.run(args, cwd=REPO, env=ENV, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=t, creationflags=NOWIN)
     except subprocess.TimeoutExpired:
-        raise RuntimeError(" ".join(args[:3]) + " → 시간 초과 %d초(네트워크·깃허브 응답 없음)" % t)
+        raise RuntimeError(" ".join(args[:3]) + " → 시간 초과 %d초(디스크가 느리거나 네트워크·깃허브 응답 없음)" % t)
     if check and p.returncode:
         raise RuntimeError(" ".join(args[:3]) + " → " + (p.stderr or p.stdout)[-300:])
     return p.stdout
@@ -64,7 +64,7 @@ def main():
         if game_check.gaming(): log("게임 중이라 이번 회차는 쉼"); return 0
     except Exception:
         pass
-    if os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 3600:
+    if os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 3 * 3600:   # 12-11: 큰 회차는 1시간 넘게 걸림(시간 제한을 늘린 만큼)
         log("건너뜀: 앞 회차가 아직 도는 중(잠금 %d분째)" % ((time.time() - os.path.getmtime(LOCK)) // 60)); return 0
     open(LOCK, "w").write(str(os.getpid()))
     try:
@@ -76,7 +76,7 @@ def main():
             log("오류: 깃허브 확인 시간 초과(인터넷 끊김?) — 다음 시간에 다시"); return 1
         if _auth:
             log("설정 필요: 깃허브 로그인이 안 됐습니다 — D:\\croll\\실행\\깃허브_설정.bat 을 한 번 실행"); return 1
-        sh(["git", "checkout", "-q", "main"]); sh(["git", "reset", "-q", "--hard", "origin/main"]); sh(["git", "pull", "-q", "--ff-only"])
+        sh(["git", "checkout", "-q", "main"], t=1200); sh(["git", "reset", "-q", "--hard", "origin/main"], t=1800); sh(["git", "pull", "-q", "--ff-only"])
         try: sync_code()
         except Exception as e: log("코드 맞추기 실패: " + str(e)[:150])
         # 변환 중인 여러 줄의 조각 결과까지 합친 상태로 고른다(원본 상태.json 은 건드리지 않음)
@@ -106,10 +106,10 @@ def main():
         tot = json.load(open(os.path.join(REPO, "data", "apt", "index.json"), encoding="utf-8")).get("합계")
         summ = (out.stdout.strip().splitlines() or [""])[-1]
         br = "plans-auto-" + time.strftime("%Y%m%d%H%M")
-        sh(["git", "checkout", "-q", "-b", br]); sh(["git", "add", "data"])
+        sh(["git", "checkout", "-q", "-b", br]); sh(["git", "add", "data"], t=3600)   # 12-11: 밀린 날이 많으면 자료 수천 개 — 하드디스크에서 240초로는 안 끝나 매번 처음부터 다시 했음
         msg = "도면 자동 공개 · %s · 합계 %s\n\n대표 컴퓨터 일괄 변환에서 기준(85점 이상·통과/예외·주방 과대/창 없는 방/욕실 놓침 없음)을 넘은 평형만. 원본 그림은 싣지 않음.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" % (summ, tot)
-        sh(["git", "-c", "user.name=jipjini-bot", "-c", "user.email=thecloudstay@gmail.com", "commit", "-q", "-m", msg])
-        sh(["git", "push", "-q", "origin", br])
+        sh(["git", "-c", "user.name=jipjini-bot", "-c", "user.email=thecloudstay@gmail.com", "commit", "-q", "-m", msg], t=1800)
+        sh(["git", "push", "-q", "origin", br], t=1800)
         sh(["gh", "pr", "create", "--title", "도면 자동 공개 " + time.strftime("%m-%d %H:%M"), "--body", summ + "\n\n🤖 대표 컴퓨터 자동 공개(publish_auto.py)", "--base", "main", "--head", br])
         sh(["gh", "pr", "merge", br, "--squash", "--delete-branch"])
         sh(["git", "checkout", "-q", "main"]); sh(["git", "pull", "-q", "--ff-only"])
