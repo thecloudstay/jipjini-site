@@ -9,6 +9,6 @@ for f in sorted(glob.glob(os.path.join(ROOT, "mk", "queue", "*.json"))):
         print("검수 실패라 뺌:", f); continue
     for it in json.load(open(f, encoding="utf-8"))["글"]:
         if it["예약시각"][:10] < cut: continue
-        out.append({k: it.get(k) for k in ("id", "예약시각", "제목", "본문", "스레드", "링크", "사진")})
+        out.append({k: it.get(k) for k in ("id", "예약시각", "제목", "본문", "스레드", "링크", "사진", "형식", "영상", "표지", "길이초")})
 json.dump({"만든시각": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "글": out}, open(os.path.join(ROOT, "mk", "queue.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("내보냄", len(out), "편")
