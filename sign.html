@@ -177,6 +177,9 @@ canvas { display: block; width: 100%; height: 200px; background: #fafaf5; border
 (function(){
   // 2026-05-27 영구 deploy URL (단일 진실 소스)
   const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec';
+  // 2026-12-11 슈퍼베이스 이전 2차 5단계(준비, 꺼 둠): 채우면 서명을 슈퍼베이스(jj-sign)가 먼저 받아 그림을 저장하고 앱스로 넘긴다.
+  //   켤 때: 'https://pnqyysuyrovgnmrchrrg.supabase.co/functions/v1/jj-sign' · 비어 있으면 지금처럼 앱스로 바로.
+  const SIGN_EDGE = '';
 
   const params = new URLSearchParams(location.search);
   const proposalId = params.get('p') || 'P-' + Date.now().toString(36).toUpperCase();
@@ -392,18 +395,29 @@ canvas { display: block; width: 100%; height: 200px; background: #fafaf5; border
     formData.set('동의_코디비정찰제', '동의');
     formData.set('동의_개인정보', '동의');
 
-    fetch(APPS_SCRIPT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: formData.toString()
-    })
-    .then(function(r){
-      if (!r.ok) throw new Error('서버 응답 오류 ' + r.status);
-      return r.json();
-    })
+    const postGas = function () {
+      return fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: formData.toString()
+      }).then(function(r){
+        if (!r.ok) throw new Error('서버 응답 오류 ' + r.status);
+        return r.json();
+      });
+    };
+    // 새 길: 서명 번호를 붙여 슈퍼베이스로. 연결 실패·준비 안 됨(fallback)이면 같은 번호로 앱스에 바로(앱스가 한 번만 처리)
+    const send = !SIGN_EDGE ? postGas() : (function () {
+      const sid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('s' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+      formData.set('sid', sid); formData.set('sb_sign_id', sid);
+      return fetch(SIGN_EDGE, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: formData.toString() })
+        .then(function (r) { return r.json().catch(function () { return { fallback: true }; }); }, function () { return { fallback: true }; })
+        .then(function (d) { return d && d.fallback ? postGas() : d; });
+    })();
+    send
     .then(function(d){
+      if (d && d.busy) d = { ok: true, queued: true };
       if (!d || d.ok === false || d.err) throw new Error((d && d.err) || '서명 처리 실패');
-      const realContractId = d.contractId || d.result?.contractId || (proposalId.replace('P-', 'C-'));
+      const realContractId = d.queued ? '접수됨(계약 번호는 문자로 안내)' : (d.contractId || d.result?.contractId || (proposalId.replace('P-', 'C-')));
       // 2026-10-06 서명 뒤에도 계약 내용을 남겨 두고(동의·서명 칸만 숨김) 서명 이미지와 일시를 붙여 저장·캡처할 수 있게
       document.querySelector('.agree-box').style.display = 'none';
       document.querySelector('.canvas-box').style.display = 'none';
