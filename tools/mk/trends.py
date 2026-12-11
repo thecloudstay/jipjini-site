@@ -49,19 +49,27 @@ def naver_keys():
     return (i, s) if i and s else None
 
 
-def naver_call(path_openapi, path_hub, body=None, qs=""):
-    """개발자센터 열쇠(openapi.naver.com)와 네이버 클라우드 API 허브 열쇠 둘 다 시도 — 콘솔(site_watch.gs)과 같은 순서의 반대로, 데이터랩은 개발자센터가 본 창구."""
+def naver_call(path_hub, path_openapi, body=None, qs=""):
+    """네이버 검색·데이터랩은 「네이버 API 허브」(네이버 클라우드)로 옮겨졌다 — 허브를 먼저 부르고, 개발자센터(openapi.naver.com)는 예비.
+    허브 공식 문서: 공통 주소 naverapihub.apigw.ntruss.com, 헤더 X-NCP-APIGW-API-KEY-ID / X-NCP-APIGW-API-KEY,
+    검색어 트렌드 POST /search-trend/v1/search(본문 json), 뉴스 GET /search/v1/news. 내용 형식(Content-Type)은 POST 에만.
+    실패하면 오류 본문(errorCode·message)까지 남겨 헤더 문제인지 구독 문제인지 가른다(열쇠 값은 남기지 않음)."""
     k = naver_keys()
     if not k: raise RuntimeError("열쇠 없음(깃허브 비밀값 NAVER_CLIENT_ID·NAVER_CLIENT_SECRET)")
     data = json.dumps(body, ensure_ascii=False).encode() if body is not None else None
     ct = {"Content-Type": "application/json"} if data else {}
     errs = []
-    for url, hd in ((f"https://openapi.naver.com{path_openapi}{qs}", {"X-Naver-Client-Id": k[0], "X-Naver-Client-Secret": k[1]}),
-                    (f"https://naverapihub.apigw.ntruss.com{path_hub}{qs}", {"X-NCP-APIGW-API-KEY-ID": k[0], "X-NCP-APIGW-API-KEY": k[1]})):
+    for url, hd in ((f"https://naverapihub.apigw.ntruss.com{path_hub}{qs}", {"X-NCP-APIGW-API-KEY-ID": k[0], "X-NCP-APIGW-API-KEY": k[1]}),
+                    (f"https://openapi.naver.com{path_openapi}{qs}", {"X-Naver-Client-Id": k[0], "X-Naver-Client-Secret": k[1]})):
         try:
             return json.loads(fetch(url, data, {**hd, **ct}))
+        except urllib.error.HTTPError as e:
+            try: detail = re.sub(r"\s+", " ", e.read().decode("utf-8", "replace"))[:160]
+            except Exception: detail = ""  # noqa: BLE001,E701
+            for v in k: detail = detail.replace(v, "***")
+            errs.append(f"{url.split('/')[2]} {e.code} {detail}")
         except Exception as e:  # noqa: BLE001
-            errs.append(f"{url.split('/')[2]} {getattr(e, 'code', '')} {str(e)[:60]}")
+            errs.append(f"{url.split('/')[2]} {str(e)[:60]}")
     raise RuntimeError(" / ".join(errs))
 
 
@@ -73,7 +81,7 @@ def datalab_growth(words, end):
         chunk = words[i:i + 5]
         body = {"startDate": start.isoformat(), "endDate": end.isoformat(), "timeUnit": "week",
                 "keywordGroups": [{"groupName": w, "keywords": [w, w.replace(" ", "")] if " " in w else [w]} for w in chunk]}
-        j = naver_call("/v1/datalab/search", "/datalab/v1/search", body)
+        j = naver_call("/search-trend/v1/search", "/v1/datalab/search", body)
         for r in j.get("results", []):
             v = [d["ratio"] for d in r.get("data", [])]
             if len(v) < 3: continue
@@ -85,7 +93,7 @@ def datalab_growth(words, end):
 
 
 def naver_news(q, n=50):
-    j = naver_call("/v1/search/news.json", "/search/v1/news", qs="?" + urllib.parse.urlencode({"query": q, "display": n, "sort": "date"}))
+    j = naver_call("/search/v1/news", "/v1/search/news.json", qs="?" + urllib.parse.urlencode({"query": q, "display": n, "sort": "date", "format": "json"}))
     clean = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s or ""))
     return [{"제목": clean(x.get("title")), "요약": clean(x.get("description")), "날짜": x.get("pubDate", ""), "주소": x.get("originallink") or x.get("link")} for x in j.get("items", [])]
 
@@ -180,14 +188,14 @@ def main():
             f["상승검색어"] = sorted(g.values(), key=lambda r: -(r["상승률"] if r["상승률"] is not None else -999))
             status["네이버 데이터랩"] = "ok"
         except Exception as e:  # noqa: BLE001
-            status["네이버 데이터랩"] = f"못 씀 — {str(e)[:120]}"
+            status["네이버 데이터랩"] = f"못 씀 — {str(e)[:300]}"
         # ② 네이버 뉴스 → 연관어 (+ 연관어 상승률)
         items = []
         try:
             items = naver_news(seeds[0]) + naver_news(seeds[1], 30)
             status["네이버 뉴스 검색"] = "ok"
         except Exception as e:  # noqa: BLE001
-            status["네이버 뉴스 검색"] = f"못 씀 — {str(e)[:120]}"
+            status["네이버 뉴스 검색"] = f"못 씀 — {str(e)[:300]}"
         # ④ 구글 뉴스(열쇠 없이) — 이슈 목록, 네이버가 없으면 연관어도 여기서
         try:
             gn = google_news(seeds[0], 12)
