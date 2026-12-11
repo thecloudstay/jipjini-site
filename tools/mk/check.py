@@ -20,7 +20,11 @@ def trend_text(path):
     """mk/trends/<주>.json 을 글자 하나로(근거 검색어가 실제로 그 파일에 있는지 대조용)"""
     if path not in _TR:
         f = ROOT / path
-        _TR[path] = re.sub(r"\s+", "", f.read_text(encoding="utf-8")) if f.exists() else None
+        if f.exists():   # 씨앗 검색어·안내 문구는 빼고 대조(씨앗은 늘 들어 있어 근거가 못 됨)
+            d = json.loads(f.read_text(encoding="utf-8")); d.pop("읽는법", None); d.pop("출처상태", None)
+            for v in (d.get("분야") or {}).values(): v.pop("씨앗", None)
+            _TR[path] = re.sub(r"\s+", "", json.dumps(d, ensure_ascii=False))
+        else: _TR[path] = None
     return _TR[path]
 
 def ground_rules(i, it):
