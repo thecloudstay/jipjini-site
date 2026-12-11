@@ -603,8 +603,22 @@ def money_html(name, loc, ts):
         cs = cs + more[:3 - len(cs)]
     cl = "".join(f'<li><a href="../../{esc(c["file"])}">{esc(c["region"])} {float(c["py"]):g}평 실견적 {man(c["total"])}</a></li>' for c in cs if c.get('file'))
     if not li and not cl: return ""
+    # 2026-12-11 대표 「지역 쪽은 미끼용으로, 잘 안 보이는 곳에」 — 메뉴 대신 대문 맨 아래 작은 이음 한 줄로만 지역 쪽을 잇는다
+    rg = region_map().get(loc)
+    rl = (f'<p class="note"><a href="../../region/{rg["slug"]}.html">{esc(rg["label"])} 아파트 인테리어 비용</a></p>'
+          if rg and os.path.exists(os.path.join(ROOT, "region", rg["slug"] + ".html")) else '')
     return (f'<section id="money"><h2>{esc(name)} 공사비, 다른 집과 비교</h2><ul class="pts">{li}</ul>'
-            + (f'<h3>가까운 지역 실견적</h3><ul class="pts">{cl}</ul><p class="note">집지니가 고객에게 실제로 보낸 견적서입니다. 상표·수량·단가를 줄마다 공개합니다.</p>' if cl else '') + '</section>')
+            + (f'<h3>가까운 지역 실견적</h3><ul class="pts">{cl}</ul><p class="note">집지니가 고객에게 실제로 보낸 견적서입니다. 상표·수량·단가를 줄마다 공개합니다.</p>' if cl else '') + rl + '</section>')
+
+
+_RM = None
+def region_map():
+    """tools/region_pages.py 가 만든 「지역(시·구) → 지역 쪽 주소」 표"""
+    global _RM
+    if _RM is None:
+        p = os.path.join(ROOT, "data", "region-map.json")
+        _RM = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
+    return _RM
 
 
 def apt_page(code, row, d, pr, nq):
