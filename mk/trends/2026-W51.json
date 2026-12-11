@@ -1,6 +1,6 @@
 {
  "주": "2026-W51",
- "만든시각": "2026-12-11 16:19",
+ "만든시각": "2026-12-11 16:24",
  "데이터랩_기준주끝": "2026-12-06",
  "읽는법": "기획 담당은 「추천」에서 글마다 하나 이상 골라 그 글의 「근거」 칸에 적는다. 숫자는 여전히 facts.json 만 — 이 파일의 비율·건수는 글에 숫자로 쓰지 않는다. 「전체 급상승」은 시의성 참고만, 재난·정치·사람 이슈에 숟가락 얹기 금지.",
  "출처상태": {
@@ -47,7 +47,13 @@
    "점수": 9
   },
   {
-   "말": "지속",
+   "말": "최고",
+   "분야": "생활비",
+   "근거": "「생활비」 뉴스 3건에 함께 나옴",
+   "점수": 9
+  },
+  {
+   "말": "소비자심리",
    "분야": "생활비",
    "근거": "「생활비」 뉴스 3건에 함께 나옴",
    "점수": 9
@@ -59,13 +65,7 @@
    "점수": 9
   },
   {
-   "말": "최고",
-   "분야": "생활비",
-   "근거": "「생활비」 뉴스 3건에 함께 나옴",
-   "점수": 9
-  },
-  {
-   "말": "소비자심리",
+   "말": "불만",
    "분야": "생활비",
    "근거": "「생활비」 뉴스 3건에 함께 나옴",
    "점수": 9
@@ -210,12 +210,6 @@
      "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5KVmJHTHVWeVdRbS0wdm92M3I3NjJjaFhPYzhueC1IQ1UtTHM1OTRfOVlTUUg4Y3JJQ21iWmFwWmZ2bjI1NEhUWGRISHJnOUFZd3VRclNraUhfdw?oc=5"
     },
     {
-     "제목": "[아파트값 상승 톱10] 서울 강남구 ‘한보미도맨션1·2차’ 등",
-     "출처": "이투데이",
-     "날짜": "Wed, 09 Dec 2026 23:30:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBxdzJYUFR6YlRKZ09hN1J6S0g0elRKcWtBZXVWZ1NwY0hfbnR2YzBKcmRaSWhHMmxpWjZwbzJPVndBbmhneEc2Z05SM25LQ0d0WC13Sw?oc=5"
-    },
-    {
      "제목": "서울 이어 분당 아파트도 꺾였다‥서울 외곽 상승세도 '뚝'",
      "출처": "MBC 뉴스",
      "날짜": "Thu, 10 Dec 2026 05:00:03 GMT",
@@ -226,6 +220,12 @@
      "출처": "경남신문",
      "날짜": "Thu, 10 Dec 2026 10:01:39 GMT",
      "주소": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBETWljMXZsR3Q0Vm5fTlNhUnN0RnZZQlFpZWZaSDJPeHdYMS1nc05aSGxxSnBiampoaTRsVmxickNfOEFtSV9vb2tsY3JOZUdIVFk0ZGs5djg2UmRVeFQ1eDF4ZVFuVVVsbTkw?oc=5"
+    },
+    {
+     "제목": "10년간 인구 60만 명 줄어든 서울, 아파트값은 160% 올라…전국 상승률 1위",
+     "출처": "뉴스핌",
+     "날짜": "Fri, 11 Dec 2026 04:15:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiXEFVX3lxTFA5akJGYVIzN3NDRUQ3dDR6N21WQ0RiVVl3MTBiWUxubWNLdElDdWFfdHJORkJGTDItdVl6QktsN3ZRUVQyUlBSTlItZ3hBR3g1V1dldU9GQS05TmpT?oc=5"
     }
    ],
    "급상승_연결": []
@@ -267,16 +267,10 @@
      "주소": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9FOWVYVGVQQnB1Z1o2Sm1RUmVCQVN0NGxkaTV4eWV5SHU0MDdvbGY4LUJFNzRoTkpLMEd3TElFckt4dFU0d0Q2S0dmNU15ckFacmFPSTA0UEcxdjJhQ1Z1TmhXTEM?oc=5"
     },
     {
-     "제목": "한국주택정보·MytePro, AI 원격검침을 관리비책에 연동한다",
-     "출처": "뉴스탭",
-     "날짜": "Tue, 08 Dec 2026 07:04:22 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMibEFVX3lxTE8xQ0lGVEZPcUNyb1dmTTdHU0VRQl9CbHBib3hUYTJnd1g3Z29DNjQxZGRmS2VfN3I4SXNncFFTeER2S2RQN2NxYkY3aTV6Q0tmTEF2N1pIMWp0NGFyLTNSdXh0QTRSQkI1d0FNcQ?oc=5"
-    },
-    {
-     "제목": "LH, 임대주택 계약·관리비 데이터 개방 확대…민간 활용 지원",
-     "출처": "뉴스핌",
-     "날짜": "Mon, 07 Dec 2026 06:08:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9sSnZDNEZQTG9FVkxoSHVzRGsyQ044Uk5KdFFibjJMVnFUaExRT2RaYW5JUWJ3bE9vTFBmVEFMMmU5N09pVXhkRVl1WU9FRXAzRnhPM2NIX2tkdjN6?oc=5"
+     "제목": "'추적 60분' 관리비 33조 시대…누가 눈먼 돈을 빼먹나",
+     "출처": "위키트리",
+     "날짜": "Fri, 04 Dec 2026 12:00:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1paUxBaHNkcEZCY0VOS0Fad3JaU2dRSXVSZndzM2dvdGxKNjIyOTZCU1VuSFhUSmhYWXl6WFVCb0FCMjBHTVN5MVh6a19oZWpFTmJMaDlB?oc=5"
     },
     {
      "제목": "“전기 아끼고 관리비 줄이고”…경기도, 에너지 절약 우수아파트 6곳 선정",
@@ -285,22 +279,28 @@
      "주소": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE5Lb2JwZlpRVDY0eFpqUjAtemF6eDlIZVl1TXFGblREVGM5WVJPNHhMaW95Z0dtWHlJWWdMZmh6WEtMWGR5V1pCYXBEcVVfR2o3eVAwU2tIUEhCbzQ?oc=5"
     },
     {
-     "제목": "충북도의회 \"도교육청, 스마트기기 관리비 19억원 산출 근거 밝혀라\"",
-     "출처": "뉴데일리 충청세종",
-     "날짜": "Mon, 07 Dec 2026 08:27:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5TR3Y3d3BLaGVFY1pKQ0VkRGV1bjdGeXJMMVRManZEYWlVc25VWHB1cXp3TFZyd3dRTVVGTGstOXV6WGJwWlE2a3BGb1FMRzA3T0RWeXU0NVlHUDV2amZNbmlFVzlaREs2TEJhNW5OT2lFVjBQNHY4X09B0gF_QVVfeXFMTUx1bGZMRmVMQ0I4SU1HZld6emtoQkhmbGt5Y1BiTXU2S2JLSHhoeUVZZ2NjMDN3NDVqRnVKd09zLTRtemF3R2NBZE1oQzdncnlIMG52RHJaWWFMZ3BvcXhhSmNMWVo2VXQ2NExoZGFldWZMNHNnS2xJZkdGVzdRZw?oc=5"
+     "제목": "“우리도 호텔처럼” vs “관리비 너무 부담”…팽팽히 맞서던 입주민들, 규제에 ‘술렁’",
+     "출처": "매일경제",
+     "날짜": "Tue, 08 Dec 2026 07:39:25 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFBDcFRJdmFpYXVSNzViZU5iVFpNN0xhUW9rVXlfLU9PaXR3R29lLWR0c2FEekhxOVJKUHZPWHQwOG04MmZrdnJ4enVmMnB1cy1DSms3MEwwbFk?oc=5"
+    },
+    {
+     "제목": "LH, 임대주택 계약·관리비 데이터 개방 확대…민간 활용 지원",
+     "출처": "뉴스핌",
+     "날짜": "Mon, 07 Dec 2026 06:08:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9sSnZDNEZQTG9FVkxoSHVzRGsyQ044Uk5KdFFibjJMVnFUaExRT2RaYW5JUWJ3bE9vTFBmVEFMMmU5N09pVXhkRVl1WU9FRXAzRnhPM2NIX2tkdjN6?oc=5"
+    },
+    {
+     "제목": "한국주택정보·MytePro, AI 원격검침을 관리비책에 연동한다",
+     "출처": "뉴스탭",
+     "날짜": "Tue, 08 Dec 2026 07:04:22 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMibEFVX3lxTE8xQ0lGVEZPcUNyb1dmTTdHU0VRQl9CbHBib3hUYTJnd1g3Z29DNjQxZGRmS2VfN3I4SXNncFFTeER2S2RQN2NxYkY3aTV6Q0tmTEF2N1pIMWp0NGFyLTNSdXh0QTRSQkI1d0FNcQ?oc=5"
     },
     {
      "제목": "LH, 미개방 임대·관리비 데이터 개방 확대… 국민 주택·난방비 분석 개선",
      "출처": "Chosunbiz",
      "날짜": "Mon, 07 Dec 2026 00:08:00 GMT",
      "주소": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNT2lnSGpTT1dzNHRGbkhPaWN0TzA5ZGI3Y1ZkdTRod1NoVkVMYlB2ZGNRaHZVeU0xYlg3S0IzYXFrS3lKYkp4cWFXWVZIWjVwRnVRV1FGVllKLUwybUVSR2V0VUVkQkE0N3dfSFNwM1ZmYjNjVGx3YWlyUDcybG9xa05lNkdrV1BJaVpoVklwem1jRGwxX29ZY9IBrAFBVV95cUxQWlg2V0tVWHY5NzJrN1NsaEd4OFVvNGYxT3RtbTd4Rm5sMVRVQVN5YTY4Q3lubl9aVk9SdHg5UFZqMmljaUxHOGJoWXFkUGJDVm5nUDJSODVnZExnM1RRVlZXZDJWUjVsVmhXTEdMOVVOMjBFLWplUnBkc1NkVkRaeFJ3cHhvclFUU0piM3AwZnFobHB0QUlZTE9PcHdxQ1pvUWJVYXZWZjBSdUFh?oc=5"
-    },
-    {
-     "제목": "수원중수청, 임시로 성남 갈 혈세만 백억원대… 임차·관리비도 3배가량 폭등",
-     "출처": "중부일보",
-     "날짜": "Wed, 09 Dec 2026 09:06:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9oc3BDYXFrTUpkVGFzR1J5RkNXMVE4RWxDbzlkYnYyWF9HdFplUE5NRXZCb0ZDWWFXdnMtbjNFdFhralUyUkppYmRsam9yLUtXWGdxTGllZ2laZW1RX2F3ZXZLT1J2dDRNRk1lLXZlVQ?oc=5"
     }
    ],
    "급상승_연결": []
@@ -318,11 +318,11 @@
    "상승검색어": [],
    "연관어": [
     {
-     "말": "삼성화재",
+     "말": "모니모",
      "기사수": 3
     },
     {
-     "말": "모니모",
+     "말": "삼성화재",
      "기사수": 3
     }
    ],
@@ -421,28 +421,28 @@
      "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5vZ0Ytd0h2MUdKU2FBaFhxN1hpU3c5czc5SVozR2d5dFpLT01NVGptZVRvc0s1Q1JSWWJzdEV6a2NTc1JmZDFZVnl6OC1acHFQVldCeUJwSHpwUQ?oc=5"
     },
     {
-     "제목": "최진환 황남빵 이사, 농업인의 날 산업포장 수상",
-     "출처": "매일신문",
-     "날짜": "Wed, 09 Dec 2026 02:41:20 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBPYWxtcTZLNG5FODNrX0ZrRFdKMnNkekxrTzZwUDU2Z05qamVBWnVjWV8tcF9YOWUyX3JETUNJMkVPb1BMS0kzdEZvVzVsSkdQc1lEZjVUMkNuVldZSjVWR0Zn?oc=5"
-    },
-    {
      "제목": "경주 황남빵 최진환 이사, 농업인의 날 산업포장 수상",
      "출처": "경북매일",
      "날짜": "Wed, 09 Dec 2026 01:24:00 GMT",
      "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9sUDFvNVpndTJLUDcwVHR2M244bW9Wb3NuYTJtZDNRbjk1TDk1QjM2bnk3U2hucnlNaWdiVWdfUXZYS3RKOG1xbjlrTjlQWjlnX2o0R3FtR09HQQ?oc=5"
     },
     {
-     "제목": "O-I Glass, 포장업계 베테랑 Sean Fallmann 이사로 선임",
-     "출처": "Investing.com 한국어",
-     "날짜": "Thu, 10 Dec 2026 11:49:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5pZUVXMTg4TXF4U0FWd0lmUHZ0a3oyaGNOVTh5LWJKWWpIeS12Ui1WdHc4ak03MWFMT0xxSnJRaEZCNkNtck5GdjBhSVlMTEEzRHd2TlNjdFVacGVELVdlWlJGOHRpdGJjdjg3azVOV0M?oc=5"
+     "제목": "최진환 황남빵 이사, 농업인의 날 산업포장 수상",
+     "출처": "매일신문",
+     "날짜": "Wed, 09 Dec 2026 02:41:20 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBPYWxtcTZLNG5FODNrX0ZrRFdKMnNkekxrTzZwUDU2Z05qamVBWnVjWV8tcF9YOWUyX3JETUNJMkVPb1BMS0kzdEZvVzVsSkdQc1lEZjVUMkNuVldZSjVWR0Zn?oc=5"
     },
     {
      "제목": "경주시, 황남빵 최진환 이사에 농업인의 날 산업포장 전수",
      "출처": "경남도민뉴스",
      "날짜": "Wed, 09 Dec 2026 01:50:26 GMT",
      "주소": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE4wUDBVMGg3SDFIbHhRYkI4VV9ObkhTQ1R1R2xKZGFzMGM4YTBYbG5FRWlJM29pNE1WcUdxb1YtUFowVmZHVHFNZHJNZ0JIMkhfckpyc01BZHFDNDJKM2N4SVdESQ?oc=5"
+    },
+    {
+     "제목": "O-I Glass, 포장업계 베테랑 Sean Fallmann 이사로 선임",
+     "출처": "Investing.com 한국어",
+     "날짜": "Thu, 10 Dec 2026 11:49:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5pZUVXMTg4TXF4U0FWd0lmUHZ0a3oyaGNOVTh5LWJKWWpIeS12Ui1WdHc4ak03MWFMT0xxSnJRaEZCNkNtck5GdjBhSVlMTEEzRHd2TlNjdFVacGVELVdlWlJGOHRpdGJjdjg3azVOV0M?oc=5"
     },
     {
      "제목": "황남빵 최진환 이사 '산업포장' 수상…국산 팥 산업 발전 공로 인정",
@@ -469,10 +469,10 @@
      "주소": "https://news.google.com/rss/articles/CBMic0FVX3lxTE8xSGx0TEgycGpXcGJmYktTNk1XV09HRENUZjNqV1Vrdm1YbUVieEhmQ3FKY00xX013SHY5bER1ZEwxRUFETEdkN0p3U3VzRG9NenZJbXFyTldvdC1tUlB4aDNHMXFFMlp5bXI3c0tqZ1QxUFXSAXZBVV95cUxOZVNZUDA1N3BKT0FKTEV3b25zUHRxZ0tORFh4anU2S09YRkNkc0tPU0o0eWlERkhPVmFtMzNGalVCTEY3RFVBdTB5VlY0c29uT2RycHpMXzNrVnJSTHJ2d0Vsbkdad200MUpiRWZybktWekhpV3h3?oc=5"
     },
     {
-     "제목": "고급형 진공포장비닐, 30x40cm, 0.08mm, 300P, 1개",
-     "출처": "toss.im",
-     "날짜": "Fri, 04 Dec 2026 23:57:46 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiP0FVX3lxTFA1ZTlrTmctNVRlVEkxR1hLeE1pSW5sVFVjaFF0MWZkcmltZW5DRmtHWTlPMjRYREQwMDU2czlQZw?oc=5"
+     "제목": "전주페이퍼, 고용노동부장관상 수상...세아상역 권중훈 이사는 산업포장 받아",
+     "출처": "소비자가 만드는 신문",
+     "날짜": "Fri, 11 Dec 2026 02:44:10 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMic0FVX3lxTE5SdGs4dTB4dFFOSmtOX2RaOTktSUNFeHJIdHpDakdyanVFSDVRMHo3UUJjelRkYUNTcWpnSVp0bHk1dzVDeGUyb3diU0ZPY3pFVXgtODZnNHRudXBLbFkzNzJzOVN6aUJIaHJJYjRwTTZCMlk?oc=5"
     }
    ],
    "급상승_연결": []
@@ -601,28 +601,28 @@
      "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE92TzhvTldFVzI0LVdDTUJtcm43MUNCUVFHbDZyWkN4aTZZdnd6bHNNeElCRzhiaUo5QTlQTm1ib2xRd3FEQmxEWGdWdGhDQklZa2R3U05ubkFTUQ?oc=5"
     },
     {
-     "제목": "경남 공인중개사 '공정 부동산 거래' 결의",
-     "출처": "부산경남대표방송 KNN 뉴스",
-     "날짜": "Fri, 11 Dec 2026 01:47:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1TUXpUVzdackpqcjNTM2FNTl9MZDF4MnVnMnVscVh1TVdQWFJ1eUNoZTR4VE1yNGliNVBMVjQwX2hLUWxjYXVtcmw0R3lCWHF0QkcwSA?oc=5"
-    },
-    {
-     "제목": "2026년 종합부동산세, 궁금증을 풀어 드립니다. - 전체 | 카드/한컷 | 멀티미디어",
-     "출처": "정책브리핑",
-     "날짜": "Tue, 08 Dec 2026 22:15:51 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMibkFVX3lxTE80cC1mZE1qcU9vUUhRemZBREtYS1VRZGJ1Qm45b2pmQXpVZl9lUmdRbldUZmw1ZTRqUEpOdi1uTVNzQzJtZHZDSUt6aW1iQlN4MzY5R3BKcDNiemN2a2NPYjV5R1NzN3F2RFZocmR3?oc=5"
-    },
-    {
      "제목": "[단독] 부동산원, ‘주택정책지원단’ 운영…성북·안양 전역 정비사업 밀착지원",
      "출처": "에너지경제신문",
      "날짜": "Fri, 11 Dec 2026 06:13:50 GMT",
      "주소": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBQMjJWa1lOd085Zm4ySGxCRDVtc2FuSmFpbGRjQ0xmUVZsMGhTWHVDcl9MWWFZVEt6WlBGTXM2ZUhhQjdSNDB5Tnp2VGxOQTV5RTBVRWtCMWFBQjE1YmktOEdLaw?oc=5"
     },
     {
-     "제목": "“부동산 정책 제1 목표는 주거안정”",
-     "출처": "매일노동뉴스",
-     "날짜": "Tue, 08 Dec 2026 08:00:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1DX29YeHlLcDIxaDF2bl9ZSlp2VmUtWV9zLXI5NFJaNUZ1MGhJUXIyN2pncWZvd29LZS1ZcUtFRXhNOFB1UWFVem1YMWFKSFRITHd1N3dWRXNpSG9xNy01YTF6UFRyRjVleTFKSmcxVTg?oc=5"
+     "제목": "압구정 18억 ‘뚝’ 남산타운 19억 신고가 … 94주 상승 멈춘 서울 집값 [손품브리핑]",
+     "출처": "매일경제",
+     "날짜": "Mon, 07 Dec 2026 20:30:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1kWVc4bDJVSFR6V2diRXA3ZVlKSFFlaE1LZXQ1RmRjaEtiOGVUMGxDbEpDNU9nOGFBbjNBSXAwc3YwUVNqNGNFLVRuZlBNNm1hUVVBakRra0c?oc=5"
+    },
+    {
+     "제목": "[인터뷰] 윤지해 부동산평론가 “내년 서울 아파트값 5% 상승… 추세적 하락 아니라고 단언”",
+     "출처": "대한경제",
+     "날짜": "Sun, 06 Dec 2026 20:20:24 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMic0FVX3lxTE0yNG1jdndhMXdrLTRxdTRzX252MzI2bHRKWXI1ZjJIUE5XMEJrOGJOTGs4OU9NTUxBOGgtY1J6SnRVSUcyUGJkNGxVQUppWlljeEstblM2VnUxSFd1NmVyN0dldEZvRXRZN3dZdDRINEdjOHM?oc=5"
+    },
+    {
+     "제목": "경남 공인중개사 '공정 부동산 거래' 결의",
+     "출처": "부산경남대표방송 KNN 뉴스",
+     "날짜": "Fri, 11 Dec 2026 01:47:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1TUXpUVzdackpqcjNTM2FNTl9MZDF4MnVnMnVscVh1TVdQWFJ1eUNoZTR4VE1yNGliNVBMVjQwX2hLUWxjYXVtcmw0R3lCWHF0QkcwSA?oc=5"
     }
    ],
    "급상승_연결": []
@@ -643,14 +643,6 @@
      "기사수": 3
     },
     {
-     "말": "지속",
-     "기사수": 3
-    },
-    {
-     "말": "개월",
-     "기사수": 3
-    },
-    {
      "말": "최고",
      "기사수": 3
     },
@@ -659,7 +651,15 @@
      "기사수": 3
     },
     {
+     "말": "개월",
+     "기사수": 3
+    },
+    {
      "말": "불만",
+     "기사수": 3
+    },
+    {
+     "말": "지속",
      "기사수": 3
     },
     {
@@ -865,14 +865,14 @@
    "날짜": "Thu, 10 Dec 2026 21:00:00 -0800",
    "뉴스": [
     {
-     "제목": "응급실 중증환자 진료 개선‥의료취약지 인력난은 심화",
-     "출처": "MBC 뉴스",
-     "주소": "https://imnews.imbc.com/news/2026/society/article/6872712_36918.html"
-    },
-    {
      "제목": "권역응급센터 14곳 ‘A등급’ 29곳 ‘B등급’",
      "출처": "데일리메디",
      "주소": "https://dailymedi.com/news/news_view.php?wr_id=943590"
+    },
+    {
+     "제목": "응급실 중증환자 진료 개선‥의료취약지 인력난은 심화",
+     "출처": "MBC 뉴스",
+     "주소": "https://imnews.imbc.com/news/2026/society/article/6872712_36918.html"
     }
    ],
    "금기": false
