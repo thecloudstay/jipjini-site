@@ -89,5 +89,12 @@ jobs:
           python3 tools/mk/video/tools/ep/story_add.py "${{ steps.ep.outputs.file }}" /tmp/site | tee -a $GITHUB_STEP_SUMMARY
           cd /tmp/site
           python3 tools/story_pages.py && python3 tools/sitemap_build.py
+          # 2026-12-11 대표 「릴스 영상은 쇼츠 영상하고 똑같이, 유튜브랑 같이 연동」: 올린 쇼츠와 같은 mp4 를 jipjini.com/mk/reels/ 에 두고
+          # 인스타 릴스 예약 줄(mk/queue/reels.json, 하루 1편 12:10, 장부로 두 번 예약 막음) + 같은 날 블로그 글감을 만든다
+          command -v ffprobe >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
+          [ -f tools/mk/reels.py ] && python3 tools/mk/reels.py --src "$GITHUB_WORKSPACE" | tee -a $GITHUB_STEP_SUMMARY || true
+          [ -f tools/blog/ep_blog.py ] && (pip install -q pydantic && python3 tools/blog/ep_blog.py | tee -a $GITHUB_STEP_SUMMARY) || true
+          [ -f tools/mk/reels.py ] && python3 tools/mk/build_queue.py || true
           git add mk/story story sitemap.xml tools/sitemap_state.json
+          for p in mk/reels mk/queue/reels.json mk/queue.json tools/blog/ep data/blog-ledger.json; do if [ -e "$p" ]; then git add "$p"; fi; done
           git diff --cached --quiet || (git commit -q -m "분투기 ${{ steps.ep.outputs.id }} 홈페이지 쪽 (자동)" && git push -q origin HEAD:main)
