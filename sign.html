@@ -179,7 +179,7 @@ canvas { display: block; width: 100%; height: 200px; background: #fafaf5; border
   const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec';
   // 2026-12-11 슈퍼베이스 이전 2차 5단계(준비, 꺼 둠): 채우면 서명을 슈퍼베이스(jj-sign)가 먼저 받아 그림을 저장하고 앱스로 넘긴다.
   //   켤 때: 'https://pnqyysuyrovgnmrchrrg.supabase.co/functions/v1/jj-sign' · 비어 있으면 지금처럼 앱스로 바로.
-  const SIGN_EDGE = '';
+  const SIGN_EDGE = 'https://pnqyysuyrovgnmrchrrg.supabase.co/functions/v1/jj-sign';   // 2026-12-11 대표 「바로 켜서 시험」으로 켬. 되돌리기는 다시 ''
 
   const params = new URLSearchParams(location.search);
   const proposalId = params.get('p') || 'P-' + Date.now().toString(36).toUpperCase();
