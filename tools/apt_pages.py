@@ -590,7 +590,7 @@ def money_html(name, loc, ts):
     (공종별 쪽은 들어오는 링크 1~2개, 평형별 22개) 구글이 그 쪽들을 약하게 봤다 → 대문마다 같은 평형 비용·공종 단가·가까운 실견적을 잇는다."""
     pys = []
     for t in ts:
-        k = int(round(supply(t)))
+        k = int(round(supply(t) / 3.3058))
         if k and k not in pys and os.path.exists(os.path.join(ROOT, "py", f"{k}py.html")): pys.append(k)
     li = "".join(f'<li><a href="../../py/{k}py.html">{k}평 인테리어 비용</a> <small>{k}평대 아파트 올수리 금액 비교</small></li>' for k in sorted(pys)[:4])
     tl = " · ".join(f'<a href="../../trade/{s}.html">{esc(n)}</a>' for s, n in TRADE_LINKS if os.path.exists(os.path.join(ROOT, "trade", f"{s}.html")))
@@ -598,7 +598,7 @@ def money_html(name, loc, ts):
     cs = near_cases(loc, CASES)
     if len(cs) < 3:
         sido = loc.split(" ")[0]
-        ty = [supply(t) for t in ts] or [0]
+        ty = [supply(t) / 3.3058 for t in ts] or [0]
         more = sorted([c for c in CASES if c.get('file') and c not in cs and c['region'].startswith(sido) and c.get('py')], key=lambda c: min(abs(float(c['py']) - y) for y in ty))
         cs = cs + more[:3 - len(cs)]
     cl = "".join(f'<li><a href="../../{esc(c["file"])}">{esc(c["region"])} {float(c["py"]):g}평 실견적 {man(c["total"])}</a></li>' for c in cs if c.get('file'))
