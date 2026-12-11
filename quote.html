@@ -56,7 +56,7 @@ summary::after{content:'＋';color:var(--gray)}details[open] summary::after{cont
    크롬으로 찍는 견적서 파일(quote-pdf)이 10~11쪽 → 옛 드라이브 파일 수준(6~7쪽)이 되도록 상자 여백·통째 넘김을 걷어 낸다. */
 .pr-head{display:none}
 @media print{
-@page{size:A4;margin:14mm 13mm 16mm}
+@page{size:A4;margin:12mm 13mm 16mm}
 html,body{background:#fff !important}
 body{font-size:10pt;line-height:1.6;color:#1C1F1B}
 .wrap{max-width:none;padding:0}
@@ -71,19 +71,19 @@ h1{font-size:17pt;font-weight:600;line-height:1.4;margin:0 0 4pt}
 .total .kv{border-color:#DCDFD8;padding:4.5pt 0;font-size:9.5pt}.total .kv span:first-child{color:#6B7067 !important}
 .total .kv:has(.big){border-top:1pt solid #1C1F1B}
 .total .big{font-size:14pt;font-weight:700;color:#1F5E2E}
-.card{background:#fff;border:none !important;border-radius:0;padding:0;margin-top:16pt;break-inside:auto}
+.card{background:#fff;border:none !important;border-radius:0;padding:0;margin-top:14pt;break-inside:auto}
 .card h2,.memo-h b{font-size:11.5pt;font-weight:600;margin:0 0 6pt;padding-bottom:4pt;border-bottom:1pt solid #1C1F1B;break-after:avoid}
 .kv{padding:3.5pt 0;font-size:9pt;border-bottom:0.6pt solid #DCDFD8}.kv b{font-weight:500}
 .pane{display:block !important}
 details{border:none;break-inside:auto}
 details:not([open])>*:not(summary){display:block}
-summary{padding:8pt 0 3pt;font-size:10pt;font-weight:600;break-after:avoid}summary::after{content:'' !important}
+summary{padding:7pt 0 2pt;font-size:10pt;font-weight:600;break-after:avoid}summary::after{content:'' !important}
 .tbl{font-size:8.6pt;line-height:1.45;margin:0 0 4pt}
 .tbl thead{display:table-header-group}
 .tbl{table-layout:fixed}.tbl th:nth-child(1){width:54%}.tbl th:nth-child(2){width:13%}.tbl th:nth-child(3){width:15%}.tbl th:nth-child(4){width:18%}
 .tbl tr{break-inside:avoid}
-.tbl th{background:#fff;color:#6B7067;font-weight:500;padding:3pt 4pt;border-top:0.6pt solid #DCDFD8;border-bottom:0.6pt solid #DCDFD8}
-.tbl td{padding:3pt 4pt;border-bottom:0.6pt solid #DCDFD8}
+.tbl th{background:#fff;color:#6B7067;font-weight:500;padding:2.4pt 4pt;border-top:0.6pt solid #DCDFD8;border-bottom:0.6pt solid #DCDFD8}
+.tbl td{padding:2.4pt 4pt;border-bottom:0.6pt solid #DCDFD8}
 .tbl .sp{font-size:7.8pt;line-height:1.35}
 .ph{padding:3.5pt 0;gap:10pt;border-bottom:0.6pt solid #DCDFD8;break-inside:avoid}
 .ph .d{min-width:86pt;font-size:8.5pt;color:#1C1F1B;font-weight:500}.ph b{display:inline;font-size:9.5pt;font-weight:600}.ph span{font-size:8.5pt;margin-left:6pt}
