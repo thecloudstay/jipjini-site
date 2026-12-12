@@ -1,6 +1,6 @@
 {
  "주": "2026-W51",
- "만든시각": "2026-12-11 17:12",
+ "만든시각": "2026-12-12 21:19",
  "데이터랩_기준주끝": "2026-12-06",
  "읽는법": "기획 담당은 「추천」에서 글마다 하나 이상 골라 그 글의 「근거」 칸에 적는다. 숫자는 여전히 facts.json 만 — 이 파일의 비율·건수는 글에 숫자로 쓰지 않는다. 「전체 급상승」은 시의성 참고만, 재난·정치·사람 이슈에 숟가락 얹기 금지.",
  "출처상태": {
@@ -13,61 +13,79 @@
   {
    "말": "침수",
    "분야": "누수",
-   "근거": "「아파트 누수」 뉴스 12건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +375%",
-   "점수": 344
+   "근거": "「아파트 누수」 뉴스 10건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +375%",
+   "점수": 340
   },
   {
-   "말": "공시가격",
-   "분야": "아파트",
-   "근거": "「아파트」 뉴스 7건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +50%",
-   "점수": 84
+   "말": "소품",
+   "분야": "인테리어",
+   "근거": "「인테리어」 뉴스 11건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +68%",
+   "점수": 110
   },
   {
-   "말": "전력",
-   "분야": "생활비",
-   "근거": "「생활비」 뉴스 7건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +39%",
-   "점수": 73
-  },
-  {
-   "말": "무주택",
-   "분야": "청약",
-   "근거": "「청약」 뉴스 12건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +20%",
-   "점수": 64
+   "말": "에어컨",
+   "분야": "관리비",
+   "근거": "「관리비」 뉴스 6건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +46%",
+   "점수": 78
   },
   {
    "말": "가구",
    "분야": "청약",
-   "근거": "「청약」 뉴스 16건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +9%",
-   "점수": 61
+   "근거": "「청약」 뉴스 18건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +9%",
+   "점수": 65
   },
   {
-   "말": "호랑이",
-   "분야": "생활비",
-   "근거": "구글 트렌드 급상승(한국) — 이 분야 낱말과 닿음",
-   "점수": 60
-  },
-  {
-   "말": "유실",
+   "말": "흔적",
    "분야": "누수",
-   "근거": "「아파트 누수」 뉴스 13건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +9%",
-   "점수": 55
+   "근거": "「아파트 누수」 뉴스 6건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +32%",
+   "점수": 64
+  },
+  {
+   "말": "연장",
+   "분야": "부동산",
+   "근거": "「부동산」 뉴스 6건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +29%",
+   "점수": 61
   },
   {
    "말": "모집",
    "분야": "청약",
-   "근거": "「청약」 뉴스 13건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +8%",
+   "근거": "「청약」 뉴스 15건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +8%",
+   "점수": 58
+  },
+  {
+   "말": "가격",
+   "분야": "아파트",
+   "근거": "「아파트」 뉴스 6건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +22%",
    "점수": 54
   },
   {
-   "말": "예약",
-   "분야": "관리비",
-   "근거": "「관리비」 뉴스 8건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +13%",
-   "점수": 49
+   "말": "접수",
+   "분야": "청약",
+   "근거": "「청약」 뉴스 11건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +12%",
+   "점수": 54
   },
   {
-   "말": "민생",
-   "분야": "부동산",
-   "근거": "「부동산」 뉴스 5건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +19%",
+   "말": "어려운",
+   "분야": "생활비",
+   "근거": "「생활비」 뉴스 5건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +22%",
+   "점수": 52
+  },
+  {
+   "말": "유실",
+   "분야": "누수",
+   "근거": "「아파트 누수」 뉴스 11건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +9%",
+   "점수": 51
+  },
+  {
+   "말": "하자",
+   "분야": "누수",
+   "근거": "「아파트 누수」 뉴스 12건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +6%",
+   "점수": 50
+  },
+  {
+   "말": "원인",
+   "분야": "누수",
+   "근거": "「아파트 누수」 뉴스 7건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +15%",
    "점수": 49
   },
   {
@@ -81,24 +99,6 @@
    "분야": "생활비",
    "근거": "데이터랩 지난주 +46% (앞 4주 평균 대비)",
    "점수": 46
-  },
-  {
-   "말": "세대",
-   "분야": "청약",
-   "근거": "「청약」 뉴스 12건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +1%",
-   "점수": 45
-  },
-  {
-   "말": "우리은행",
-   "분야": "부동산",
-   "근거": "「부동산」 뉴스 6건에서 씨앗어와 같은 문장에 나옴, 데이터랩 +13%",
-   "점수": 45
-  },
-  {
-   "말": "경쟁률",
-   "분야": "청약",
-   "근거": "「청약」 뉴스 22건에서 씨앗어와 같은 문장에 나옴, 데이터랩 -6%",
-   "점수": 44
   }
  ],
  "분야": {
@@ -172,95 +172,94 @@
    ],
    "연관어": [
     {
-     "말": "공간",
-     "기사수": 14,
+     "말": "소품",
+     "기사수": 11,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -2
-    },
-    {
-     "말": "디자인",
-     "기사수": 14,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -2
+     "상승률": 68
     },
     {
      "말": "가구",
-     "기사수": 9,
+     "기사수": 11,
      "근거": "씨앗어와 같은 문장",
      "상승률": 9
     },
     {
-     "말": "다양한",
+     "말": "상품",
+     "기사수": 9,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -5
+    },
+    {
+     "말": "디자인",
+     "기사수": 8,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -2
+    },
+    {
+     "말": "공간",
+     "기사수": 8,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -2
+    },
+    {
+     "말": "매장",
      "기사수": 6,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": 1
+    },
+    {
+     "말": "취향",
+     "기사수": 6,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -3
+    },
+    {
+     "말": "다양한",
+     "기사수": 5,
      "근거": "씨앗어와 같은 문장",
      "상승률": -24
     },
     {
-     "말": "한샘",
-     "기사수": 6,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": 6
+     "말": "활용한",
+     "기사수": 5,
+     "근거": "씨앗어와 같은 문장"
     },
     {
-     "말": "한솔홈데코",
-     "기사수": 6,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": 10
-    },
-    {
-     "말": "자재",
-     "기사수": 6,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": 2
-    },
-    {
-     "말": "스토리보드",
-     "기사수": 6,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -22
-    },
-    {
-     "말": "기존",
-     "기사수": 6,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -6
-    },
-    {
-     "말": "가구소재",
-     "기사수": 6,
+     "말": "업계에선",
+     "기사수": 5,
      "근거": "씨앗어와 같은 문장"
     }
    ],
    "뉴스": [
     {
-     "제목": "팬톤, 2027년 올해의 컬러 '아쿠아 스플래시' 공개… 서울서 런칭 행사",
+     "제목": "또 방송 끼고 집 자랑…‘매출 100억’ 디자이너, 옷방 3개 달린 한강뷰...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:58:00 +0900",
-     "주소": "https://www.gokorea.kr/news/articleView.html?idxno=888970"
+     "날짜": "Sat, 12 Dec 2026 21:19:00 +0900",
+     "주소": "https://www.sportsseoul.com/news/read/1656101?ref=naver"
     },
     {
-     "제목": "대학 강사 강의료, 1년에 40원 올랐다",
+     "제목": "[현장 INSIDE] [영상] 일본엔 도쿄바나나, 한국엔 서울호랭이… 노희영의...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:58:00 +0900",
-     "주소": "https://slownews.kr/171021"
+     "날짜": "Sat, 12 Dec 2026 20:06:00 +0900",
+     "주소": "https://dealsite.co.kr/articles/174567"
     },
     {
-     "제목": "양산 가볼 만한 곳…맛집·명소 추천",
+     "제목": "주우재·미자·백지영, 층간소음 피해 호소하며 안타까움 안긴 ★들 [종...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:50:00 +0900",
-     "주소": "https://www.bntnews.co.kr/article/view/bnt202612110241"
+     "날짜": "Sat, 12 Dec 2026 19:31:00 +0900",
+     "주소": "https://mhnse.com/news/articleView.html?idxno=1730481"
     },
     {
-     "제목": "시작된 럭셔리 집 자랑…고태용, 청담동 아파트 최초 공개→드레스룸만...",
+     "제목": "[요망진 중년] 48년생 엄마의 여고동창 모임 따라갔다 다짐한 것",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:40:00 +0900",
-     "주소": "https://www.tvreport.co.kr/broadcast/article/1097967/"
+     "날짜": "Sat, 12 Dec 2026 18:11:00 +0900",
+     "주소": "https://www.ohmynews.com/NWS_Web/View/at_pg.aspx?CNTN_CD=A0003291589&CMPT_CD=P0010&utm_source=naver&utm_medium=newsearch&utm_campaign=naver_news"
     },
     {
-     "제목": "한샘, 시흥 지역아동센터에 업사이클링 안심키링 150개 기부",
+     "제목": "제86회 프랜차이즈창업박람회, 1월 14일 코엑스 개최…사전등록 5000원",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:26:00 +0900",
-     "주소": "https://www.siminilbo.co.kr/news/newsview.php?ncode=1160290663159807"
+     "날짜": "Sat, 12 Dec 2026 18:10:00 +0900",
+     "주소": "https://www.shinailbo.co.kr/news/articleView.html?idxno=5094210"
     },
     {
      "제목": "플로랑 대용량 인테리어 디퓨저, 히노끼우드, 500ml, 2개입, 선물세트, 1세트",
@@ -275,6 +274,12 @@
      "주소": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQUS05N0lvQkxjMzBmdnh1b3lqcE5QV1cySEU4VUtaUGp4Vy00bGE3Z3RTa3paS1piVDlHZGFZSnpMeGxqaERXcDFmWW40WUZEV253R1BaQy1FbTJiYkJsRV95V01YZGkwc1pSVUxISDVNdlM0b29OV292eTRKeGFPUVVSeVBLRWhsaEE?oc=5"
     },
     {
+     "제목": "59㎡가 '국평' 대접받는 시대…좁은 집 넓게 쓰는 인테리어",
+     "출처": "네이버페이 머니스토리",
+     "날짜": "Fri, 11 Dec 2026 22:11:46 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBueUxvS3dlaHpOT0xwb2Z6dWE5TWY2cHNyc0I3NnJJT2pEbVFZWXpuc1J4U2RublNtalRNTWp4VW5XTm1RbDUwRWVJaF80YUY1ZWc?oc=5"
+    },
+    {
      "제목": "한양여대 인테리어디자인과, '2026 국제대학생 색채공모전' 대상·우수상 등 42점 수상",
      "출처": "전자신문",
      "날짜": "Thu, 10 Dec 2026 01:46:32 GMT",
@@ -285,12 +290,6 @@
      "출처": "대한경제",
      "날짜": "Tue, 08 Dec 2026 06:36:47 GMT",
      "주소": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9BWEp5NWNWY1dRRklJMjdnMnFDTlRYb3VlaUFSdURreXhDNVpQcFhXRTJNeXNLUDYxc2VfNUFLOEhyVzdBclNjQWRwZ1Yyem9kMGRtbS1QWDRDRjFhMHpVYWxldjJNR1lBeFNucXJ0emFHcEk?oc=5"
-    },
-    {
-     "제목": "인테리어 쇼룸 전략 ① 삼익산업의 슈코·파키",
-     "출처": "나무신문",
-     "날짜": "Thu, 10 Dec 2026 06:00:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiakFVX3lxTE5lQktNMFVXRGNqcEtkWmI0aFQ4cWJCY3FJNEt6OThLaDJkZjQ5dV9qd3ZHYjhCb0w4VmRndTJoVDFaalpkeUlpQVk5aXRBWXRfNnBvd0o2djQ1em1lVzFaTHl4Y25DRVEtS1E?oc=5"
     }
    ],
    "급상승_연결": []
@@ -344,34 +343,16 @@
    ],
    "연관어": [
     {
-     "말": "공시가격",
-     "기사수": 7,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": 50
-    },
-    {
-     "말": "주택",
+     "말": "비밀번호",
      "기사수": 6,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -11
+     "상승률": -14
     },
     {
-     "말": "가구",
+     "말": "가격",
      "기사수": 6,
      "근거": "씨앗어와 같은 문장",
-     "상승률": 9
-    },
-    {
-     "말": "소형",
-     "기사수": 5,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": 0
-    },
-    {
-     "말": "신축",
-     "기사수": 5,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -15
+     "상승률": 22
     },
     {
      "말": "단지",
@@ -380,60 +361,78 @@
      "상승률": -12
     },
     {
-     "말": "기존",
-     "기사수": 4,
+     "말": "중흥",
+     "기사수": 5,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -6
+     "상승률": -1
     },
     {
-     "말": "부부",
-     "기사수": 4,
+     "말": "노다지복권방",
+     "기사수": 5,
      "근거": "씨앗어와 같은 문장",
-     "상승률": 3
+     "상승률": -17
     },
     {
-     "말": "전용면적",
-     "기사수": 4,
+     "말": "어머니",
+     "기사수": 5,
      "근거": "씨앗어와 같은 문장",
-     "상승률": 11
+     "상승률": -15
     },
     {
-     "말": "통계",
+     "말": "풍전슈퍼",
      "기사수": 4,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -9
+     "상승률": -59
+    },
+    {
+     "말": "로또명당",
+     "기사수": 4,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -2
+    },
+    {
+     "말": "당첨",
+     "기사수": 4,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -10
+    },
+    {
+     "말": "은행",
+     "기사수": 4,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": 4
     }
    ],
    "뉴스": [
     {
-     "제목": "현대건설 잠실 장미아파트 재건축 출사표, 입찰공고 앞두고 임직원 도열...",
+     "제목": "또 방송 끼고 집 자랑…‘매출 100억’ 디자이너, 옷방 3개 달린 한강뷰...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:08:00 +0900",
-     "주소": "https://www.businesspost.co.kr/BP?command=article_view&num=454318"
+     "날짜": "Sat, 12 Dec 2026 21:19:00 +0900",
+     "주소": "https://www.sportsseoul.com/news/read/1656101?ref=naver"
     },
     {
-     "제목": "[도마 위 대출총량제下] 묶어도, 풀어도 문제···'차주별 DSR' 확대 부...",
+     "제목": "[오늘 로또]1,254회 로또 경기도 수원서 73억 '잭팟' 터졌다…수동 5조합...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:07:00 +0900",
-     "주소": "https://www.seoulfn.com/news/articleView.html?idxno=645607"
+     "날짜": "Sat, 12 Dec 2026 21:18:00 +0900",
+     "주소": "https://www.namdonews.com/news/articleView.html?idxno=932109"
     },
     {
-     "제목": "전남광주통합특별시 남구, 마을 공동체 정책 추진",
+     "제목": "'캔따개' 버리기 전 옷장에 놔두세요…비싼 돈 들일 필요가 없어지네요...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:06:00 +0900",
-     "주소": "https://www.newsfreezone.co.kr/news/articleView.html?idxno=724075"
+     "날짜": "Sat, 12 Dec 2026 21:18:00 +0900",
+     "주소": "https://www.wikitree.co.kr/articles/1182141"
     },
     {
-     "제목": "아이 둘 낳으면 비수도권 아파트 특공 두 번 혜택",
+     "제목": "1254회 로또 1등 각 14억씩…자동 13명·수동 6명·반자동 1명(종합)",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:05:00 +0900",
-     "주소": "https://www.hankyung.com/article/202612114983i"
+     "날짜": "Sat, 12 Dec 2026 21:17:00 +0900",
+     "주소": "https://www.newsis.com/view/NISX20261212_0003906512"
     },
     {
-     "제목": "대구강북소방서, 하반기 고층건축물 화재 대응훈련",
+     "제목": "[칼럼] 실거주 이유로 갱신거절 후 재임대한 집주인, 손해배상 책임은?...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:04:00 +0900",
-     "주소": "http://fpn119.co.kr/260793"
+     "날짜": "Sat, 12 Dec 2026 21:16:00 +0900",
+     "주소": "https://www.mediafine.co.kr/news/articleView.html?idxno=96838"
     },
     {
      "제목": "\"한강뷰 좋다고 샀는데 3개월이면 끝\"…건축가가 짚은 전망의 함정",
@@ -442,28 +441,28 @@
      "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1nLU94bmk1SURnVGZDWkktN01iM1d1TEVWMWVJZTR3eWhfUWN6Q010aGFZeXU0Vm80VkpsSDlhb3hTVGI5bElGMUhESlFBZW9WUnEzYTJ5Z0lYUQ?oc=5"
     },
     {
-     "제목": "서울 아파트값 낙폭 5배로 커졌다…버티던 분당·과천마저 하락",
-     "출처": "주간조선",
-     "날짜": "Thu, 10 Dec 2026 07:53:06 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5UWWdvWUl6N2drcjFCeGNLc3EyTE5VUWlCVGxhRmRtS29YSV9PRm0xaWk4aURvZkRzMTIyQmg2NTJrSmxqV2NxS2FfdlB3MEpQUlhzaVlyLXVrOXZGNEVzUGNzMjQyYlRjUnlV?oc=5"
-    },
-    {
      "제목": "37억 하던 아파트가 31억에 팔렸다…집주인들 '속앓이'",
      "출처": "한국경제",
      "날짜": "Thu, 10 Dec 2026 09:19:20 GMT",
      "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9qWEdvSlNvd1ZnMHJabmFaclMzUFpRVE1TUnNFYUhFYzZWMGExQWQ1eUFJeDZnTE94NjVBeXRwLXhuaGhDZ3NXZFlad2xQdFhhR205emRFbkZ6dw?oc=5"
     },
     {
-     "제목": "“서초 새 아파트가 마포보다 싸다” 분양가상한제가 뒤집은 서울 분양가 지도 [부동산360]",
-     "출처": "헤럴드경제",
-     "날짜": "Tue, 08 Dec 2026 00:35:32 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5tem5Cd1Y5anZJN0MzZ0NfR2h3bXhUV25ES0FKSXFMTFlqa3hoSWtlbmNmUGtuUzkwWVJWVXhkZC1aVjBobGdkRXhEY25FZVNfODFCX0RR?oc=5"
+     "제목": "제주의 2년 텅빈 424가구 유령아파트…반값 폭락에도 주인 못찾아",
+     "출처": "땅집고",
+     "날짜": "Wed, 09 Dec 2026 04:48:13 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMif0FVX3lxTE5BNzMtX0owRkl1R2JnemJUNTVObl9TTlNacm54MEdSWUlOcDVDSnlkLXF1Q040Q0ZsNDN2Q0JJamVwenRkUmFvaXkzUExkNjFvaUNWM3VHQTZ2NGoxM3YweXBVS1hTOFhORVZqWW85OTByQkw5MDhnUVpyV2NPVmvSAXNBVV95cUxNZzNmRG5INjk1MzJYMlppUm13N3huOHgyUm5jdmN6WnFWUk1OY3BRb3pFaS1lNXhPVG9CTnFXT1BhNmRuZXoya2ZhNU05ZTc3YVM0dzlrbU44R0NjSzFVY3d5TjBEMEVCQnl0RFFfdzFHLWtV?oc=5"
     },
     {
-     "제목": "서울 아파트 시장 '찬바람'...전세는 96주째 상승 행진",
-     "출처": "YTN",
-     "날짜": "Thu, 10 Dec 2026 15:37:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1lalFzYWowLURYOUlvdWhnS2xuZmt2QTJ5MHdhazZhbXRJcmpBVEQ3d1NvcXhTdHYwQ2pkMTFWbmpWMVI3M0p0TjNNVlRSTG5GMnkyeW4xRng0N3ZMb2c?oc=5"
+     "제목": "10·15 대책 후 1년, 서울 규제 묶이자 서울 사람들이 선택한 '서울 턱밑' 아파트는?",
+     "출처": "네이버페이 머니스토리",
+     "날짜": "Thu, 10 Dec 2026 23:42:32 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1nUHJ4S2dLeWR3bGp1M3FoYlQxVElmRVd6TFFuZEM5bHA1eWpFZHAtR19GUUFKbDhRTHN5bDhZRGEzaGFrbnlOZi1teHRPYUtlMzg4QXlpR2Fvc3M?oc=5"
+    },
+    {
+     "제목": "\"15억 아파트, 7억까지 떨어질 수도\"…내년 폭락 전망한 전문가",
+     "출처": "이데일리",
+     "날짜": "Wed, 09 Dec 2026 04:08:24 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPOFhpaVpsWjB6TEY4dkM2RjhMeWdqTVhQY1VKNGl2MTh6VFktakZuZFphNnlFTHdHNzlyck8yOHdHSS1HdEt2S0l6UXQzU2JnQ1ZDNkpDQ29ROWh4aDNOS01nMm9VMEYtZkZ5anJDeWJ5TF9UbFhoZC1BUEpndF9hZQ?oc=5"
     }
    ],
    "급상승_연결": []
@@ -518,94 +517,92 @@
    "연관어": [
     {
      "말": "시설",
-     "기사수": 16,
+     "기사수": 10,
      "근거": "씨앗어와 같은 문장",
      "상승률": 0
     },
     {
-     "말": "제어",
-     "기사수": 11,
+     "말": "변기",
+     "기사수": 7,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -9
+     "상승률": 4
     },
     {
-     "말": "커뮤니티",
-     "기사수": 10,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -5
+     "말": "물을",
+     "기사수": 7,
+     "근거": "씨앗어와 같은 문장"
     },
     {
-     "말": "기기",
-     "기사수": 9,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -7
-    },
-    {
-     "말": "예약",
-     "기사수": 8,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": 13
-    },
-    {
-     "말": "입주민",
-     "기사수": 8,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -7
-    },
-    {
-     "말": "사물인터넷",
+     "말": "에어컨",
      "기사수": 6,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -12
+     "상승률": 46
     },
     {
-     "말": "방문차량",
+     "말": "낙찰",
+     "기사수": 6,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -1
+    },
+    {
+     "말": "등을",
      "기사수": 6,
      "근거": "씨앗어와 같은 문장"
     },
     {
-     "말": "서비스",
+     "말": "비용",
      "기사수": 6,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -2
+     "상승률": -20
     },
     {
-     "말": "등록",
-     "기사수": 6,
+     "말": "건전지",
+     "기사수": 5,
      "근거": "씨앗어와 같은 문장",
-     "상승률": 19
+     "상승률": 0
+    },
+    {
+     "말": "리모컨",
+     "기사수": 5,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": 24
+    },
+    {
+     "말": "아끼기",
+     "기사수": 5,
+     "근거": "씨앗어와 같은 문장"
     }
    ],
    "뉴스": [
     {
-     "제목": "수주 9368억 채웠는데 영업이익은 '반토막'…자동화 마진 3%대 추락한 포...",
+     "제목": "[기획취재② 농촌협약] 보은읍 농촌중심지사업, 62억 교부에도 집행률 ...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:56:00 +0900",
-     "주소": "https://www.newsquest.co.kr/news/articleView.html?idxno=306983"
+     "날짜": "Sat, 12 Dec 2026 20:58:00 +0900",
+     "주소": "https://www.bzeronews.com/news/articleView.html?idxno=826717"
     },
     {
-     "제목": "소프트센, 3분기 해외 매출 136억 원 기록",
+     "제목": "부산항만공사, 혹한기 대비 특별 안전점검 실시",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:54:00 +0900",
-     "주소": "https://www.the-stock.kr/news/articleView.html?idxno=34070"
+     "날짜": "Sat, 12 Dec 2026 17:10:00 +0900",
+     "주소": "https://busanmbc.co.kr/01_new/new01_view.asp?idx=291924"
     },
     {
-     "제목": "성진택 부산 서구의회 예결위원장, 생활폐기물 대행용역 예산 5784만원 ...",
+     "제목": "“279면 주차장 곳곳이 텅 빈 채 불만 환히”...경기 광주 320억 시설의 ...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:50:00 +0900",
-     "주소": "https://www.viva100.com/article/20261211500635"
+     "날짜": "Sat, 12 Dec 2026 17:02:00 +0900",
+     "주소": "https://www.kyeonggi.com/article/20261209580477"
     },
     {
-     "제목": "삼성물산 주거 플랫폼 ‘홈닉’, 도입 건설사 1년 새 2배 늘어",
+     "제목": "[단독] 41억 쏟은 인천 9경 ‘빛의 거리’ 내년 불 꺼지나…연간 관리비...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:50:00 +0900",
-     "주소": "https://vop.co.kr/A00001698017.html"
+     "날짜": "Sat, 12 Dec 2026 17:02:00 +0900",
+     "주소": "https://www.kyeonggi.com/article/20261207580347"
     },
     {
-     "제목": "장인섭 하이트진로 대표, 베트남 공장 날개 달고 'JINRO 세계화' 속도",
+     "제목": "도경완, 한정판 시계 자랑… \"400만 원, 전 세계 650개 한정\"",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:46:00 +0900",
-     "주소": "https://www.insightkorea.co.kr/news/articleView.html?idxno=261177"
+     "날짜": "Sat, 12 Dec 2026 16:15:00 +0900",
+     "주소": "https://www.hankookilbo.com/news/article/A2026121215340001697?did=NA"
     },
     {
      "제목": "아파트 시세·관리비 한곳에서 확인한다",
@@ -626,16 +623,16 @@
      "주소": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE9zNlRXUk44cFZoa213Q0lFVDh1Yk5VTGlncUtkVUJBX0lBZWRtRzZtbFBBLTRMUTNvSVBDb2QxT1FXaGlpWjF4OA?oc=5"
     },
     {
-     "제목": "계룡시, 노후 아파트 시설 개선부터 관리비 부담 완화까지",
+     "제목": "이세미 성남시의원, 청년예술창작소 관리비 점검하고 공익공간 전환 제안",
      "출처": "매일일보",
-     "날짜": "Wed, 09 Dec 2026 12:47:33 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBnT3FDNVNnQ1RCRmhUOVRPUHNzOHJZU3EzR2hab0Z4V0hmOWk0bWdPNXN5MGNpY2lteFpjcVpESnM2dk1mZW5jRjBxakFTbEFaMXByRmRFUVRldW1wNDlHTUxyNjI?oc=5"
+     "날짜": "Thu, 10 Dec 2026 01:02:49 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9FOWVYVGVQQnB1Z1o2Sm1RUmVCQVN0NGxkaTV4eWV5SHU0MDdvbGY4LUJFNzRoTkpLMEd3TElFckt4dFU0d0Q2S0dmNU15ckFacmFPSTA0UEcxdjJhQ1Z1TmhXTEM?oc=5"
     },
     {
-     "제목": "한국주택정보·MytePro, AI 원격검침을 관리비책에 연동한다",
-     "출처": "뉴스탭",
-     "날짜": "Tue, 08 Dec 2026 07:04:22 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMibEFVX3lxTE8xQ0lGVEZPcUNyb1dmTTdHU0VRQl9CbHBib3hUYTJnd1g3Z29DNjQxZGRmS2VfN3I4SXNncFFTeER2S2RQN2NxYkY3aTV6Q0tmTEF2N1pIMWp0NGFyLTNSdXh0QTRSQkI1d0FNcQ?oc=5"
+     "제목": "LH, 임대주택 계약·관리비 데이터 개방 확대…민간 활용 지원",
+     "출처": "뉴스핌",
+     "날짜": "Mon, 07 Dec 2026 06:08:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9sSnZDNEZQTG9FVkxoSHVzRGsyQ044Uk5KdFFibjJMVnFUaExRT2RaYW5JUWJ3bE9vTFBmVEFMMmU5N09pVXhkRVl1WU9FRXAzRnhPM2NIX2tkdjN6?oc=5"
     }
    ],
    "급상승_연결": []
@@ -696,96 +693,96 @@
    ],
    "연관어": [
     {
+     "말": "하자",
+     "기사수": 12,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": 6
+    },
+    {
      "말": "유실",
-     "기사수": 13,
+     "기사수": 11,
      "근거": "씨앗어와 같은 문장",
      "상승률": 9
     },
     {
      "말": "침수",
-     "기사수": 12,
+     "기사수": 10,
      "근거": "씨앗어와 같은 문장",
      "상승률": 375
     },
     {
-     "말": "수돗물",
-     "기사수": 10,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -29
-    },
-    {
-     "말": "하자",
-     "기사수": 8,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": 6
-    },
-    {
-     "말": "공급",
-     "기사수": 6,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -2
-    },
-    {
      "말": "곰팡",
-     "기사수": 5,
+     "기사수": 8,
      "근거": "씨앗어와 같은 문장",
      "상승률": -44
     },
     {
-     "말": "교체",
-     "기사수": 5,
+     "말": "원인",
+     "기사수": 7,
      "근거": "씨앗어와 같은 문장",
-     "상승률": 0
-    },
-    {
-     "말": "버스정류장",
-     "기사수": 5,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": 0
+     "상승률": 15
     },
     {
      "말": "흔적",
-     "기사수": 5,
+     "기사수": 6,
      "근거": "씨앗어와 같은 문장",
      "상승률": 32
     },
     {
-     "말": "노후",
+     "말": "시설물",
+     "기사수": 6,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": 12
+    },
+    {
+     "말": "원리",
      "기사수": 5,
      "근거": "씨앗어와 같은 문장",
-     "상승률": 4
+     "상승률": -8
+    },
+    {
+     "말": "단열",
+     "기사수": 5,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -17
+    },
+    {
+     "말": "배관",
+     "기사수": 5,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -11
     }
    ],
    "뉴스": [
+    {
+     "제목": "퇴사를 꿈꾸는 당신에게",
+     "출처": "네이버 뉴스",
+     "날짜": "Sat, 12 Dec 2026 20:00:00 +0900",
+     "주소": "https://weekly.chosun.com/news/articleView.html?idxno=60646"
+    },
+    {
+     "제목": "부모님 아파트 사드린 트로트 가수…본인은 \"다음달 월세 걱정\"",
+     "출처": "네이버 뉴스",
+     "날짜": "Sat, 12 Dec 2026 19:52:00 +0900",
+     "주소": "https://www.hankyung.com/article/2026121259247"
+    },
+    {
+     "제목": "[새로 나온 책] 실리콘밸리에도 대치동은 있다 외",
+     "출처": "네이버 뉴스",
+     "날짜": "Sat, 12 Dec 2026 06:03:00 +0900",
+     "주소": "https://www.segye.com/newsView/20261210515727?OutUrl=naver"
+    },
+    {
+     "제목": "\"아파트 관리비 문제, 관심 갖는 게 해결의 출발점\"",
+     "출처": "네이버 뉴스",
+     "날짜": "Fri, 11 Dec 2026 17:21:00 +0900",
+     "주소": "https://www.ohmynews.com/NWS_Web/View/at_pg.aspx?CNTN_CD=A0003293541&CMPT_CD=P0010&utm_source=naver&utm_medium=newsearch&utm_campaign=naver_news"
+    },
     {
      "제목": "울산 북구 천곡·상안동 5727세대, 오는 15일 밤부터 일시 단수",
      "출처": "네이버 뉴스",
      "날짜": "Fri, 11 Dec 2026 15:58:00 +0900",
      "주소": "https://news.bbsi.co.kr/news/articleView.html?idxno=4124285"
-    },
-    {
-     "제목": "\"돈 한 푼 안 들이고 새집 받던 시절 끝\"…아파트 재건축 전문가의 진단",
-     "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 14:48:00 +0900",
-     "주소": "https://www.mt.co.kr/estate/2026/12/11/2026121111223999570"
-    },
-    {
-     "제목": "겨울철 원룸 '결로·곰팡이' 분쟁 급증…보증금 공제 막으려면 초기 기...",
-     "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 13:20:00 +0900",
-     "주소": "https://www.widedaily.com/news/articleView.html?idxno=306221"
-    },
-    {
-     "제목": "울산 북구 천곡·상안동 5727세대 15일 밤부터 수돗물 단수",
-     "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 09:56:00 +0900",
-     "주소": "https://www.news1.kr/local/ulsan/6383600"
-    },
-    {
-     "제목": "세대 내 변기 누수로 수도요금 291만원…입대의 상대 손배 '기각'",
-     "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 09:50:00 +0900",
-     "주소": "https://www.aptn.co.kr/news/articleView.html?idxno=113448"
     },
     {
      "제목": "삼성화재, 아파트 누수 보장 두 배로…모니모 전용 주택보험 차별화",
@@ -806,16 +803,16 @@
      "주소": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1WckJmbXNrdExzWG1TdlE2UjVTOWJuVnhKUW9CQmVJUkhfWFpLR1BRdm5Xa3J3ZUR2NWhEdnB6LWU4cTVsc1F3UVg3WExrWXlibHhuOGNhNXhETF95ZnBmb2RPYnVXWXpkUzJocTR2RC04T3FyT2VpN2ZXTDdaYTDSAXNBVV95cUxQaFRsRXAtVDEtWmpqOFJ1ZzlGdTJlRjA5RFpRNkZxdk5sQl84RlVkNGhjNUFJSElPQUtFck1famZMa2tnaFFCc2x2dkN0ZU1KOFRSMjRTNm8wWTd6VkZaWF9RemNCYTE3MkVGc0ZGUXdZbDkw?oc=5"
     },
     {
-     "제목": "CJ대한통운·현대엔지니어링, 방수공법 바꾼다···누수 차단·공기 단축",
-     "출처": "폴리뉴스 Polinews",
-     "날짜": "Wed, 09 Dec 2026 06:33:21 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9qVlQtbHMwLWstd2dVai1wck4tb2FxemVtVXJwRENCc2IyN2FlRGpjT2ZYaFY0NFpsUkdzS2NWM1ZUd2FwdGVpOFpGXzd2dnV3WG1KNnp1eXIyS0hVeUxUY19aSXEyQjlCQWlsQlZn?oc=5"
-    },
-    {
      "제목": "범죄·화재·자연재해…일상 속 위험과 보험의 역할 커진다",
      "출처": "라이센스뉴스",
      "날짜": "Wed, 09 Dec 2026 03:00:00 GMT",
      "주소": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1LTFNKTm1kX2JLWUJoWXdYby1ORlo3eFBZQTdWbGpVd3lWcFMwQTZRZjBXU0ZscC1jenVqbWZfQmxlUWFXTUhibW1Nck5MMmEwYW9TUW5rSTVJMjNXci14cENzeEVudFRjV1dF?oc=5"
+    },
+    {
+     "제목": "미연방지(未然防止), 겨울철 아파트 안전, 사고 예방",
+     "출처": "한국아파트신문",
+     "날짜": "Sun, 06 Dec 2026 23:18:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9IV20xLW15LWFpZXF3U0YxVzlTN3Z4Nzg2a2hVakNMVkFqNGNYcDVuZlROaURycExiT0FaYWNmdkhIdjA5cWtIeVlCOEtfbVMyNVZKMExVN2pUN242UlRiZDJyOUZUQWh1?oc=5"
     }
    ],
    "급상승_연결": []
@@ -863,34 +860,34 @@
    "연관어": [],
    "뉴스": [
     {
-     "제목": "[더밸류 브리핑] 오늘의 증권사 소식...한국투자증권·키움증권·현대차...",
+     "제목": "[패트롤] 과천시-광명시-부천시-시흥시-안양시",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:04:00 +0900",
-     "주소": "http://www.thevaluenews.co.kr/news/view.php?idx=204291"
+     "날짜": "Sat, 12 Dec 2026 20:32:00 +0900",
+     "주소": "https://www.ekn.kr/web/view.php?key=20261212026012392"
     },
     {
-     "제목": "[금융권 이모저모]신용보증기금, 대학 6곳과 청년 창업 지원협의체 출범...",
+     "제목": "천지연서 찾은 제주의 미래…\"인공 걷고 생태 회복해야\"",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:56:00 +0900",
-     "주소": "https://www.businessplus.kr/news/articleView.html?idxno=121354"
+     "날짜": "Sat, 12 Dec 2026 17:51:00 +0900",
+     "주소": "https://www.newsis.com/view/NISX20261212_0003906457"
     },
     {
-     "제목": "코아비스, 2026년 세종시 기업대상 수상",
+     "제목": "연말 맞아 소외된 이웃에 따뜻함 전하는 산업계…각종 나눔활동 통해 사...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:54:00 +0900",
-     "주소": "http://www.dtnews24.com/news/articleView.html?idxno=818385"
+     "날짜": "Sat, 12 Dec 2026 17:02:00 +0900",
+     "주소": "https://sports.hankooki.com/news/articleView.html?idxno=6945172"
     },
     {
-     "제목": "\"아이들 자립할 때까지\"…서창희 총단장이 이끈 '코오롱의 아름다운 동...",
+     "제목": "외로을 그대로 받아들이는 것이 정신 건강에 이로울 수 있는 이유",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:50:00 +0900",
-     "주소": "https://www.insightkorea.co.kr/news/articleView.html?idxno=261175"
+     "날짜": "Sat, 12 Dec 2026 14:06:00 +0900",
+     "주소": "https://www.bbc.com/korean/articles/c3gre7g7l7ljo?xtor=AL-73-%5Bpartner%5D-%5Bnaver%5D-%5Bheadline%5D-%5Bkorean%5D-%5Bbizdev%5D-%5Bisapi%5D"
     },
     {
-     "제목": "글로벌세아그룹 전주페이퍼·세아상역, 장관상과 산업포장 잇따른 수상...",
+     "제목": "굴 국물에서 태어난 100년 과자 명가, 베트남 편의점에 아몬드 우유 깔...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:38:00 +0900",
-     "주소": "https://www.livesnews.com/news/article.html?no=66971"
+     "날짜": "Sat, 12 Dec 2026 10:14:00 +0900",
+     "주소": "https://www.g-enews.com/view.php?ud=2026121210024990558c1ed9d56c_1"
     },
     {
      "제목": "최진환 황남빵 이사, 농업인의 날 산업포장 수상",
@@ -974,94 +971,95 @@
    ],
    "연관어": [
     {
-     "말": "경쟁률",
-     "기사수": 22,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -6
-    },
-    {
      "말": "가구",
-     "기사수": 16,
+     "기사수": 18,
      "근거": "씨앗어와 같은 문장",
      "상승률": 9
     },
     {
-     "말": "일반투자자",
-     "기사수": 14,
-     "근거": "씨앗어와 같은 문장"
-    },
-    {
      "말": "모집",
-     "기사수": 13,
+     "기사수": 15,
      "근거": "씨앗어와 같은 문장",
      "상승률": 8
     },
     {
-     "말": "무주택",
-     "기사수": 12,
+     "말": "경쟁률",
+     "기사수": 14,
      "근거": "씨앗어와 같은 문장",
-     "상승률": 20
+     "상승률": -6
+    },
+    {
+     "말": "단지",
+     "기사수": 13,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -12
+    },
+    {
+     "말": "접수",
+     "기사수": 11,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": 12
+    },
+    {
+     "말": "당첨",
+     "기사수": 10,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -10
+    },
+    {
+     "말": "분양한",
+     "기사수": 10,
+     "근거": "씨앗어와 같은 문장"
     },
     {
      "말": "세대",
-     "기사수": 12,
+     "기사수": 9,
      "근거": "씨앗어와 같은 문장",
      "상승률": 1
     },
     {
-     "말": "분양한",
-     "기사수": 11,
-     "근거": "씨앗어와 같은 문장"
-    },
-    {
-     "말": "공모주",
-     "기사수": 10,
+     "말": "서초",
+     "기사수": 9,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -41
+     "상승률": -5
     },
     {
      "말": "구리시",
      "기사수": 9,
      "근거": "씨앗어와 같은 문장",
      "상승률": 7
-    },
-    {
-     "말": "디센트",
-     "기사수": 9,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -22
     }
    ],
    "뉴스": [
     {
-     "제목": "급락장에 청약자 환매 쇄도…공모주 발길 끊는 개미들 [시그널]",
+     "제목": "\"전현무 될 줄…\" KBS 퇴사 후 '7억' 빚진 아나운서..아내는 알바",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:10:00 +0900",
-     "주소": "https://www.sedaily.com/article/20125680?ref=naver"
+     "날짜": "Sat, 12 Dec 2026 20:51:00 +0900",
+     "주소": "https://www.mt.co.kr/entertainment/2026/12/12/2026121220300626046"
     },
     {
-     "제목": "[속보] 아이티엠반도체 850억원 규모 유상증자…최대주주 변경 예정",
+     "제목": "[LH] 신도시 혁신 아이디어 발굴·AI 전문인재 육성…입원 환아·취약계...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:10:00 +0900",
-     "주소": "https://www.cbci.co.kr/news/articleView.html?idxno=635543"
+     "날짜": "Sat, 12 Dec 2026 20:40:00 +0900",
+     "주소": "https://www.webeconomy.co.kr/news/articleView.html?idxno=2413113"
     },
     {
-     "제목": "아이 둘 낳으면 비수도권 아파트 특공 두 번 혜택",
+     "제목": "영끌 대출에 '빚 7억' 아내는 배달 알바도…前 KBS 아나운서 근황, 왜?",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:05:00 +0900",
-     "주소": "https://www.hankyung.com/article/202612114983i"
+     "날짜": "Sat, 12 Dec 2026 19:05:00 +0900",
+     "주소": "https://economist.co.kr/article/view/ecn202612120012"
     },
     {
-     "제목": "신생아 특공 당첨 가구, 추가 출산 땐 비수도권 비규제지역서 '한 번 더...",
+     "제목": "8,900만 원이라더니 빚 7억…김선근, 이혼 위기 딛고 KBS 문 두드렸다",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:05:00 +0900",
-     "주소": "https://www.news1.kr/politics/president/6384344"
+     "날짜": "Sat, 12 Dec 2026 18:58:00 +0900",
+     "주소": "https://www.mk.co.kr/article/12232699"
     },
     {
-     "제목": "[마켓 24시] 픽셀플러스, LG전자 로봇 '클로이드'에 센서 공급 外",
+     "제목": "\"둘째 낳으세요\" 정부가 작정하고 밀어주는 정책...특별공급 기회 한 번...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:04:00 +0900",
-     "주소": "https://news.dealsitetv.com/articles/179948"
+     "날짜": "Sat, 12 Dec 2026 17:32:00 +0900",
+     "주소": "https://www.wikitree.co.kr/articles/1182680"
     },
     {
      "제목": "청년 주택드림 청약통장 완전정복｜가입부터 전환·비과세 혜택까지",
@@ -1070,28 +1068,28 @@
      "주소": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE5PQjBTUWtLVUY5NVZZSUZ2VUNxOFJCS1l1MGdUa1d6MVFLb0JMQ3U0bC1kUzNEbWJfcmkzMk81WmIyNXJBM0daV3R4SzQ4MzFhY0VDYjQxRTR6VkxqVU90VGtkTTFabk0?oc=5"
     },
     {
-     "제목": "60㎡ 이하 소형아파트 강세, 거래·청약은 늘고 공급은 감소",
-     "출처": "매일일보",
-     "날짜": "Wed, 09 Dec 2026 04:04:43 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5rRFgwUU5QVVhDTS1YaVpfM1oxWUo2VmFvNUVUdXBMMjQxU3VDZWVlZ2paZjNEVXU4WU01cVFvNTllSU4wLU02MUtXdUkybDFuMS05cGU3Z2FDSFpSRGFyX0xlQVo?oc=5"
-    },
-    {
-     "제목": "청약 대기 수요 몰린 반포…짙어지는 관망세",
-     "출처": "MTN 머니투데이방송",
-     "날짜": "Fri, 04 Dec 2026 21:00:30 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE5vblpIS3h2RVJWQnJHaTQxdktpYkc2eXdGWWp1dlg5VnJITTVWcjVETUlBVjdqRHVqWDFDbWI2RjVNeHd6Tjhacm9EbDhSY3BENUVkcnE1V0ZITWdZeVBz?oc=5"
-    },
-    {
      "제목": "[법률라운지] 분양계약에 대한 방문판매법상 청약철회권 행사의 한계",
      "출처": "대한경제",
      "날짜": "Tue, 08 Dec 2026 21:00:34 GMT",
      "주소": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBySWJiUG93ZjRTcU1udnRoMFIxMEFJYjkyOUJnZVUycFpFMTljQ3pjY3hQTHZPZ21sOGJaTE1fTW90Z2diYVgwM3U4QnNkbTRWcEdXUlhtY1pWZjFGRVZFSzZZYUhJaVJkR05wVk5TQXBDRHpp?oc=5"
     },
     {
-     "제목": "'경북도청 푸르지오 퍼스티온' 8일 1순위 청약...특공 소진율은?",
-     "출처": "스트레이트뉴스",
-     "날짜": "Mon, 07 Dec 2026 16:44:21 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9ZbkhfTll5ek9YRFlYc3g4NFZoZmVJVDJlR3U3cC1vVFgxVUNnQ0FSd2pSSmZqWU42YnY5M2NXcEpFOVF2LWQ5VE5DbVhSY0JpLXo1LUlHN19NM3BHVFhMY2sxa2tscDlQQllnRlZnTzIwcVXSAXdBVV95cUxPUndWN2pmV2VqX2RVSzZyX01jT2pfWFdpcFFpSngzUmIwZ2s0ME1DNXJ4NWtrRUo0V1h6R3dKMnNPbmFOeGNxb0xMMmxtVTA2azI2ODdYczViekhTdld2SDFWSXBNblJzQ0lIc1diRmNFbl8ydHViYw?oc=5"
+     "제목": "60㎡ 이하 소형아파트 강세, 거래·청약은 늘고 공급은 감소",
+     "출처": "매일일보",
+     "날짜": "Wed, 09 Dec 2026 04:04:43 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5rRFgwUU5QVVhDTS1YaVpfM1oxWUo2VmFvNUVUdXBMMjQxU3VDZWVlZ2paZjNEVXU4WU01cVFvNTllSU4wLU02MUtXdUkybDFuMS05cGU3Z2FDSFpSRGFyX0xlQVo?oc=5"
+    },
+    {
+     "제목": "개발 호재 잇따른 경북도청신도시…신규 아파트 청약은 미달",
+     "출처": "매일신문",
+     "날짜": "Wed, 09 Dec 2026 06:09:05 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5TenBfVHBIY3FqRXJQOU5uQ2pvaHhDc0NuM2IyMGgwS2FURG1ZUl9LLWU3VlFWc21YR1FaV2NCdkd1T3JlM1BvYnkxaVprSmc3VUxpM0JkWFNvWEluWWhkdDBR?oc=5"
+    },
+    {
+     "제목": "세종 스마트시티 선도지구 첫 분양 '엘 수자인', 1순위 청약 8900명 몰려…26단지 평균 25대 1",
+     "출처": "땅집고",
+     "날짜": "Wed, 09 Dec 2026 06:30:17 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9nMDBGUk4wemlOOEVtQkVTNHNNSFA2ZnExX3VHT2NMRjBSTXEtczhWcHRHMnh3dlAxYy1IM21KVXI0cW95ak1mNzFEdl9jdDRjblpValUxMXgtZHZvdTZNV2o0eWU2VFpVRS1kS1B1dkZDS3lwSnV4LXk1U1ZsMW_SAXNBVV95cUxNYlhFY0hjZ1FHN1NwNWgtYlNmc2Y5ejRsVW1MWmhJN3U4ZnBpOWxsYmhuWFh2RjAzZlpmaU1icHhKWTNTX0d0VnJISEFKQWl3TFE4UUwtdXN4WWk1MnFmV0NzdHZ0c1laMGttTUFLbWxKZEpB?oc=5"
     }
    ],
    "급상승_연결": []
@@ -1145,114 +1143,101 @@
    ],
    "연관어": [
     {
+     "말": "삼성화재",
+     "기사수": 7,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": 2
+    },
+    {
+     "말": "보유한",
+     "기사수": 6,
+     "근거": "씨앗어와 같은 문장"
+    },
+    {
+     "말": "전반",
+     "기사수": 6,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -10
+    },
+    {
+     "말": "연장",
+     "기사수": 6,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": 29
+    },
+    {
      "말": "정책",
-     "기사수": 8,
+     "기사수": 5,
      "근거": "씨앗어와 같은 문장",
      "상승률": -8
     },
     {
-     "말": "우리은행",
-     "기사수": 6,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": 13
-    },
-    {
-     "말": "과정",
-     "기사수": 6,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -5
-    },
-    {
-     "말": "민생",
-     "기사수": 5,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": 19
-    },
-    {
-     "말": "자산",
+     "말": "채널",
      "기사수": 5,
      "근거": "씨앗어와 같은 문장",
      "상승률": 11
     },
     {
-     "말": "신규",
+     "말": "유튜브",
      "기사수": 5,
      "근거": "씨앗어와 같은 문장",
-     "상승률": 2
+     "상승률": 0
     },
     {
-     "말": "과제",
+     "말": "부부",
      "기사수": 5,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -1
+     "상승률": 3
     },
     {
-     "말": "공매",
+     "말": "장윤정",
      "기사수": 5,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -5
+     "상승률": -22
     },
     {
-     "말": "인하",
+     "말": "도경완",
      "기사수": 5,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -5
-    },
-    {
-     "말": "금리",
-     "기사수": 5,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -25
+     "상승률": -51
     }
    ],
    "뉴스": [
     {
-     "제목": "글로벌세아 태림페이퍼, 계열사서 매출 3429억 얻어...\"업종 내부거래의...",
+     "제목": "[칼럼] 실거주 이유로 갱신거절 후 재임대한 집주인, 손해배상 책임은?...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:10:00 +0900",
-     "주소": "http://www.dailypop.kr/news/articleView.html?idxno=105500"
+     "날짜": "Sat, 12 Dec 2026 21:16:00 +0900",
+     "주소": "https://www.mediafine.co.kr/news/articleView.html?idxno=96838"
     },
     {
-     "제목": "금감원, '애널 차명거래·불법대출' 현대차證에 기관주의·과태료",
+     "제목": "종합부동산세 15일 납부 마감…목돈 부담된다면 6개월 분납 활용",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:08:00 +0900",
-     "주소": "https://news.einfomax.co.kr/news/articleView.html?idxno=4449237"
+     "날짜": "Sat, 12 Dec 2026 21:14:00 +0900",
+     "주소": "https://www.cbci.co.kr/news/articleView.html?idxno=635793"
     },
     {
-     "제목": "5대 금융지주 여성 CEO 4명 중 2명이 KB…'다이버시티 2027' 어디까지 왔...",
+     "제목": "연예인들 수백억 빌딩 ‘턱턱’ 사더니…‘텅텅’ 공실에 속앓이",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:08:00 +0900",
-     "주소": "https://www.greened.kr/news/articleView.html?idxno=357162"
+     "날짜": "Sat, 12 Dec 2026 21:00:00 +0900",
+     "주소": "https://biz.heraldcorp.com/article/10967096?ref=naver"
     },
     {
-     "제목": "與, '구둣발 논란' 조 의장 野고발 검토에 맞고발 검토…\"의회민주주의...",
+     "제목": "\"2030은 저축에 올인, 40대는 사교육비 반으로\"…김경필의 세대별 돈 모...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:08:00 +0900",
-     "주소": "https://www.newsis.com/view/NISX20261211_0003905910"
+     "날짜": "Sat, 12 Dec 2026 21:00:00 +0900",
+     "주소": "https://www.newsis.com/view/NISX20261207_0003899042"
     },
     {
-     "제목": "서울 가구 자산, 경북의 2.3배…‘평균의 함정’에 빠진 서울",
+     "제목": "李대통령 \"'모두의 AI'는 우리 모두의 아이…함께 잘 키워가자\"",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:07:00 +0900",
-     "주소": "https://www.mk.co.kr/article/12232152"
+     "날짜": "Sat, 12 Dec 2026 20:49:00 +0900",
+     "주소": "https://view.asiae.co.kr/article/2026121220434407643"
     },
     {
-     "제목": "내년 평택·용인 아파트 입주 물량 증가… 반도체 실적이 부동산 최대 변수",
-     "출처": "동아일보",
-     "날짜": "Sat, 05 Dec 2026 04:11:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9vdHRmU0lfbzZYcGhOX3NGdU5PbHhDdkV2dFNqUGpQMG53cVZoRGtUZFJGdFVVbXlTVjdRbmpmSEF1YTBDTXRVbHRUOFlHM09udzY3MktuejZLRzlvSjNwaHlCS2lCNXlfR3JGVzdmMDgwVUVtc1HSAWZBVV95cUxOdmVOQmNTTHJnQVVDa29nV0NFaWRMZVRYTGY3Y2RKdFc2eXJvMTZLZHkyXzVlVW1tVERaWmp3YnhQWlZNNUlXdDkxc2pBZE42OU40Z1ZWYXNRNHkxcExEcXFockYteUE?oc=5"
-    },
-    {
-     "제목": "[단독] 263억 나인원한남 산 형, 19살 동생에게 68억 집 팔았다…알고보니 반도체 회장家 [부동산360]",
-     "출처": "헤럴드경제",
-     "날짜": "Fri, 04 Dec 2026 22:00:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5KN1l4Um1yOUNKNEhTT25xb2lfTFZ6Q0ZNRDJtVzJ5VGgtSmRVeTNUcmg1U21Tamg1cXFaNE5wa0R1YzI0WWxfdmw2WTlJejJSaFBDWEdn?oc=5"
-    },
-    {
-     "제목": "\"2억 있다면 '이 곳'\"…부동산 전문가가 꼽은 10년 뒤 달라질 서울 입지는",
-     "출처": "뉴시스",
-     "날짜": "Thu, 10 Dec 2026 16:30:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5ibFU2YTh2T2R4ekZtVldFMUY3OXlVS1NmVWk2THNqWjJBQ2E3ekthbnhUT1UyeWRrUnF2eTRhQWFGME9YbGtlc2xyUmtCUnpubG4xX1dZa1FWOW83bXRDVdIBeEFVX3lxTE5DZWxMR3JqZkwtWEdCNDJMY2t1OXhjZXlTazk0QVBmRlJmYmJYRklsNmE5amJmWFU5TFlJVmpTdDNsQUxRQzBCSXExN0p4bmk0SmVtQmtscDg3Q0NBdUFIUzg0QTM1aGZxSkJ1MmZha2R4LTBYSnFxbw?oc=5"
+     "제목": "\"강남불패도 흔들린다\"…전문가가 내다본 내년 부동산 위험 지역은?",
+     "출처": "머니투데이",
+     "날짜": "Sat, 12 Dec 2026 05:44:46 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiakFVX3lxTFB0Q3JyalQwTTluRGd1YklvcDNyQkZoWmVIVk9ad215WXQwMTdxZ0NlRHRRMUNCMTBtakx5UW5kcE9hdUt4a0MwYU1VY21jOG0xT3o4UGxnWGFXemkxQnhRY3RSd2VSNk81d1HSAW9BVV95cUxOYzBjMUZvSXYyZlQ5bVJtZ2JkVVJYYXRhV3RyN3FPNUcyOUxtM2dHeXRJaGtVUnhvbG53Z3hNbzZrRFBpaWhyZk1qempUaGprSV9wNGl6dzBETWdlam5ad2g2TDQwaWY4UUNtNE9VSWM?oc=5"
     },
     {
      "제목": "[부동산 현장탐방] 학군 성수기도 안 통했다…대치동 9억 낮춘 급매도 '유찰'",
@@ -1261,10 +1246,22 @@
      "주소": "https://news.google.com/rss/articles/CBMicEFVX3lxTFByRXNrOEV6Ujh0N0lWS2ExZ19la3ZfVmRyX1pTWXFSNXBrOFU4c3o3NWs3REJCVlNGWmVDeVo1b09nQTRxN1hKeEJPd3MycERweEpiQ09BT1ljSEFYMXRHX0hqbjdxdjNFZXhDZjg3YTY?oc=5"
     },
     {
-     "제목": "상위 20% 자산, ‘비거주 부동산·금융 투자’가 70% 늘렸다",
-     "출처": "경향신문",
-     "날짜": "Sun, 06 Dec 2026 11:59:00 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE92TzhvTldFVzI0LVdDTUJtcm43MUNCUVFHbDZyWkN4aTZZdnd6bHNNeElCRzhiaUo5QTlQTm1ib2xRd3FEQmxEWGdWdGhDQklZa2R3U05ubkFTUQ?oc=5"
+     "제목": "[AI로 본 부동산] 서울 소형 vs 경기 중대형…10년 뒤 차이는?",
+     "출처": "뉴스핌",
+     "날짜": "Fri, 11 Dec 2026 21:00:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9hU0tLM3dQYTFWSnN5cG9CY2FMU2ZfNkZxa2RQTWtfeFdYT3RiOENfTmsyUVBlZHEydU5ncS1YeG16dlh3OFNhMm5pVjZfUjN3MlczaU1fMHJvc0hU?oc=5"
+    },
+    {
+     "제목": "\"2억 있다면 '이 곳'\"…부동산 전문가가 꼽은 10년 뒤 달라질 서울 입지는",
+     "출처": "뉴시스",
+     "날짜": "Thu, 10 Dec 2026 16:30:00 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5ibFU2YTh2T2R4ekZtVldFMUY3OXlVS1NmVWk2THNqWjJBQ2E3ekthbnhUT1UyeWRrUnF2eTRhQWFGME9YbGtlc2xyUmtCUnpubG4xX1dZa1FWOW83bXRDVdIBeEFVX3lxTE5DZWxMR3JqZkwtWEdCNDJMY2t1OXhjZXlTazk0QVBmRlJmYmJYRklsNmE5amJmWFU5TFlJVmpTdDNsQUxRQzBCSXExN0p4bmk0SmVtQmtscDg3Q0NBdUFIUzg0QTM1aGZxSkJ1MmZha2R4LTBYSnFxbw?oc=5"
+    },
+    {
+     "제목": "덕은·삼송·지축…고양시 중심이 바뀐다 [감평사의 부동산 현장진단]",
+     "출처": "매일경제",
+     "날짜": "Fri, 11 Dec 2026 06:30:51 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1xVFVxOENPakRzN2xXQ1BIY0t1NTB6NXhSYTQ4N3RaMmlGYy1JeExnV25WOXhqQVFyWmozTTdrQ0NBMGlkNGFnYVJvbm1weWNGNE9jVg?oc=5"
     }
    ],
    "급상승_연결": []
@@ -1318,98 +1315,94 @@
    ],
    "연관어": [
     {
-     "말": "전력",
+     "말": "미국",
+     "기사수": 9,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -44
+    },
+    {
+     "말": "있다고",
      "기사수": 7,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": 39
-    },
-    {
-     "말": "덜고",
-     "기사수": 6,
      "근거": "씨앗어와 같은 문장"
     },
     {
-     "말": "등을",
+     "말": "그는",
      "기사수": 6,
-     "근거": "씨앗어와 같은 문장"
-    },
-    {
-     "말": "다양한",
-     "기사수": 5,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -24
+     "상승률": 0
     },
     {
-     "말": "비용",
-     "기사수": 5,
-     "근거": "씨앗어와 같은 문장",
-     "상승률": -20
-    },
-    {
-     "말": "절감",
+     "말": "아르바이트",
      "기사수": 5,
      "근거": "씨앗어와 같은 문장",
      "상승률": 3
     },
     {
-     "말": "주민",
+     "말": "어려운",
      "기사수": 5,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -9
+     "상승률": 22
     },
     {
-     "말": "받는",
-     "기사수": 4,
-     "근거": "씨앗어와 같은 문장"
+     "말": "월세",
+     "기사수": 5,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": 1
     },
     {
-     "말": "줄이고",
-     "기사수": 4,
-     "근거": "씨앗어와 같은 문장"
+     "말": "데이터센터",
+     "기사수": 5,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": -57
     },
     {
-     "말": "목소리",
+     "말": "금리",
      "기사수": 4,
      "근거": "씨앗어와 같은 문장",
-     "상승률": -2
+     "상승률": -25
+    },
+    {
+     "말": "일자리",
+     "기사수": 4,
+     "근거": "씨앗어와 같은 문장",
+     "상승률": 9
+    },
+    {
+     "말": "등을",
+     "기사수": 4,
+     "근거": "씨앗어와 같은 문장"
     }
    ],
    "뉴스": [
     {
-     "제목": "하남시, 공공근로·지역공동체일자리 참여자 89명 모집",
+     "제목": "영국 버넘, 10년 국가 발전 계획 세워…“국민 생활에 실질적 혜택 줄 것...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 17:00:00 +0900",
-     "주소": "https://www.kmaeil.com/news/articleView.html?idxno=661978"
+     "날짜": "Sat, 12 Dec 2026 20:19:00 +0900",
+     "주소": "https://news.kbs.co.kr/news/pc/view/view.do?ncd=8737145&ref=A"
     },
     {
-     "제목": "[투자 노하우] 연말 맞아 가계 고정지출과 보험료 점검 필요",
+     "제목": "\"차라리 텃밭 가꿀 판\" 치솟는 美 채소·과일값‥금리 인상·주가 하락 ...",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:55:00 +0900",
-     "주소": "https://biz.sbs.co.kr/article_hub/20000352298?division=NAVER"
+     "날짜": "Sat, 12 Dec 2026 20:15:00 +0900",
+     "주소": "https://imnews.imbc.com/replay/2026/nwdesk/article/10000103_37004.html"
     },
     {
-     "제목": "안동농협, 전자랜드와 조합원 가전제품 구매 혜택 확대",
+     "제목": "부모님 아파트 사드린 트로트 가수…본인은 \"다음달 월세 걱정\"",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:52:00 +0900",
-     "주소": "http://www.sisafocus.co.kr/news/articleView.html?idxno=368864"
+     "날짜": "Sat, 12 Dec 2026 19:52:00 +0900",
+     "주소": "https://www.hankyung.com/article/2026121259247"
     },
     {
-     "제목": "연말 맞아 ‘선구매 후결제‘ 급증 우려",
+     "제목": "10년 계획 내놓는 英버넘 \"국민 생활에 실질적 혜택 줄 것\"",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:34:00 +0900",
-     "주소": "https://www.koreatimes.com/article/11634968?utm_source=naver"
+     "날짜": "Sat, 12 Dec 2026 19:50:00 +0900",
+     "주소": "https://www.yna.co.kr/view/AKR20261212046300085?input=1195m"
     },
     {
-     "제목": "금융기관 노조 반발·타 지역 파격 지원…전북 2차 공공기관 유치 ‘험...",
+     "제목": "8,900만 원이라더니 빚 7억…김선근, 이혼 위기 딛고 KBS 문 두드렸다",
      "출처": "네이버 뉴스",
-     "날짜": "Fri, 11 Dec 2026 16:28:00 +0900",
-     "주소": "https://www.jjan.kr/article/20261211500077"
-    },
-    {
-     "제목": "매달 나가는 생활비 줄인다…수원시, '생활비 절감' 34개 사업 추진",
-     "출처": "전자신문",
-     "날짜": "Mon, 07 Dec 2026 13:28:43 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1XZDhZcnhkTG5aVERId1ZnSkJDMGZ3QVBTV2tycDJ2VnN3MUZLNGVEMHFCeGE3eUhPTHo3Tk1yaW1VZUpFNUM4VXItVkstdw?oc=5"
+     "날짜": "Sat, 12 Dec 2026 18:58:00 +0900",
+     "주소": "https://www.mk.co.kr/article/12232699"
     },
     {
      "제목": "우리 집을 노후 생활비로 바꾸는 두 가지 길",
@@ -1418,206 +1411,194 @@
      "주소": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5fcnBXSWdpQ1R4M29ZZ0pmakJXTjdUemxibk9fazB6NGNQODNmMDJ6WmY1dEw0UkJKY09uaUt5OGNLMGRQb181d0lJYzJwNmN1OTI5LXlLM0Z1UQ?oc=5"
     },
     {
+     "제목": "매달 나가는 생활비 줄인다…수원시, '생활비 절감' 34개 사업 추진",
+     "출처": "전자신문",
+     "날짜": "Mon, 07 Dec 2026 13:28:43 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1XZDhZcnhkTG5aVERId1ZnSkJDMGZ3QVBTV2tycDJ2VnN3MUZLNGVEMHFCeGE3eUhPTHo3Tk1yaW1VZUpFNUM4VXItVkstdw?oc=5"
+    },
+    {
      "제목": "[시민의 생활비가 줄어듭니다] 수원특례시, 시민의 삶 달라지게 할 생활비 절감사업 추진",
      "출처": "인천일보",
      "날짜": "Tue, 08 Dec 2026 08:21:00 GMT",
      "주소": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5BQ0JEQjZGbFVhYTY2eHA2WmR2d2NBZERiRUxFVXBRYWVKaGpiN2dfZThFLXlRckFJVG5tR0JlRHY2MU5WSkczT0k2R3d4MG9QTDRqTENoNFRLNTZpRWVBZXZEZ0hha0YzdVZmcWhRZFQ?oc=5"
     },
     {
+     "제목": "학비·생활비 벌면서 직무 경험 쌓아요",
+     "출처": "K-공감",
+     "날짜": "Thu, 10 Dec 2026 13:20:09 GMT",
+     "주소": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQM2pIQmpRd3RzNEllZTc1Q05aeFdnbXBtRFQ3a0VFSTRDcjRWNWZyVTE3LS1oS215N0VybE55bXZyUUp3Z3lkQlNLVVZLNmZ0QjZ2QUk1QUVNc215NXlWcUVPdUpvTEszakViODAwVk5IaXY0Z0FSMnEzWVRHVzBmaHZrdDM1THd0X2dYUUZiYlNWelhhVno0Q0pxbloyeEJJMi1hclJSZ1k5eHRPd3E3ai1oVGNCYi1SRE5ELWVKQzJLclNwbzBFU0lSRFJOMWM?oc=5"
+    },
+    {
      "제목": "정청래 “생활비 대책반 내가 처음 이야기”…2년 전부터 있었다",
      "출처": "주간경향",
      "날짜": "Thu, 10 Dec 2026 05:12:00 GMT",
      "주소": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1VYk5RZktDN0R0bVJZN3hjNXlVS0tZRlh6bnBIdEtzTmZfdmtNMlpMSk9PTE90WTBJUHg0Qm9wSGY5R0ZWRnItOW56X0NqNmV3M3RJNm9YNC1xZkFxaFE?oc=5"
-    },
-    {
-     "제목": "美 소비자심리 10개월 만에 최고…\"생활비 불만은 지속\"",
-     "출처": "연합뉴스",
-     "날짜": "Fri, 04 Dec 2026 16:32:04 GMT",
-     "주소": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE43SGpST291THUwRDVuMnJBSzFzWDlmZWN2Qnc5ZDBaOWZUZWx6OGZNSGh2Y2J4b05LM2s1bGc5Ni1YaGRFZGJkOEl0OTZxSFBxZTlJdnZRMVJrRFXSAWBBVV95cUxOZ1E0NVZIclA4NkV1N0o2MGtOZUVfTlNJam9nU0tkTmFFZUpyb040eTRnWkVzSWQ0SFdvMURiY29BTG1QQWhPT3p1NWZsclNBaGZmLUgxeUtFTlFoRVlQYjA?oc=5"
     }
    ],
-   "급상승_연결": [
-    "호랑이"
-   ]
+   "급상승_연결": []
   }
  },
  "전체 급상승": [
   {
-   "말": "호랑이",
+   "말": "로몬",
    "검색량": "200+",
-   "날짜": "Thu, 10 Dec 2026 22:50:00 -0800",
+   "날짜": "Sat, 12 Dec 2026 03:10:00 -0800",
    "뉴스": [
     {
-     "제목": "인도 동물원서 ‘살인 전력’ 호랑이 탈출…주민들 닷새째 공포 [잇슈 SNS]",
-     "출처": "KBS 뉴스",
-     "주소": "https://news.kbs.co.kr/news/view.do?ncd=8736071"
+     "제목": "로몬, 김동현 향한 팬심 고백…'외모 바꾸자' 제안에 \"하관을 바꾸고 싶다\"",
+     "출처": "Chosunbiz",
+     "주소": "https://biz.chosun.com/entertainment/tv/2026/12/12/MMZWMMDFGE4TMNDCMFRTMMJYMM/"
     },
     {
-     "제목": "동물원 탈출한 인도 '살인 호랑이'…코끼리·드론 총동원했는데, 주민 공포감만 커졌다",
-     "출처": "전자신문",
-     "주소": "https://www.etnews.com/20261211000230"
+     "제목": "로몬, '놀토' 김동현 외모에 반했다? \"눈이랑 하관 바꾸고 싶어\"",
+     "출처": "뉴스1",
+     "주소": "https://www.news1.kr/entertain/broadcast-tv/6384839"
+    }
+   ],
+   "금기": false
+  },
+  {
+   "말": "기온",
+   "검색량": "200+",
+   "날짜": "Sat, 12 Dec 2026 03:10:00 -0800",
+   "뉴스": [
+    {
+     "제목": "[오늘 날씨] 비 온 뒤 기온 '뚝'…아침 최저 영하 5도 '쌀쌀'",
+     "출처": "머니투데이",
+     "주소": "https://www.mt.co.kr/society/2026/12/12/2026121117231032978"
+    },
+    {
+     "제목": "[날씨/XR] '쌀쌀'한 주말 계속…곳곳 비·눈 쏟아져",
+     "출처": "SBS 뉴스",
+     "주소": "https://news.sbs.co.kr/news/endPage.do?news_id=N1008890049"
+    }
+   ],
+   "금기": false
+  },
+  {
+   "말": "가능한 사랑",
+   "검색량": "100+",
+   "날짜": "Sat, 12 Dec 2026 03:10:00 -0800",
+   "뉴스": [
+    {
+     "제목": "“‘기생충’보다 더 깊은 감동”···이창동의 ‘가능한 사랑’ BBC 올해 최고의 영화 26편에 선정",
+     "출처": "경향신문",
+     "주소": "https://www.khan.co.kr/article/202612121555001"
+    },
+    {
+     "제목": "‘가능한 사랑’, BBC ‘올해 최고의 영화 26편’ 선정",
+     "출처": "조선일보",
+     "주소": "https://www.chosun.com/culture-life/culture_general/2026/12/12/MC6Q4QYQHBFDJBGKHIPEPYILIA/"
+    }
+   ],
+   "금기": false
+  },
+  {
+   "말": "아시아나항공",
+   "검색량": "500+",
+   "날짜": "Sat, 12 Dec 2026 03:00:00 -0800",
+   "뉴스": [
+    {
+     "제목": "“굿바이 아시아나항공”…38년 만에 찍는 마침표, 통합 이후에는",
+     "출처": "매일경제",
+     "주소": "https://www.mk.co.kr/news/business/12232109"
+    },
+    {
+     "제목": "\"아시아나 이제 안녕\"…38년 비행 마치고 16일 김포공항에 마지막 착륙",
+     "출처": "JTBC",
+     "주소": "https://news.jtbc.co.kr/video/NB12332051"
+    }
+   ],
+   "금기": false
+  },
+  {
+   "말": "대한민국 우주항공청",
+   "검색량": "100+",
+   "날짜": "Sat, 12 Dec 2026 03:00:00 -0800",
+   "뉴스": [],
+   "금기": false
+  },
+  {
+   "말": "세르비아",
+   "검색량": "200+",
+   "날짜": "Sat, 12 Dec 2026 03:00:00 -0800",
+   "뉴스": [
+    {
+     "제목": "세르비아 폭발물 공장서 폭발 사고‥3백 명 부상",
+     "출처": "MBC 뉴스",
+     "주소": "https://imnews.imbc.com/replay/2026/nwdesk/article/10000104_37004.html"
+    },
+    {
+     "제목": "모두가 잠든 새벽 3시 ‘쾅쾅쾅’ 연쇄 폭발···세르비아 폭약 제조 공장서 대규모 폭발, 300여 명 부상",
+     "출처": "경향신문",
+     "주소": "https://www.khan.co.kr/article/202612121655001"
     }
    ],
    "금기": true
   },
   {
-   "말": "nba",
+   "말": "하루",
    "검색량": "200+",
-   "날짜": "Thu, 10 Dec 2026 22:10:00 -0800",
+   "날짜": "Sat, 12 Dec 2026 02:40:00 -0800",
    "뉴스": [
     {
-     "제목": "Cleveland Cavaliers vs Miami Heat Dec 10, 2026 Box Scores",
-     "출처": "NBA.com",
-     "주소": "https://www.nba.com/game/cle-vs-mia-0022601220/box-score"
+     "제목": "단독 인사평가 캐묻고 \"배신자들\"...금호타이어 \"조사 협조할 것\"",
+     "출처": "YTN",
+     "주소": "https://www.ytn.co.kr/_ln/0103_202612121651534639"
     },
     {
-     "제목": "Toronto Raptors vs Milwaukee Bucks Dec 10, 2026 Box Scores",
-     "출처": "NBA.com",
-     "주소": "https://www.nba.com/game/tor-vs-mil-0022601221/box-score"
+     "제목": "회사 화장실에서 쓰러진 채 발견된 금호타이어 직원, 병원 이송 하루 만에 숨져",
+     "출처": "경향신문",
+     "주소": "https://www.khan.co.kr/article/202612121150001"
     }
    ],
-   "금기": false
+   "금기": true
   },
   {
-   "말": "네일",
+   "말": "유영우",
    "검색량": "200+",
-   "날짜": "Thu, 10 Dec 2026 21:50:00 -0800",
+   "날짜": "Sat, 12 Dec 2026 02:20:00 -0800",
    "뉴스": [
     {
-     "제목": "‘낭만의 동행’ KIA, 네일의 연봉 양보로 외국인 3인 전원 잔류",
-     "출처": "KBS 뉴스",
-     "주소": "https://news.kbs.co.kr/news/view.do?ncd=8736549"
+     "제목": "놀면 뭐하니?",
+     "출처": "MBC",
+     "주소": "https://m.imbc.com/VOD/VodView?progCode=1004711100000100000&broadcastID=1004711101385100006&type=Clip"
     },
     {
-     "제목": "KIA 타이거즈, 해럴드 카스트로 130만 달러에 잔류 확정…21홈런 강타자와 우승 도전",
+     "제목": "‘놀면 뭐하니?’ 1995년 감성 부활…MBC 서울가요제 본선 무대 개막",
      "출처": "제민일보",
-     "주소": "http://www.jemin.com/news/articleView.html?idxno=851292"
+     "주소": "http://www.jemin.com/news/articleView.html?idxno=851354"
     }
    ],
    "금기": false
   },
   {
-   "말": "안세영 경기",
-   "검색량": "100+",
-   "날짜": "Thu, 10 Dec 2026 21:50:00 -0800",
-   "뉴스": [
-    {
-     "제목": "안세영, 中 왕즈이에 0대2 충격패…58연승 무산·시즌 12승 신기록도 불발",
-     "출처": "조선일보",
-     "주소": "https://www.chosun.com/international/international_general/2026/12/11/5HQH4HCJZRGERKWHI6TZO7CLSM/"
-    },
-    {
-     "제목": "안세영, '왕중왕전'서 왕즈이에 0-2 충격패…57연승 마감(종합)",
-     "출처": "연합뉴스",
-     "주소": "https://www.yna.co.kr/view/AKR20261211091651007"
-    }
-   ],
-   "금기": false
-  },
-  {
-   "말": "카를로스 테베스",
-   "검색량": "500+",
-   "날짜": "Thu, 10 Dec 2026 21:30:00 -0800",
-   "뉴스": [
-    {
-     "제목": "박지성, 메시와 뛴다…맨유 옛 동료 테베스 은퇴경기 초청",
-     "출처": "KBS 뉴스",
-     "주소": "https://news.kbs.co.kr/news/view.do?ncd=8736158"
-    },
-    {
-     "제목": "메시·부폰과 한 팀! “PARK, 韓 축구 레전드+퍼거슨 맨유 핵심 선수” 주관사 극찬 속 테베스 고별전 ‘예상...",
-     "출처": "스포츠경향",
-     "주소": "https://sports.khan.co.kr/article/202612111513003"
-    }
-   ],
-   "금기": false
-  },
-  {
-   "말": "수사",
-   "검색량": "500+",
-   "날짜": "Thu, 10 Dec 2026 21:20:00 -0800",
-   "뉴스": [
-    {
-     "제목": "수사받는 피의자와 해외 골프여행 의혹… 부안경찰서 경감 감찰",
-     "출처": "조선일보",
-     "주소": "https://www.chosun.com/national/incident/2026/12/11/Q5C7JIT5X5HC7HZQSVJJYVQ7TI/"
-    },
-    {
-     "제목": "전북경찰, 수사 피의자와 '골프 의혹' 경찰관 감찰 조사",
-     "출처": "연합뉴스",
-     "주소": "https://www.yna.co.kr/view/AKR20261211086600055"
-    }
-   ],
-   "금기": false
-  },
-  {
-   "말": "마이클 조던",
+   "말": "최예나",
    "검색량": "200+",
-   "날짜": "Thu, 10 Dec 2026 21:20:00 -0800",
+   "날짜": "Sat, 12 Dec 2026 02:10:00 -0800",
    "뉴스": [
     {
-     "제목": "2500원 주고 샀는데…42년 뒤 7억4000만원 된 '조던 잡지' [타이밍이 예술]",
-     "출처": "한국경제",
-     "주소": "https://www.hankyung.com/article/2026121140987"
-    },
-    {
-     "제목": "'마이클 조던' 데뷔 담은 美 잡지, 7억원에 낙찰돼",
-     "출처": "아시아경제",
-     "주소": "https://view.asiae.co.kr/article/2026121114121333090"
+     "제목": "유재석도 놀라…5세대 보이그룹 멤버, 생각지도 못한 야망 꺼냈다 (놀뭐)",
+     "출처": "xportsnews.com",
+     "주소": "https://www.xportsnews.com/article/2226043"
     }
    ],
    "금기": false
   },
   {
-   "말": "인권",
-   "검색량": "500+",
-   "날짜": "Thu, 10 Dec 2026 21:10:00 -0800",
+   "말": "도경완",
+   "검색량": "200+",
+   "날짜": "Sat, 12 Dec 2026 01:10:00 -0800",
    "뉴스": [
     {
-     "제목": "오산시, 4년 연속 경기도 '인권행정 우수 자치단체'",
-     "출처": "뉴시스",
-     "주소": "https://www.newsis.com/view/NISX20261211_0003905361"
+     "제목": "'가난 코스프레 논란' 도경완, 이번엔 한정판 시계 자랑",
+     "출처": "머니투데이",
+     "주소": "https://www.mt.co.kr/entertainment/2026/12/12/2026121213304719412"
     },
     {
-     "제목": "이재준 수원시장, “시민 누구나 일상에서 인권 누리게 할 것”",
-     "출처": "기호일보",
-     "주소": "https://www.kihoilbo.co.kr/news/articleView.html?idxno=3043865"
-    }
-   ],
-   "금기": false
-  },
-  {
-   "말": "권역 응급 의료 센터",
-   "검색량": "1000+",
-   "날짜": "Thu, 10 Dec 2026 21:00:00 -0800",
-   "뉴스": [
-    {
-     "제목": "권역응급센터 14곳 ‘A등급’ 29곳 ‘B등급’",
-     "출처": "데일리메디",
-     "주소": "https://dailymedi.com/news/news_view.php?wr_id=943590"
-    },
-    {
-     "제목": "응급실 중증환자 진료 개선‥의료취약지 인력난은 심화",
-     "출처": "MBC 뉴스",
-     "주소": "https://imnews.imbc.com/news/2026/society/article/6872712_36918.html"
-    }
-   ],
-   "금기": false
-  },
-  {
-   "말": "서울 경전철 위례신사선",
-   "검색량": "1000+",
-   "날짜": "Thu, 10 Dec 2026 21:00:00 -0800",
-   "뉴스": [
-    {
-     "제목": "GTX-D·E·F 구축 등 신규 철도 75개 103조 원 투자",
-     "출처": "K-공감",
-     "주소": "https://gonggam.korea.kr/newsContentView.es?mid=a10201000000&section_id=NCCD_POLICY&news_id=fa7353bf-f98d-4a05-92d0-931aa2e1b690"
-    },
-    {
-     "제목": "첫삽도 안 떴는데… 수원은 벌써 ‘역 쟁탈전’",
-     "출처": "기호일보",
-     "주소": "https://www.kihoilbo.co.kr/news/articleView.html?idxno=3043811"
+     "제목": "[스경X이슈] ‘가난 코스프레 논란’ 도경완, 이번엔 400만원 日시계 자랑…“남자는 한정판에 열광”",
+     "출처": "스포츠경향",
+     "주소": "https://sports.khan.co.kr/article/202612121528003"
     }
    ],
    "금기": false
@@ -1730,9 +1711,9 @@
   "다시확인": []
  },
  "일반인기": {
-  "수집일": "2026-12-11",
-  "수집시각": "2026-12-11 17:13",
-  "쓸수있는날까지": "2026-12-18",
+  "수집일": "2026-12-12",
+  "수집시각": "2026-12-12 21:21",
+  "쓸수있는날까지": "2026-12-19",
   "읽는법": "환기 글(주 7편 중 1~2편)의 첫 줄 화두는 「목록」에서 「금지」가 아닌 것만 고른다. 수집일부터 7일 넘은 화두는 쓰지 않는다. 사람 이름은 쓰지 않고 작품·행사명만. 비극을 우스개로 쓰지 않는다. 규칙: mk/채널기준.md 8절.",
   "출처상태": {
    "구글 트렌드 급상승": "ok 10개",
@@ -1743,16 +1724,143 @@
   },
   "목록": [
    {
-    "말": "코스피 5% 급락 마감",
-    "분류": "명절·행사",
-    "점수": 8,
+    "말": "로몬",
+    "분류": "기타",
+    "점수": 10,
     "출처": [
-     "시그널 3위"
+     "구글 1위"
     ],
-    "수집일": "2026-12-11",
+    "수집일": "2026-12-12",
     "뉴스": [
      {
-      "제목": "\"이대로 연말까지 버텨야 하나\"…코스피 5% 급락, 다음 주가 고비",
+      "제목": "로몬, 김동현 향한 팬심 고백…'외모 바꾸자' 제안에 \"하관을 바꾸고 싶다\"",
+      "출처": "Chosunbiz"
+     },
+     {
+      "제목": "로몬, '놀토' 김동현 외모에 반했다? \"눈이랑 하관 바꾸고 싶어\"",
+      "출처": "뉴스1"
+     }
+    ],
+    "금지": false,
+    "금지이유": []
+   },
+   {
+    "말": "기온",
+    "분류": "날씨",
+    "점수": 9,
+    "출처": [
+     "구글 2위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "[오늘 날씨] 비 온 뒤 기온 '뚝'…아침 최저 영하 5도 '쌀쌀'",
+      "출처": "머니투데이"
+     },
+     {
+      "제목": "[날씨/XR] '쌀쌀'한 주말 계속…곳곳 비·눈 쏟아져",
+      "출처": "SBS 뉴스"
+     }
+    ],
+    "금지": false,
+    "금지이유": []
+   },
+   {
+    "말": "지예은♥바타 결혼식 공개 사회 유재석 축가 김종국",
+    "분류": "기타",
+    "점수": 9,
+    "출처": [
+     "시그널 2위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
+    "금지": false,
+    "금지이유": []
+   },
+   {
+    "말": "보롬왓은 이미 크리스마스",
+    "분류": "명절·행사",
+    "점수": 9,
+    "출처": [
+     "네이트 2위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
+    "금지": false,
+    "금지이유": []
+   },
+   {
+    "말": "아시아나항공",
+    "분류": "기타",
+    "점수": 7,
+    "출처": [
+     "구글 4위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "“굿바이 아시아나항공”…38년 만에 찍는 마침표, 통합 이후에는",
+      "출처": "매일경제"
+     },
+     {
+      "제목": "\"아시아나 이제 안녕\"…38년 비행 마치고 16일 김포공항에 마지막 착륙",
+      "출처": "JTBC"
+     }
+    ],
+    "금지": false,
+    "금지이유": []
+   },
+   {
+    "말": "지예은♥바타 오늘 결혼식",
+    "분류": "기타",
+    "점수": 7,
+    "출처": [
+     "네이트 4위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
+    "금지": false,
+    "금지이유": []
+   },
+   {
+    "말": "대한민국 우주항공청",
+    "분류": "기타",
+    "점수": 6,
+    "출처": [
+     "구글 5위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
+    "금지": false,
+    "금지이유": []
+   },
+   {
+    "말": "굿파트너 2",
+    "분류": "기타",
+    "점수": 6,
+    "출처": [
+     "네이트 5위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
+    "금지": false,
+    "금지이유": []
+   },
+   {
+    "말": "형님 한준호입니다",
+    "분류": "기타",
+    "점수": 6,
+    "출처": [
+     "네이버 많이 본 뉴스 제목 2건"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "\"형님, 한준호입니다\" 정면 돌파‥임명 강행 기류에 '우려'",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "\"형님 한준호입니다\" 문자 돌리고 이틀째 '침묵'…與 청문위원 \"당내 기류 반반\"",
       "출처": "네이버 많이 본 뉴스"
      }
     ],
@@ -1760,187 +1868,65 @@
     "금지이유": []
    },
    {
-    "말": "코스피 5.4% 급락",
-    "분류": "명절·행사",
-    "점수": 8,
+    "말": "놀면 뭐하니",
+    "분류": "기타",
+    "점수": 5,
     "출처": [
-     "네이트 3위"
+     "네이트 6위"
     ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "\"이대로 연말까지 버텨야 하나\"…코스피 5% 급락, 다음 주가 고비",
-      "출처": "네이버 많이 본 뉴스"
-     }
-    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
     "금지": false,
     "금지이유": []
    },
    {
-    "말": "마이클 조던",
+    "말": "공동 4위 진입",
     "분류": "기타",
     "점수": 4,
     "출처": [
-     "구글 7위"
+     "시그널 7위"
     ],
-    "수집일": "2026-12-11",
+    "수집일": "2026-12-12",
     "뉴스": [
      {
-      "제목": "2500원 주고 샀는데…42년 뒤 7억4000만원 된 '조던 잡지' [타이밍이 예술]",
-      "출처": "한국경제"
-     },
-     {
-      "제목": "'마이클 조던' 데뷔 담은 美 잡지, 7억원에 낙찰돼",
-      "출처": "아시아경제"
+      "제목": "“공동현관 뚫렸다” 풀무원 57만명 개인정보 유출 사과",
+      "출처": "네이버 많이 본 뉴스"
      }
     ],
     "금지": false,
     "금지이유": []
    },
    {
-    "말": "김수현, 지뢰 부상장병에 3억 기부",
+    "말": "광화문 미디어파사드 사로잡다",
     "분류": "기타",
     "점수": 4,
     "출처": [
      "네이트 7위"
     ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "수색대 출신 김수현, 'DMZ 지뢰' 부상 장병들에 3억원 기부",
-      "출처": "네이버 많이 본 뉴스"
-     }
-    ],
-    "금지": false,
-    "금지이유": []
-   },
-   {
-    "말": "카디프생명 인수 계약",
-    "분류": "기타",
-    "점수": 3,
-    "출처": [
-     "네이트 8위"
-    ],
-    "수집일": "2026-12-11",
+    "수집일": "2026-12-12",
     "뉴스": [],
     "금지": false,
     "금지이유": []
    },
    {
-    "말": "김수현 3억 기부",
+    "말": "탄핵 반대",
     "분류": "기타",
-    "점수": 2,
+    "점수": 12,
     "출처": [
-     "시그널 9위"
+     "네이버 많이 본 뉴스 제목 4건"
     ],
-    "수집일": "2026-12-11",
+    "수집일": "2026-12-12",
     "뉴스": [
      {
-      "제목": "수색대 출신 김수현, 'DMZ 지뢰' 부상 장병들에 3억원 기부",
-      "출처": "네이버 많이 본 뉴스"
-     }
-    ],
-    "금지": false,
-    "금지이유": []
-   },
-   {
-    "말": "제5회 한국은행-대한상공회의소 공동세미나",
-    "분류": "기타",
-    "점수": 2,
-    "출처": [
-     "네이트 9위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [],
-    "금지": false,
-    "금지이유": []
-   },
-   {
-    "말": "서울 경전철 위례신사선",
-    "분류": "기타",
-    "점수": 1,
-    "출처": [
-     "구글 10위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "GTX-D·E·F 구축 등 신규 철도 75개 103조 원 투자",
-      "출처": "K-공감"
-     },
-     {
-      "제목": "첫삽도 안 떴는데… 수원은 벌써 ‘역 쟁탈전’",
-      "출처": "기호일보"
-     }
-    ],
-    "금지": false,
-    "금지이유": []
-   },
-   {
-    "말": "장동혁 대표의 규탄 발언",
-    "분류": "기타",
-    "점수": 1,
-    "출처": [
-     "네이트 10위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [],
-    "금지": false,
-    "금지이유": []
-   },
-   {
-    "말": "호랑이",
-    "분류": "기타",
-    "점수": 16,
-    "출처": [
-     "구글 1위",
-     "시그널 5위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "인도 동물원서 ‘살인 전력’ 호랑이 탈출…주민들 닷새째 공포 [잇슈 SNS]",
-      "출처": "KBS 뉴스"
-     },
-     {
-      "제목": "동물원 탈출한 인도 '살인 호랑이'…코끼리·드론 총동원했는데, 주민 공포감만 커졌다",
-      "출처": "전자신문"
-     }
-    ],
-    "금지": true,
-    "금지이유": [
-     "붙은 뉴스가 비극·정치(「살인」)"
-    ]
-   },
-   {
-    "말": "헌재의 조희대 탄핵심판 논의",
-    "분류": "기타",
-    "점수": 10,
-    "출처": [
-     "시그널 1위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [],
-    "금지": true,
-    "금지이유": [
-     "금지어 「탄핵」"
-    ]
-   },
-   {
-    "말": "헌재 조희대 탄핵심판 시작",
-    "분류": "기타",
-    "점수": 10,
-    "출처": [
-     "네이트 1위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "헌재, 曺탄핵심판 주심 배당…14일 첫 재판관회의서 전담팀 논의",
+      "제목": "대학가엔 '탄핵 반대' 대자보 줄줄이…서초동선 \"파면하라\"",
       "출처": "네이버 많이 본 뉴스"
      },
      {
-      "제목": "헌재, 조희대 탄핵심판 주심 배당‥14일 재판관회의",
+      "제목": "민주 \"'탄핵 반대' 대학가 시국선언 경청할 것\"‥내용엔 반박",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "[속보] 2년 전 계엄 규탄 앞장선 대학생들, 이번엔 대법원장 탄핵 반대…“삼권분립 지켜야”",
       "출처": "네이버 많이 본 뉴스"
      }
     ],
@@ -1951,21 +1937,159 @@
     ]
    },
    {
-    "말": "nba",
-    "분류": "스포츠",
-    "점수": 9,
+    "말": "조희대 탄핵",
+    "분류": "기타",
+    "점수": 12,
     "출처": [
-     "구글 2위"
+     "네이버 많이 본 뉴스 제목 4건"
     ],
-    "수집일": "2026-12-11",
+    "수집일": "2026-12-12",
     "뉴스": [
      {
-      "제목": "Cleveland Cavaliers vs Miami Heat Dec 10, 2026 Box Scores",
-      "출처": "NBA.com"
+      "제목": "‘노무현 사위’ 곽상언 “조희대 탄핵, 李 대통령 정치적 원칙 맞나 따져봐야”",
+      "출처": "네이버 많이 본 뉴스"
      },
      {
-      "제목": "Toronto Raptors vs Milwaukee Bucks Dec 10, 2026 Box Scores",
-      "출처": "NBA.com"
+      "제목": "‘조희대 대법원장 탄핵소추’에 대학가 시국선언 잇따라",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "\"침묵하지 말라\"…대학가 이어 고등학교 계정에서도 '조희대 탄핵' 비판",
+      "출처": "네이버 많이 본 뉴스"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "금지어 「탄핵」",
+     "붙은 뉴스가 비극·정치(「탄핵」)",
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "대법원장 탄핵",
+    "분류": "스포츠",
+    "점수": 12,
+    "출처": [
+     "네이버 많이 본 뉴스 제목 4건"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "조국 \"대법원장 탄핵 후가 골든타임..법원행정처 폐지해야\"",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "[속보] 2년 전 계엄 규탄 앞장선 대학생들, 이번엔 대법원장 탄핵 반대…“삼권분립 지켜야”",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "‘조희대 대법원장 탄핵소추’에 대학가 시국선언 잇따라",
+      "출처": "네이버 많이 본 뉴스"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "금지어 「대법원」",
+     "붙은 뉴스가 비극·정치(「대법원」)",
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "송혜교 아역 흡연 논란",
+    "분류": "기타",
+    "점수": 10,
+    "출처": [
+     "시그널 1위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
+    "금지": true,
+    "금지이유": [
+     "금지어 「논란」",
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "송혜교 천천히 강렬하게 비판받다",
+    "분류": "기타",
+    "점수": 10,
+    "출처": [
+     "네이트 1위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
+    "금지": true,
+    "금지이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "하루",
+    "분류": "기타",
+    "점수": 9,
+    "출처": [
+     "구글 7위",
+     "시그널 6위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "단독 인사평가 캐묻고 \"배신자들\"...금호타이어 \"조사 협조할 것\"",
+      "출처": "YTN"
+     },
+     {
+      "제목": "회사 화장실에서 쓰러진 채 발견된 금호타이어 직원, 병원 이송 하루 만에 숨져",
+      "출처": "경향신문"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "붙은 뉴스가 비극·정치(「숨져」)"
+    ]
+   },
+   {
+    "말": "대학 시국선언",
+    "분류": "기타",
+    "점수": 9,
+    "출처": [
+     "네이버 많이 본 뉴스 제목 3건"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "민주 \"'탄핵 반대' 대학가 시국선언 경청할 것\"‥내용엔 반박",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "‘탄핵반대 대학가 시국선언’에…민주 “정당한 견제”·국힘 “국민 명령 들어야”",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "‘조희대 대법원장 탄핵소추’에 대학가 시국선언 잇따라",
+      "출처": "네이버 많이 본 뉴스"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "붙은 뉴스가 비극·정치(「탄핵」)"
+    ]
+   },
+   {
+    "말": "가능한 사랑",
+    "분류": "영화",
+    "점수": 8,
+    "출처": [
+     "구글 3위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "“‘기생충’보다 더 깊은 감동”···이창동의 ‘가능한 사랑’ BBC 올해 최고의 영화 26편에 선정",
+      "출처": "경향신문"
+     },
+     {
+      "제목": "‘가능한 사랑’, BBC ‘올해 최고의 영화 26편’ 선정",
+      "출처": "조선일보"
      }
     ],
     "금지": true,
@@ -1974,21 +2098,246 @@
     ]
    },
    {
-    "말": "네일",
-    "분류": "스포츠",
-    "점수": 9,
+    "말": "모두의 AI 함께 키우자",
+    "분류": "기타",
+    "점수": 8,
     "출처": [
-     "구글 3위",
-     "시그널 10위"
+     "시그널 3위"
     ],
-    "수집일": "2026-12-11",
+    "수집일": "2026-12-12",
+    "뉴스": [],
+    "금지": true,
+    "금지이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "양지은, 사랑이 온다 OST 발매",
+    "분류": "기타",
+    "점수": 8,
+    "출처": [
+     "네이트 3위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
+    "금지": true,
+    "금지이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "세르비아 폭발물 공장 폭발",
+    "분류": "기타",
+    "점수": 7,
+    "출처": [
+     "시그널 4위"
+    ],
+    "수집일": "2026-12-12",
     "뉴스": [
      {
-      "제목": "‘낭만의 동행’ KIA, 네일의 연봉 양보로 외국인 3인 전원 잔류",
-      "출처": "KBS 뉴스"
+      "제목": "모두가 잠든 새벽 3시 ‘쾅쾅쾅’ 연쇄 폭발···세르비아 폭약 제조 공장서 대규모 폭발, 300여 명 부상",
+      "출처": "네이버 많이 본 뉴스"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "금지어 「폭발」",
+     "붙은 뉴스가 비극·정치(「폭발」)"
+    ]
+   },
+   {
+    "말": "파타야 한국인 사망",
+    "분류": "기타",
+    "점수": 6,
+    "출처": [
+     "시그널 5위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
+    "금지": true,
+    "금지이유": [
+     "금지어 「사망」"
+    ]
+   },
+   {
+    "말": "금은방서 천만",
+    "분류": "영화",
+    "점수": 6,
+    "출처": [
+     "네이버 많이 본 뉴스 제목 2건"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "가평 금은방서 3천만 원어치 귀금속 훔친 50대 남성 검거‥경찰 \"여죄 조사 중\"",
+      "출처": "네이버 많이 본 뉴스"
      },
      {
-      "제목": "KIA 타이거즈, 해럴드 카스트로 130만 달러에 잔류 확정…21홈런 강타자와 우승 도전",
+      "제목": "가평 금은방서 3천만 원 상당 귀금속 훔친 50대 검거",
+      "출처": "네이버 많이 본 뉴스"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "귀금속 훔친",
+    "분류": "영화",
+    "점수": 6,
+    "출처": [
+     "네이버 많이 본 뉴스 제목 2건"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "가평 금은방서 3천만 원어치 귀금속 훔친 50대 남성 검거‥경찰 \"여죄 조사 중\"",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "가평 금은방서 3천만 원 상당 귀금속 훔친 50대 검거",
+      "출처": "네이버 많이 본 뉴스"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "가평 금은방서",
+    "분류": "영화",
+    "점수": 6,
+    "출처": [
+     "네이버 많이 본 뉴스 제목 2건"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "가평 금은방서 3천만 원어치 귀금속 훔친 50대 남성 검거‥경찰 \"여죄 조사 중\"",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "가평 금은방서 3천만 원 상당 귀금속 훔친 50대 검거",
+      "출처": "네이버 많이 본 뉴스"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "노무현 추도사대",
+    "분류": "기타",
+    "점수": 6,
+    "출처": [
+     "네이버 많이 본 뉴스 제목 2건"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "곽상언, “李, 노무현 추도사대로 정치하시길”",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "與 유일한 반대표 곽상언, 이 대통령에 \"노무현 추도사대로 정치했는지 돌아봐야\"",
+      "출처": "네이버 많이 본 뉴스"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "붙은 뉴스가 비극·정치(「대통령」)",
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "천만",
+    "분류": "영화",
+    "점수": 6,
+    "출처": [
+     "네이버 많이 본 뉴스 제목 2건"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "가평 금은방서 3천만 원어치 귀금속 훔친 50대 남성 검거‥경찰 \"여죄 조사 중\"",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "가평 금은방서 3천만 원 상당 귀금속 훔친 50대 검거",
+      "출처": "네이버 많이 본 뉴스"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "골든타임",
+    "분류": "스포츠",
+    "점수": 6,
+    "출처": [
+     "네이버 많이 본 뉴스 제목 2건"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "조국 \"대법원장 탄핵 후가 골든타임..법원행정처 폐지해야\"",
+      "출처": "네이버 많이 본 뉴스"
+     },
+     {
+      "제목": "[뉴스더] 낙마 골든타임?",
+      "출처": "네이버 많이 본 뉴스"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "붙은 뉴스가 비극·정치(「대법원」)",
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "세르비아",
+    "분류": "기타",
+    "점수": 5,
+    "출처": [
+     "구글 6위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "세르비아 폭발물 공장서 폭발 사고‥3백 명 부상",
+      "출처": "MBC 뉴스"
+     },
+     {
+      "제목": "모두가 잠든 새벽 3시 ‘쾅쾅쾅’ 연쇄 폭발···세르비아 폭약 제조 공장서 대규모 폭발, 300여 명 부상",
+      "출처": "경향신문"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "붙은 뉴스가 비극·정치(「폭발」)"
+    ]
+   },
+   {
+    "말": "유영우",
+    "분류": "연예·음악",
+    "점수": 5,
+    "출처": [
+     "구글 8위",
+     "시그널 9위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "놀면 뭐하니?",
+      "출처": "MBC"
+     },
+     {
+      "제목": "‘놀면 뭐하니?’ 1995년 감성 부활…MBC 서울가요제 본선 무대 개막",
       "출처": "제민일보"
      }
     ],
@@ -1998,127 +2347,90 @@
     ]
    },
    {
-    "말": "안세영, 월드투어 충격패",
-    "분류": "드라마·방송",
-    "점수": 9,
-    "출처": [
-     "시그널 2위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "안세영, 中 왕즈이에 0대2 충격패…58연승 무산·시즌 12승 신기록도 불발",
-      "출처": "네이버 많이 본 뉴스"
-     }
-    ],
-    "금지": true,
-    "금지이유": [
-     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "안세영, 73승 2패에도 탈락",
-    "분류": "드라마·방송",
-    "점수": 9,
-    "출처": [
-     "네이트 2위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "안세영, 中 왕즈이에 0대2 충격패…58연승 무산·시즌 12승 신기록도 불발",
-      "출처": "네이버 많이 본 뉴스"
-     }
-    ],
-    "금지": true,
-    "금지이유": [
-     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "안세영 경기",
-    "분류": "스포츠",
-    "점수": 7,
-    "출처": [
-     "구글 4위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "안세영, 中 왕즈이에 0대2 충격패…58연승 무산·시즌 12승 신기록도 불발",
-      "출처": "조선일보"
-     },
-     {
-      "제목": "안세영, '왕중왕전'서 왕즈이에 0-2 충격패…57연승 마감(종합)",
-      "출처": "연합뉴스"
-     }
-    ],
-    "금지": true,
-    "금지이유": [
-     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "한준호 사퇴 요구 신뢰성 의문",
+    "말": "한준호, 미국서 보안 우려 제기",
     "분류": "기타",
-    "점수": 7,
+    "점수": 3,
     "출처": [
-     "시그널 4위"
+     "시그널 8위"
     ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "'한준호 논란'에…\"습관이죠?\" 뜻밖 소환된 이 대통령 글",
-      "출처": "네이버 많이 본 뉴스"
-     },
-     {
-      "제목": "한준호 논란 속 李 과거 글 소환... “정치에서 가장 나쁜 건 거짓말”",
-      "출처": "네이버 많이 본 뉴스"
-     }
-    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
     "금지": true,
     "금지이유": [
-     "붙은 뉴스가 비극·정치(「대통령」)"
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
     ]
    },
    {
-    "말": "천대엽 권한대행 참담한 심정",
+    "말": "한준호 외교성과 보안 우려",
     "분류": "기타",
-    "점수": 7,
+    "점수": 3,
     "출처": [
-     "네이트 4위"
+     "네이트 8위"
     ],
-    "수집일": "2026-12-11",
+    "수집일": "2026-12-12",
     "뉴스": [
      {
-      "제목": "[속보] 초유의 대법원장 탄핵에 긴급 대법관회의… 천대엽 \"참담한 심정\"",
+      "제목": "\"형님, 한준호입니다\" 정면 돌파‥임명 강행 기류에 '우려'",
       "출처": "네이버 많이 본 뉴스"
      },
      {
-      "제목": "천대엽 대법원장 대행 \"탄핵소추 참담‥사법부 공백 최소화\"",
+      "제목": "\"형님 한준호입니다\" 문자 돌리고 이틀째 '침묵'…與 청문위원 \"당내 기류 반반\"",
       "출처": "네이버 많이 본 뉴스"
      }
     ],
     "금지": true,
     "금지이유": [
-     "붙은 뉴스가 비극·정치(「탄핵」)"
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
     ]
    },
    {
-    "말": "카를로스 테베스",
-    "분류": "스포츠",
-    "점수": 6,
+    "말": "최예나",
+    "분류": "기타",
+    "점수": 2,
     "출처": [
-     "구글 5위"
+     "구글 9위"
     ],
-    "수집일": "2026-12-11",
+    "수집일": "2026-12-12",
     "뉴스": [
      {
-      "제목": "박지성, 메시와 뛴다…맨유 옛 동료 테베스 은퇴경기 초청",
-      "출처": "KBS 뉴스"
+      "제목": "유재석도 놀라…5세대 보이그룹 멤버, 생각지도 못한 야망 꺼냈다 (놀뭐)",
+      "출처": "xportsnews.com"
+     }
+    ],
+    "금지": true,
+    "금지이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "김선근 아나운서",
+    "분류": "기타",
+    "점수": 2,
+    "출처": [
+     "네이트 9위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
+    "금지": true,
+    "금지이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "도경완",
+    "분류": "기타",
+    "점수": 1,
+    "출처": [
+     "구글 10위"
+    ],
+    "수집일": "2026-12-12",
+    "뉴스": [
+     {
+      "제목": "'가난 코스프레 논란' 도경완, 이번엔 한정판 시계 자랑",
+      "출처": "머니투데이"
      },
      {
-      "제목": "메시·부폰과 한 팀! “PARK, 韓 축구 레전드+퍼거슨 맨유 핵심 선수” 주관사 극찬 속 테베스 고별전 ‘예상...",
+      "제목": "[스경X이슈] ‘가난 코스프레 논란’ 도경완, 이번엔 400만원 日시계 자랑…“남자는 한정판에 열광”",
       "출처": "스포츠경향"
      }
     ],
@@ -2128,338 +2440,242 @@
     ]
    },
    {
-    "말": "한준호 청문회와 비전",
+    "말": "제주항공 참사 합동천도재",
     "분류": "기타",
-    "점수": 6,
+    "점수": 1,
     "출처": [
-     "네이트 5위"
+     "시그널 10위"
     ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "'한준호 논란'에…\"습관이죠?\" 뜻밖 소환된 이 대통령 글",
-      "출처": "네이버 많이 본 뉴스"
-     },
-     {
-      "제목": "한준호 논란 속 李 과거 글 소환... “정치에서 가장 나쁜 건 거짓말”",
-      "출처": "네이버 많이 본 뉴스"
-     }
-    ],
-    "금지": true,
-    "금지이유": [
-     "붙은 뉴스가 비극·정치(「대통령」)"
-    ]
-   },
-   {
-    "말": "수사",
-    "분류": "스포츠",
-    "점수": 5,
-    "출처": [
-     "구글 6위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "수사받는 피의자와 해외 골프여행 의혹… 부안경찰서 경감 감찰",
-      "출처": "조선일보"
-     },
-     {
-      "제목": "전북경찰, 수사 피의자와 '골프 의혹' 경찰관 감찰 조사",
-      "출처": "연합뉴스"
-     }
-    ],
-    "금지": true,
-    "금지이유": [
-     "금지어 「수사」",
-     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "약수역 승용차 돌진 사고",
-    "분류": "기타",
-    "점수": 5,
-    "출처": [
-     "시그널 6위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "[속보] 약수역 사거리 60대가 몰던 차량 '돌진'…행인 2명 사망",
-      "출처": "네이버 많이 본 뉴스"
-     },
-     {
-      "제목": "약수역 사거리서 60대 운전자 몰던 승용차 돌진…2명 사망",
-      "출처": "네이버 많이 본 뉴스"
-     }
-    ],
-    "금지": true,
-    "금지이유": [
-     "금지어 「사고」",
-     "붙은 뉴스가 비극·정치(「사망」)"
-    ]
-   },
-   {
-    "말": "약수역 사고 사망",
-    "분류": "기타",
-    "점수": 5,
-    "출처": [
-     "네이트 6위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "[속보] 약수역 사거리 60대가 몰던 차량 '돌진'…행인 2명 사망",
-      "출처": "네이버 많이 본 뉴스"
-     },
-     {
-      "제목": "약수역 사거리서 60대 운전자 몰던 승용차 돌진…2명 사망",
-      "출처": "네이버 많이 본 뉴스"
-     }
-    ],
-    "금지": true,
-    "금지이유": [
-     "금지어 「사고」",
-     "붙은 뉴스가 비극·정치(「사망」)"
-    ]
-   },
-   {
-    "말": "민주당 국민의힘 고발",
-    "분류": "기타",
-    "점수": 4,
-    "출처": [
-     "시그널 7위"
-    ],
-    "수집일": "2026-12-11",
+    "수집일": "2026-12-12",
     "뉴스": [],
     "금지": true,
     "금지이유": [
-     "금지어 「민주당」"
+     "금지어 「참사」"
     ]
    },
    {
-    "말": "인권",
+    "말": "이창민 꺾고 우승",
     "분류": "스포츠",
-    "점수": 3,
+    "점수": 1,
     "출처": [
-     "구글 8위"
+     "네이트 10위"
     ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "오산시, 4년 연속 경기도 '인권행정 우수 자치단체'",
-      "출처": "뉴시스"
-     },
-     {
-      "제목": "이재준 수원시장, “시민 누구나 일상에서 인권 누리게 할 것”",
-      "출처": "기호일보"
-     }
-    ],
+    "수집일": "2026-12-12",
+    "뉴스": [],
     "금지": true,
     "금지이유": [
      "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "천대엽 대법원장 권한대행",
-    "분류": "기타",
-    "점수": 3,
-    "출처": [
-     "시그널 8위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "[속보] 초유의 대법원장 탄핵에 긴급 대법관회의… 천대엽 \"참담한 심정\"",
-      "출처": "네이버 많이 본 뉴스"
-     },
-     {
-      "제목": "천대엽 대법원장 대행 \"탄핵소추 참담‥사법부 공백 최소화\"",
-      "출처": "네이버 많이 본 뉴스"
-     }
-    ],
-    "금지": true,
-    "금지이유": [
-     "금지어 「대법원」",
-     "붙은 뉴스가 비극·정치(「탄핵」)"
-    ]
-   },
-   {
-    "말": "권역 응급 의료 센터",
-    "분류": "기타",
-    "점수": 2,
-    "출처": [
-     "구글 9위"
-    ],
-    "수집일": "2026-12-11",
-    "뉴스": [
-     {
-      "제목": "권역응급센터 14곳 ‘A등급’ 29곳 ‘B등급’",
-      "출처": "데일리메디"
-     },
-     {
-      "제목": "응급실 중증환자 진료 개선‥의료취약지 인력난은 심화",
-      "출처": "MBC 뉴스"
-     }
-    ],
-    "금지": true,
-    "금지이유": [
-     "금지어 「응급」"
     ]
    }
   ],
   "쓸수있음": [
-   "코스피 5% 급락 마감",
-   "코스피 5.4% 급락",
-   "마이클 조던",
-   "김수현, 지뢰 부상장병에 3억 기부",
-   "카디프생명 인수 계약",
-   "김수현 3억 기부",
-   "제5회 한국은행-대한상공회의소 공동세미나",
-   "서울 경전철 위례신사선",
-   "장동혁 대표의 규탄 발언"
+   "로몬",
+   "기온",
+   "지예은♥바타 결혼식 공개 사회 유재석 축가 김종국",
+   "보롬왓은 이미 크리스마스",
+   "아시아나항공",
+   "지예은♥바타 오늘 결혼식",
+   "대한민국 우주항공청",
+   "굿파트너 2",
+   "형님 한준호입니다",
+   "놀면 뭐하니",
+   "공동 4위 진입",
+   "광화문 미디어파사드 사로잡다"
   ],
   "걸러짐": [
    {
-    "말": "호랑이",
-    "이유": [
-     "붙은 뉴스가 비극·정치(「살인」)"
-    ]
-   },
-   {
-    "말": "헌재의 조희대 탄핵심판 논의",
-    "이유": [
-     "금지어 「탄핵」"
-    ]
-   },
-   {
-    "말": "헌재 조희대 탄핵심판 시작",
+    "말": "탄핵 반대",
     "이유": [
      "금지어 「탄핵」",
      "붙은 뉴스가 비극·정치(「탄핵」)"
     ]
    },
    {
-    "말": "nba",
+    "말": "조희대 탄핵",
     "이유": [
+     "금지어 「탄핵」",
+     "붙은 뉴스가 비극·정치(「탄핵」)",
      "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
     ]
    },
    {
-    "말": "네일",
-    "이유": [
-     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "안세영, 월드투어 충격패",
-    "이유": [
-     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "안세영, 73승 2패에도 탈락",
-    "이유": [
-     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "안세영 경기",
-    "이유": [
-     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "한준호 사퇴 요구 신뢰성 의문",
-    "이유": [
-     "붙은 뉴스가 비극·정치(「대통령」)"
-    ]
-   },
-   {
-    "말": "천대엽 권한대행 참담한 심정",
-    "이유": [
-     "붙은 뉴스가 비극·정치(「탄핵」)"
-    ]
-   },
-   {
-    "말": "카를로스 테베스",
-    "이유": [
-     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "한준호 청문회와 비전",
-    "이유": [
-     "붙은 뉴스가 비극·정치(「대통령」)"
-    ]
-   },
-   {
-    "말": "수사",
-    "이유": [
-     "금지어 「수사」",
-     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "약수역 승용차 돌진 사고",
-    "이유": [
-     "금지어 「사고」",
-     "붙은 뉴스가 비극·정치(「사망」)"
-    ]
-   },
-   {
-    "말": "약수역 사고 사망",
-    "이유": [
-     "금지어 「사고」",
-     "붙은 뉴스가 비극·정치(「사망」)"
-    ]
-   },
-   {
-    "말": "민주당 국민의힘 고발",
-    "이유": [
-     "금지어 「민주당」"
-    ]
-   },
-   {
-    "말": "인권",
-    "이유": [
-     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
-    ]
-   },
-   {
-    "말": "천대엽 대법원장 권한대행",
+    "말": "대법원장 탄핵",
     "이유": [
      "금지어 「대법원」",
+     "붙은 뉴스가 비극·정치(「대법원」)",
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "송혜교 아역 흡연 논란",
+    "이유": [
+     "금지어 「논란」",
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "송혜교 천천히 강렬하게 비판받다",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "하루",
+    "이유": [
+     "붙은 뉴스가 비극·정치(「숨져」)"
+    ]
+   },
+   {
+    "말": "대학 시국선언",
+    "이유": [
      "붙은 뉴스가 비극·정치(「탄핵」)"
     ]
    },
    {
-    "말": "권역 응급 의료 센터",
+    "말": "가능한 사랑",
     "이유": [
-     "금지어 「응급」"
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "모두의 AI 함께 키우자",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "양지은, 사랑이 온다 OST 발매",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "세르비아 폭발물 공장 폭발",
+    "이유": [
+     "금지어 「폭발」",
+     "붙은 뉴스가 비극·정치(「폭발」)"
+    ]
+   },
+   {
+    "말": "파타야 한국인 사망",
+    "이유": [
+     "금지어 「사망」"
+    ]
+   },
+   {
+    "말": "금은방서 천만",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "귀금속 훔친",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "가평 금은방서",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "노무현 추도사대",
+    "이유": [
+     "붙은 뉴스가 비극·정치(「대통령」)",
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "천만",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "골든타임",
+    "이유": [
+     "붙은 뉴스가 비극·정치(「대법원」)",
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "세르비아",
+    "이유": [
+     "붙은 뉴스가 비극·정치(「폭발」)"
+    ]
+   },
+   {
+    "말": "유영우",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "한준호, 미국서 보안 우려 제기",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "한준호 외교성과 보안 우려",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "최예나",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "김선근 아나운서",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "도경완",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
+    ]
+   },
+   {
+    "말": "제주항공 참사 합동천도재",
+    "이유": [
+     "금지어 「참사」"
+    ]
+   },
+   {
+    "말": "이창민 꺾고 우승",
+    "이유": [
+     "실존 인물 이름으로 보임 — 작품·행사명만 쓴다"
     ]
    }
   ],
   "많이본뉴스": [
-   "수능 만점자가 얼굴 공개한 이유… “불신의 시대 개선하고 싶어”",
-   "삼성 기술 빼돌려 SK하이닉스에 시연… 유출 사실은 숨겼다",
-   "이재용 장남 이지호 해군 중위, UAE 아크부대 파병 자원",
-   "가짜 명함 쓰고 컴퓨터 흔적 지웠다… 삼성 반도체 기술 유출 전말",
-   "\"새벽 4시인데 이게 무슨 난리\"…사람들 발길 잡고 지갑도 연 '이것'",
-   "\"첫 월급은 150만원\"…6개월 만에 9급 합격한 50세 신입 공무원 인터뷰 100만뷰 넘었다",
-   "\"한국이랑 완전 딴판이네\" 대학생 절반 3학년인데 '합격 통보'…채용 일정 바꾸는 日",
-   "\"내년엔 타죽는 거야?\" 역대급 경고…아직 최악은 오지도 않았다",
-   "\"이걸 통째로 삼켰다고?\"…남자친구와 통화하다 엄마에게 들키자 '꿀꺽'",
-   "\"'AI 내가 이긴다' 써뒀었는데\"…당당한 '수능 만점' 주인공 나왔다",
-   "변동성 다시 커진 주식시장… 증안펀드 적기 가동해 최악 막아야",
-   "“영업이익 73% 증가 예상, PER은 10배에 그쳐… 달바글로벌 저평가”",
-   "원유·가스 넘어선 세계 반도체 수출액… ‘페트로달러’ 추월한 ‘칩달러’",
-   "“가뜩이나 취직 힘든데”… 與 ‘정년 연장안’ 우려하는 청년들",
-   "\"그럼 남편이?\"...울컥한 배현진, 강유정 해명에 '발끈'",
-   "\"20만원대 현대차 답답한데...\" 동생은 '72만원' 전망도, 왜[종목e슈]",
-   "“시신 흔적 없애려고?“…에콰도르 갱단 소굴 급습하니 악어들 '우글'",
-   "중국인 '아파트 쇼핑' 80% 급감 왜?…일본이 바꾼 '이것'",
-   "“젊은 피 있어야 지속가능”…730명 줄인 SKT, 이제는 채용 늘린다",
-   "'AI 불신' 뚫고 얼굴 공개한 수능 만점자… 스마트폰 없애고 하루 10시간 공부 [인터뷰]"
+   "일주일만에 끝난 겨울장마…내일 오후부터 다시 곳곳에 눈·비 내린다",
+   "이재용 장녀 이원주, 구글 입사…삼성전자의 경쟁사이자 협력사",
+   "[비하인드 뉴스] \"가\" 투표용지 번쩍 든 신장식…인증샷까지",
+   "“아들 6채, 딸 6채 증여” 윤문식 본인도 6채…요즘 서울 집주인들 증여 ‘54% 급증’",
+   "“절대 이것 안 했다”…117세로 세상 떠난 세계 최고령 할머니의 장수 비결",
+   "“주식으로 돈 좀 만졌지” 41세면 종잣돈 6억 거뜬히 모아…어려진 부자들 ‘여기’ 돈 쓴다",
+   "국민연금 보험료, 내달 오른다…‘월 300만원’ 직장인 얼마 내나",
+   "이서진 결혼 못 하는 이유?…“모든 걸 해주는 여자가 좋아”",
+   "“결혼식날 매장 문 닫아달라”…정지선에 황당 요구한 MZ 직원",
+   "지예은·바타 오늘 결혼식…사회 유재석, 축가 김종국",
+   "\"형님, 한준호입니다\" 정면 돌파‥임명 강행 기류에 '우려'",
+   "이재용 아들부터 최태원 딸까지, 입영 명문가 된 한국 재벌가",
+   "남편 불륜에 분노해 내연녀에 문자 폭탄…30대 아내 전과자 전락 [사건수첩]",
+   "월급 쓰고 싶다던 딸, 매달 250만원씩 주식에 넣었더니…7년 뒤 6.6억원",
+   "가평 금은방서 3천만 원 상당 귀금속 훔친 50대 검거",
+   "“부모님이 암환자, 저도 검사해야 하나요?” 종양내과 교수의 답 [닥터한방]",
+   "홍준표 “이재명 정권은 아는가? 학생들이 일어나면 체제가 무너지는 신호라는 걸” 경고",
+   "이재용 회장 딸 이원주, 첫 직장은 구글…실리콘밸리서 근무",
+   "“공동현관 뚫렸다” 풀무원 57만명 개인정보 유출 사과",
+   "노인 일자리 신청하는 88세 할머니, 공무원도 나도 감추지 못한 표정"
   ]
  }
 }
