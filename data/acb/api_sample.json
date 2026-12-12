@@ -1,5 +1,5 @@
 {
- "때": "2026-12-11 19:57",
+ "때": "2026-12-12 20:15",
  "키": true,
  "단지": "A10027118",
  "결과": {
@@ -151,20 +151,7 @@
    }
   },
   "AptIndvdlzManageCostServiceV3/getHsmpHotWaterCostInfoV3": {
-   "response": {
-    "body": {
-     "item": {
-      "kaptCode": "A10027118",
-      "kaptName": "경희궁자이2단지 아파트",
-      "waterHotC": "0",
-      "waterHotP": "0"
-     }
-    },
-    "header": {
-     "resultCode": "00",
-     "resultMsg": "NORMAL SERVICE."
-    }
-   }
+   "오류": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)>"
   },
   "AptIndvdlzManageCostServiceV3/getHsmpElectricityCostInfoV3": {
    "response": {
