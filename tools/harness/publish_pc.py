@@ -24,6 +24,8 @@ def main(cdir, listf):
     st = json.load(open(os.path.join(cdir, '상태.json'), encoding='utf-8'))
     A = {'%s_%s' % (r['단지코드'], r['평형']): r for r in csv.DictReader(open(listf, encoding='utf-8-sig'))}
     added = skipped = 0
+    try: HOLD = json.load(open(os.path.join(PL, 'hold.json'), encoding='utf-8'))
+    except Exception: HOLD = {}
     for k, v in sorted(st.items()):
         if not ok(v):
             continue
@@ -31,6 +33,8 @@ def main(cdir, listf):
         if not os.path.exists(f) or k not in A:
             skipped += 1; continue
         code, name = k.split('_', 1); a = A[k]
+        if code in HOLD:   # 2026-12-13 주소 대조에서 다른 단지 평면으로 판정 — 수집 대장이 주소로 다시 받을 때까지 올리지 않는다
+            skipped += 1; continue
         d = json.load(open(f, encoding='utf-8')); mm = d.get('mmpp') or 0; G = d.get('그림') or {}
         if not mm or not G.get('벽선'):
             skipped += 1; continue
