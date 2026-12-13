@@ -14,6 +14,7 @@ import 서버지기 as S  # noqa: E402
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     적용 = "--적용" in sys.argv
     cs = S.cards(); 배치 = S.jread(S.카드배치파일, {}) or {}; c = S.jread(S.CFG, {})
     print("보이는 카드:"); [print(f"  {x['번호']} {x['이름']} {x['전체MB']}MB {x['uuid']}") for x in cs]

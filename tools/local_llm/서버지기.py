@@ -277,6 +277,7 @@ def main():
 
 
 def 점검():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     c = cfg(); 배치 = jread(카드배치파일, {}) or {}; cs = cards()
     print("카드:", [(x["번호"], x["이름"], x["uuid"][:12], x["쓰는MB"]) for x in cs])
     print("그림 카드:", 그림카드(cs, 배치), "| 큐원 카드:", 배치.get("큐원") or "(없음)")
