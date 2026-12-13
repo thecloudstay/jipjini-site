@@ -1462,7 +1462,7 @@ function formApp() {
     ad: { open: false, loading: false, msg: '' },   // 2026-11-10 주소 찾기
     cad: { on: false, sum: '', tk: '' },             // 2026-11-11 집지니 CAD 에서 넘어온 도면 요약
     pv: { busy: false, err: '', r: null },   // 2026-11-10 우리 집 정보 미리보기
-    pl: { busy: false, err: '', r: null, svg: '', svg2: '', view: 'new', sum: '', detail: '', backup: '', sim: '', simMsg: '', catOn: false, auto0: null, applied0: '', fb: 3, ft: 2, typ: false, file: null, step: '', note: '', link: '', linkBusy: false, linkMsg: '', linkOk: '' },   // 2026-11-10 도면 넣기 → 자동 적산
+    pl: { busy: false, err: '', r: null, svg: '', svg2: '', view: 'new', sum: '', detail: '', backup: '', sim: '', simMsg: '', catOn: false, auto0: null, applied0: '', fb: 3, ft: 2, typ: false, r0: null, file: null, step: '', note: '', link: '', linkBusy: false, linkMsg: '', linkOk: '' },   // 2026-11-10 도면 넣기 → 자동 적산
     planLoad_() { const one = function (src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = function () { ok(); }; s.onerror = function () { no(new Error('분석 도구를 불러오지 못했습니다 — 잠시 뒤 다시 시도해 주세요.')); }; document.head.appendChild(s); }); }; if (window.JJPlanTools && window.JJPlanAuto) return Promise.resolve(); return one('https://jipjini.com/assets/plan_auto.js?v=20261110h').then(function () { return one('https://jipjini.com/assets/plan_tools.js?v=20261120a'); }).then(function () { return one('https://jipjini.com/assets/plan_style.js?v=20261110h').catch(function () {}); }); },
     planPick(ev) {
       const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return; this.ap.auto = false; this.pl.file = f; this.planRun_(f);
@@ -1486,7 +1486,7 @@ function formApp() {
         self.pl.auto0 = { engine: r.engine || '', 방: r.sum.방, 욕실: r.sum.욕실, 발코니: r.sum.발코니, mmpp: r.mmpp || 0, 치수: (r.척도 && r.척도.방식) || '', 글자: (r.글자 && r.글자.방이름) || 0, rooms: (r.rooms || []).map(function (m) { return [m.kind, m.area || 0]; }) };
         self.pl.sum = '찾은 공간: 거실 1 · 방 ' + r.sum.방 + ' · 욕실 ' + r.sum.욕실 + ' · 발코니 ' + r.sum.발코니;
         self.pl.detail = r.mmpp ? ('바닥 ' + r.sum.바닥 + '㎡ · 벽 ' + r.sum.벽 + '㎡ · 걸레받이 ' + r.sum.걸레받이 + 'm (거실·방 기준, 천장 높이 2.4m)') : '';
-        self.pl.typ = false; self.pl.sim = ''; self.pl.simMsg = ''; self.pl.fb = Math.max(1, Math.min(5, r.sum.방 || 3)); self.pl.ft = Math.max(1, Math.min(3, r.sum.욕실 || 1));
+        self.pl.typ = false; self.pl.r0 = null; self.pl.sim = ''; self.pl.simMsg = ''; self.pl.fb = Math.max(1, Math.min(5, r.sum.방 || 3)); self.pl.ft = Math.max(1, Math.min(3, r.sum.욕실 || 1));
         if (r.mmpp) self.planApply_(r); self.pl.applied0 = JSON.stringify((self.data.spaceList.rooms || []).map(function (x) { return [x.name || '', Number(x.width) || 0, Number(x.depth) || 0]; }));
       }).catch(function (e) { self.pl.busy = false; self.pl.err = (e && e.message) || '도면을 읽지 못했습니다.'; });
     },
@@ -1538,6 +1538,7 @@ function formApp() {
     planFix() {   // 고객이 방·욕실 수를 고치면 같은 수의 보통 구성으로 다시 채움 (올린 그림은 그대로 보관함으로)
       const r0 = this.pl.r, m2 = Number(this.data.areaM2) || 0; if (!r0 || !window.JJPlanAuto || !m2) return;
       const ty = window.JJPlanAuto.typical(this.pl.fb, this.pl.ft, m2); if (!ty.ok) return;
+      if (!this.pl.typ) this.pl.r0 = r0;   // 2026-12-13 조정아 건: 보통 구성으로 바꿔도 자동 인식 표시는 버리지 않고 콘솔로 보낸다(빈 도면 방지)
       ty.dataUrl = r0.dataUrl; ty.W = r0.W; ty.H = r0.H; this.pl.r = ty; this.pl.typ = true;
       this.pl.sum = '보통 구성: 거실 1 · 방 ' + ty.sum.방 + ' · 욕실 ' + ty.sum.욕실; this.pl.detail = '바닥 ' + ty.sum.바닥 + '㎡ · 벽 ' + ty.sum.벽 + '㎡ · 걸레받이 ' + ty.sum.걸레받이 + 'm (거실·방·주방 기준, 천장 높이 2.4m)';
       this.planApply_(ty);
@@ -1565,7 +1566,7 @@ function formApp() {
         }).catch(function () {});
         return;
       }
-      try { if (typeof google !== 'undefined' && google.script && google.script.run) google.script.run.withFailureHandler(function () {}).api_reqPlanAttach(JSON.stringify({ 의뢰ID: reqId, dataUrl: r.dataUrl, 표시: r.shapes || [] })); } catch (_e) {}
+      try { if (typeof google !== 'undefined' && google.script && google.script.run) google.script.run.withFailureHandler(function () {}).api_reqPlanAttach(JSON.stringify({ 의뢰ID: reqId, dataUrl: r.dataUrl, 표시: (r.shapes && r.shapes.length) ? r.shapes : ((this.pl.r0 && this.pl.r0.shapes) || []), 대체: !!this.pl.typ, 자동수: this.pl.auto0 ? { 방: this.pl.auto0.방 || 0, 욕실: this.pl.auto0.욕실 || 0 } : null, 고객수: { 방: (this.data.spaceList.rooms || []).length, 욕실: (this.data.spaceList.bathrooms || []).length } })); } catch (_e) {}
     },
     // 주소 찾기 (카카오 우편번호 검색, 열쇠 없이 쓰는 공개 도구) — 고객이 제각각 적은 주소 때문에 건물 조회·도면 찾기가 빗나가던 것을 입력 단계에서 막는다 (2026-11-10)
     addrOpen() {
