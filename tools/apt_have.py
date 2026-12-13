@@ -11,6 +11,9 @@ def n(v):
     try: return int(float(v or 0))
     except Exception: return 0
 GOT = {str(r.get('단지코드')): n(r.get('평형수')) for r in rows if r.get('상태') == '받음' and r.get('단지코드')}
+try: HOLD = json.load(open(os.path.join(ROOT, 'data', 'plans', 'hold.json'), encoding='utf-8'))   # 2026-12-13 주소 불일치 보류
+except Exception: HOLD = {}
+GOT = {k: v for k, v in GOT.items() if k not in HOLD}
 idx = json.load(open(os.path.join(AP, 'index.json'), encoding='utf-8')); up = 0
 for r in idx['구역']:
     f = os.path.join(AP, r['id'] + '.json'); L = json.load(open(f, encoding='utf-8')); ch = False
