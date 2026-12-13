@@ -142,6 +142,13 @@ def gpu_uuid(want="big"):
         o = subprocess.run(["nvidia-smi", "--query-gpu=memory.total,uuid", "--format=csv,noheader,nounits"], capture_output=True,
                            text=True, timeout=20, creationflags=NOWIN).stdout
         g = sorted((int(a.strip()), b.strip()) for a, b in (l.split(",", 1) for l in o.strip().splitlines() if "," in l))
+        # 12-13: 설정\카드배치.json 「그림」 카드가 꽂혀 있으면 big 은 늘 그 카드, 「큐원」 전용 카드는 그림 쪽에서 뺀다(3060 두 장 대비)
+        try: 배치 = json.load(open(os.path.join(r"D:\art_train", "설정", "카드배치.json"), encoding="utf-8-sig"))
+        except Exception: 배치 = {}
+        if want == "big" and 배치.get("그림") in [u for _, u in g]: return 배치["그림"]
+        if 배치.get("큐원") in [u for _, u in g]:
+            g = [x for x in g if x[1] != 배치["큐원"]]
+            return (g[-1] if want == "big" else g[0])[1] if g else ""
         return "" if len(g) < 2 else (g[-1] if want == "big" else g[0])[1]
     except Exception:
         return ""

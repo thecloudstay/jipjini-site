@@ -1,0 +1,27 @@
+{
+ "_설명": "큐원4 하위 작업자 설정. 서버지기.py 가 5초마다 다시 읽는다(고치면 곧 반영). 카드 지정은 D:\\art_train\\설정\\카드배치.json 한 곳.",
+ "모드": "양보",
+ "_모드_뜻": "양보 = 3060 한 장을 그림과 나눠 씀(그림 줄이 비고 쉼판정분 동안 조용할 때만 카드, 아니면 처리 장치). 전용 = 카드배치 「큐원」 카드만 늘 씀(새 3060 꽂은 뒤).",
+ "쓸모델": "시험",
+ "모델": {
+  "시험": "F:\\llm\\models\\Qwen4-35B-A3B\\UD-Q2_K_XL\\Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf",
+  "본판": "F:\\llm\\models\\Qwen4-35B-A3B\\UD-IQ4_XS\\Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+ },
+ "그림읽개": "F:\\llm\\models\\Qwen4-35B-A3B\\mmproj-F16.gguf",
+ "서버": "F:\\llm\\bin\\cuda\\llama-server.exe",
+ "입구": 8391,
+ "글길이": 16384,
+ "쉼판정분": 3,
+ "카드메모리_전문가캐시MiB": {"양보": 4096, "전용": 6144},
+ "처리장치_계산줄": 8,
+ "_대화창": "대표가 직접 대화할 때: 브라우저로 http://127.0.0.1:8391 (라마씨피피 자체 대화 화면, 그림 올리기 됨). 바탕화면 「집 큐원과 대화」 바로가기.",
+ "공통인자": ["-np", "1", "--host", "127.0.0.1",
+  "--load-mode", "mmap", "--lazy-mode", "on", "-ot", "per_layer_token_embd=CPU",
+  "--reasoning", "off", "--temp", "0.7", "--top-p", "0.8", "--top-k", "20", "--min-p", "0.0", "--presence-penalty", "1.5",
+  "--jinja", "--tools", "all"],
+ "_도구": "12-13 대표 지시 「읽기·쓰기·검색·명령 실행 등 큐원에게도 모든 권한」 → --tools all(read_file·file_glob_search·grep_search·exec_shell_command·write_file·edit_file·get_info). 대화 화면에서 쓰임. 열쇠 환경변수는 빠진 채로 돎.",
+ "카드인자": ["-ngl", "99", "--cpu-moe", "-fa", "on"],
+ "처리장치인자": ["-ngl", "0", "-dev", "none"],
+ "_인자_뜻": "-ot per_layer_token_embd=CPU + --lazy-mode on = 단어표(11.5기가)는 카드에 안 올리고 저장 장치(F: NVMe)에서 필요한 줄만 읽음. --cpu-moe = 전문가 무게는 본체 메모리, --moe-cache-mib = 자주 쓰는 전문가만 카드에 캐시. 두 카드 나눠 싣기는 -ts 로 가능하나 지금은 안 씀(새 카드는 큐원 전용, 옛 3060 은 그림 전용).",
+ "기록": "F:\\llm\\logs"
+}
