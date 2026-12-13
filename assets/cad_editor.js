@@ -48,6 +48,9 @@
   // ── 상태
   var EL = null, OPT = {}, shapes = [], W = 1000, H = 700, PAD = 100, K = 2, D0 = 1000, SX = 0, SY = 0, SW = 1000, SH = 700, BG = null, base = {}, baseOk = true, planName = '우리 집';
   var tool = 'select', color = '#d8322e', draft = null, poly = null, scaleP1 = null, ptr = null, pts = {}, pinch = null, space = false;
+  var lenA = null, lenDir = [1, 0], lenHov = null, unitU = 'cm';   // 숫자로 길이 정해 그리기의 첫 점·방향·손끝 자리, 화면 치수 단위(저장은 늘 mm) 2026-12-13
+  try { if (localStorage.getItem('jj_cad_unit') === 'mm') unitU = 'mm'; } catch (e) {}
+  var LDIR = { Right: [1, 0], Left: [-1, 0], Up: [0, -1], Down: [0, 1] };
   var V = { z: 1, x: 0, y: 0 }, sel = -1, hist = [], redoSt = [], pane = 'work', wk = { trade: '전기', k: 'dl', st: 'new', row: 6, whole: true, dia: 100, at: '천장' }, gd = { o: 'x', div: false, nv: 3, nh: 2, half: true, off: '', c: '#d11a2a' }, GCOL = [['#d11a2a', '빨강'], ['#1d5fd0', '파랑'], ['#15803d', '초록']];
   var MAP = null, mapState = '', ceilH = 2300, chk = {}, rqPick = {}, mdef = {};   // 물량: 의뢰서 대응표(data/takeoff-map.json) · 천장 높이(mm) · 도면에 찍지 않는 항목 표시 · 기호별로 고른 의뢰서 항목
   var allLen = false, focusOn = true, mute = false, hide = {}, nums = true, sheetMode = false, bgOn = false, bgT = 0, saveT = 0, LABELS = [], OBS = [], full = false, grpSeq = 1;
@@ -171,6 +174,29 @@
   function rooms() { return shapes.filter(function (q) { return q.t === 'room' && q.name && q.pts && q.pts.length >= 3; }); }
   function roomAt(x, y) { var best = null, ba = 1e18; rooms().forEach(function (q) { if (inPoly([x, y], q.pts)) { var a = pxArea(q.pts); if (a < ba) { ba = a; best = q; } } }); return best; }
   function straight(x0, y0, x, y) { var dx = Math.abs(x - x0), dy = Math.abs(y - y0); return dy < dx * 0.12 ? [x, y0] : dx < dy * 0.12 ? [x0, y] : [x, y]; }
+  // ── 화면 치수 단위(cm·mm) 2026-12-13: 상담 화면은 cm 가 기본. 작업지시서·그림·파일로 나갈 때(sheetMode)와 저장 값은 늘 mm 그대로다.
+  function cmOn() { return unitU === 'cm' && !sheetMode; }
+  function fmtL(mmv) { return cmOn() ? Math.round(mmv / 10).toLocaleString('ko-KR') : (Math.round(mmv / 10) * 10).toLocaleString('ko-KR'); }
+  // ── 숫자로 길이 정해 그리기 2026-12-13: 첫 점을 찍은 뒤 숫자를 치면 그 길이로, 지금 끄는 쪽(가로·세로 먼저)으로 끝점이 정해진다.
+  //   숫자만 치면 화면 단위(기본 cm), 「mm」「cm」「m」를 붙이면 그 단위. 척도(mmpp)가 없으면 안내만 한다.
+  function lenParse(t0) { var t = String(t0 == null ? '' : t0).replace(/,/g, '').replace(/\s+/g, '').toLowerCase(), m = /^(\d+(?:\.\d+)?|\.\d+)(mm|cm|m|밀리|센티|미터)?$/.exec(t); if (!m) return 0; var v = Number(m[1]), un = { 밀리: 'mm', 센티: 'cm', 미터: 'm' }[m[2]] || m[2] || unitU; return v > 0 ? (un === 'mm' ? v : un === 'm' ? v * 1000 : v * 10) : 0; }
+  function lenAxis(dx, dy) { var L = Math.hypot(dx, dy); if (L < 1e-6) return null; var ax = Math.abs(dx), ay = Math.abs(dy); if (ay <= ax * 0.42) return [dx > 0 ? 1 : -1, 0]; if (ax <= ay * 0.42) return [0, dy > 0 ? 1 : -1]; return [dx / L, dy / L]; }   /* 23도 안쪽이면 가로·세로로(직교 먼저) */
+  function lenAnchor() { if (poly && poly.pts.length && (tool === 'room' || tool === 'poly' || tool === 'wk')) { var q = poly.pts[poly.pts.length - 1]; return { x: q[0], y: q[1], kind: 'poly' }; } return lenA; }
+  function lenEnd(A, mmv) { var mm = mmpp(); return [R2(A.x + lenDir[0] * mmv / mm), R2(A.y + lenDir[1] * mmv / mm)]; }
+  function lenOff() { lenA = null; lenHov = null; var li = $('jjeLenIn'); if (li) li.value = ''; }
+  function lenUI() { var bx = $('jjeLen'); if (!bx) return; var A = lenAnchor(), on = !!A && !sheetMode; bx.style.display = on ? 'flex' : 'none'; if (!on) return; var mm = mmpp(), li = $('jjeLenIn'), nu = $('jjeLenU'), tx = $('jjeLenTx'); if (li) li.disabled = !mm; if (nu) nu.textContent = unitU; if (tx) tx.textContent = mm ? '길이' : '척도가 없어 숫자로는 못 그립니다 — 「측정」에서 척도를 잡아 주세요'; if (li) li.style.display = mm ? '' : 'none'; if (nu) nu.style.display = mm ? '' : 'none'; }
+  function lenGo(dir) { var A = lenAnchor(); if (!A) return; var mm = mmpp(); if (!mm) { say('척도가 없어 숫자로는 못 그립니다. 오른쪽 「측정」에서 전용면적으로 척도를 잡아 주세요.'); return; } if (dir) lenDir = dir;
+    var li = $('jjeLenIn'), v = lenParse(li ? li.value : ''); if (!v) { if (li && String(li.value).trim()) toast('길이를 숫자로 넣어 주세요. 예: 360 (cm) · 3600mm · 3.6m'); return; } var E = lenEnd(A, v), lb = fmtL(v) + unitU;
+    if (A.kind === 'poly') { poly.pts.push(E); if (li) li.value = ''; say('모서리 ' + poly.pts.length + '개 — ' + lb + ' 그었습니다. 숫자를 계속 치거나, 첫 점을 누르면 닫힙니다.'); redraw(); return; }
+    snap(); if (A.kind === 'dim') shapes.push({ t: 'dim', c: '#111827', x1: A.x, y1: A.y, x2: E[0], y2: E[1] }); else shapes.push(rqStamp({ t: 'wk', k: A.k, st: A.st, f: 'l', pts: [[A.x, A.y], E] }));
+    lenOff(); sel = -1; touch(); say((A.kind === 'dim' ? '길이 재기' : (SYMS[A.k] ? SYMS[A.k][1] : '선')) + ' ' + lb + ' 그었습니다. 다음 첫 점을 누르세요.'); }
+  function lenHover(ev) { var A = lenAnchor(); if (!A) return; var p = XY(ev), sp = snapPt(p[0], p[1]), d = lenAxis(sp[0] - A.x, sp[1] - A.y); lenHov = sp; if (d) lenDir = d; redraw(); }
+  function lenDraw(g, u) { var A = lenAnchor(); if (!A) return; var mm = mmpp(), li = $('jjeLenIn'), v = mm ? lenParse(li ? li.value : '') : 0, E = null;
+    if (v) E = lenEnd(A, v); else if (lenHov) { var dl = (lenHov[0] - A.x) * lenDir[0] + (lenHov[1] - A.y) * lenDir[1]; if (dl > 0) E = [A.x + lenDir[0] * dl, A.y + lenDir[1] * dl]; }
+    g.save(); g.fillStyle = '#1d5fd0'; g.beginPath(); g.arc(A.x, A.y, u * 0.24, 0, Math.PI * 2); g.fill();
+    if (E) { g.strokeStyle = '#1d5fd0'; g.lineWidth = Math.max(1.4, u / 10); g.setLineDash([u * 0.35, u * 0.2]); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(E[0], E[1]); g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(E[0], E[1], u * 0.16, 0, Math.PI * 2); g.fill();
+      if (mm) { var Lm = v || Math.hypot(E[0] - A.x, E[1] - A.y) * mm; g.font = '700 ' + (u * 0.5).toFixed(1) + 'px ' + FONT; g.textAlign = 'center'; g.lineWidth = Math.max(3, u / 4); g.strokeStyle = '#fff'; var tx = fmtL(Lm) + unitU, mx = (A.x + E[0]) / 2 - lenDir[1] * u * 0.6, my = (A.y + E[1]) / 2 + lenDir[0] * u * 0.6 - (lenDir[0] ? u * 0.2 : 0); g.strokeText(tx, mx, my); g.fillText(tx, mx, my); } }
+    g.restore(); }
   // ── 물량(적산) 2026-11-11: 도면에 놓은 기호를 「정밀 의뢰서 선택지」 키에 맞춰 물량을 낸다.
   //   키·재는 방법·자재 계수는 콘솔 물량 묶음표에서 내보낸 data/takeoff-map.json 하나만 본다(단가 없음). 표는 콘솔에서만 고친다.
   //   REQ: 기호 → 의뢰서 선택지 후보(첫째가 기본). 함수는 놓인 공간 종류로 고른다. 도형의 rq 칸에 고른 키를 적는다(없으면 기본).
@@ -804,13 +830,17 @@
       '<div class="jje-view" id="jjeWrap"><div id="jjeStage"><img id="jjeBg" alt=""><canvas id="jjeCv"></canvas></div>' +
       '<div class="jje-float" style="left:10px;top:10px;z-index:4"><button type="button" data-a="layers" title="공종별로 켜고 끄기">겹쳐 보기</button><button type="button" data-a="trace" title="고객이 준 조명·콘센트 계획 그림을 도면 위에 겹쳐 놓고 그대로 따라 찍기" style="margin-left:4px">따라 찍기 그림</button></div><div id="jjeLayers"></div><div id="jjeTrace"></div>' +
       '<div class="jje-float" style="left:10px;bottom:10px;padding:6px 10px;max-width:calc(100% - 250px);font-size:13.5px"><span id="jjeScale"></span></div>' +
-      '<div class="jje-float" style="right:10px;bottom:10px"><button type="button" data-a="zoomOut" title="작게" aria-label="작게">－</button><span id="jjeZoom" style="min-width:48px;text-align:center">100%</span><button type="button" data-a="zoomIn" title="크게" aria-label="크게">＋</button><button type="button" data-a="fit">맞춤</button></div><div id="jjeAsk"></div></div>' +
+      '<div class="jje-float" style="right:10px;bottom:10px"><button type="button" data-a="zoomOut" title="작게" aria-label="작게">－</button><span id="jjeZoom" style="min-width:48px;text-align:center">100%</span><button type="button" data-a="zoomIn" title="크게" aria-label="크게">＋</button><button type="button" data-a="fit">맞춤</button><button type="button" data-a="unit" id="jjeUnit" title="화면 치수 단위 바꾸기 (작업지시서·파일은 늘 mm)">' + unitU + '</button></div>' +
+      '<div class="jje-float" id="jjeLen" style="left:10px;top:58px;z-index:5;display:none;padding:4px 6px;gap:4px"><span id="jjeLenTx" style="font-size:14px;padding:0 4px">길이</span><input id="jjeLenIn" inputmode="decimal" autocomplete="off" placeholder="예: 360" style="width:92px;height:38px;font-size:17px;padding:0 8px;border:1px solid #9A9A9A;border-radius:2px"><span id="jjeLenU" style="font-size:14px">cm</span>' +
+      '<button type="button" data-a="lenDir" data-v="Right" title="오른쪽으로" aria-label="오른쪽으로">→</button><button type="button" data-a="lenDir" data-v="Down" title="아래로" aria-label="아래로">↓</button><button type="button" data-a="lenDir" data-v="Left" title="왼쪽으로" aria-label="왼쪽으로">←</button><button type="button" data-a="lenDir" data-v="Up" title="위로" aria-label="위로">↑</button><button type="button" data-a="lenOk" style="background:#1C1F1B;color:#fff">확정</button><button type="button" data-a="lenNo">취소</button></div>' +
+      '<div id="jjeAsk"></div></div>' +
       '<div class="jje-side"><div class="jje-tabs" id="jjeTabs"></div><div class="jje-pane" id="jjePanePick"></div><div class="jje-pane" id="jjePaneWork"></div><div class="jje-pane" id="jjePaneTake"></div><div class="jje-pane" id="jjePaneMeas"></div><div class="jje-pane" id="jjePaneInfo"></div></div></div></div>';
     var wrap = $('jjeWrap');
     wrap.addEventListener('pointerdown', onDown); wrap.addEventListener('pointermove', onMove); wrap.addEventListener('pointerup', onUp); wrap.addEventListener('pointercancel', onUp);
     wrap.addEventListener('wheel', function (ev) { if (ev.target.closest('#jjeAsk,#jjeLayers')) return; ev.preventDefault(); zoomAt(ev.clientX, ev.clientY, ev.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
     wrap.addEventListener('dblclick', onDbl); wrap.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     $('jjeRoot').addEventListener('click', onClick); $('jjeRoot').addEventListener('input', onInput); $('jjeRoot').addEventListener('change', onInput); $('jjeRoot').addEventListener('focusin', function (ev) { if (ev.target.getAttribute && ev.target.getAttribute('data-p')) snap(); });
+    var lin = $('jjeLenIn'); lin.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (!String(lin.value).trim() && poly && poly.pts.length >= 3) { polyClose(); return; } lenGo(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); lenOff(); lin.blur(); if (poly) { poly = null; } redraw(); } else if (/^Arrow(Up|Down|Left|Right)$/.test(e.key)) {   /* 화살표 = 그 쪽으로 확정 */ e.preventDefault(); e.stopPropagation(); lenGo(LDIR[e.key.slice(5)]); } });
     doc.addEventListener('keydown', onKey); doc.addEventListener('keyup', function (ev) { if (ev.code === 'Space') space = false; });
     var rt = 0; root.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (active()) fit(); }, 160); });
   }
@@ -843,14 +873,14 @@
       '<div class="sep">색</div><div class="cols">' + [['#d8322e', '빨강'], ['#1d5fd0', '파랑'], ['#4F6B2C', '초록'], ['#111827', '검정']].map(function (c) { return '<span title="표시 색: ' + c[1] + '" data-a="color" data-v="' + c[0] + '" style="background:' + c[0] + ';box-shadow:0 0 0 2px #FBF8F1,0 0 0 ' + (color === c[0] ? '4px ' + c[0] : '3px transparent') + '"></span>'; }).join('') + '</div>';
     var w = $('jjeWrap'); if (w) w.style.cursor = tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : 'crosshair'; scaleInfo();
   }
-  var HINT = { select: '', guide: '기준선: 놓을 자리를 누르세요. 오른쪽에서 방향과 놓는 방법을 고릅니다.', hand: '도면을 끌어 옮깁니다.', scale: '척도: 길이를 아는 두 점을 차례로 누르세요.', room: '공간 그리기: 모서리를 차례로 누르고, 첫 점을 다시 누르면 닫힙니다.', poly: '다각형: 모서리를 차례로 누르고, 첫 점을 다시 누르면 닫힙니다.', rect: '사각형: 끌어서 그립니다.', win: '창: 벽을 따라 끌어 놓으세요.', door: '문: 문 폭만큼 벽을 따라 끌어 놓으세요.', dim: '길이 재기: 잴 곳의 두 점을 끌어 놓으세요.', wall: '벽 사이 재기: 방 안쪽을 누르면 좌우·위아래 벽 사이를 잽니다.', arrow: '화살표: 끌어서 그립니다.', circle: '원: 가운데에서 끌어 그립니다.', pen: '펜: 끌어서 자유롭게 그립니다.', text: '글자: 적을 자리를 누르세요.', erase: '지우개: 지울 것을 누르세요.' };
+  var HINT = { select: '', guide: '기준선: 놓을 자리를 누르세요. 오른쪽에서 방향과 놓는 방법을 고릅니다.', hand: '도면을 끌어 옮깁니다.', scale: '척도: 길이를 아는 두 점을 차례로 누르세요.', room: '공간 그리기: 모서리를 차례로 누르고, 첫 점을 다시 누르면 닫힙니다. 모서리를 누른 뒤 숫자(cm)를 치면 그 길이로 다음 모서리가 찍힙니다.', poly: '다각형: 모서리를 차례로 누르고, 첫 점을 다시 누르면 닫힙니다.', rect: '사각형: 끌어서 그립니다.', win: '창: 벽을 따라 끌어 놓으세요.', door: '문: 문 폭만큼 벽을 따라 끌어 놓으세요.', dim: '길이 재기: 잴 곳의 두 점을 끌어 놓거나, 첫 점을 누른 뒤 길이를 숫자로 치세요.', wall: '벽 사이 재기: 방 안쪽을 누르면 좌우·위아래 벽 사이를 잽니다.', arrow: '화살표: 끌어서 그립니다.', circle: '원: 가운데에서 끌어 그립니다.', pen: '펜: 끌어서 자유롭게 그립니다.', text: '글자: 적을 자리를 누르세요.', erase: '지우개: 지울 것을 누르세요.' };
   function setTool(t) {
-    tool = t; draft = null; poly = null; scaleP1 = null; if (t !== 'select') sel = -1; if (t === 'wk' || t === 'guide') pane = 'work';
+    tool = t; draft = null; poly = null; scaleP1 = null; lenOff(); if (t !== 'select') sel = -1; if (t === 'wk' || t === 'guide') pane = 'work';
     railDraw(); sideDraw(); redraw(); if (t === 'wk') wkHint(); else say(HINT[t] || '');
     if ((t === 'dim' || t === 'wall') && !mmpp()) say('척도가 없어 길이가 나오지 않습니다. 오른쪽 「측정」에서 전용면적으로 척도를 잡아 주세요.');
     if ((t === 'wk' || t === 'guide') && root.innerWidth <= 860 && !$('jjeRoot').classList.contains('side-open')) sideOpen(true);
   }
-  function wkHint() { var S = SYMS[wk.k]; if (!S) return; say(S[1] + ' — ' + (S[2] === 'p' ? (wk.row > 1 ? '놓을 자리를 누르세요. 끌면 한 줄에 ' + wk.row + '개가 놓입니다.' : '놓을 자리를 누르세요.') : S[2] === 'l' ? (LOOPK.test(wk.k) ? '벽을 따라 끌어 긋거나, 방 안쪽을 눌러 둘레 전체에 넣으세요.' : '끌어서 그으세요.') : (wk.whole ? '공간 안쪽을 누르세요.' : '모서리를 차례로 누르고 첫 점을 다시 누르세요.'))); }
+  function wkHint() { var S = SYMS[wk.k]; if (!S) return; say(S[1] + ' — ' + (S[2] === 'p' ? (wk.row > 1 ? '놓을 자리를 누르세요. 끌면 한 줄에 ' + wk.row + '개가 놓입니다.' : '놓을 자리를 누르세요.') : S[2] === 'l' ? (LOOPK.test(wk.k) ? '벽을 따라 끌어 긋거나, 방 안쪽을 눌러 둘레 전체에 넣으세요. 모서리를 누른 뒤 숫자를 치면 그 길이로 긋습니다.' : '끌어서 긋거나, 첫 점을 누른 뒤 길이를 숫자로 치세요.') : (wk.whole ? '공간 안쪽을 누르세요.' : '모서리를 차례로 누르고 첫 점을 다시 누르세요.'))); }
   function sideOpen(on) { var atFit = Math.abs(V.z - (V.fit || V.z)) < 1e-6; $('jjeRoot').classList.toggle('side-open', on); sideDraw(); if (atFit) setTimeout(fit, 180); }   /* 확대해 보던 중이면 화면을 그대로 둔다 */
 
   // ── 확대·이동
@@ -947,8 +977,11 @@
       var h = hit(x, y), ch = h !== sel, hq = shapes[h], big = hq && (hq.t === 'room' || (hq.t === 'wk' && (hq.f === 'a' || hq.loop))); sel = h; ptr.drag = h >= 0 && !(big && ch); if (h < 0 || (big && ch)) { ptr.pan = true; ptr.blank = true; }   /* 빈 곳을 끌면 화면이 움직인다. 공간·구역은 먼저 눌러 고른 뒤에만 끌려 옮겨진다(실수로 방이 밀리지 않게) */ if (ch) { propDraw(); ptr.newSel = h >= 0; } redraw(); return; }
     var S = tool === 'wk' ? SYMS[wk.k] : null, sp = snapPt(x, y);
     if (tool === 'win' || tool === 'door') draft = { t: tool, c: tool === 'win' ? '#1d5fd0' : '#b06a00', x1: sp[0], y1: sp[1], x2: sp[0], y2: sp[1] };
-    else if (tool === 'pen') draft = { t: 'pen', c: color, pts: [[x, y]] }; else if (tool === 'circle') draft = { t: 'circle', c: color, x: x, y: y, r: 0 }; else if (tool === 'arrow' || tool === 'rect') draft = { t: tool, c: color, x1: x, y1: y, x2: x, y2: y }; else if (tool === 'dim') draft = { t: 'dim', c: '#111827', x1: sp[0], y1: sp[1], x2: sp[0], y2: sp[1] };
-    else if (S && S[2] === 'l') { sp = gsnap(sp[0], sp[1]); draft = { t: 'wk', k: wk.k, st: wk.st, f: 'l', pts: [[sp[0], sp[1]], [sp[0], sp[1]]] }; }
+    else if (tool === 'pen') draft = { t: 'pen', c: color, pts: [[x, y]] }; else if (tool === 'circle') draft = { t: 'circle', c: color, x: x, y: y, r: 0 }; else if (tool === 'arrow' || tool === 'rect') draft = { t: tool, c: color, x1: x, y1: y, x2: x, y2: y };
+    else if (tool === 'dim' && lenA && lenA.kind === 'dim') { var e0 = straight(lenA.x, lenA.y, sp[0], sp[1]); draft = { t: 'dim', c: '#111827', x1: lenA.x, y1: lenA.y, x2: e0[0], y2: e0[1], fromA: true }; }   /* 첫 점을 찍어 둔 뒤 둘째 점을 누르면 거기까지 */
+    else if (tool === 'dim') draft = { t: 'dim', c: '#111827', x1: sp[0], y1: sp[1], x2: sp[0], y2: sp[1] };
+    else if (S && S[2] === 'l' && lenA && lenA.kind === 'wk' && lenA.k === wk.k) { sp = gsnap(sp[0], sp[1]); draft = { t: 'wk', k: wk.k, st: wk.st, f: 'l', pts: [[lenA.x, lenA.y], straight(lenA.x, lenA.y, sp[0], sp[1])], fromA: true }; }
+    else if (S && S[2] === 'l') { var sp0 = sp; sp = gsnap(sp[0], sp[1]); draft = { t: 'wk', k: wk.k, st: wk.st, f: 'l', pts: [[sp[0], sp[1]], [sp[0], sp[1]]], atCorner: rooms().some(function (r) { return r.pts.some(function (q) { return q[0] === sp0[0] && q[1] === sp0[1]; }); }) }; }
     else if (S && S[2] === 'p') { sp = gsnap(x, y); draft = { t: '_row', k: wk.k, st: wk.st, a: [sp[0], sp[1]], b: [sp[0], sp[1]] }; } else draft = null;
     if (draft) redraw();
   }
@@ -956,7 +989,8 @@
   function onMove(ev) {
     if (pts[ev.pointerId]) pts[ev.pointerId] = [ev.clientX, ev.clientY];
     if (pinch) { var ids = Object.keys(pts); if (ids.length < 2) return; var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; V.x += mx - pinch.mx; V.y += my - pinch.my; pinch.mx = mx; pinch.my = my; zoomAt(mx, my, (pinch.z * d / pinch.d) / V.z); return; }
-    if (!ptr || ev.pointerId !== ptr.id) return; ev.preventDefault();
+    if (!ptr) { if (lenAnchor()) lenHover(ev); return; }   /* 손가락·마우스를 떼고 움직일 때: 숫자로 그을 방향만 잡는다 */
+    if (ev.pointerId !== ptr.id) return; ev.preventDefault();
     if (ptr.pan) { if (Math.abs(ev.clientX - ptr.cx) + Math.abs(ev.clientY - ptr.cy) > 5) ptr.moved = true; V.x = ptr.vx + ev.clientX - ptr.cx; V.y = ptr.vy + ev.clientY - ptr.cy; applyView(); return; }
     var p = XY(ev), x = p[0], y = p[1]; if (Math.hypot(ev.clientX - ptr.cx, ev.clientY - ptr.cy) > 6) ptr.moved = true;
     if (tool === 'select') { var s = shapes[sel]; if (!s || !ptr.moved) return; if (!ptr.snap) { snap(); ptr.snap = true; }
@@ -984,8 +1018,12 @@
     if (tool === 'select') { if (P.snap) { var sr = shapes[sel]; if (sr && sr.t === 'room') { roomCh = true; if (P.vi == null) magnet(sr); } if (sr && sr.t === 'wk' && sr.f === 'p') { var gq = gsnap(sr.x, sr.y); sr.x = gq[0]; sr.y = gq[1]; } touch(roomCh); propDraw(); } return; }
     if (draft && (draft.t === 'win' || draft.t === 'door')) { sh = draft; if (!P.moved || Math.hypot(sh.x2 - sh.x1, sh.y2 - sh.y1) < u * 0.5) { sh = null; say((tool === 'win' ? '창' : '문') + '은 벽을 따라 끌어서 놓습니다.'); } else { sh.h = sh.t === 'win' ? 1200 : 2100; sh.name = sh.t === 'win' ? '창' : '문'; } }
     else if (draft && draft.t === '_row') { var rp = rowPts(draft), g = rp.length > 1 ? grpSeq++ : 0; many = rp.map(function (p) { var o = { t: 'wk', k: draft.k, st: draft.st, f: 'p', x: p[0], y: p[1] }; if (g) o.grp = g; if (draft.k === 'wc' || draft.k === 'bs') o.rot = autoRot(p[0], p[1]); if (draft.k === 'core') { o.dia = wk.dia; o.at = wk.at; } return o; }); }
-    else if (draft && draft.t === 'wk') { sh = P.moved && Math.hypot(draft.pts[1][0] - draft.pts[0][0], draft.pts[1][1] - draft.pts[0][1]) > u * 0.6 ? draft : null;
-      if (!sh) { var rm = LOOPK.test(draft.k) ? roomAt(P.x0, P.y0) : null; if (rm) { sh = { t: 'wk', k: draft.k, st: draft.st, f: 'l', pts: rm.pts.concat([rm.pts[0]]).map(function (p) { return [p[0], p[1]]; }), loop: true }; say(rm.name + ' 둘레 전체에 넣었습니다. (문 폭은 빼지 않은 길이)'); } else say('선 기호는 끌어서 긋습니다.' + (LOOPK.test(draft.k) ? ' 방 안쪽을 한 번 누르면 둘레 전체에 들어갑니다.' : '')); } }
+    else if (draft && draft.t === 'wk') { sh = (P.moved || draft.fromA) && Math.hypot(draft.pts[1][0] - draft.pts[0][0], draft.pts[1][1] - draft.pts[0][1]) > u * 0.6 ? draft : null; if (draft.fromA) lenOff();
+      if (sh) { delete sh.fromA; delete sh.atCorner; }
+      else if (draft.fromA) { var p0 = draft.pts[0]; lenA = { x: p0[0], y: p0[1], kind: 'wk', k: draft.k, st: draft.st }; }
+      else if (!P.moved && (!LOOPK.test(draft.k) || draft.atCorner || !roomAt(P.x0, P.y0))) { lenA = { x: draft.pts[0][0], y: draft.pts[0][1], kind: 'wk', k: draft.k, st: draft.st }; say(SYMS[draft.k][1] + ': 첫 점을 찍었습니다. 길이를 숫자로 치고 엔터(또는 화살표), 아니면 끝점을 누르세요.'); }   /* 2026-12-13 숫자로 길이 정해 긋기 */
+      else { var rm = LOOPK.test(draft.k) ? roomAt(P.x0, P.y0) : null; if (rm) { sh = { t: 'wk', k: draft.k, st: draft.st, f: 'l', pts: rm.pts.concat([rm.pts[0]]).map(function (p) { return [p[0], p[1]]; }), loop: true }; say(rm.name + ' 둘레 전체에 넣었습니다. (문 폭은 빼지 않은 길이)'); } else say('선 기호는 끌어서 긋습니다.' + (LOOPK.test(draft.k) ? ' 방 안쪽을 한 번 누르면 둘레 전체에 들어갑니다.' : '')); } }
+    else if (draft && draft.t === 'dim' && (draft.fromA || !P.moved)) { if (draft.fromA) { lenOff(); if (Math.hypot(draft.x2 - draft.x1, draft.y2 - draft.y1) >= u * 0.3) { sh = draft; delete sh.fromA; } else lenA = { x: draft.x1, y: draft.y1, kind: 'dim' }; } else { lenA = { x: draft.x1, y: draft.y1, kind: 'dim' }; say(mmpp() ? '길이 재기: 첫 점을 찍었습니다. 길이를 숫자로 치고 엔터(또는 화살표), 아니면 끝점을 누르세요.' : '척도가 없어 숫자로는 못 그립니다. 오른쪽 「측정」에서 척도를 잡아 주세요.'); } }
     else if (draft) { sh = draft; if (sh.t === 'circle' && sh.r < 6) sh.r = u * 2; if ((sh.t === 'arrow' || sh.t === 'dim' || sh.t === 'rect') && (!P.moved || Math.hypot(sh.x2 - sh.x1, sh.y2 - sh.y1) < u * 0.3)) sh = null; if (sh && sh.t === 'pen' && sh.pts.length < 2) sh = null; }
     else if (tool === 'scale') { if (!scaleP1) { scaleP1 = snapPt(P.x0, P.y0); say('척도: 둘째 점을 누르세요.'); } else { var p1 = scaleP1, p2 = snapPt(P.x0, P.y0); scaleP1 = null; ask('두 점 사이 실제 길이(mm) — 예: 도면에 적힌 3600', '3600', function (v) { var mm = Number(String(v).replace(/[^0-9.]/g, '')); if (!(mm > 0)) return; snap(); shapes = shapes.filter(function (q) { return q.t !== 'scale'; }); shapes.forEach(function (q) { delete q.a0; }); shapes.push({ t: 'scale', c: '#1d5fd0', x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], mm: mm }); baseOk = false; touch(); setTool('select'); }); } }
     else if (tool === 'room' || tool === 'poly' || (tool === 'wk' && SYMS[wk.k] && SYMS[wk.k][2] === 'a')) { var isWk = tool === 'wk', q0 = tool === 'poly' ? [P.x0, P.y0] : snapPt(P.x0, P.y0);
@@ -1013,10 +1051,12 @@
   function onKey(ev) {
     if (!active() || $('jjeSheet') || $('jje3d')) return; var typing = /INPUT|TEXTAREA|SELECT/.test((ev.target && ev.target.tagName) || ''), inMe = !typing || (ev.target.closest && ev.target.closest('#jjeRoot'));
     if (!inMe || (ev.target.isContentEditable)) return;
-    if (ev.key === 'Escape') { if (typing) { ev.target.blur(); return; } if (draft || poly || scaleP1) { draft = null; poly = null; scaleP1 = null; redraw(); return; } if ($('jjeLayers').style.display === 'block') { layOpen(); return; } if (sel >= 0) { sel = -1; redraw(); propDraw(); return; } if (tool !== 'select') { setTool('select'); return; } if (full && root.innerWidth > 860) { full = false; applyFull(); } return; }
+    if (ev.key === 'Escape') { if (typing) { ev.target.blur(); return; } if (draft || poly || scaleP1 || lenA) { draft = null; poly = null; scaleP1 = null; lenOff(); redraw(); return; } if ($('jjeLayers').style.display === 'block') { layOpen(); return; } if (sel >= 0) { sel = -1; redraw(); propDraw(); return; } if (tool !== 'select') { setTool('select'); return; } if (full && root.innerWidth > 860) { full = false; applyFull(); } return; }
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) { var k = /^Key[A-Z]$/.test(ev.code || '') ? ev.code.slice(3).toLowerCase() : String(ev.key || '').toLowerCase(); if (!typing && k === 'z') { ev.preventDefault(); ev.shiftKey ? redo() : undo(); } else if (!typing && k === 'y') { ev.preventDefault(); redo(); } else if (!typing && k === 'd' && sel >= 0) { ev.preventDefault(); dup(); } return; }
     if (typing || ev.altKey) return;
     if (ev.code === 'Space') { space = true; ev.preventDefault(); return; }
+    if (lenAnchor() && /^[0-9.]$/.test(ev.key)) { var lk = $('jjeLenIn'); if (lk && !lk.disabled) { ev.preventDefault(); lk.value += ev.key; try { lk.focus(); } catch (e) {} redraw(); return; } }   /* 첫 점 뒤 숫자 → 길이 칸으로 */
+    if (lenAnchor() && sel < 0 && /^Arrow/.test(ev.key)) { ev.preventDefault(); lenGo(LDIR[ev.key.slice(5)]); return; }
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && sel >= 0) { ev.preventDefault(); delSel(); return; }
     if (ev.key === 'Enter' && poly && poly.pts.length >= 3) { polyClose(); return; }
     if (/^Arrow/.test(ev.key) && sel >= 0) { ev.preventDefault(); var d = ev.shiftKey ? 10 : 1, dx = ev.key === 'ArrowLeft' ? -d : ev.key === 'ArrowRight' ? d : 0, dy = ev.key === 'ArrowUp' ? -d : ev.key === 'ArrowDown' ? d : 0; snap(); shift(shapes[sel], dx, dy); touch(shapes[sel].t === 'room'); return; }
@@ -1133,15 +1173,15 @@
     if (q.t === 'wk') drawWk(g, q, u, no, ord);
     else if (q.t === 'room') { var rc = q.c || '#4F6B2C'; pathOf(g, q.pts, !!q.name); g.strokeStyle = rc; g.lineWidth = Math.max(1.6, u / 9); g.stroke();
       if (q.name) { g.globalAlpha = 0.06; g.fillStyle = rc; g.fill(); g.globalAlpha = 1; var m = polyMeasure(q, mm), c0 = centroid(q.pts); g.fillStyle = rc; g.textAlign = 'center'; if (!bgOn) lab(q.name + (m ? ' ' + m.area.toFixed(1) + '㎡' : ''), c0[0], c0[1], 0.62); g.textAlign = 'start';
-        if (mm && !sheetMode && (shapes[sel] === q || allLen)) { var n = q.pts.length; for (var i = 0; i < n; i++) { var a = q.pts[i], b = q.pts[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < u * 2.2) continue; var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L, inw = (c0[0] - mx) * nx + (c0[1] - my) * ny > 0 ? 1 : -1; g.fillStyle = '#444'; g.textAlign = 'center'; lab((L * mm / 1000).toFixed(2), mx + nx * inw * u * 0.7, my + ny * inw * u * 0.7 + u * 0.18, 0.46); } } } }
+        if (mm && !sheetMode && (shapes[sel] === q || allLen)) { var n = q.pts.length; for (var i = 0; i < n; i++) { var a = q.pts[i], b = q.pts[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < u * 2.2) continue; var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L, inw = (c0[0] - mx) * nx + (c0[1] - my) * ny > 0 ? 1 : -1; g.fillStyle = '#444'; g.textAlign = 'center'; lab(cmOn() ? fmtL(L * mm) : (L * mm / 1000).toFixed(2), mx + nx * inw * u * 0.7, my + ny * inw * u * 0.7 + u * 0.18, 0.46); } } } }
     else if (q.t === 'scale') { var sx = Math.hypot(q.x2 - q.x1, q.y2 - q.y1) || 1, kx = (q.x2 - q.x1) / sx, ky = (q.y2 - q.y1) / sx, tk = u * 0.2; g.strokeStyle = '#26302c'; g.fillStyle = '#26302c'; g.lineCap = 'butt'; g.lineWidth = Math.max(1, u / 14); g.beginPath(); g.moveTo(q.x1, q.y1); g.lineTo(q.x2, q.y2); g.moveTo(q.x1 + ky * tk, q.y1 - kx * tk); g.lineTo(q.x1 - ky * tk, q.y1 + kx * tk); g.moveTo(q.x2 + ky * tk, q.y2 - kx * tk); g.lineTo(q.x2 - ky * tk, q.y2 + kx * tk); g.stroke(); g.font = '600 ' + (u * 0.44).toFixed(1) + 'px ' + FONT; g.textAlign = 'center'; g.fillText(q.mm >= 1000 ? R2(q.mm / 1000) + 'm' : q.mm + 'mm', (q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2 - u * 0.3); }
     else if (q.t === 'dim') { var Ld = Math.hypot(q.x2 - q.x1, q.y2 - q.y1) || 1, dx = (q.x2 - q.x1) / Ld, dy = (q.y2 - q.y1) / Ld, t2 = u * 0.26; g.strokeStyle = '#111827'; g.fillStyle = '#111827'; g.lineCap = 'butt'; g.lineWidth = Math.max(1, u / 14);
       g.beginPath(); g.moveTo(q.x1, q.y1); g.lineTo(q.x2, q.y2); g.moveTo(q.x1 - dy * t2, q.y1 + dx * t2); g.lineTo(q.x1 + dy * t2, q.y1 - dx * t2); g.moveTo(q.x2 - dy * t2, q.y2 + dx * t2); g.lineTo(q.x2 + dy * t2, q.y2 - dx * t2); g.stroke(); g.lineWidth = Math.max(1.2, u / 11); g.beginPath(); [[q.x1, q.y1], [q.x2, q.y2]].forEach(function (p) { g.moveTo(p[0] - (dx - dy) * t2 * 0.6, p[1] - (dy + dx) * t2 * 0.6); g.lineTo(p[0] + (dx - dy) * t2 * 0.6, p[1] + (dy + dx) * t2 * 0.6); }); g.stroke();
-      var r10 = Math.round(Ld * mm / 10) * 10, txd = mm ? r10.toLocaleString('ko-KR') : '척도 없음', mxd = (q.x1 + q.x2) / 2, myd = (q.y1 + q.y2) / 2; var dc = []; [0.5, 0.25, 0.75, 0.12, 0.88].forEach(function (t) { var ax = q.x1 + (q.x2 - q.x1) * t, ay = q.y1 + (q.y2 - q.y1) * t; dc.push([ax - dy * u * 0.55, ay + dx * u * 0.55], [ax + dy * u * 0.55, ay - dx * u * 0.55]); }); label(g, txd, dc, u, mm ? '#111827' : '#b4232a', '', 0.5); }
+      var txd = mm ? fmtL(Ld * mm) : '척도 없음', mxd = (q.x1 + q.x2) / 2, myd = (q.y1 + q.y2) / 2; var dc = []; [0.5, 0.25, 0.75, 0.12, 0.88].forEach(function (t) { var ax = q.x1 + (q.x2 - q.x1) * t, ay = q.y1 + (q.y2 - q.y1) * t; dc.push([ax - dy * u * 0.55, ay + dx * u * 0.55], [ax + dy * u * 0.55, ay - dx * u * 0.55]); }); label(g, txd, dc, u, mm ? '#111827' : '#b4232a', '', 0.5); }
     else if (q.t === 'win') drawWin(g, q, u);
     else if (q.t === 'door') drawDoor(g, q, u);
     else if (q.t === 'guide') { var ge = gExt(q), gv = q.o === 'v', sg = spanAt(q.x, q.y), gc = q.c || '#d11a2a'; g.strokeStyle = gc; g.lineCap = 'butt'; g.lineWidth = Math.max(0.9, u / 18); g.setLineDash([u * 0.55, u * 0.12, u * 0.07, u * 0.12]); g.beginPath(); if (gv) { g.moveTo(q.x, ge[0]); g.lineTo(q.x, ge[1]); } else { g.moveTo(ge[0], q.y); g.lineTo(ge[1], q.y); } g.stroke(); g.setLineDash([]);
-      if (mm && sg) { var a1 = gv ? sg.L : sg.T, b1 = gv ? sg.R : sg.B, pv = gv ? q.x : q.y, both = !sheetMode && shapes[sel] === q, gtx = function (px) { return (Math.round(px * mm / 10) * 10).toLocaleString('ko-KR'); }, gl = function (m0, tx) { label(g, tx, gv ? [[m0, q.y], [m0, q.y - u * 0.9], [m0, q.y + u * 0.9], [m0, q.y - u * 1.8], [m0, q.y + u * 1.8]] : [[q.x, m0], [q.x - u * 1.5, m0], [q.x + u * 1.5, m0], [q.x - u * 3, m0], [q.x + u * 3, m0]], u, gc, '', 0.4); };
+      if (mm && sg) { var a1 = gv ? sg.L : sg.T, b1 = gv ? sg.R : sg.B, pv = gv ? q.x : q.y, both = !sheetMode && shapes[sel] === q, gtx = function (px) { return fmtL(px * mm); }, gl = function (m0, tx) { label(g, tx, gv ? [[m0, q.y], [m0, q.y - u * 0.9], [m0, q.y + u * 0.9], [m0, q.y - u * 1.8], [m0, q.y + u * 1.8]] : [[q.x, m0], [q.x - u * 1.5, m0], [q.x + u * 1.5, m0], [q.x - u * 3, m0], [q.x + u * 3, m0]], u, gc, '', 0.4); };
         if (a1 != null && b1 != null) { var nearA = pv - a1 <= b1 - pv; if ((nearA || both) && pv - a1 > u * 0.5) gl((a1 + pv) / 2, gtx(pv - a1)); if ((!nearA || both) && b1 - pv > u * 0.5) gl((pv + b1) / 2, gtx(b1 - pv)); } } }
     else if (q.t === 'circle') { g.beginPath(); g.arc(q.x, q.y, Math.max(1, q.r), 0, Math.PI * 2); g.stroke(); }
     else if (q.t === 'rect') { g.lineJoin = 'miter'; g.globalAlpha = 0.06; g.fillRect(Math.min(q.x1, q.x2), Math.min(q.y1, q.y2), Math.abs(q.x2 - q.x1), Math.abs(q.y2 - q.y1)); g.globalAlpha = 1; g.strokeRect(Math.min(q.x1, q.x2), Math.min(q.y1, q.y2), Math.abs(q.x2 - q.x1), Math.abs(q.y2 - q.y1)); }
@@ -1172,6 +1212,7 @@
     if (draft && draft.t === '_row') rowPts(draft).forEach(function (p) { drawOne(g, { t: 'wk', k: draft.k, st: draft.st, f: 'p', x: p[0], y: p[1], dia: wk.dia, at: wk.at, rot: (draft.k === 'wc' || draft.k === 'bs') ? autoRot(p[0], p[1]) : 0 }, u); }); else if (draft) drawOne(g, draft, u);
     if (poly) { drawOne(g, poly, u); g.save(); g.fillStyle = '#fff'; g.strokeStyle = '#1d5fd0'; g.lineWidth = Math.max(1.5, u / 9); poly.pts.forEach(function (p, i) { g.beginPath(); g.arc(p[0], p[1], u * (i ? 0.2 : 0.34), 0, Math.PI * 2); g.fill(); g.stroke(); }); g.restore(); }
     if (scaleP1) { g.save(); g.fillStyle = '#1d5fd0'; g.beginPath(); g.arc(scaleP1[0], scaleP1[1], u * 0.26, 0, Math.PI * 2); g.fill(); g.restore(); }
+    lenDraw(g, u); lenUI();
     var s = shapes[sel]; if (s && tool === 'select') { g.save(); g.strokeStyle = '#1d5fd0'; g.fillStyle = '#fff'; g.lineWidth = Math.max(1.2, u / 12); var hs = Math.max(u * 0.2, 5 / V.z), box = function (p) { g.beginPath(); g.rect(p[0] - hs, p[1] - hs, hs * 2, hs * 2); g.fill(); g.stroke(); };
       if (s.pts && s.t !== 'pen') { g.setLineDash([u * 0.3, u * 0.2]); pathOf(g, s.pts, s.t === 'room' || s.t === 'poly' || s.f === 'a'); g.stroke(); g.setLineDash([]); (s.loop ? [] : s.pts).forEach(box); }
       else if ('x1' in s) { box([s.x1, s.y1]); box([s.x2, s.y2]); } else if (s.pts) { var xs = s.pts.map(function (p) { return p[0]; }), ys = s.pts.map(function (p) { return p[1]; }); g.setLineDash([u * 0.3, u * 0.2]); g.strokeRect(Math.min.apply(null, xs) - hs, Math.min.apply(null, ys) - hs, Math.max.apply(null, xs) - Math.min.apply(null, xs) + hs * 2, Math.max.apply(null, ys) - Math.min.apply(null, ys) + hs * 2); }
@@ -1257,7 +1298,7 @@
     else if (s.t === 'guide') { var gv = s.o === 'v', sg = spanAt(s.x, s.y), gm = mmpp(), gA = sg ? (gv ? sg.L : sg.T) : null, gB = sg ? (gv ? sg.R : sg.B) : null, pv = gv ? s.x : s.y, grow = function (lb, key, px) { return '<div class="jje-row"><label style="width:104px">' + lb + '</label>' + inp(key, Math.round(px * gm / 10) * 10, 'mm', 'number') + '</div>'; }; title = '기준선 · ' + (gv ? '세로' : '가로');
       body = '<div class="jje-chips" style="margin-top:8px">' + gColChips('pgC', s.c || '#d11a2a') + '</div>' + (gm && gA != null && gB != null ? grow(gv ? '왼쪽 벽에서' : '위쪽 벽에서', 'gA', pv - gA) + grow(gv ? '오른쪽 벽에서' : '아래쪽 벽에서', 'gB', gB - pv) + '<p class="jje-p">숫자(mm)를 고치면 줄이 그 자리로 옮겨집니다.</p>' : '<p class="jje-p">' + (gm ? '방 안에 놓인 기준선만 벽에서 띄운 거리를 맞출 수 있습니다.' : '척도가 없어 거리를 맞출 수 없습니다. 「측정」에서 척도를 잡아 주세요.') + '</p>'); }
     else if (s.t === 'text') { title = '글자'; body = row('글자', inp('s', s.s)); }
-    else if (s.t === 'dim') { title = '치수'; var mm = mmpp(); body = '<div style="font-size:16px;margin-top:6px">' + (mm ? Math.round(Math.hypot(s.x2 - s.x1, s.y2 - s.y1) * mm).toLocaleString('ko-KR') + ' mm' : '척도 없음') + '</div>'; }
+    else if (s.t === 'dim') { title = '치수'; var mm = mmpp(); body = '<div style="font-size:16px;margin-top:6px">' + (mm ? (cmOn() ? fmtL(Math.hypot(s.x2 - s.x1, s.y2 - s.y1) * mm) + ' cm (' : '') + Math.round(Math.hypot(s.x2 - s.x1, s.y2 - s.y1) * mm).toLocaleString('ko-KR') + ' mm' + (cmOn() ? ')' : '') : '척도 없음') + '</div>'; }
     else if (s.t === 'scale') { title = '척도'; body = row('길이', inp('mm', s.mm, 'mm', 'number')); }
     else title = '표시';
     el.innerHTML = '<div class="jje-card"><div style="display:flex;align-items:center;gap:6px"><b style="flex:1;font-size:15.5px">' + esc(title) + '</b><button type="button" class="jje-chip" data-a="dup">복제</button><button type="button" class="jje-chip" data-a="del" style="color:#b4232a">지우기</button></div>' + body + '</div>';
@@ -1458,6 +1499,8 @@
     var smn = $('jjeSaveMenu'); if (smn && !smn.hidden && !ev.target.closest('.jje-sv')) smn.hidden = true; else if (smn && !smn.hidden && ev.target.closest('.jje-svm [data-a]')) setTimeout(function () { smn.hidden = true; }, 0);
     var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a'), v = b.getAttribute('data-v'), s = shapes[sel];
     if (a === 'tool') setTool(v);
+    else if (a === 'unit') { unitU = unitU === 'cm' ? 'mm' : 'cm'; try { localStorage.setItem('jj_cad_unit', unitU); } catch (e) {} b.textContent = unitU; redraw(); propDraw(); toast('화면 치수를 ' + unitU + '로 봅니다. 작업지시서·파일은 늘 mm 입니다.'); }
+    else if (a === 'lenDir') lenGo(LDIR[v]); else if (a === 'lenOk') lenGo(); else if (a === 'lenNo') { lenOff(); if (poly && tool === 'room' && poly.pts.length < 2) poly = null; redraw(); }
     else if (a === 'color') { color = v; if (s && /^(circle|arrow|pen|text|rect|poly)$/.test(s.t)) { snap(); s.c = v; touch(); } railDraw(); }
     else if (a === 'undo') undo(); else if (a === 'redo') redo(); else if (a === 'sheet') sheet(null); else if (a === 'copy') { if (!workRows().length) toast('놓은 작업 기호가 없습니다.'); else copyText(workText(null)); }
     else if (a === 'full') { full = !full; applyFull(); if (!full) { try { EL.scrollIntoView({ block: 'start' }); } catch (e) {} } }
@@ -1505,7 +1548,7 @@
     else if (a === 'clear') { if (!shapes.some(function (q) { return !/^(room|win|door|scale)$/.test(q.t); })) return; if (!root.confirm('작업 기호와 표시를 모두 지울까요? (「되돌리기」로 되살릴 수 있습니다)')) return; snap(); shapes = shapes.filter(function (q) { return /^(room|win|door|scale)$/.test(q.t); }); sel = -1; touch(); propDraw(); }
     else if (a === 'restart') { if (OPT.onRestart) OPT.onRestart(); }
   }
-  function onInput(ev) { if (ev.target.id === 'jjeFocus') { focusOn = ev.target.checked; redraw(); return; } var t = ev.target, ma = t.getAttribute && t.getAttribute('data-m'), mp = t.getAttribute && t.getAttribute('data-pm'), ms = shapes[sel];
+  function onInput(ev) { if (ev.target.id === 'jjeLenIn') { redraw(); return; } if (ev.target.id === 'jjeFocus') { focusOn = ev.target.checked; redraw(); return; } var t = ev.target, ma = t.getAttribute && t.getAttribute('data-m'), mp = t.getAttribute && t.getAttribute('data-pm'), ms = shapes[sel];
     var kq = t.getAttribute && t.getAttribute('data-kp'); if (kq) { if (ms) { var kv = /^(fr|grade|top)$/.test(kq) ? t.value : Number(t.value); if (!ms.kp || ms.kp[kq] !== kv) { snap(); ms.kp = ms.kp || {}; ms.kp[kq] = kv; touch(); } if (ev.type === 'change') propDraw(); } return; }
     if (ma) { if (mdef[ma] !== t.value) { mdef[ma] = t.value; redraw(); qtyDraw(); saveSoon(); } return; }
     if (mp) { if (ms) { if (!(ms.m && ms.m[mp] === t.value)) { snap(); ms.m = ms.m || {}; ms.m[mp] = t.value; touch(); } if (ev.type === 'change') propDraw(); } return; }
