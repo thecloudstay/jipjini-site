@@ -103,6 +103,13 @@ def pick_small(cards):
     """둘째 줄 카드: 이름에 1050 이 든 카드, 없으면 둘 이상일 때 기억 용량이 가장 작은 카드. 하나뿐이면(본 줄 카드) None."""
     for c in cards:
         if "1050" in c["이름"]: return c
+    # 12-13: 설정\카드배치.json 의 「그림」·「큐원」 카드는 둘째 줄이 집지 않는다(1050 자리에 새 3060 을 꽂아도 안 겹침)
+    try: 배치 = json.load(open(os.path.join(r"D:\art_train", "설정", "카드배치.json"), encoding="utf-8-sig"))
+    except Exception: 배치 = {}
+    if len(cards) < 2: return None
+    if 배치.get("그림") or 배치.get("큐원"):
+        남 = [c for c in cards if c["uuid"] not in (배치.get("그림"), 배치.get("큐원"))]
+        return min(남, key=lambda c: c["전체MB"]) if 남 else None
     if len(cards) >= 2: return min(cards, key=lambda c: c["전체MB"])
     return None
 
