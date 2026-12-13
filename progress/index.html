@@ -191,6 +191,8 @@ table.plm td.r,table.plm th.r{padding-left:10px}
   .pl3d{min-height:420px}
 }
 @media (min-width:1300px){ .wrap,header .in{max-width:1040px} }
+.srk{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 2px;font-size:15px;line-height:1.6}.srk dt{color:var(--mute);font-size:14px}.srk dd{margin:0}.srk a{color:var(--g)}
+.plra{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 14px}.plra li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line,#e6e1d6);padding:6px 0;font-size:15px}.plra span{color:var(--mute)}
 .soonl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.soonl li{border:1px solid var(--line,#e6e1d6);border-radius:4px;padding:10px 10px 9px;display:flex;flex-direction:column;gap:2px}.soonl b{font-size:14.5px}.soonl span{font-size:12px;color:var(--mute,#888)}
 .plmore,.plup{margin-top:10px}.plmore>summary,.plup>summary{cursor:pointer;font-weight:600;font-size:14.5px;padding:10px 0;display:flex;justify-content:space-between;gap:8px}.plmore>summary span{font-weight:400;color:var(--mute,#888);font-size:13px}.plup>summary{font-size:16px}
 .ntmore{margin-top:6px;border-top:1px solid var(--line,#eee)}.ntmore>summary{cursor:pointer;font-weight:600;font-size:15px;padding:12px 0;display:flex;justify-content:space-between}.ntmore>summary span{font-weight:400;color:var(--mute,#888);font-size:13px}
@@ -330,19 +332,27 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     schedule: ico('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
     workorder: ico('<path d="M3 3h18v18H3z"/><path d="M3 12h9v9M12 3v9"/>')
   };
+  var ASON = false;
   var CCLS = { '끝남': 'c-done', '지금': 'c-now', '다음': 'c-next', '앞으로': 'c-todo' };
   function chainHtml(ch, SR, QOK) {
+    var srBk = SR && SR.예약 && /확정|접수/.test(SR.예약.상태 || '') ? SR.예약 : null;   // 2026-12-13 예약이 잡혔으면 「골라 주세요」 대신 확정 내용 · 버튼은 「변경하기」
     var h = ['<section class="card top"><h2>지금 어디까지 왔나요</h2><div class="hero"><div><small>지금 단계</small><b>' + esc(ch.지금 || '-') + '</b></div><div><small>다음 단계</small><b>' + esc(ch.다음 || '마무리') + '</b></div></div><ol class="chain">'];
     (ch.단계 || []).forEach(function (s, i) {
       var c = CCLS[s.상태] || 'c-todo';
       h.push('<li class="' + c + '"><span class="dot">' + (s.상태 === '끝남' ? '&#10003;' : (i + 1)) + '</span><div class="tx"><b>' + esc(s.이름) + '</b>' +
         (s.상태 === '지금' ? '<span class="tag now">지금</span>' : s.상태 === '다음' ? '<span class="tag nx">다음</span>' : '') +
-        (s.날짜 ? '<span class="dt">' + esc(s.날짜).replace(/\d{4}-\d{2}-\d{2}/g, function (x) { return md(x); }) + '</span>' : '') +
-        (s.상태 === '지금' || s.상태 === '다음' ? '<p>' + esc(s.설명) + '</p>' : '') +
-        (s.서명링크 && s.상태 !== '끝남' ? '<a class="btn pri" style="height:42px;font-size:14px;margin-top:8px" href="' + esc(safeUrl(s.서명링크)) + '" target="_blank" rel="noopener">계약서 확인·서명하기</a>' : '') + (s.이름 === '샘플실 상담' && s.상태 !== '끝남' && SR && safeUrl(SR.링크) ? '<a class="btn pri" style="height:42px;font-size:14px;margin-top:8px" href="' + esc(safeUrl(SR.링크)) + '" target="_blank" rel="noopener">' + ICO_CAL + '날짜 예약하기' + '</a>' : '') + (/견적/.test(s.이름) && s.상태 === '끝남' && QOK ? '<button type="button" class="btn pri" data-doc="quote" style="height:42px;font-size:14px;margin-top:8px;width:100%">' + (/가견적/.test(s.이름) ? '가견적' : '견적서') + ' 보기</button>' : '') + (/하자/.test(s.이름) ? '<a class="btn" style="height:42px;font-size:14px;margin-top:8px;border:1px solid var(--g);color:var(--g)" href="#as" onclick="setTimeout(function(){var t=document.getElementById(\'asX\');if(t)t.focus()},400)">하자 접수하기</a>' : '') + '</div></li>');
+        (s.날짜 && !(s.키 === '샘플실' && srBk && /지금|다음/.test(s.상태)) ? '<span class="dt">' + esc(s.날짜).replace(/(\d{4}-\d{2}-\d{2})(?:\([일월화수목금토]\))?/g, function (_x, y) { return md(y); }) + '</span>' : '') +
+        (s.상태 === '지금' || s.상태 === '다음' ? (s.키 === '샘플실' && srBk ? srStepHtml(SR) : '<p>' + esc(s.설명) + '</p>') : '') +
+        (s.서명링크 && s.상태 !== '끝남' ? '<a class="btn pri" style="height:42px;font-size:14px;margin-top:8px" href="' + esc(safeUrl(s.서명링크)) + '" target="_blank" rel="noopener">계약서 확인·서명하기</a>' : '') + (s.이름 === '샘플실 상담' && s.상태 !== '끝남' && SR && safeUrl(SR.링크) ? '<a class="btn' + (srBk ? '' : ' pri') + '" style="height:42px;font-size:14px;margin-top:8px' + (srBk ? ';border:1px solid var(--g);color:var(--g)' : '') + '" href="' + esc(safeUrl(SR.링크)) + '" target="_blank" rel="noopener">' + ICO_CAL + (srBk ? '변경하기' : '날짜 예약하기') + '</a>' : '') + (/견적/.test(s.이름) && s.상태 === '끝남' && QOK ? '<button type="button" class="btn pri" data-doc="quote" style="height:42px;font-size:14px;margin-top:8px;width:100%">' + '견적서 보기</button>' : '') + (/하자/.test(s.이름) && ASON && (s.상태 === '지금' || s.상태 === '끝남') ? '<a class="btn" style="height:42px;font-size:14px;margin-top:8px;border:1px solid var(--g);color:var(--g)" href="#as" onclick="setTimeout(function(){var t=document.getElementById(\'asX\');if(t)t.focus()},400)">하자 접수하기</a>' : '') + '</div></li>');
     });
     h.push('</ol></section>');
     return h.join('');
+  }
+  var SR_MAP = 'https://map.naver.com/p/search/' + encodeURIComponent('서울 강서구 공항대로41길 66');
+  function srWhen(b) { return String(b.때 || '').replace(/(\d{4}-\d{2}-\d{2})(?:\([일월화수목금토]\))?/, function (_x, y) { return md(y); }); }
+  function srStepHtml(S) {
+    var b = S.예약, ok = b.상태 === '확정';
+    return '<dl class="srk"><dt>' + (ok ? '확정' : '접수') + '</dt><dd><b>' + srWhen(b) + '</b>' + (ok ? '' : ' · 확정 문자를 드립니다') + '</dd><dt>장소</dt><dd>' + esc(S.장소 || '') + '</dd><dt>오시는 길</dt><dd><a href="' + SR_MAP + '" target="_blank" rel="noopener">네이버 지도</a> · <a href="https://map.kakao.com/?q=' + encodeURIComponent('서울 강서구 공항대로41길 66') + '" target="_blank" rel="noopener">카카오맵</a></dd></dl>';
   }
   // 2026-11-03 샘플실 상담 예약 — 고객 전용 링크(이름·번호 입력 없이 날짜·시각·견본만)
   function showroomHtml(S) {
@@ -490,7 +500,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
   function plArea(q, mmpp) { var a = 0, n = q.pts.length; for (var i = 0; i < n; i++) { var p = q.pts[i], r = q.pts[(i + 1) % n]; a += p[0] * r[1] - r[0] * p[1]; } return Math.abs(a) / 2 * mmpp * mmpp / 1e6; }
   function plCen(pts) { var x = 0, y = 0; pts.forEach(function (p) { x += p[0]; y += p[1]; }); return [x / pts.length, y / pts.length]; }
   var PL_COL = ['#4F6B2C', '#1d5fd0', '#b06a00', '#7a3e9d', '#c0392b', '#0f7f8c', '#8a6a0e'];
-  function plSvg(sh) {
+  function plSvg(sh, lite) {
     var rooms = sh.filter(function (q) { return q.t === 'room' && q.pts && q.pts.length >= 3; }), lines = sh.filter(function (q) { return q.t === 'win' || q.t === 'door'; });
     if (!rooms.length && !lines.length) return '';
     var xs = [], ys = []; rooms.forEach(function (q) { q.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); }); lines.forEach(function (q) { xs.push(q.x1, q.x2); ys.push(q.y1, q.y2); });
@@ -500,11 +510,11 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
       h.push('<polygon points="' + q.pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="' + c + '" fill-opacity=".14" stroke="' + c + '" stroke-width="' + (fs / 7) + '" stroke-linejoin="round"/>');
       h.push('<text x="' + cen[0] + '" y="' + cen[1] + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + c + '" stroke="#fff" stroke-width="' + (fs / 4) + '" paint-order="stroke">' + esc(q.name || '방') + '</text>');
       if (a) h.push('<text x="' + cen[0] + '" y="' + (cen[1] + fs * 1.15) + '" text-anchor="middle" font-size="' + (fs * 0.85) + '" font-weight="700" fill="#22262a" stroke="#fff" stroke-width="' + (fs / 4) + '" paint-order="stroke">' + a.toFixed(1) + '㎡ · ' + (a / 3.3058).toFixed(1) + '평</text>');
-      if (mmpp) { var n = q.pts.length; for (var k = 0; k < n; k++) { var p1 = q.pts[k], p2 = q.pts[(k + 1) % n], L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]); if (L < fs * 2.4) continue; var mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2, nx = (p2[1] - p1[1]) / L, ny = -(p2[0] - p1[0]) / L, inw = (cen[0] - mx) * nx + (cen[1] - my) * ny > 0 ? 1 : -1;
+      if (mmpp && !lite) { var n = q.pts.length; for (var k = 0; k < n; k++) { var p1 = q.pts[k], p2 = q.pts[(k + 1) % n], L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]); if (L < fs * 2.4) continue; var mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2, nx = (p2[1] - p1[1]) / L, ny = -(p2[0] - p1[0]) / L, inw = (cen[0] - mx) * nx + (cen[1] - my) * ny > 0 ? 1 : -1;
         h.push('<text x="' + (mx + nx * inw * fs * 0.9) + '" y="' + (my + ny * inw * fs * 0.9 + fs * 0.25) + '" text-anchor="middle" font-size="' + (fs * 0.62) + '" font-weight="700" fill="#555" stroke="#fff" stroke-width="' + (fs / 5) + '" paint-order="stroke">' + (L * mmpp / 1000).toFixed(2) + '</text>'); } } });
     lines.forEach(function (q) { var w = q.t === 'win', c = w ? '#1d5fd0' : '#b06a00', L = mmpp ? Math.hypot(q.x2 - q.x1, q.y2 - q.y1) * mmpp / 1000 : 0;
       h.push('<line x1="' + q.x1 + '" y1="' + q.y1 + '" x2="' + q.x2 + '" y2="' + q.y2 + '" stroke="' + c + '" stroke-width="' + (fs / 2.2) + '" stroke-linecap="round"/>');
-      h.push('<text x="' + ((q.x1 + q.x2) / 2) + '" y="' + ((q.y1 + q.y2) / 2 - fs * 0.6) + '" text-anchor="middle" font-size="' + (fs * 0.72) + '" font-weight="700" fill="' + c + '" stroke="#fff" stroke-width="' + (fs / 5) + '" paint-order="stroke">' + esc(q.name || (w ? '창' : '문')) + (L ? ' ' + L.toFixed(2) + 'm' : '') + '</text>'); });
+      h.push('<text x="' + ((q.x1 + q.x2) / 2) + '" y="' + ((q.y1 + q.y2) / 2 - fs * 0.6) + '" text-anchor="middle" font-size="' + (fs * 0.72) + '" font-weight="700" fill="' + c + '" stroke="#fff" stroke-width="' + (fs / 5) + '" paint-order="stroke">' + esc(q.name || (w ? '창' : '문')) + (L && !lite ? ' ' + L.toFixed(2) + 'm' : '') + '</text>'); });
     h.push('</svg>'); return h.join('');
   }
   // ── 도면 넣기 (2026-11-10): 평면도 그림을 넣으면 이 브라우저에서 방·욕실·발코니를 찾아 면적을 계산해 보여 주고, 그림과 자동 표시를 코디에게 보낸다
@@ -596,7 +606,11 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     if (L.length > 1) h.push('<div class="pltabs">' + L.map(function (x, i) { return '<button type="button" data-pltab="' + i + '"' + (i === PLI ? ' class="on"' : '') + '>' + esc(x.이름) + (x.측정됨 ? ' · 측정' : '') + '</button>'; }).join('') + '</div>');
     if (cur) {
       if (safeUrl(cur.그림)) h.push('<div class="plimg"><img referrerpolicy="no-referrer" src="' + esc(safeUrl(cur.그림)) + '" alt="' + esc(cur.이름) + '" data-plbig="' + esc(safeUrl(cur.큰그림) || safeUrl(cur.그림)) + '" data-plcap="' + esc(cur.이름) + '"><button type="button" class="zoom" data-plbig="' + esc(safeUrl(cur.큰그림) || safeUrl(cur.그림)) + '" data-plcap="' + esc(cur.이름) + '">크게 보기</button></div>');
-      var sv = plSvg(cur.표시 || []); if (sv) { h.push(sv); h.push('<div class="plsub"><button type="button" data-pl3d="1">입체로 보기</button><button type="button" data-plmode="walk">1인칭 걷기</button><button type="button" data-pltop="1">위에서</button><button type="button" data-plrot="-0.5">왼쪽으로</button><button type="button" data-plrot="0.5">오른쪽으로</button></div><div class="pl3d" id="pl3dbox"></div><p class="plnote" id="pl3dnote" style="display:none">끌어서 돌리고, 두 손가락(또는 바퀴)으로 확대합니다. 「1인칭 걷기」에서는 끌어서 둘러보고 아래 단추로 움직입니다. 벽 높이 2.4m 기준의 참고용 입체입니다.</p>'); }
+      var auto = !cur.측정됨 && !D.측정, sv = plSvg(cur.표시 || [], auto);   // 2026-12-13 대표: 확인 전 자동 인식 치수는 고객에게 숫자 목록으로 보이지 않게 — 방 이름·면적만
+      if (sv && auto) { var mm0 = plMmpp(cur.표시 || []), RA = (cur.표시 || []).filter(function (q) { return q.t === 'room' && q.pts && q.pts.length >= 3; }).map(function (q) { return { n: q.name || '방', a: mm0 ? plArea(q, mm0) : 0 }; }).filter(function (r) { return r.a > 0.3; });
+        h.push(sv); if (RA.length) h.push('<ul class="plra">' + RA.map(function (r) { return '<li><span>' + esc(r.n) + '</span><b>' + r.a.toFixed(1) + '㎡</b></li>'; }).join('') + '</ul>');
+        h.push('<p class="plnote">도면 그림으로 어림한 면적입니다. 실측 뒤 정확한 치수로 바뀝니다.</p>'); sv = ''; }
+      if (sv) { h.push(sv); h.push('<div class="plsub"><button type="button" data-pl3d="1">입체로 보기</button><button type="button" data-plmode="walk">1인칭 걷기</button><button type="button" data-pltop="1">위에서</button><button type="button" data-plrot="-0.5">왼쪽으로</button><button type="button" data-plrot="0.5">오른쪽으로</button></div><div class="pl3d" id="pl3dbox"></div><p class="plnote" id="pl3dnote" style="display:none">끌어서 돌리고, 두 손가락(또는 바퀴)으로 확대합니다. 「1인칭 걷기」에서는 끌어서 둘러보고 아래 단추로 움직입니다. 벽 높이 2.4m 기준의 참고용 입체입니다.</p>'); }
     }
     var M = D.측정;
     if (M && ((M.공간 || []).length || (M.창 || []).length || (M.문 || []).length)) {
@@ -607,7 +621,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
       if (M.도배 > 0) h.push('<table class="plm"><tr><th>견적 수량 근거</th><th class="r">값</th></tr><tr><td>도배 면적 (벽에서 창·문 뺀 값 + 천장)</td><td class="r">' + esc(M.도배) + '㎡</td></tr><tr><td>걸레받이 길이 (문 폭 뺀 둘레)</td><td class="r">' + esc(M.걸레받이) + 'm</td></tr><tr><td>몰딩 길이 (천장 둘레)</td><td class="r">' + esc(M.몰딩) + 'm</td></tr>' + (M.욕실벽 ? '<tr><td>욕실 벽 타일 면적</td><td class="r">' + esc(M.욕실벽) + '㎡</td></tr>' : '') + '</table>');
       h.push('</details>');
       h.push('<p class="plnote">도면 치수로 잰 값입니다. 현장 실측 뒤 확정합니다.' + (M.날짜 ? ' (측정 ' + md(M.날짜) + ')' : '') + '</p>');
-    } else if (cur) h.push('<p class="plnote">도면을 바탕으로 방 면적·창호를 재면 이곳에 표로 정리됩니다.</p>');
+    } else if (cur && !plSvg(cur.표시 || [], true)) h.push('<p class="plnote">도면을 바탕으로 방 면적·창호를 재면 이곳에 표로 정리됩니다.</p>');
     h.push('</section>'); return h.join('');
   }
   var PL3V = null;
@@ -628,12 +642,15 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
 
   // 2026-11-13 코디에게 답하기(가정통신문) — 고르신 공사만 견적에 넣었으니, 정말 이것만인지 · 더 필요한 공사 · 메모
   var NT = { 답: {} };
+  function isFull(N) { if (N && N.올수리) return true; var g = String((N && N.고른공사) || ''); return /모두 상담 후 결정|올수리|전체 ?수리/.test(g) || g.split(/\s*·\s*/).filter(String).length >= 12; }
   function noteHtml(N) {
-    NT.Q = N.질문 || []; NT.답 = {}; var last = N.지난;
+    // 2026-12-13 대표: 의뢰서에서 「모두 상담 후 결정」(올수리)을 고르면 공종 16개를 나열하지 말고 한 줄로, 「정말 이 공사만?」·「더 하실 공사」 질문은 뺀다
+    var full = isFull(N);
+    NT.Q = (N.질문 || []).filter(function (q) { return !(full && (q.키 === '범위' || q.키 === '더할공사')); }); NT.답 = {}; var last = N.지난;
     if (last && last.답) Object.keys(last.답).forEach(function (k) { NT.답[k] = last.답[k]; });
-    var h = ['<section class="card" id="note"><h2>코디에게 답하기</h2><div class="ntop">견적에 넣은 공사: <b>' + esc(N.고른공사 || '의뢰서에서 고르신 공사') + '</b><br>더 하실 공사는 눌러 주세요. 고쳐서 다시 보내 드립니다.</div>'];
+    var h = ['<section class="card" id="note"><h2>코디에게 답하기</h2><div class="ntop">' + (full ? '견적 기준: <b>올수리(집 전체)</b><br>세부 범위는 상담 때 함께 정합니다.' : '견적에 넣은 공사: <b>' + esc(N.고른공사 || '의뢰서에서 고르신 공사') + '</b><br>더 하실 공사는 눌러 주세요. 고쳐서 다시 보내 드립니다.') + '</div>'];
     NT.Q.forEach(function (q, qi) {
-      if (qi === 1) h.push('<details class="ntmore"' + (last ? ' open' : '') + '><summary>더 하실 공사 고르기<span>' + (NT.Q.length - 1) + '가지 질문</span></summary>');   // 2026-11-14 첫 질문만 펼쳐 두고 나머지는 접음
+      if (qi === 1) h.push('<details class="ntmore"' + (last ? ' open' : '') + '><summary>' + (full ? '질문 더 보기' : '더 하실 공사 고르기') + '<span>' + (NT.Q.length - 1) + '가지 질문</span></summary>');   // 2026-11-14 첫 질문만 펼쳐 두고 나머지는 접음
       var cur = NT.답[q.키], has = function (v) { return q.여럿 ? (cur || []).indexOf(v) >= 0 : cur === v; };
       h.push('<div class="nq"><p>' + esc(q.질문) + (q.여럿 ? ' <span style="font-weight:400;color:var(--mute);font-size:13px">여러 개 고를 수 있어요</span>' : '') + '</p><div class="cs">' + q.고르기.map(function (v) { return '<button type="button" data-nk="' + esc(q.키) + '" data-nv="' + esc(v) + '"' + (q.여럿 ? ' data-nm="1"' : '') + ' class="' + (has(v) ? 'on' : '') + '" aria-pressed="' + (has(v) ? 'true' : 'false') + '">' + esc(v) + '</button>'; }).join('') + '</div></div>');
     });
@@ -684,9 +701,13 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     var doneN = phases.filter(function (p) { return p.상태 === '완료'; }).length;
 
     var P = d.포털 || null; LASTP = P;
+    // 2026-12-13 대표 「계약 전 고객에게 하자 접수 칸이 크게 나옴」: 하자 접수는 시공 단계(8단계)부터 · 서명 끝난 계약 · 이미 접수한 내역이 있을 때만
+    var chS = (P && P.체인 && P.체인.단계) || [], stOf = function (key) { var x = chS.filter(function (s) { return s.키 === key; })[0]; return x ? x.상태 : ''; };
+    ASON = !!(P && (/지금|끝남/.test(stOf('시공')) || phases.length || (P.AS목록 || []).length));
+    var srStepOn = !!(P && P.샘플실 && P.샘플실.예약 && /확정|접수/.test(P.샘플실.예약.상태 || '') && /지금|다음/.test(stOf('샘플실')));
     if (P && P.체인) h.push(chainHtml(P.체인, P.계약요약 ? null : P.샘플실, (P.서류 || []).some(function (d) { return d.키 === 'quote' && d.있음; })));
     if (P && P.가정통신문) h.push(noteHtml(P.가정통신문));   // 2026-11-13 견적 뒤 코디에게 답하기
-    if (P && P.샘플실 && P.샘플실.링크 && !P.계약요약) h.push(showroomHtml(P.샘플실));
+    if (P && P.샘플실 && P.샘플실.링크 && !P.계약요약 && !srStepOn) h.push(showroomHtml(P.샘플실));   // 예약이 잡혀 단계 카드에 확정 내용이 보이면 따로 두지 않음
     if (P && P.도면) h.push(planHtml(P.도면));   // 2026-11-09 우리 집 도면·측정·입체 보기
     if (P) h.push(planUpHtml(P.도면));   // 2026-11-10 고객이 직접 도면 넣기 → 자동 방 나누기·면적
     if (P && P.자재선택) h.push(selHtml(P.자재선택));   // 2026-11-03 방별 자재 고르기
@@ -767,9 +788,9 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
       h.push('</table><p class="vat">동의한 내용 합계 ' + (net < 0 ? '− ' : '+ ') + won(Math.abs(net)) + ' · 부가세 10% 별도 · 받을 금액은 위 입금 현황에 함께 들어 있습니다. 동의 전 문의는 아래 코디 연락처로 주세요.</p><div class="msg" id="aoMsg"></div></section>');
     }
 
-    if (P && P.AS가능) h.push(asHtml(P));
+    if (P && P.AS가능 && ASON) h.push(asHtml(P));
     // 2026-11-14 대표 「최대 단순화」: 계약 전에는 빈 카드 셋(공정·현장 일보·하자 접수) 대신 한 장으로
-    if (P && !P.AS가능 && !phases.length && !logs.length) h.push('<section class="card soon"><h2>계약하면 열리는 것</h2><ul class="soonl"><li><b>공정표</b><span>날짜·담당 기술자</span></li><li><b>현장 일보</b><span>매일 저녁 · 사진</span></li><li><b>하자 접수</b><span>여기서 바로</span></li></ul>' +
+    if (P && !ASON && !phases.length && !logs.length) h.push('<section class="card soon"><h2>계약하면 열리는 것</h2><ul class="soonl"><li><b>공정표</b><span>날짜·담당 기술자</span></li><li><b>현장 일보</b><span>매일 저녁 · 사진</span></li><li><b>하자 접수</b><span>여기서 바로</span></li></ul>' +
       '<details class="selrules"><summary>현장 일보 견본</summary><div class="log"><div class="dt">견본</div><dl><dt>오늘 한 일</dt><dd>거실·주방 바닥 기존 마루 철거, 폐기물 반출</dd><dt>내일 할 일</dt><dd>바닥 수평 미장(마르는 데 하루)</dd><dt>특이사항</dt><dd>주방 벽 안 배관 녹 발견 — 사진 첨부, 교체 여부 내일 오전 연락드림</dd></dl></div></details></section>');
     // 연락처
     var tel = String(d.연락처 || '').replace(/[^\d+]/g, '');
