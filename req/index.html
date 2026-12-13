@@ -1601,7 +1601,7 @@ function formApp() {
         if (r.층 && !self.data.floor) self.data.floor = r.층 + '층';
         if (r.승강기) self.data.elevator = '있음';
         if (/공동주택|아파트/.test(String(r.주용도 || '')) || (r.단지명 && r.세대수)) self.data.buildingType = '아파트';
-        self.data.bldgPreview = { 단지명: r.단지명 || '', 전용면적: r.전용면적 || '', 준공년도: r.준공년도 || '', 도로명: r.도로명 || '' };
+        self.data.bldgPreview = { 단지명: r.단지명 || '', 전용면적: r.전용면적 || '', 준공년도: r.준공년도 || '', 도로명: r.도로명 || '', 단지확인필요: !!r.단지확인필요, 단지확인사유: r.단지확인사유 || '' };   // 2026-12-13 주소와 단지가 애매하면 집지니가 확인 뒤 견적
         self.aptPlan('');   // 2026-11-10 주소만으로 단지 평면도 바로 불러오기
       };
       const fail = function (e) { self.pv.busy = false; self.pv.err = (e && e.message) ? e.message : '건물 정보를 찾지 못했습니다. 모르면 비워 두고 제출하셔도 됩니다.'; };
