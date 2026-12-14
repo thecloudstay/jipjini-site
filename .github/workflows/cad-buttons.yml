@@ -8,7 +8,9 @@ on:
   pull_request:
     paths: ["assets/cad_editor.js", "assets/cad_io.js", "assets/cad_dwg.js", "assets/plan_style.js", "assets/plan3d.js", "assets/kitchen_plan.js", "progress/index.html", "tools/test_cad_buttons.js"]
   workflow_dispatch:
-concurrency: { group: cad-buttons-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: cad-buttons-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
