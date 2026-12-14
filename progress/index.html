@@ -278,6 +278,11 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
 }
 @media (min-width:1300px){.wrap{max-width:800px}header .in{max-width:760px}}
 </style>
+<style>.plcad{display:flex;align-items:center;gap:10px;margin:0 0 12px}.plcad span{font-size:12.5px;color:#6B7067}
+#plCadOv{display:none;position:fixed;inset:0;z-index:900;background:#fff;flex-direction:column}#plCadOv.on{display:flex}
+#plCadOv .pcbar{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid #DCDFD8;font-family:'IBM Plex Sans KR',sans-serif;color:#1C1F1B;min-height:52px}
+#plCadOv .pcbar span{flex:1;font-size:13px;color:#6B7067}#plCadOv .pcx{min-height:44px;padding:0 18px;border:1px solid #1C1F1B;background:#1C1F1B;color:#fff;border-radius:4px;font-size:15px;cursor:pointer}
+#plCadOv .pchost{flex:1;overflow:auto}#plCadOv .pchost .jje{height:calc(100vh - 54px);height:calc(100dvh - 54px);border:0}</style>
 <style>body,p,li,td,th,h1,h2,h3,h4,dd,dt,blockquote,figcaption{word-break:keep-all;overflow-wrap:break-word}</style>
 </head>
 <body>
@@ -602,6 +607,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
   function planHtml(D) {
     if (!D || (!(D.목록 || []).length && !D.측정 && !D.건물)) return '';
     PLD = D; var L = D.목록 || [], cur = L[PLI] || null, h = ['<section class="card"><h2>우리 집 도면</h2>'];
+    if (plStaff() && cur) h.push('<div class="plcad"><button type="button" class="btn" data-plcad="1">도면 고치기</button><span>직원 화면에만 보입니다</span></div>');   // 2026-12-14 대표: 상담 중 고객 페이지에서 바로 집지니 CAD로 고치고 표시
     var B = D.건물; if (B && (B.전용면적 || B.준공년도 || B.단지명)) h.push('<div class="hero">' + (B.전용면적 ? '<div><small>전용면적</small><b>' + esc(B.전용면적) + '㎡ · ' + esc(B.전용평) + '평</b></div>' : '') + (B.준공년도 ? '<div><small>준공</small><b>' + esc(B.준공년도) + '년</b></div>' : '') + (B.단지명 ? '<div><small>단지</small><b>' + esc(B.단지명) + '</b></div>' : '') + '</div>');
     // 2026-11-10 바깥 연결(딥링크): 단지 평면도는 네이버 부동산·KB부동산·호갱노노에서 직접 보도록 안내 — 그림을 가져오지 않고 주소만 안내(저작권 안전)
     if (B && B.단지명) { var nm = String(B.단지명).trim(), LK = [['네이버 부동산', 'https://new.land.naver.com/search?query=' + encodeURIComponent(nm)], ['KB부동산', 'https://kbland.kr/search?q=' + encodeURIComponent(nm)], ['호갱노노', 'https://hogangnono.com/search?q=' + encodeURIComponent(nm)]];
@@ -627,6 +633,39 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     } else if (cur && !plSvg(cur.표시 || [], true)) h.push('<p class="plnote">도면을 바탕으로 방 면적·창호를 재면 이곳에 표로 정리됩니다.</p>');
     h.push('</section>'); return h.join('');
   }
+  // ── 도면 고치기 (2026-12-14 대표: 상담하면서 고객 페이지에서 바로 집지니 CAD로 고치고 표시) — 직원 화면(?pv=1 또는 콘솔에서 연 기기)에만 보인다
+  function plStaff() { try { return PV || !!localStorage.getItem('jj_staff') || /[?&]jj_staff=1/.test(location.search); } catch (_e) { return PV; } }
+  var PLCAD = { ready: false, key: '' };
+  function plCadKey(cur) { return 'jj_pcad_' + String(k || '').slice(0, 24) + '_' + String(cur.도면ID || cur.이름 || PLI); }
+  function plCadState(cur) {
+    var sh = JSON.parse(JSON.stringify(cur.표시 || [])), xs = [], ys = [];
+    sh.forEach(function (q) { if (q.pts) q.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); if ('x1' in q) { xs.push(q.x1, q.x2); ys.push(q.y1, q.y2); } if ('x' in q) { xs.push(q.x); ys.push(q.y); } });
+    if (!xs.length) return null;
+    return { v: 2, W: Math.ceil(Math.max.apply(null, xs) + 40), H: Math.ceil(Math.max.apply(null, ys) + 40), shapes: sh, base: {}, baseOk: false, name: (cur.이름 || '도면') };
+  }
+  function plCadMsg(t) { var m = document.getElementById('plCadMsg'); if (m) m.textContent = t || ''; }
+  function plCadOpen() {
+    var cur = PLD && (PLD.목록 || [])[PLI]; if (!cur) return;
+    var key = plCadKey(cur), st = null; try { var sv = JSON.parse(localStorage.getItem(key) || 'null'); if (sv && sv.shapes && sv.W) st = sv; } catch (_e) {}
+    if (!st) st = plCadState(cur);
+    var ov = document.getElementById('plCadOv');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'plCadOv'; ov.innerHTML = '<div class="pcbar"><b id="plCadNm"></b><span id="plCadMsg"></span><button type="button" class="pcx" data-plcadx="1">닫기</button></div><div class="pchost" id="plCadHost"></div>'; document.body.appendChild(ov); }
+    ov.classList.add('on'); document.body.style.overflow = 'hidden';
+    document.getElementById('plCadNm').textContent = (cur.이름 || '도면') + ' 고치기';
+    var go = function () {
+      if (!PLCAD.ready) { window.JJCadEditor.mount(document.getElementById('plCadHost'), { root: '../', toast: function (m) { plCadMsg(m); }, onChange: function (s2) { try { localStorage.setItem(PLCAD.key, JSON.stringify(s2)); plCadMsg('이 기기에 저장됨'); } catch (_q) { plCadMsg('이 기기에 저장하지 못했습니다'); } } }); PLCAD.ready = true; }
+      PLCAD.key = key;
+      if (!st || !window.JJCadEditor.open(st)) plCadMsg('이 도면에는 고칠 선이 아직 없습니다. 콘솔에서 방을 먼저 그려 주세요.');
+      else plCadMsg('고친 내용은 이 기기에 저장됩니다');
+    };
+    if (window.JJCadEditor) go();
+    else { plCadMsg('불러오는 중'); var one = function (src, next) { var sc = document.createElement('script'); sc.src = src; sc.onload = next; sc.onerror = function () { plCadMsg('편집기를 불러오지 못했습니다. 다시 눌러 주세요.'); }; document.head.appendChild(sc); }; one('../assets/cad_io.js?v=20261113f', function () { one('../assets/cad_editor.js?v=20261214a', go); }); }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    if (t.closest('[data-plcad]')) { plCadOpen(); return; }
+    if (t.closest('[data-plcadx]')) { var ov = document.getElementById('plCadOv'); if (ov) ov.classList.remove('on'); document.body.style.overflow = ''; }
+  });
   var PL3V = null;
   function pl3dOpen(mode) {
     var box = document.getElementById('pl3dbox'), cur = PLD && (PLD.목록 || [])[PLI]; if (!box || !cur) return;

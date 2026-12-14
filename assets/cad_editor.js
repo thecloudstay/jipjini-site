@@ -339,7 +339,7 @@
     el.style.display = ''; el.innerHTML = '예상 공사비 <b>' + (c.tot > 0 ? costRange(c.tot) : '셈하는 중') + '</b> <span style="color:#6B6B6B">부가세 별도 · 도면 어림</span> <button type="button" class="jje-b" data-a="pane" data-v="take" style="margin-left:6px">내역 보기</button>';
   }
   function mapLoad(cb) { if (MAP) return cb(); if (mapState === 'load') return; mapState = 'load'; var done = function (ok) { mapState = ok ? 'ok' : 'fail'; cb(); };
-    try { fetch('data/takeoff-map.json?v=20261111').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.items) { MAP = j; xMerge(); } done(!!MAP); }, function () { done(false); }); } catch (e) { done(false); } }
+    try { fetch((OPT.root || '') + 'data/takeoff-map.json?v=20261111').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.items) { MAP = j; xMerge(); } done(!!MAP); }, function () { done(false); }); } catch (e) { done(false); } }
   function shapeCenter(q) { if (q.f === 'p') return [q.x, q.y]; if (q.f === 'l') return q.loop ? centroid(q.pts.slice(0, -1)) : [(q.pts[0][0] + q.pts[q.pts.length - 1][0]) / 2, (q.pts[0][1] + q.pts[q.pts.length - 1][1]) / 2]; return centroid(q.pts); }
   // 선은 벽 위에 놓이는 일이 많아, 가운데가 방 밖이면 선의 양옆을 조금 들여다보고 방을 찾는다
   function shapeRoom(q) { var c = shapeCenter(q), r = roomAt(c[0], c[1]); if (r || q.f !== 'l' || q.loop || q.pts.length < 2) return r; var a = q.pts[0], b = q.pts[q.pts.length - 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L, d = U() * 0.7;
@@ -824,7 +824,7 @@
     EL = el; OPT = opt || {}; css(); kitLoad();
     el.innerHTML = '<div class="jje" id="jjeRoot"><div class="jje-top"><h3>집지니 CAD</h3><span class="nm" id="jjeNm"></span>' +
       '<button type="button" class="jje-b" data-a="undo" title="되돌리기">되돌리기</button><button type="button" class="jje-b" data-a="redo" title="다시 하기">다시</button><button type="button" class="jje-b dark" data-a="sheet">작업지시서</button><span class="jje-sv"><button type="button" class="jje-b" data-a="saveMenu" aria-haspopup="true" aria-expanded="false">저장</button><span class="jje-svm" id="jjeSaveMenu" hidden><button type="button" data-a="imgfile" data-v="pdf"><b>피디에프</b><small>인쇄·업체에 보내기 (A3 한 장)</small></button><button type="button" data-a="imgfile" data-v="jpg"><b>사진 파일</b><small>문자·메신저로 보내기</small></button><button type="button" data-a="cadfile" data-v="dwg"><b>오토캐드 파일 (.dwg)</b><small>설계사무소·시공사용, 벽·문·창·공사 표시가 층으로 나뉨</small></button><button type="button" data-a="cadfile" data-v="dxf"><b>캐드 교환 파일 (.dxf)</b><small>다른 캐드 프로그램용</small></button></span></span><button type="button" class="jje-b" data-a="cadBg" title="도면 바탕을 짙은 색(캐드 화면) ↔ 흰색(출력)으로 바꿉니다"><span class="jje-lg">배경 </span>반전</button><button type="button" class="jje-b" data-a="full" id="jjeFull">넓게</button></div>' +
-      '<div class="jje-say"><span id="jjeSay"></span><a href="cad-guide.html" target="_blank" rel="noopener">사용법</a></div>' +
+      '<div class="jje-say"><span id="jjeSay"></span><a href="' + (OPT.root || '') + 'cad-guide.html" target="_blank" rel="noopener">사용법</a></div>' +
       '<div class="jje-cost" id="jjeCost" style="display:none"></div>' +
       '<div class="jje-main"><div class="jje-rail" id="jjeRail"></div>' +
       '<div class="jje-view" id="jjeWrap"><div id="jjeStage"><img id="jjeBg" alt=""><canvas id="jjeCv"></canvas></div>' +
