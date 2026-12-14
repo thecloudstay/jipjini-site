@@ -211,6 +211,7 @@ a{color:inherit;text-decoration:none}
       '<div class="pane on" id="p-q">'+gap+spec+'</div>'+(sch?'<div class="pane" id="p-s">'+sch+'</div>':'')+'<div class="pane" id="p-i">'+info+'</div>'+
       '<div class="tools">'+(d.pdfUrl?'<a href="'+esc(d.pdfDownload||d.pdfUrl)+'" target="_blank" rel="noopener" onclick="return openPdf(this.href)">📄 PDF 저장 · 내려받기</a>':'')+'<button type="button" onclick="printQuote()">'+(d.pdfUrl?'인쇄':'인쇄 · PDF로 저장')+'</button></div>'+
       (inApp()?'<div class="tip scr">카카오톡 안에서 보고 계십니다 — 인쇄는 되지 않으니 「PDF 저장」을 누르시거나, 오른쪽 위 메뉴에서 「다른 브라우저로 열기」 뒤 인쇄해 주세요.</div>':'')+
+      (askK()?'<a class="cta scr" style="background:#fff;color:#1F5E2E;border:1.5px solid #1F5E2E;margin-bottom:8px" href="/progress/?k='+encodeURIComponent(askK())+'#ask">공정별로 원하는 제품·사진·메모 남기기</a>':'')+   // 2026-12-14 고객 참여: 견적을 보다가 바로 공정별 요청으로
       '<a class="cta" href="https://pf.kakao.com/_NjpxhC/chat">카톡으로 상담하기</a>'+
       '<div class="foot">집지니 · 박찬영 · 사업자번호 874-10-00088<br>서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 · 카카오톡 @집지니<br>'+(d.measured?'실측 치수로 산출한 정밀 견적입니다. 자재 등급·수량 변경 시 금액이 달라질 수 있습니다.':d.precise?'고르신 사양으로 낸 정밀 견적입니다. 수량은 현장 실측 후 확정됩니다.':'금액은 예상 견적이며 현장 실측 후 확정됩니다.')+'</div>';
     CUR_PDF=d.pdfDownload||d.pdfUrl||'';
@@ -233,6 +234,7 @@ a{color:inherit;text-decoration:none}
   }).catch(function(){if(!rendered)fail()});
 })();
 
+function askK(){var k=new URLSearchParams(location.search).get('k')||'';if(!k){try{k=localStorage.getItem('jj_pk')||''}catch(_e){}}return /^[A-Za-z0-9_-]{12,64}$/.test(k)?k:''}
 function memoHtml(m){
   var esc=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};   // 2026-11-14 memoHtml이 IIFE 밖이라 esc가 없어 견적서가 「불러오는 중」에 멈춤 → 자체 esc
   var L=String(m).split(/\n/),secs=[],cur=null,title='';
