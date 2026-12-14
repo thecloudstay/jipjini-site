@@ -248,6 +248,16 @@ function memoHtml(m){
   return h+'</div>';
 }
 </script>
+<!-- 2026-12-14 상담 메모: 고객 페이지에서 연 견적서(pk 붙음)에만 오른쪽 아래 버튼 -->
+<script>
+(function(){var pk='';try{pk=new URLSearchParams(location.search).get('pk')||''}catch(_e){}if(!/^[A-Za-z0-9_-]{12,64}$/.test(pk))return;
+var css=document.createElement('style');css.textContent='#jjmBtn{position:fixed;right:16px;bottom:16px;z-index:800;min-height:48px;padding:0 18px;border:0;border-radius:4px;background:#1C1F1B;color:#fff;font:600 15px "IBM Plex Sans KR",system-ui,sans-serif;cursor:pointer}#jjmPane{position:fixed;right:0;top:0;bottom:0;width:min(420px,100%);z-index:801;background:#fff;border-left:1px solid #DCDFD8;display:none;flex-direction:column}#jjmPane.on{display:flex}#jjmPane header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #DCDFD8;font:600 16px "IBM Plex Sans KR",system-ui,sans-serif;color:#1C1F1B}#jjmPane header button{min-height:40px;padding:0 14px;border:1px solid #DCDFD8;border-radius:4px;background:#fff;font:inherit;font-size:14px;cursor:pointer}#jjmHost{flex:1;overflow:auto;padding:14px 16px}@media print{#jjmBtn,#jjmPane{display:none!important}}';document.head.appendChild(css);
+var b=document.createElement('button');b.id='jjmBtn';b.type='button';b.textContent='상담 메모';
+var p=document.createElement('div');p.id='jjmPane';p.innerHTML='<header><span>상담 메모</span><button type="button" id="jjmX">닫기</button></header><div id="jjmHost"></div>';
+document.body.appendChild(b);document.body.appendChild(p);var on=false;
+b.onclick=function(){p.classList.add('on');b.style.display='none';if(on)return;on=true;var s=document.createElement('script');s.src='/assets/consult_memo.js?v=20261214a';s.onload=function(){window.JJMemo.mount(document.getElementById('jjmHost'),{k:pk,exec:'https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec',staff:(function(){try{return localStorage.getItem('jj_staff')==='1'||/[?&]pv=1/.test(location.search)}catch(_e){return false}})()})};document.head.appendChild(s)};
+document.getElementById('jjmX').onclick=function(){p.classList.remove('on');b.style.display=''};})();
+</script>
 <script src="/assets/site_config.js" defer></script>
 <script src="/assets/track.js?v=2" data-page="quote" defer></script>
 </body>
