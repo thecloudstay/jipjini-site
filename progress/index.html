@@ -788,6 +788,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     if (P && P.도면) h.push(planHtml(P.도면));   // 2026-11-09 우리 집 도면·측정·입체 보기
     if (P) h.push(planUpHtml(P.도면));   // 2026-11-10 고객이 직접 도면 넣기 → 자동 방 나누기·면적
     if (P && P.자재선택) h.push(selHtml(P.자재선택));   // 2026-11-03 방별 자재 고르기
+    h.push('<div id="askSlot"></div>');   // 2026-12-14 공정별 요청(ask.js) — 칸은 따로 살아 있어 5분 새로 고침에도 적던 글이 안 지워진다
     // 진행률
     if (phases.length) h.push('<section class="card' + (P && P.체인 ? '' : ' top') + '"><h2>전체 진행률</h2><div class="pct"><b>' + pct + '%</b><span>' + (phases.length ? '공정 ' + phases.length + '개 중 ' + doneN + '개 완료' : '') + '</span></div>' +
       '<div class="bar"><i id="barfill"></i></div><div class="meta">' +
@@ -880,6 +881,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     h.push('<footer>집지니 · 인테리어 코디네이터<br>' + (d.갱신 ? esc(d.갱신) + ' 기준 · ' : '') + '5분마다 새로 고칩니다<br>이 링크는 고객님 전용입니다. 다른 분께 전달하지 말아 주세요.</footer>');
     app.innerHTML = h.join('');
     if (document.getElementById('cmemoHost')) memoMount();
+    if (window.jjAskMount) window.jjAskMount();
     try { plCatMount(); } catch (_pc) {}   // 2026-11-10 비슷한 평면 고르기
     requestAnimationFrame(function () { var b = document.getElementById('barfill'); if (b) b.style.width = pct + '%'; });
   }
@@ -995,6 +997,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
   setInterval(function () { if (!document.hidden && !lb.classList.contains('on')) load(); }, REFRESH_MS);
 })();
 </script>
+<script src="/progress/ask.js?v=1" defer></script>
 <script src="/assets/site_config.js" defer></script>
 <script src="/assets/track.js?v=2" data-page="portal" defer></script>
 </body>
