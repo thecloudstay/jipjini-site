@@ -500,7 +500,7 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
     body = f"""<main class="ap">
 <nav class="crumb"><a href="../">아파트별 공사비</a> › <span>{esc(loc)}</span> › <a href="./">{esc(name)}</a> › <span>{esc(tn)}</span></nav>
 <h1>{esc(name)} {esc(tn)} 인테리어 비용</h1>
-<p class="sub">{esc(loc)} {esc(dong)} · {yh(year, hh, ' · ', 1)}전용 {e:.1f}㎡ · 공급 약 {py:.0f}평 · 방 {sm.get('방', '-')} · 욕실 {sm.get('욕실', '-')}</p>
+<p class="sub">{esc(loc)} {esc(dong)} · {yh(year, hh, ' · ', 1)}전용 {e:.1f}㎡ · 공급 약 {py:.0f}평 · {rooms_txt(code, t, sm, 'line')}</p>
 <p class="ans">{esc(ans)}</p>
 <div class="types">{sib}</div>
 <section class="hero">
@@ -612,6 +612,32 @@ def money_html(name, loc, ts):
 
 
 _RM = None
+_RF = None
+
+
+def room_fix(code, tn):
+    """data/apt/rooms_fix.json — 도면(대개 기본형)으로 센 방 수와 다른 확장형 평면이 있는 평형 (2026-12-14 베르디움더퍼스트 86B 제보)"""
+    global _RF
+    if _RF is None:
+        p = os.path.join(ROOT, "data", "apt", "rooms_fix.json")
+        try: _RF = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
+        except Exception: _RF = {}
+    return ((_RF.get(code) or {}).get(str(tn)) or {}) if isinstance(_RF.get(code), dict) else {}
+
+
+def rooms_txt(code, t, sm, mode):
+    """방·욕실 표기. 확장형이 따로 있으면 확장형을 앞에, 기본형을 함께 쓴다."""
+    fx = room_fix(code, t.get('이름'))
+    ex, bs = fx.get('확장형') or {}, fx.get('기본형') or {}
+    b_room, b_bath = bs.get('방', sm.get('방', '-')), bs.get('욕실', sm.get('욕실', '-'))
+    if not ex:
+        return f"{b_room} / {b_bath}" if mode == 'cell' else f"방 {b_room} · 욕실 {b_bath}"
+    e_room, e_bath = ex.get('방', b_room), ex.get('욕실', b_bath)
+    if mode == 'cell':
+        return f"{e_room} / {e_bath}<small>확장형 · 기본형 {b_room} / {b_bath}</small>"
+    return f"방 {e_room} · 욕실 {e_bath}(확장형) · 기본형 방 {b_room} · 욕실 {b_bath}"
+
+
 def region_map():
     """tools/region_pages.py 가 만든 「지역(시·구) → 지역 쪽 주소」 표"""
     global _RM
@@ -637,7 +663,7 @@ def apt_page(code, row, d, pr, nq):
     kw = ", ".join([f"{name} 인테리어", f"{name} 인테리어 비용", f"{name} 올수리", f"{name} 리모델링", f"{name} 셀인", f"{name} 셀인대행", f"{name} 반셀인", f"{name} 반셀프 인테리어", f"{name} 누수", f"{name} 경매", f"{name} 도면", f"{name} 평면도"] + [f"{name} {t['이름']} 인테리어" for t in ts[:6]] + ["셀인", "셀인대행", "반셀인", "반셀프 인테리어", "셀프 인테리어", "직영 인테리어", "올수리 비용"])
     ans = f"{name}({loc} {dong}{yh(year, hh, ', ', 3)})은 집지니 도면이 있는 평형 {len(ts)}개의 올수리 기본 예상 공사비가 {rng}입니다(샷시·필름·베란다 제외, 부가세 별도). 셀인대행(반셀프 인테리어)으로 직접 거래하면 업체 턴키보다 약 30% 적게 듭니다."
     ld = [crumb([("집지니", SITE), ("아파트별 공사비", SITE + "apt/"), (name, url)]), complex_ld(name, loc, dong, hh, url)]
-    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a></td><td class=n>{float(t.get("전용") or 0):.1f}㎡</td><td class=n>{sm.get("방", "-")} / {sm.get("욕실", "-")}</td><td class=n><b>{man(b[1])}</b></td><td class=n>{man(f[1])}</td></tr>' for t, b, f, sm in items)
+    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a></td><td class=n>{float(t.get("전용") or 0):.1f}㎡</td><td class=n>{rooms_txt(code, t, sm, "cell")}</td><td class=n><b>{man(b[1])}</b></td><td class=n>{man(f[1])}</td></tr>' for t, b, f, sm in items)
     # 2026-11-22 대표 승인(방안 가): 구글이 단지별 경매·누수 쪽을 닮은꼴로 보고 색인을 거절 → 그 숫자를 대문 한 쪽에 합쳐 대문을 두껍게 하고,
     #   따로 있던 auction.html·leak.html 은 대문을 대표 주소(canonical)로 가리킨다.
     arows = [(t, {g: auction_calc(t, pr, year, g) for g in ('rent', 'basic', 'full')}) for t in ts]
@@ -652,7 +678,7 @@ def apt_page(code, row, d, pr, nq):
         ltr += (f'<tr><td><b>{esc(t["이름"])}</b> <small>{float(t.get("전용") or 0):.0f}㎡</small></td><td class=n>{man(mn[2]["tot"])}<small>{esc(mn[0])} · 약 {mn[2]["days"]}일</small></td>'
                 f'<td class=n>{man(mx[2]["tot"])}<small>{esc(mx[0])} · 약 {mx[2]["days"]}일</small></td><td class=n><a href="../../leak/?apt={code}&amp;t={esc(str(t["이름"]))}">산정서</a></td></tr>')
     # 2026-11-27 대문을 이 단지에만 있는 내용으로: 평형별 집지니 도면(방 이름·면적) + 공종 × 평형 금액 표
-    figs = "".join(f'<figure class="plan"><a href="{slug(t["이름"])}.html">{plan_svg(t["plan"])}</a><figcaption><b>{esc(t["이름"])}</b> 전용 {float(t.get("전용") or 0):.1f}㎡ · 방 {sm.get("방", "-")} · 욕실 {sm.get("욕실", "-")} · '
+    figs = "".join(f'<figure class="plan"><a href="{slug(t["이름"])}.html">{plan_svg(t["plan"])}</a><figcaption><b>{esc(t["이름"])}</b> 전용 {float(t.get("전용") or 0):.1f}㎡ · {rooms_txt(code, t, sm, "line")} · '
                    + " · ".join(f'{esc(r["name"])} {r["area"]:.1f}㎡' for r in sorted((t["plan"].get("rooms") or []), key=lambda r: -r.get("area", 0))[:4] if r.get("area", 0) > 3)
                    + '</figcaption></figure>' for t, b, f, sm in items[:6])
     cols = items[:5]
