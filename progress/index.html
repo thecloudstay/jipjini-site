@@ -635,36 +635,66 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
   }
   // ── 도면 고치기 (2026-12-14 대표: 상담하면서 고객 페이지에서 바로 집지니 CAD로 고치고 표시) — 직원 화면(?pv=1 또는 콘솔에서 연 기기)에만 보인다
   function plStaff() { try { return PV || !!localStorage.getItem('jj_staff') || /[?&]jj_staff=1/.test(location.search); } catch (_e) { return PV; } }
-  var PLCAD = { ready: false, key: '' };
+  var PLCAD = { ready: false, key: '', id: '', srv: false, t: 0, busy: false, again: false };
+  // 콘솔에 로그인한 기기면 그 로그인으로 의뢰의 도면(시트 「도면」)을 바로 읽고 저장한다 — 고객 기기에는 로그인이 없어 저장 길 자체가 없다
+  function plSb() { try { var c = JSON.parse(localStorage.getItem('jjf_conf') || 'null'); if (!c || !c.url || !c.anon) return null; var key = 'sb-' + c.url.replace(/^https:\/\//, '').split('.')[0] + '-auth-token', ses = JSON.parse(localStorage.getItem(key) || 'null'); if (!ses || !ses.refresh_token) return null; return { c: c, key: key, ses: ses }; } catch (_e) { return null; } }
+  function plTok() {
+    var A = plSb(); if (!A) return Promise.reject(new Error('nologin'));
+    if ((A.ses.expires_at || 0) * 1000 > Date.now() + 90000) return Promise.resolve(A.ses.access_token);
+    return fetch(A.c.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: A.c.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: A.ses.refresh_token }) }).then(function (r) { return r.json(); }).then(function (n) {
+      if (!n || !n.access_token) throw new Error('nologin'); var keep = Object.assign({}, A.ses, n); if (!keep.expires_at && n.expires_in) keep.expires_at = Math.floor(Date.now() / 1000) + n.expires_in; localStorage.setItem(A.key, JSON.stringify(keep)); return n.access_token; });
+  }
+  function plRpc(fn, args) { return plTok().then(function (tok) { return fetch(EXEC + '?type=rpc', { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args, tok: tok, ck: '' }) }); }).then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error((j && j.e) || '서버 응답 없음'); return j.v; }); }
   function plCadKey(cur) { return 'jj_pcad_' + String(k || '').slice(0, 24) + '_' + String(cur.도면ID || cur.이름 || PLI); }
-  function plCadState(cur) {
-    var sh = JSON.parse(JSON.stringify(cur.표시 || [])), xs = [], ys = [];
+  function plCadState(cur, shapes) {
+    var sh = JSON.parse(JSON.stringify(shapes || cur.표시 || [])), xs = [], ys = [];
     sh.forEach(function (q) { if (q.pts) q.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); if ('x1' in q) { xs.push(q.x1, q.x2); ys.push(q.y1, q.y2); } if ('x' in q) { xs.push(q.x); ys.push(q.y); } });
     if (!xs.length) return null;
     return { v: 2, W: Math.ceil(Math.max.apply(null, xs) + 40), H: Math.ceil(Math.max.apply(null, ys) + 40), shapes: sh, base: {}, baseOk: false, name: (cur.이름 || '도면') };
   }
   function plCadMsg(t) { var m = document.getElementById('plCadMsg'); if (m) m.textContent = t || ''; }
+  function plCadLocal(key) { try { var v = JSON.parse(localStorage.getItem(key) || 'null'); if (v && v.st && v.st.shapes && v.st.W) return v; if (v && v.shapes && v.W) return { st: v, dirty: false }; } catch (_e) {} return null; }
+  function plCadPush() {   // 의뢰에 저장 — 고친 뒤 2.5초 쉬면 한 번, 저장 중에 또 고치면 끝나고 한 번 더
+    if (!PLCAD.srv || !PLCAD.id) return; if (PLCAD.busy) { PLCAD.again = true; return; }
+    var L = plCadLocal(PLCAD.key); if (!L || !L.dirty) return; PLCAD.busy = true; PLCAD.again = false; plCadMsg('의뢰에 저장하는 중');
+    var key = PLCAD.key, id = PLCAD.id;
+    plRpc('api_planSave', [{ 도면ID: id, 표시: L.st.shapes }]).then(function (v) {
+      PLCAD.busy = false; var N = plCadLocal(key); if (N && N.st.at === L.st.at) { N.dirty = false; try { localStorage.setItem(key, JSON.stringify(N)); } catch (_q) {} }
+      var d = new Date(); plCadMsg('의뢰에 저장됨 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2)); if (PLCAD.again) plCadPush();
+    }, function (e) { PLCAD.busy = false; plCadMsg('의뢰에 저장하지 못했습니다(이 기기에는 남아 있음): ' + String(e.message || e).slice(0, 60)); });
+  }
   function plCadOpen() {
     var cur = PLD && (PLD.목록 || [])[PLI]; if (!cur) return;
-    var key = plCadKey(cur), st = null; try { var sv = JSON.parse(localStorage.getItem(key) || 'null'); if (sv && sv.shapes && sv.W) st = sv; } catch (_e) {}
-    if (!st) st = plCadState(cur);
+    var key = plCadKey(cur), L = plCadLocal(key);
     var ov = document.getElementById('plCadOv');
     if (!ov) { ov = document.createElement('div'); ov.id = 'plCadOv'; ov.innerHTML = '<div class="pcbar"><b id="plCadNm"></b><span id="plCadMsg"></span><button type="button" class="pcx" data-plcadx="1">닫기</button></div><div class="pchost" id="plCadHost"></div>'; document.body.appendChild(ov); }
     ov.classList.add('on'); document.body.style.overflow = 'hidden';
     document.getElementById('plCadNm').textContent = (cur.이름 || '도면') + ' 고치기';
+    PLCAD.key = key; PLCAD.id = String(cur.도면ID || ''); PLCAD.srv = false;
+    var show = function (st, note) {
+      if (!PLCAD.ready) { window.JJCadEditor.mount(document.getElementById('plCadHost'), { root: '../', toast: function (m) { plCadMsg(m); }, onChange: function (s2) {
+        try { localStorage.setItem(PLCAD.key, JSON.stringify({ st: s2, dirty: true })); } catch (_q) {}
+        if (PLCAD.srv) { plCadMsg('고침 — 잠시 뒤 의뢰에 저장'); clearTimeout(PLCAD.t); PLCAD.t = setTimeout(plCadPush, 2500); } else plCadMsg('이 기기에 저장됨');
+      } }); PLCAD.ready = true; }
+      if (!st || !window.JJCadEditor.open(st)) plCadMsg('이 도면에는 고칠 선이 아직 없습니다. 콘솔에서 방을 먼저 그려 주세요.'); else plCadMsg(note);
+    };
     var go = function () {
-      if (!PLCAD.ready) { window.JJCadEditor.mount(document.getElementById('plCadHost'), { root: '../', toast: function (m) { plCadMsg(m); }, onChange: function (s2) { try { localStorage.setItem(PLCAD.key, JSON.stringify(s2)); plCadMsg('이 기기에 저장됨'); } catch (_q) { plCadMsg('이 기기에 저장하지 못했습니다'); } } }); PLCAD.ready = true; }
-      PLCAD.key = key;
-      if (!st || !window.JJCadEditor.open(st)) plCadMsg('이 도면에는 고칠 선이 아직 없습니다. 콘솔에서 방을 먼저 그려 주세요.');
-      else plCadMsg('고친 내용은 이 기기에 저장됩니다');
+      if (!plSb() || !PLCAD.id) { show(L ? L.st : plCadState(cur), '이 기기에만 저장됩니다 — 콘솔에 로그인한 기기에서 열면 의뢰에 바로 저장됩니다'); return; }
+      plCadMsg('의뢰에서 도면을 불러오는 중');
+      plRpc('api_planGet', [{ 도면ID: PLCAD.id }]).then(function (v) {
+        PLCAD.srv = true; var srvSt = plCadState(cur, (v && v.표시) || []);
+        if (L && L.dirty) { show(L.st, '이 기기에서 고친 내용으로 열었습니다 — 의뢰에 저장하는 중'); clearTimeout(PLCAD.t); PLCAD.t = setTimeout(plCadPush, 800); }
+        else show(srvSt, '의뢰에 저장된 도면입니다 — 고치면 자동으로 저장됩니다');
+      }, function (e) { show(L ? L.st : plCadState(cur), String(e.message) === 'nologin' ? '로그인이 끝나 이 기기에만 저장됩니다 — 콘솔에서 다시 로그인해 주세요' : '의뢰에서 불러오지 못해 이 기기에만 저장됩니다'); });
     };
     if (window.JJCadEditor) go();
     else { plCadMsg('불러오는 중'); var one = function (src, next) { var sc = document.createElement('script'); sc.src = src; sc.onload = next; sc.onerror = function () { plCadMsg('편집기를 불러오지 못했습니다. 다시 눌러 주세요.'); }; document.head.appendChild(sc); }; one('../assets/cad_io.js?v=20261113f', function () { one('../assets/cad_editor.js?v=20261214a', go); }); }
   }
+  function plCadClose() { var ov = document.getElementById('plCadOv'); if (ov) ov.classList.remove('on'); document.body.style.overflow = ''; if (PLCAD.srv) { clearTimeout(PLCAD.t); plCadPush(); setTimeout(load, 4000); } }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
     if (t.closest('[data-plcad]')) { plCadOpen(); return; }
-    if (t.closest('[data-plcadx]')) { var ov = document.getElementById('plCadOv'); if (ov) ov.classList.remove('on'); document.body.style.overflow = ''; }
+    if (t.closest('[data-plcadx]')) plCadClose();
   });
   var PL3V = null;
   function pl3dOpen(mode) {
