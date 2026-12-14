@@ -11,6 +11,7 @@ r"""집 큐원 MCP — 클로드 코드에 「집 큐원에게 묻기」 도구�
 import base64, io, json, os, sys, threading, time, urllib.request, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)          # -I 로 띄워도 큐원.py 를 찾게
 LOGD = r"F:\llm\logs"
 ASKLOG = os.path.join(LOGD, "묻기.jsonl")
 CHECKLOG = os.path.join(LOGD, "맞춤대장.jsonl")
@@ -156,6 +157,18 @@ TOOLS = [
          "think": {"type": "boolean", "default": False, "description": "생각하기 켬(느려짐)"},
          "image_side": {"type": "integer", "default": 1024, "description": "그림 긴 변 픽셀"}},
          "required": ["prompt"]}},
+    {"name": "ask_home_qwen_files",
+     "description": "집 큐원이 파일을 직접 읽고 답하기 — 파일 내용은 클로드에게 오지 않는다(토큰 절약). "
+                    "긴 기록·로그·JSON·코드·문서를 훑어 「원인 줄만」 「○○ 쓰는 곳 찾기」 「요약」 「숫자 뽑기」할 때 먼저 쓴다. "
+                    "경로는 절대 경로, * ** 글롭 가능. 크면 조각마다 발췌 후 합친다(카드 모드 조각당 약 30초, 처리 장치 모드 약 4분). "
+                    "답이 판단에 쓰일 만큼 중요하면 근거 줄만 클로드가 직접 다시 열어 확인한다.",
+     "inputSchema": {"type": "object", "properties": {
+         "paths": {"type": "array", "items": {"type": "string"}, "description": "파일 경로·글롭"},
+         "question": {"type": "string", "description": "물음과 답 형식"},
+         "tail_lines": {"type": "integer", "default": 0, "description": "0 이 아니면 파일마다 끝 N 줄만(긴 로그)"},
+         "max_tokens": {"type": "integer", "default": 800},
+         "task_type": {"type": "string", "enum": 일종류들}},
+         "required": ["paths", "question"]}},
     {"name": "home_qwen_check",
      "description": "자체 검증 — 클로드가 같은 일감을 직접 풀어 본 결과를 적는다. 큐원 답(id)과 맞으면 agree=true. "
                     "일종류별 맞는 비율을 돌려준다. 비율이 문턱 밑이면 그 일종류는 다시 클로드가 직접 한다.",
@@ -166,6 +179,10 @@ TOOLS = [
      "description": "집 큐원 상태 — 서버 모드(카드·처리 장치·쉼), 최근 속도, 일종류별 맞는 비율.",
      "inputSchema": {"type": "object", "properties": {}}},
 ]
+
+
+def 상태():
+    return jread(STATE, {}) or {}
 
 
 def 상태글():
@@ -187,6 +204,12 @@ def call(name, a, prog):
         tail = (f"\n\n[집큐원 id={r['id']} · {r['모드']} · {r['모델']} · 입력 {r['입력토막']}토막 {r['입력초당']}/초 · "
                 f"출력 {r['출력토막']}토막 {r['출력초당']}/초 · {r['총초']}초{' · 길이 끊김' if r['끝사유'] == 'length' else ''}]")
         return r["답"] + tail
+    if name == "ask_home_qwen_files":
+        import 큐원
+        t = time.time()
+        r = 큐원.파일읽어묻기(a["paths"], a["question"], 최대=int(a.get("max_tokens") or 800), 출처="MCP 파일",
+                         일종류=a.get("task_type") or "요약", 끝줄만=int(a.get("tail_lines") or 0), 알림=prog)
+        return r + f"\n\n[집큐원 파일읽기 · {상태().get('모드')} · {round(time.time() - t, 1)}초]"
     if name == "home_qwen_check":
         return json.dumps(대조(a), ensure_ascii=False)
     if name == "home_qwen_status":
