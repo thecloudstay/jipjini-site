@@ -39,7 +39,31 @@ def _cap_ok():
     if d.get("날") != day: d = {"날": day, "요청": 0, "넣은토큰": 0, "나온토큰": 0}
     return p, d
 
+def _qwen(ref, path):
+    """12-13 위임 「인물대조」: 집 큐원이 카드 위일 때만 먼저 본다. → (단계, 큐원 판정 사전 또는 None, 위임표 줄, 기록 id)"""
+    try:
+        import sys as _s; _s.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "도구")); import 큐원4 as Q
+        st, t = Q.단계("인물대조")
+        if st == "끔" or not Q.빠른때(): return st, None, t, ""
+        r = Q.묻기(ASK, 그림=[ref, path], json=True, 최대=600, 온도=0, 출처="inspector", 일종류="인물대조", 기다림=5, 시간=300, 그림변=768, 자세히=True)
+        txt = r["답"]; a, b = txt.find("{"), txt.rfind("}")
+        v = json.loads(txt[a:b + 1])
+        return st, (v if v.get("판정") else None), t, r.get("id", "")
+    except Exception:
+        return "끔", None, {}, ""
+
 def ask(ref, path, model=MODEL):
+    st, qv, qt, qid = _qwen(ref, path)
+    if st == "켬" and qv:
+        import 큐원4 as Q
+        if not Q.표본뽑기(qt): return dict(qv, 넣은토큰=0, 나온토큰=0, 판정자="큐원")
+    v = _ask_claude(ref, path, model)
+    if qv and v.get("판정") not in (None, "읽기실패"):
+        import 큐원4 as Q
+        Q.맞춤적기("인물대조", str(qv.get("판정")) == str(v.get("판정")), json.dumps(qv, ensure_ascii=False), json.dumps({k: v[k] for k in v if "토큰" not in k}, ensure_ascii=False), "inspector", qid)
+    return v
+
+def _ask_claude(ref, path, model=MODEL):
     p, d = _cap_ok()
     if d["요청"] >= DAY_CAP: raise RuntimeError("하루 상한에 닿음")
     # 2026-11-30: 최신 모델은 「생각」이 기본으로 켜져 있고 그 분량도 max_tokens 에 들어간다. 300 으로 잡았더니 답이 나오기 전에 끊겨 전부 읽기 실패였음.
