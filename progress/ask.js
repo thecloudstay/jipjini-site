@@ -56,10 +56,13 @@
     '.ak .ak-q{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.ak .ak-q button{min-height:38px;padding:0 12px;border:1px solid #DCDFD8;border-radius:4px;background:#fff;font:inherit;font-size:14px;color:#1C1F1B;cursor:pointer}' +
     '.ak .ak-fb{display:grid;grid-template-columns:1fr 2fr;gap:8px}.ak .ak-fb button{height:50px;border-radius:4px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;border:1px solid #DCDFD8;background:#fff;color:#1C1F1B}.ak .ak-fb .pri{background:#1F5E2E;border-color:#1F5E2E;color:#fff}.ak .ak-fb button:disabled{opacity:.5}' +
     '.ak .ak-note{font-size:13px;color:#5F645B;line-height:1.65;margin:4px 0 10px}.ak .ak-msg{font-size:14.5px;margin-top:8px;color:#1F5E2E;min-height:1px}.ak .ak-msg.err{color:#B3261E}.ak .ak-up div{font-size:13.5px;padding:3px 0}' +
+    '.ak .ak-mode{display:flex;align-items:center;gap:6px;border:1px solid #1C1F1B;border-radius:4px;padding:6px 8px;margin:0 0 10px;font-size:13.5px}.ak .ak-mode span{flex:1;font-weight:700}.ak .ak-mode button{min-height:36px;padding:0 10px;border:1px solid #DCDFD8;border-radius:4px;background:#fff;font:inherit;font-size:13.5px;cursor:pointer;color:#1C1F1B}.ak .ak-mode button.on{background:#1C1F1B;border-color:#1C1F1B;color:#fff}' +
+    '.ak .ak-sf{border-color:#1C1F1B;margin-top:14px}' +
+    '#akBar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid #1C1F1B;padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-sizing:border-box}#akBar .ak-bt{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin-bottom:6px}#akBar .ak-bt button{background:none;border:0;font:inherit;font-size:13px;color:#5F645B;text-decoration:underline;padding:4px 0;cursor:pointer}#akBar .ak-bb{display:flex;gap:6px}#akBar .ak-bb button{flex:1;min-width:0;height:46px;border:1px solid #DCDFD8;border-radius:4px;background:#fff;font:inherit;font-size:14px;font-weight:600;color:#1C1F1B;cursor:pointer;padding:0 2px;white-space:nowrap}#akBar .ak-bb .pri{background:#1F5E2E;border-color:#1F5E2E;color:#fff}#akBar .ak-bb button:disabled{opacity:.45}' +
     '.ak .ak-ro{font-size:13.5px;background:#F7F7F5;padding:9px 12px;border-radius:4px;margin-bottom:12px;line-height:1.6}' +
     '.ak details.ak-x{margin-top:20px}.ak details.ak-x>summary{font-size:15px;font-weight:700;cursor:pointer;padding:8px 0}.ak .ak-ct{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.ak .ak-ct button{min-height:40px;padding:0 12px;border:1px solid #DCDFD8;border-radius:4px;background:#fff;font:inherit;font-size:14px;cursor:pointer}.ak .ak-ct button.on{border-color:#1F5E2E;color:#1F5E2E;font-weight:700}.ak .ak-log{font-size:13px;color:#5F645B;line-height:1.8}' +
     '.ak-qm{display:inline-block;margin-top:6px;font-size:12px;line-height:1.7;padding:0 7px;border:1px solid #DCDFD8;border-radius:4px;color:#1F5E2E;text-decoration:none;white-space:nowrap}.ak-qm.on{border-color:#1F5E2E;font-weight:700}' +
-    '@media print{.ak-qm,.ak{display:none!important}}';
+    '@media print{.ak-qm,.ak,#akBar{display:none!important}}';
   function css() { if (document.getElementById('akCss')) return; var s = document.createElement('style'); s.id = 'akCss'; s.textContent = STYLE; document.head.appendChild(s); }
 
   // ── 서버 ──
@@ -70,6 +73,10 @@
   }
   function staffAuth() { try { var c = JSON.parse(localStorage.getItem('jjf_conf') || 'null'); if (!c || !c.url || !c.anon) return null; var key = 'sb-' + c.url.replace(/^https:\/\//, '').split('.')[0] + '-auth-token', s = JSON.parse(localStorage.getItem(key) || 'null'); return s && s.refresh_token ? { c: c, key: key, s: s } : null; } catch (_e) { return null; } }
   var CAN_STAFF = STAFF && !!staffAuth();
+  // 2026-12-14 대표 「왜이래」: 콘솔에 로그인한 휴대폰으로 열면 고객 단추가 통째로 코디 답 칸으로 바뀌던 것 → 기본은 항상 고객 화면.
+  //   콘솔 로그인 기기에서만 맨 위 띠로 「고객 화면 ↔ 코디 답하기」를 바꾼다. 코디 모드도 화면은 같고 답 칸만 더 붙는다.
+  var MODE = 'cust', LAST_T = null;
+  function staffOn() { return CAN_STAFF && MODE === 'staff'; }
   function staffTok() {
     var A = staffAuth(); if (!A) return Promise.reject(new Error('콘솔에 로그인한 기기에서 남길 수 있습니다'));
     if ((A.s.expires_at || 0) * 1000 > Date.now() + 90000) return Promise.resolve({ t: A.s.access_token, a: A.c.anon });
@@ -118,7 +125,7 @@
       h += '<div class="ak-i"><div class="ak-k"><span>' + KN[x.종류] + '</span><span>' + when(x.시각) + (x.고친시각 ? ' 고침' : '') + '</span><span class="s">' + (ST[x.상태] || x.상태) + '</span></div>' +
         (on2.length ? '<div>' + on2.map(function (n) { return '<span class="ak-on">' + esc(n) + '</span>'; }).join('') + '</div>' : '') + body(x) +
         (x.고칠수있음 && !RO ? '<div><button type="button" class="ak-ed" data-del="' + x.id + '">지우기</button></div>' : '') +
-        (CAN_STAFF && /새것|읽음/.test(x.상태) ? '<div>' + (x.상태 === '새것' ? '<button type="button" class="ak-ed" data-mark="읽음" data-id="' + x.id + '">확인</button>' : '') + (x.종류 !== 'change' ? '<button type="button" class="ak-ed" data-mark="처리" data-id="' + x.id + '">처리</button>' : '') + '</div>' : '') +
+        (staffOn() && /새것|읽음/.test(x.상태) ? '<div>' + (x.상태 === '새것' ? '<button type="button" class="ak-ed" data-mark="읽음" data-id="' + x.id + '">확인</button>' : '') + (x.종류 !== 'change' ? '<button type="button" class="ak-ed" data-mark="처리" data-id="' + x.id + '">처리</button>' : '') + '</div>' : '') +
         kidsOf(x.id).map(function (y) { return '<div class="ak-re"><div class="ak-k">코디 답 · ' + when(y.시각) + '</div>' + body(y) + '</div>'; }).join('') + '</div>';
     });
     return h;
@@ -137,26 +144,25 @@
     if (f === 'change') h += '<select data-n="요청">' + ((D && D.선택지 && D.선택지.변경) || ['수량 변경', '빼 주세요', '사양 변경', '기타']).map(function (o) { return '<option' + (v.요청 === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select><input data-n="값" maxlength="60" placeholder="어떻게 바꿀까요 (예: 2개로, 작은방만)" value="' + esc(v.값) + '"><input data-n="메모" maxlength="800" placeholder="이유 (선택)" value="' + esc(v.메모) + '"><p class="ak-note">금액·수량은 코디가 확인한 뒤 수정 견적으로 다시 보내 드립니다.</p>';
     return h + '<div class="ak-fb"><button type="button" data-cancel="1">취소</button><button type="button" class="pri" data-save="1"' + (RO ? ' disabled' : '') + '>' + (RO ? '미리보기 — 저장 안 됨' : '남기기') + '</button></div><div class="ak-msg"></div></div>';
   }
+  function staffForm(t, label) {
+    return '<div class="ak-f ak-sf" data-kind="staff"><label>코디 답 · ' + label + '</label><textarea data-n="답" maxlength="1500" placeholder="고객 화면 이 자리에 바로 보입니다">' + esc(st(t).rv || '') + '</textarea><div class="ak-fb" style="grid-template-columns:1fr"><button type="button" class="pri" data-save="staff">답 남기기</button></div><div class="ak-msg"></div></div>';
+  }
   function tradeHtml(T) {
     var t = T.이름, s = st(t), all = itemsOfTrade(t), mine = all.filter(function (x) { return x.누가 === '고객'; }).length, re = all.filter(function (x) { return x.누가 === '코디'; }).length, nSel = selNos(t).length;
-    var dis = RO && !CAN_STAFF ? '' : '';
     var h = '<details class="ak-t" data-t="' + esc(t) + '"' + (s.open ? ' open' : '') + '><summary><span class="ak-tn">' + esc(t) + '</span><span class="ak-tc' + (re ? ' on' : '') + '">' + (mine || re ? (mine ? mine + '건' : '') + (re ? (mine ? ' · ' : '') + '코디 답 ' + re : '') : won(T.금액)) + '</span><span class="ak-ar">' + (s.open ? '접기' : '열기') + '</span></summary><div class="ak-b">';
     h += cards(t) + lineList(t);
     var target = nSel ? '<b>고른 항목 ' + nSel + '개</b>에 남깁니다' : '항목을 안 고르면 <b>' + esc(t) + ' 전체</b>에 남깁니다';
-    if (CAN_STAFF) {
-      h += '<p class="ak-hint">' + target.replace('남깁니다', '코디 답을 남깁니다') + '</p><div class="ak-f" data-kind="staff"><textarea data-n="글" maxlength="1500" placeholder="코디 답·안내 (고객 화면에 바로 보임)">' + esc((s.v || {}).글 || '') + '</textarea><div class="ak-fb" style="grid-template-columns:1fr"><button type="button" class="pri" data-save="staff">코디로 남기기</button></div><div class="ak-msg"></div></div>';
-    } else {
-      h += '<p class="ak-hint">' + target + '</p>';
-      h += s.form ? formHtml(t) : '<div class="ak-acts"><button type="button" data-f="model">' + I.model + '원하는 제품</button><button type="button" data-f="cam"' + (RO ? ' disabled' : '') + '>' + I.cam + '사진 찍기</button><button type="button" data-f="file"' + (RO ? ' disabled' : '') + '>' + I.file + '사진·PDF 올리기</button><button type="button" data-f="inquiry">' + I.ask + '문의 남기기</button></div>' +
-        '<button type="button" class="ak-chg" data-f="change">금액·수량 변경 요청</button>';
-      h += '<input type="file" class="ak-cam" accept="image/*" capture="environment" hidden><input type="file" class="ak-file" accept="image/*,application/pdf,.heic,.heif" multiple hidden><div class="ak-up"></div>' + (s.form ? '' : '<div class="ak-msg"></div>');
-    }
+    h += '<p class="ak-hint">' + target + '</p>';
+    h += s.form ? formHtml(t) : '<div class="ak-acts"><button type="button" data-f="model">' + I.model + '원하는 제품</button><button type="button" data-f="cam"' + (RO ? ' disabled' : '') + '>' + I.cam + '사진 찍기</button><button type="button" data-f="file"' + (RO ? ' disabled' : '') + '>' + I.file + '사진·PDF 올리기</button><button type="button" data-f="inquiry">' + I.ask + '문의 남기기</button></div>' +
+      '<button type="button" class="ak-chg" data-f="change">금액·수량 변경 요청</button>';
+    h += '<input type="file" class="ak-cam" accept="image/*" capture="environment" hidden><input type="file" class="ak-file" accept="image/*,application/pdf,.heic,.heif" multiple hidden><div class="ak-up"></div>' + (s.form ? '' : '<div class="ak-msg"></div>');
+    if (staffOn()) h += staffForm(t, nSel ? '고른 항목 ' + nSel + '개에 답합니다' : esc(t) + ' 전체에 답합니다');
     return h + '</div></details>';
   }
   function outsideHtml() {
     var s = st(''), all = itemsOfTrade('');
     return '<details class="ak-x" data-t=""' + (s.open ? ' open' : '') + '><summary>견적에 없는 것 문의하기' + (all.length ? ' (' + all.length + ')' : '') + '</summary><div class="ak-b">' + cards('') +
-      (CAN_STAFF ? '' : '<div class="ak-f"><textarea data-n="글" maxlength="1500" placeholder="궁금한 점이나 바라는 점을 적어 주세요">' + esc((s.v || {}).글 || '') + '</textarea><div class="ak-fb"><button type="button" data-f="file"' + (RO ? ' disabled' : '') + '>사진 붙이기</button><button type="button" class="pri" data-save="memo"' + (RO ? ' disabled' : '') + '>' + (RO ? '미리보기 — 저장 안 됨' : '남기기') + '</button></div><div class="ak-msg"></div></div><input type="file" class="ak-file" accept="image/*,application/pdf,.heic,.heif" multiple hidden><div class="ak-up"></div>') + '</div></details>';
+      ('<div class="ak-f"><textarea data-n="글" maxlength="1500" placeholder="궁금한 점이나 바라는 점을 적어 주세요">' + esc((s.v || {}).글 || '') + '</textarea><div class="ak-fb"><button type="button" data-f="file"' + (RO ? ' disabled' : '') + '>사진 붙이기</button><button type="button" class="pri" data-save="memo"' + (RO ? ' disabled' : '') + '>' + (RO ? '미리보기 — 저장 안 됨' : '남기기') + '</button></div><div class="ak-msg"></div></div><input type="file" class="ak-file" accept="image/*,application/pdf,.heic,.heif" multiple hidden><div class="ak-up"></div>') + (staffOn() ? staffForm('', '견적에 없는 문의에 답합니다') : '') + '</div></details>';
   }
   function infoHtml() {
     var v = (D && D.정보) || {}, ct = (D && D.선택지 && D.선택지.연락) || [];
@@ -167,7 +173,8 @@
   function logHtml() { var L = (D && D.이력) || []; return L.length ? '<details class="ak-x"><summary>남기고 고친 기록 ' + L.length + '건</summary><div class="ak-log">' + L.map(function (l) { return when(l.시각) + ' · ' + esc(l.누가) + ' ' + esc(l.한일) + (l.무엇 ? ' · ' + esc(l.무엇) : ''); }).join('<br>') + '</div></details>' : ''; }
   function progressHtml() {
     var R = (D && D.요청) || [], mine = R.filter(function (x) { return x.누가 === '고객'; }), re = R.filter(function (x) { return x.누가 === '코디'; });
-    var h = (CAN_STAFF ? '<div class="ak-ro">직원 화면입니다. 공정을 펼쳐 항목을 고르고 코디 답을 바로 남길 수 있습니다.</div>' : RO ? '<div class="ak-ro">' + (DEMO ? '예시 화면입니다. 저장되지 않습니다.' : '미리보기 화면입니다. 눌러 볼 수는 있지만 저장되지 않습니다.') + '</div>' : '') +
+    var h = (CAN_STAFF ? '<div class="ak-mode" data-mode-now="' + MODE + '"><span>' + (MODE === 'staff' ? '코디로 답하는 중' : '고객 화면으로 보는 중') + '</span><button type="button" data-mode="cust"' + (MODE === 'cust' ? ' class="on"' : '') + '>고객 화면</button><button type="button" data-mode="staff"' + (MODE === 'staff' ? ' class="on"' : '') + '>코디 답하기</button></div>' : '') +
+      (RO ? '<div class="ak-ro">' + (DEMO ? '예시 화면입니다. 저장되지 않습니다.' : staffOn() ? '고객 화면에 답 칸만 더 붙은 모습입니다. 고객 단추는 눌러 볼 수만 있고 저장되지 않습니다.' : '미리보기 화면입니다. 눌러 볼 수는 있지만 저장되지 않습니다.') + '</div>' : '') +
       '<p class="ak-lead">공정을 펼쳐 궁금한 항목을 고르고, 아래 단추로 남겨 주세요. 코디가 이 자리에 답을 드립니다.</p>' +
       '<div class="ak-sum"><div><b>' + mine.length + '</b><small>남긴 것</small></div><div><b>' + re.length + '</b><small>코디 답</small></div><div><b>' + mine.filter(function (x) { return x.상태 === '새것'; }).length + '</b><small>확인 전</small></div></div>';
     var TT = (D && D.공종) || [];
@@ -191,10 +198,30 @@
 
   function keep() {
     [].forEach.call(document.querySelectorAll('.ak [data-t]'), function (det) {
-      var t = det.getAttribute('data-t'), f = det.querySelector('.ak-f'); if (!f) return; var v = {}; [].forEach.call(f.querySelectorAll('[data-n]'), function (el) { v[el.getAttribute('data-n')] = el.value; }); st(t).v = v;
+      var t = det.getAttribute('data-t'), f = det.querySelector('.ak-f:not(.ak-sf)'), sf = det.querySelector('.ak-sf textarea');
+      if (f) { var v = {}; [].forEach.call(f.querySelectorAll('[data-n]'), function (el) { v[el.getAttribute('data-n')] = el.value; }); st(t).v = v; }
+      if (sf) st(t).rv = sf.value;
     });
   }
-  function draw() { keep(); views.forEach(function (v) { if (v.kind === 'progress') v.body.innerHTML = progressHtml(); else if (v.el.isConnected) markQuote(v); }); Object.keys(PEND).forEach(function (t) { var d = detOf(t); if (d) { msg(d, PEND[t]); d.setAttribute('data-done', String(Date.now())); } delete PEND[t]; }); }
+  // 고른 뒤 누를 단추를 화면 아래에 붙여 둔다 — 항목이 많은 공정에서 맨 아래까지 내려가지 않게
+  var bar = null;
+  function barDraw() {
+    var t = LAST_T, n = t != null && S[t] ? selNos(t).length : 0, show = n > 0 && !S[t].form && views.some(function (v) { return v.kind === 'progress'; });
+    if (!bar) { bar = document.createElement('div'); bar.id = 'akBar'; bar.className = 'ak'; document.body.appendChild(bar); bar.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var f = b.getAttribute('data-f'); if (f === 'clear') { st(LAST_T).sel = {}; keep(); draw(); return; } act(LAST_T, f); }); }
+    bar.style.display = show ? '' : 'none'; if (!show) return;
+    bar.innerHTML = '<div class="ak-bt"><b>' + esc(t) + ' · 고른 항목 ' + n + '개</b><button type="button" data-f="clear">풀기</button></div><div class="ak-bb">' +
+      (staffOn() ? '<button type="button" class="pri" data-f="staff">답 남기기</button>' : '<button type="button" class="pri" data-f="inquiry">문의</button><button type="button" data-f="model">원하는 제품</button><button type="button" data-f="file"' + (RO ? ' disabled' : '') + '>사진</button><button type="button" data-f="change">변경 요청</button>') + '</div>';
+  }
+  function act(t, f) {
+    var det = detOf(t), s = st(t); if (!det) return;
+    if (f === 'cam') { det.querySelector('.ak-cam').click(); return; }
+    if (f === 'file') { det.querySelector('.ak-file').click(); return; }
+    if (f === 'staff') { var ta = det.querySelector('.ak-sf textarea'); if (ta) { ta.scrollIntoView({ block: 'center' }); ta.focus(); } return; }
+    if (f === 'change' && !selNos(t).length) { msg(det, '바꿀 항목을 위에서 먼저 골라 주세요.', true); return; }
+    keep(); s.form = f; s.v = {}; draw();
+    var fm = detOf(t).querySelector('.ak-f:not(.ak-sf)'); if (fm) { fm.scrollIntoView({ block: 'center' }); var f0 = fm.querySelector('textarea, input, select'); if (f0 && f !== 'inquiry') f0.focus(); }
+  }
+  function draw() { keep(); views.forEach(function (v) { if (v.kind === 'progress') v.body.innerHTML = progressHtml(); else if (v.el.isConnected) markQuote(v); }); Object.keys(PEND).forEach(function (t) { var d = detOf(t); if (d) { msg(d, PEND[t]); d.setAttribute('data-done', String(Date.now())); } delete PEND[t]; }); barDraw(); }
   function typing() { var a = document.activeElement; return busy || !!(a && a.closest && a.closest('.ak') && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); }
   function load(force) {
     if (DEMO) { D = demo(); goto(); draw(); return Promise.resolve(); }
@@ -203,7 +230,7 @@
       .catch(function () { if (!D) views.forEach(function (v) { if (v.body) v.body.innerHTML = '<p class="ak-lead">인터넷 연결이 느리거나 끊겼습니다. 잠시 뒤 다시 열어 주세요.</p>'; }); });
   }
   function goto() { if (jumped || !GO_T || !D) return; jumped = true; var s = st(GO_T); s.open = true; if (GO_LN) s.sel[GO_LN] = true; setTimeout(function () { var el = document.querySelector('.ak details.ak-t[data-t="' + CSS.escape(GO_T) + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 500); }
-  function msg(scope, t, err) { var m = scope && (scope.querySelector('.ak-f .ak-msg') || scope.querySelector('.ak-msg')); if (m) { m.textContent = t; m.className = 'ak-msg' + (err ? ' err' : ''); } }
+  function msg(scope, t, err) { var m = scope && (scope.matches && scope.matches('.ak-f') ? scope.querySelector('.ak-msg') : (scope.querySelector('.ak-f:not(.ak-sf) .ak-msg') || scope.querySelector('.ak-msg'))); if (m) { m.textContent = t; m.className = 'ak-msg' + (err ? ' err' : ''); } }
   function detOf(t) { return document.querySelector('.ak [data-t="' + CSS.escape(t) + '"]'); }
   var PEND = {};
   function after(t, text) { PEND[t] = text; busy = false; load(true); }
@@ -230,6 +257,7 @@
   function onClick(e) {
     var b = e.target.closest ? e.target.closest('button') : null; if (!b || b.disabled) return;
     var det = b.closest('[data-t]'), t = det ? det.getAttribute('data-t') : null, s = t != null ? st(t) : null;
+    if (b.hasAttribute('data-mode')) { keep(); MODE = b.getAttribute('data-mode'); draw(); return; }
     if (b.hasAttribute('data-ct')) { [].forEach.call(b.parentNode.querySelectorAll('[data-ct]'), function (x) { x.classList.toggle('on', x === b); }); return; }
     if (b.hasAttribute('data-info-save')) {
       var box = b.closest('.ak-f'), on = box.querySelector('[data-ct].on'); b.disabled = true; msg(box, '저장하는 중');
@@ -237,24 +265,22 @@
       return;
     }
     if (!s) return;
-    if (b.classList.contains('ak-ln')) { var n = Number(b.getAttribute('data-ln')); s.sel[n] = !s.sel[n]; keep(); draw(); return; }
+    if (b.classList.contains('ak-ln')) { var n = Number(b.getAttribute('data-ln')); s.sel[n] = !s.sel[n]; LAST_T = t; keep(); draw(); return; }
     if (b.hasAttribute('data-clear')) { s.sel = {}; keep(); draw(); return; }
     if (b.hasAttribute('data-quick')) { var ta = det.querySelector('textarea[data-n="글"]'); var q = b.getAttribute('data-quick'); ta.value = ta.value ? ta.value.replace(/\s+$/, '') + ' ' + q : q; ta.focus(); return; }
     var f = b.getAttribute('data-f');
-    if (f === 'cam') { det.querySelector('.ak-cam').click(); return; }
-    if (f === 'file') { det.querySelector('.ak-file').click(); return; }
-    if (f === 'change' && !selNos(t).length) { msg(det, '바꿀 항목을 위에서 먼저 골라 주세요.', true); return; }
-    if (f) { keep(); s.form = f; s.v = {}; draw(); var f0 = detOf(t).querySelector('.ak-f textarea, .ak-f input, .ak-f select'); if (f0 && f !== 'inquiry') f0.focus(); return; }
+    if (f) { LAST_T = t; act(t, f); return; }
     if (b.hasAttribute('data-cancel')) { s.form = ''; s.v = {}; draw(); return; }
     if (b.hasAttribute('data-del')) { if (!confirm('지울까요? 지운 기록은 남습니다.')) return; b.disabled = true; post({ op: 'del', id: Number(b.getAttribute('data-del')) }).then(function (j) { if (j && j.ok) after(t, '지웠습니다.'); else { b.disabled = false; msg(det, (j && j.err) || '지우지 못했습니다', true); } }); return; }
     if (b.hasAttribute('data-mark')) { b.disabled = true; staffCall('api_portalMark', [[Number(b.getAttribute('data-id'))], b.getAttribute('data-mark')]).then(function () { load(true); }, function (er) { b.disabled = false; msg(det, er.message, true); }); return; }
     if (b.hasAttribute('data-save')) {
-      var fm = b.closest('.ak-f'), v = {}; [].forEach.call(fm.querySelectorAll('[data-n]'), function (el) { v[el.getAttribute('data-n')] = el.value.trim(); }); s.v = v;
+      var fm = b.closest('.ak-f'), v = {}; [].forEach.call(fm.querySelectorAll('[data-n]'), function (el) { v[el.getAttribute('data-n')] = el.value.trim(); }); if (!fm.classList.contains('ak-sf')) s.v = v;
       var kind = b.getAttribute('data-save') === 'memo' ? 'memo' : b.getAttribute('data-save') === 'staff' ? 'staff' : s.form, nos = selNos(t);
+      if (kind === 'staff') v.글 = v.답 || '';
       if ((kind === 'inquiry' || kind === 'memo' || kind === 'staff') && !v.글) { msg(fm, '한 줄만 적어 주셔도 됩니다.', true); return; }
       if (kind === 'model' && !v.모델 && !v.링크) { msg(fm, '제품명이나 링크 하나만 적어 주세요.', true); return; }
       b.disabled = true; busy = true; msg(fm, '남기는 중');
-      var ok = function (text) { s.form = ''; s.v = {}; nos.forEach(function (n) { delete s.sel[n]; }); s.open = true; after(t, text); };   // 저장하는 사이 새로 고른 항목은 지우지 않는다
+      var ok = function (text) { if (kind === 'staff') s.rv = ''; else { s.form = ''; s.v = {}; } nos.forEach(function (n) { delete s.sel[n]; }); s.open = true; after(t, text); };   // 저장하는 사이 새로 고른 항목은 지우지 않는다
       var fail = function (text) { b.disabled = false; busy = false; msg(fm, text, true); };
       var net = function () { fail('인터넷 연결이 끊겼습니다. 적은 글은 그대로 있으니 다시 눌러 주세요.'); };
       if (kind === 'staff') { staffCall('api_portalReply', [D.의뢰ID, t, v.글, 0, nos.length ? { 견적: (D.견적 || {}).번호, 줄: nos[0] } : null]).then(function () { ok('남겼습니다.'); }, function (er) { fail(er.message); }); return; }
