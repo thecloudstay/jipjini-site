@@ -49,16 +49,16 @@
     '.ak .ak-cb{width:22px;height:22px;border:1.5px solid #9AA095;border-radius:4px;margin-top:2px;display:flex;align-items:center;justify-content:center;color:#fff}.ak .ak-ln.on .ak-cb{background:#1F5E2E;border-color:#1F5E2E}.ak .ak-ln.on{background:#F3F6F1}' +
     '.ak .ak-ln b{display:block;font-size:14.5px;font-weight:600;line-height:1.5}.ak .ak-ln small{display:block;font-size:12.5px;color:#5F645B;line-height:1.5}.ak .ak-ln .r{font-size:13.5px;white-space:nowrap;text-align:right}.ak .ak-ln .m{font-size:12px;color:#1F5E2E;font-weight:700}' +
     '.ak .ak-hint{font-size:13.5px;margin:12px 0 8px;color:#1C1F1B}.ak .ak-hint b{color:#1F5E2E}' +
-    '.ak .ak-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ak .ak-acts button{height:50px;border:1px solid #DCDFD8;background:#fff;border-radius:4px;font:inherit;font-size:15px;font-weight:600;color:#1C1F1B;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}.ak .ak-acts button svg{width:19px;height:19px;stroke:#1F5E2E}.ak .ak-acts button.on{border-color:#1F5E2E;color:#1F5E2E;background:#F3F6F1}' +
+    '.ak .ak-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ak .ak-vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}.ak .ak-acts .ak-ab{position:relative;box-sizing:border-box;height:50px;border:1px solid #DCDFD8;background:#fff;border-radius:4px;font:inherit;font-size:15px;font-weight:600;color:#1C1F1B;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}.ak .ak-acts .ak-ab svg{width:19px;height:19px;stroke:#1F5E2E}.ak .ak-acts button.on{border-color:#1F5E2E;color:#1F5E2E;background:#F3F6F1}' +
     '.ak .ak-chg{display:block;margin:12px 0 0;background:none;border:0;padding:6px 0;font:inherit;font-size:14px;color:#1F5E2E;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     '.ak .ak-f{margin:12px 0 0;padding:14px;border:1px solid #1F5E2E;border-radius:4px;background:#fff}.ak .ak-f label{display:block;font-size:13px;color:#5F645B;margin:0 0 4px}' +
     '.ak .ak-f input:not([type=file]),.ak .ak-f select,.ak .ak-f textarea{display:block;width:100%;min-width:0;height:48px;border:1px solid #DCDFD8;border-radius:4px;padding:0 12px;font:inherit;font-size:16px;background:#fff;color:#1C1F1B;margin-bottom:10px;box-sizing:border-box}.ak .ak-f textarea{height:88px;padding:10px 12px;line-height:1.6;resize:vertical}' +
     '.ak .ak-q{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.ak .ak-q button{min-height:38px;padding:0 12px;border:1px solid #DCDFD8;border-radius:4px;background:#fff;font:inherit;font-size:14px;color:#1C1F1B;cursor:pointer}' +
-    '.ak .ak-fb{display:grid;grid-template-columns:1fr 2fr;gap:8px}.ak .ak-fb button{height:50px;border-radius:4px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;border:1px solid #DCDFD8;background:#fff;color:#1C1F1B}.ak .ak-fb .pri{background:#1F5E2E;border-color:#1F5E2E;color:#fff}.ak .ak-fb button:disabled{opacity:.5}' +
+    '.ak .ak-fb{display:grid;grid-template-columns:1fr 2fr;gap:8px}.ak .ak-fb label{position:relative;margin:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box}.ak .ak-fb button,.ak .ak-fb label{height:50px;border-radius:4px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;border:1px solid #DCDFD8;background:#fff;color:#1C1F1B}.ak .ak-fb .pri{background:#1F5E2E;border-color:#1F5E2E;color:#fff}.ak .ak-fb button:disabled{opacity:.5}' +
     '.ak .ak-note{font-size:13px;color:#5F645B;line-height:1.65;margin:4px 0 10px}.ak .ak-msg{font-size:14.5px;margin-top:8px;color:#1F5E2E;min-height:1px}.ak .ak-msg.err{color:#B3261E}.ak .ak-up div{font-size:13.5px;padding:3px 0}' +
     '.ak .ak-mode{display:flex;align-items:center;gap:6px;border:1px solid #1C1F1B;border-radius:4px;padding:6px 8px;margin:0 0 10px;font-size:13.5px}.ak .ak-mode span{flex:1;font-weight:700}.ak .ak-mode button{min-height:36px;padding:0 10px;border:1px solid #DCDFD8;border-radius:4px;background:#fff;font:inherit;font-size:13.5px;cursor:pointer;color:#1C1F1B}.ak .ak-mode button.on{background:#1C1F1B;border-color:#1C1F1B;color:#fff}' +
     '.ak .ak-sf{border-color:#1C1F1B;margin-top:14px}' +
-    '#akBar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid #1C1F1B;padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-sizing:border-box}#akBar .ak-bt{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin-bottom:6px}#akBar .ak-bt button{background:none;border:0;font:inherit;font-size:13px;color:#5F645B;text-decoration:underline;padding:4px 0;cursor:pointer}#akBar .ak-bb{display:flex;gap:6px}#akBar .ak-bb button{flex:1;min-width:0;height:46px;border:1px solid #DCDFD8;border-radius:4px;background:#fff;font:inherit;font-size:14px;font-weight:600;color:#1C1F1B;cursor:pointer;padding:0 2px;white-space:nowrap}#akBar .ak-bb .pri{background:#1F5E2E;border-color:#1F5E2E;color:#fff}#akBar .ak-bb button:disabled{opacity:.45}' +
+    '#akBar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid #1C1F1B;padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-sizing:border-box}#akBar .ak-bt{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin-bottom:6px}#akBar .ak-bt button{background:none;border:0;font:inherit;font-size:13px;color:#5F645B;text-decoration:underline;padding:4px 0;cursor:pointer}#akBar .ak-bb{display:flex;gap:6px}#akBar .ak-bb label{position:relative;margin:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box}#akBar .ak-bb button,#akBar .ak-bb label{flex:1;min-width:0;height:46px;border:1px solid #DCDFD8;border-radius:4px;background:#fff;font:inherit;font-size:14px;font-weight:600;color:#1C1F1B;cursor:pointer;padding:0 2px;white-space:nowrap}#akBar .ak-bb .pri{background:#1F5E2E;border-color:#1F5E2E;color:#fff}#akBar .ak-bb button:disabled{opacity:.45}' +
     '.ak .ak-ro{font-size:13.5px;background:#F7F7F5;padding:9px 12px;border-radius:4px;margin-bottom:12px;line-height:1.6}' +
     '.ak details.ak-x{margin-top:20px}.ak details.ak-x>summary{font-size:15px;font-weight:700;cursor:pointer;padding:8px 0}.ak .ak-ct{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.ak .ak-ct button{min-height:40px;padding:0 12px;border:1px solid #DCDFD8;border-radius:4px;background:#fff;font:inherit;font-size:14px;cursor:pointer}.ak .ak-ct button.on{border-color:#1F5E2E;color:#1F5E2E;font-weight:700}.ak .ak-log{font-size:13px;color:#5F645B;line-height:1.8}' +
     '.ak-qm{display:inline-block;margin-top:6px;font-size:12px;line-height:1.7;padding:0 7px;border:1px solid #DCDFD8;border-radius:4px;color:#1F5E2E;text-decoration:none;white-space:nowrap}.ak-qm.on{border-color:#1F5E2E;font-weight:700}' +
@@ -153,16 +153,20 @@
     h += cards(t) + lineList(t);
     var target = nSel ? '<b>고른 항목 ' + nSel + '개</b>에 남깁니다' : '항목을 안 고르면 <b>' + esc(t) + ' 전체</b>에 남깁니다';
     h += '<p class="ak-hint">' + target + '</p>';
-    h += s.form ? formHtml(t) : '<div class="ak-acts"><button type="button" data-f="model">' + I.model + '원하는 제품</button><button type="button" data-f="cam"' + (RO ? ' disabled' : '') + '>' + I.cam + '사진 찍기</button><button type="button" data-f="file"' + (RO ? ' disabled' : '') + '>' + I.file + '사진·PDF 올리기</button><button type="button" data-f="inquiry">' + I.ask + '문의 남기기</button></div>' +
+    // 2026-12-14 대표 「사진 찍기, 올리기 미작동」「단추가 두 번」: ① 미리보기(pv=1·콘솔 로그인 기기)에서 사진 단추를 꺼 두고 아무 안내도 없던 것이 원인 → 항상 열리고, 미리보기면 「저장되지 않습니다」를 바로 보여 준다
+    //   ② 숨긴 입력칸을 코드로 누르던 방식 → 입력칸을 label 로 감싸 직접 누르게(안드로이드 크롬·삼성 인터넷·아이폰 사파리·카카오톡 안 브라우저 공통으로 가장 잘 열림) ③ 항목을 고르면 아래 막대만, 안 고르면 본문 단추만
+    if (s.form) h += formHtml(t);
+    else if (nSel) h += '<p class="ak-note">화면 아래 단추로 남겨 주세요.</p>';
+    else h += '<div class="ak-acts"><button type="button" class="ak-ab" data-f="model">' + I.model + '원하는 제품</button>' + '<label class="ak-ab">' + I.cam + '사진 찍기<input type="file" class="ak-cam ak-vh" accept="image/*" capture="environment"></label>' + '<label class="ak-ab">' + I.file + '사진·PDF 올리기<input type="file" class="ak-file ak-vh" accept="image/*,application/pdf,.heic,.heif" multiple></label>' + '<button type="button" class="ak-ab" data-f="inquiry">' + I.ask + '문의 남기기</button></div>' +
       '<button type="button" class="ak-chg" data-f="change">금액·수량 변경 요청</button>';
-    h += '<input type="file" class="ak-cam" accept="image/*" capture="environment" hidden><input type="file" class="ak-file" accept="image/*,application/pdf,.heic,.heif" multiple hidden><div class="ak-up"></div>' + (s.form ? '' : '<div class="ak-msg"></div>');
+    h += '<div class="ak-up"></div>' + (s.form ? '' : '<div class="ak-msg"></div>');
     if (staffOn()) h += staffForm(t, nSel ? '고른 항목 ' + nSel + '개에 답합니다' : esc(t) + ' 전체에 답합니다');
     return h + '</div></details>';
   }
   function outsideHtml() {
     var s = st(''), all = itemsOfTrade('');
     return '<details class="ak-x" data-t=""' + (s.open ? ' open' : '') + '><summary>견적에 없는 것 문의하기' + (all.length ? ' (' + all.length + ')' : '') + '</summary><div class="ak-b">' + cards('') +
-      ('<div class="ak-f"><textarea data-n="글" maxlength="1500" placeholder="궁금한 점이나 바라는 점을 적어 주세요">' + esc((s.v || {}).글 || '') + '</textarea><div class="ak-fb"><button type="button" data-f="file"' + (RO ? ' disabled' : '') + '>사진 붙이기</button><button type="button" class="pri" data-save="memo"' + (RO ? ' disabled' : '') + '>' + (RO ? '미리보기 — 저장 안 됨' : '남기기') + '</button></div><div class="ak-msg"></div></div><input type="file" class="ak-file" accept="image/*,application/pdf,.heic,.heif" multiple hidden><div class="ak-up"></div>') + (staffOn() ? staffForm('', '견적에 없는 문의에 답합니다') : '') + '</div></details>';
+      ('<div class="ak-f"><textarea data-n="글" maxlength="1500" placeholder="궁금한 점이나 바라는 점을 적어 주세요">' + esc((s.v || {}).글 || '') + '</textarea><div class="ak-fb"><label class="ak-ab">사진 붙이기<input type="file" class="ak-file ak-vh" accept="image/*,application/pdf,.heic,.heif" multiple></label><button type="button" class="pri" data-save="memo"' + (RO ? ' disabled' : '') + '>' + (RO ? '미리보기 — 저장 안 됨' : '남기기') + '</button></div><div class="ak-msg"></div></div><div class="ak-up"></div>') + (staffOn() ? staffForm('', '견적에 없는 문의에 답합니다') : '') + '</div></details>';
   }
   function infoHtml() {
     var v = (D && D.정보) || {}, ct = (D && D.선택지 && D.선택지.연락) || [];
@@ -204,18 +208,16 @@
     });
   }
   // 고른 뒤 누를 단추를 화면 아래에 붙여 둔다 — 항목이 많은 공정에서 맨 아래까지 내려가지 않게
-  var bar = null;
+  var bar = null, BARMSG = '';
   function barDraw() {
     var t = LAST_T, n = t != null && S[t] ? selNos(t).length : 0, show = n > 0 && !S[t].form && views.some(function (v) { return v.kind === 'progress'; });
-    if (!bar) { bar = document.createElement('div'); bar.id = 'akBar'; bar.className = 'ak'; document.body.appendChild(bar); bar.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var f = b.getAttribute('data-f'); if (f === 'clear') { st(LAST_T).sel = {}; keep(); draw(); return; } act(LAST_T, f); }); }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'akBar'; bar.className = 'ak'; document.body.appendChild(bar); bar.addEventListener('change', function (e) { var el = e.target; if (el.type === 'file') { upload(LAST_T, el.files); el.value = ''; } }); bar.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var f = b.getAttribute('data-f'); if (f === 'clear') { st(LAST_T).sel = {}; keep(); draw(); return; } act(LAST_T, f); }); }
     bar.style.display = show ? '' : 'none'; if (!show) return;
-    bar.innerHTML = '<div class="ak-bt"><b>' + esc(t) + ' · 고른 항목 ' + n + '개</b><button type="button" data-f="clear">풀기</button></div><div class="ak-bb">' +
-      (staffOn() ? '<button type="button" class="pri" data-f="staff">답 남기기</button>' : '<button type="button" class="pri" data-f="inquiry">문의</button><button type="button" data-f="model">원하는 제품</button><button type="button" data-f="file"' + (RO ? ' disabled' : '') + '>사진</button><button type="button" data-f="change">변경 요청</button>') + '</div>';
+    bar.innerHTML = (BARMSG ? '<div class="ak-msg err" style="margin:0 0 6px">' + esc(BARMSG) + '</div>' : '') + '<div class="ak-bt"><b>' + esc(t) + ' · 고른 항목 ' + n + '개</b><button type="button" data-f="clear">풀기</button></div><div class="ak-bb">' +
+      (staffOn() ? '<button type="button" class="pri" data-f="staff">답 남기기</button>' : '<button type="button" class="pri" data-f="inquiry">문의</button><button type="button" data-f="model">원하는 제품</button><label>사진<input type="file" class="ak-file ak-vh" accept="image/*,application/pdf,.heic,.heif" multiple></label><button type="button" data-f="change">변경 요청</button>') + '</div>';
   }
   function act(t, f) {
     var det = detOf(t), s = st(t); if (!det) return;
-    if (f === 'cam') { det.querySelector('.ak-cam').click(); return; }
-    if (f === 'file') { det.querySelector('.ak-file').click(); return; }
     if (f === 'staff') { var ta = det.querySelector('.ak-sf textarea'); if (ta) { ta.scrollIntoView({ block: 'center' }); ta.focus(); } return; }
     if (f === 'change' && !selNos(t).length) { msg(det, '바꿀 항목을 위에서 먼저 골라 주세요.', true); return; }
     keep(); s.form = f; s.v = {}; draw();
@@ -236,7 +238,10 @@
   function after(t, text) { PEND[t] = text; busy = false; load(true); }
 
   function upload(t, files) {
-    var det = detOf(t), box = det.querySelector('.ak-up'), list = Array.prototype.slice.call(files || []), chain = Promise.resolve(), ok = 0, nos = selNos(t); busy = true; box.innerHTML = '';
+    var det = detOf(t), box = det.querySelector('.ak-up'), list = Array.prototype.slice.call(files || []), chain = Promise.resolve(), ok = 0, nos = selNos(t);
+    if (!list.length) return;
+    if (RO) { var tx = (DEMO ? '예시 화면' : '미리보기') + '에서는 저장되지 않습니다. 고른 사진 ' + list.length + '장은 올라가지 않았습니다.'; BARMSG = tx; msg(det, tx, true); barDraw(); setTimeout(function () { BARMSG = ''; barDraw(); }, 6000); return; }
+    busy = true; box.innerHTML = '';
     list.forEach(function (file, i) {
       var row = document.createElement('div'); box.appendChild(row);
       var name = file.name || ('photo' + (i + 1) + '.jpg');
