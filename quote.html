@@ -216,7 +216,7 @@ a{color:inherit;text-decoration:none}
     CUR_PDF=d.pdfDownload||d.pdfUrl||'';
     app.innerHTML=h;document.title='집지니 · '+d.name+' 고객님 견적서';
     // 2026-12-14 견적 항목 문의 — 줄 옆에 작은 「이 항목 문의」·「문의함」 표시만. 누르면 고객 페이지 그 공정이 그 항목을 고른 채 열린다 (progress/ask.js, 고객 페이지 열쇠가 있을 때만)
-    (function(){var x=document.getElementById('p-q');if(!x)return;var go=function(){window.JJAsk.markQuote(x,d.quoteId||'')};if(window.JJAsk)go();else{var sc=document.querySelector('script[data-ask]');if(!sc){sc=document.createElement('script');sc.src='/progress/ask.js?v=3';sc.setAttribute('data-ask','1');document.head.appendChild(sc)}sc.addEventListener('load',go)}})();
+    (function(){var x=document.getElementById('p-q');if(!x)return;var go=function(){window.JJAsk.markQuote(x,d.quoteId||'')};if(window.JJAsk)go();else{var sc=document.querySelector('script[data-ask]');if(!sc){sc=document.createElement('script');sc.src='/progress/ask.js?v=4';sc.setAttribute('data-ask','1');document.head.appendChild(sc)}sc.addEventListener('load',go)}})();
     [].forEach.call(document.querySelectorAll('.tab'),function(b){b.onclick=function(){
       [].forEach.call(document.querySelectorAll('.tab'),function(x){x.classList.remove('on')});
       [].forEach.call(document.querySelectorAll('.pane'),function(x){x.classList.remove('on')});
