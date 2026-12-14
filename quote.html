@@ -178,7 +178,7 @@ a{color:inherit;text-decoration:none}
     var spec='<div class="card"><h2>견적서 명세 · 공종별 세부</h2>';
     d.sections.forEach(function(s){
       spec+='<details><summary><span>'+esc(s.trade)+'</span><span>'+won(s.subtotal)+'</span></summary><table class="tbl"><thead><tr><th>품목 · 규격</th><th class="r">수량</th><th class="r">단가</th><th class="r">금액</th></tr></thead><tbody>';
-      s.lines.forEach(function(l){spec+='<tr><td>'+esc(l.item)+(l.spec?'<span class="sp">'+esc(l.spec)+'</span>':'')+'</td><td class="r">'+num(l.qty)+' '+esc(l.unit)+'</td><td class="r">'+(l.price?l.price.toLocaleString('ko-KR'):'실측 후')+'</td><td class="r">'+(l.amount?l.amount.toLocaleString('ko-KR'):'-')+'</td></tr>'});
+      s.lines.forEach(function(l){spec+='<tr data-tr="'+esc(s.trade)+'" data-it="'+esc(l.item)+'"><td>'+esc(l.item)+(l.spec?'<span class="sp">'+esc(l.spec)+'</span>':'')+'</td><td class="r">'+num(l.qty)+' '+esc(l.unit)+'</td><td class="r">'+(l.price?l.price.toLocaleString('ko-KR'):'실측 후')+'</td><td class="r">'+(l.amount?l.amount.toLocaleString('ko-KR'):'-')+'</td></tr>'});
       spec+='</tbody></table></details>'});
     spec+='</div>';
     if(EXC.length){var exI=[];EXC.forEach(function(l){String(l.spec||'').replace(/\.\s*필요하시면[^.]*\.?\s*$/,'').split(/,\s*(?![^()]*\))/).forEach(function(x){x=x.replace(/\.$/,'').trim();if(x&&exI.indexOf(x)<0)exI.push(x)})});
@@ -211,11 +211,12 @@ a{color:inherit;text-decoration:none}
       '<div class="pane on" id="p-q">'+gap+spec+'</div>'+(sch?'<div class="pane" id="p-s">'+sch+'</div>':'')+'<div class="pane" id="p-i">'+info+'</div>'+
       '<div class="tools">'+(d.pdfUrl?'<a href="'+esc(d.pdfDownload||d.pdfUrl)+'" target="_blank" rel="noopener" onclick="return openPdf(this.href)">📄 PDF 저장 · 내려받기</a>':'')+'<button type="button" onclick="printQuote()">'+(d.pdfUrl?'인쇄':'인쇄 · PDF로 저장')+'</button></div>'+
       (inApp()?'<div class="tip scr">카카오톡 안에서 보고 계십니다 — 인쇄는 되지 않으니 「PDF 저장」을 누르시거나, 오른쪽 위 메뉴에서 「다른 브라우저로 열기」 뒤 인쇄해 주세요.</div>':'')+
-      (askK()?'<a class="cta scr" style="background:#fff;color:#1F5E2E;border:1.5px solid #1F5E2E;margin-bottom:8px" href="/progress/?k='+encodeURIComponent(askK())+'#ask">공정별로 원하는 제품·사진·메모 남기기</a>':'')+   // 2026-12-14 고객 참여: 견적을 보다가 바로 공정별 요청으로
       '<a class="cta" href="https://pf.kakao.com/_NjpxhC/chat">카톡으로 상담하기</a>'+
       '<div class="foot">집지니 · 박찬영 · 사업자번호 874-10-00088<br>서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 · 카카오톡 @집지니<br>'+(d.measured?'실측 치수로 산출한 정밀 견적입니다. 자재 등급·수량 변경 시 금액이 달라질 수 있습니다.':d.precise?'고르신 사양으로 낸 정밀 견적입니다. 수량은 현장 실측 후 확정됩니다.':'금액은 예상 견적이며 현장 실측 후 확정됩니다.')+'</div>';
     CUR_PDF=d.pdfDownload||d.pdfUrl||'';
     app.innerHTML=h;document.title='집지니 · '+d.name+' 고객님 견적서';
+    // 2026-12-14 견적 항목 문의 — 줄을 누르면 그 아래에서 바로 문의·원하는 모델·변경 요청·사진 (progress/ask.js, 고객 페이지 열쇠가 있을 때만)
+    (function(){var x=document.getElementById('p-q');if(!x)return;var ex=document.createElement('div');ex.className='card ak-ext';x.appendChild(ex);var go=function(){if(!window.JJAsk.decorateQuote(x,d.quoteId||'',ex))ex.remove()};if(window.JJAsk)go();else{var sc=document.querySelector('script[data-ask]')||document.createElement('script');if(!sc.src){sc.src='/progress/ask.js?v=2';sc.setAttribute('data-ask','1');document.head.appendChild(sc)}sc.addEventListener('load',go)}})();
     [].forEach.call(document.querySelectorAll('.tab'),function(b){b.onclick=function(){
       [].forEach.call(document.querySelectorAll('.tab'),function(x){x.classList.remove('on')});
       [].forEach.call(document.querySelectorAll('.pane'),function(x){x.classList.remove('on')});
@@ -234,7 +235,6 @@ a{color:inherit;text-decoration:none}
   }).catch(function(){if(!rendered)fail()});
 })();
 
-function askK(){var k=new URLSearchParams(location.search).get('k')||'';if(!k){try{k=localStorage.getItem('jj_pk')||''}catch(_e){}}return /^[A-Za-z0-9_-]{12,64}$/.test(k)?k:''}
 function memoHtml(m){
   var esc=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};   // 2026-11-14 memoHtml이 IIFE 밖이라 esc가 없어 견적서가 「불러오는 중」에 멈춤 → 자체 esc
   var L=String(m).split(/\n/),secs=[],cur=null,title='';
@@ -249,16 +249,6 @@ function memoHtml(m){
     h+=body?'<details class="memo-s"'+(open.test(x.h)?' open':'')+'><summary>'+esc(x.h)+'</summary><div>'+body+'</div></details>':'<p class="memo-1">'+esc(x.h)+'</p>'});
   return h+'</div>';
 }
-</script>
-<!-- 2026-12-14 상담 메모: 고객 페이지에서 연 견적서(pk 붙음)에만 오른쪽 아래 버튼 -->
-<script>
-(function(){var pk='';try{pk=new URLSearchParams(location.search).get('pk')||''}catch(_e){}if(!/^[A-Za-z0-9_-]{12,64}$/.test(pk))return;
-var css=document.createElement('style');css.textContent='#jjmBtn{position:fixed;right:16px;bottom:16px;z-index:800;min-height:48px;padding:0 18px;border:0;border-radius:4px;background:#1C1F1B;color:#fff;font:600 15px "IBM Plex Sans KR",system-ui,sans-serif;cursor:pointer}#jjmPane{position:fixed;right:0;top:0;bottom:0;width:min(420px,100%);z-index:801;background:#fff;border-left:1px solid #DCDFD8;display:none;flex-direction:column}#jjmPane.on{display:flex}#jjmPane header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #DCDFD8;font:600 16px "IBM Plex Sans KR",system-ui,sans-serif;color:#1C1F1B}#jjmPane header button{min-height:40px;padding:0 14px;border:1px solid #DCDFD8;border-radius:4px;background:#fff;font:inherit;font-size:14px;cursor:pointer}#jjmHost{flex:1;overflow:auto;padding:14px 16px}@media print{#jjmBtn,#jjmPane{display:none!important}}';document.head.appendChild(css);
-var b=document.createElement('button');b.id='jjmBtn';b.type='button';b.textContent='상담 메모';
-var p=document.createElement('div');p.id='jjmPane';p.innerHTML='<header><span>상담 메모</span><button type="button" id="jjmX">닫기</button></header><div id="jjmHost"></div>';
-document.body.appendChild(b);document.body.appendChild(p);var on=false;
-b.onclick=function(){p.classList.add('on');b.style.display='none';if(on)return;on=true;var s=document.createElement('script');s.src='/assets/consult_memo.js?v=20261214a';s.onload=function(){window.JJMemo.mount(document.getElementById('jjmHost'),{k:pk,exec:'https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec',staff:(function(){try{return localStorage.getItem('jj_staff')==='1'||/[?&]pv=1/.test(location.search)}catch(_e){return false}})()})};document.head.appendChild(s)};
-document.getElementById('jjmX').onclick=function(){p.classList.remove('on');b.style.display=''};})();
 </script>
 <script src="/assets/site_config.js" defer></script>
 <script src="/assets/track.js?v=2" data-page="quote" defer></script>
