@@ -3,7 +3,7 @@ name: 아파트별 공사비 쪽
 on:
   push:
     branches: [main]
-    paths: ["data/plans/open.json", "data/repair-prices.json", "data/real-quotes.json", "tools/apt_pages.py"]
+    paths: ["data/plans/open.json", "data/repair-prices.json", "data/real-quotes.json", "data/apt/rooms_fix.json", "tools/apt_pages.py"]
   workflow_dispatch:
 permissions:
   contents: write

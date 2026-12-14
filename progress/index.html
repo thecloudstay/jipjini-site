@@ -278,6 +278,11 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
 }
 @media (min-width:1300px){.wrap{max-width:800px}header .in{max-width:760px}}
 </style>
+<style>.plcad{display:flex;align-items:center;gap:10px;margin:0 0 12px}.plcad span{font-size:12.5px;color:#6B7067}
+#plCadOv{display:none;position:fixed;inset:0;z-index:900;background:#fff;flex-direction:column}#plCadOv.on{display:flex}
+#plCadOv .pcbar{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid #DCDFD8;font-family:'IBM Plex Sans KR',sans-serif;color:#1C1F1B;min-height:52px}
+#plCadOv .pcbar span{flex:1;font-size:13px;color:#6B7067}#plCadOv .pcx{min-height:44px;padding:0 18px;border:1px solid #1C1F1B;background:#1C1F1B;color:#fff;border-radius:4px;font-size:15px;cursor:pointer}
+#plCadOv .pchost{flex:1;overflow:auto}#plCadOv .pchost .jje{height:calc(100vh - 54px);height:calc(100dvh - 54px);border:0}</style>
 <style>body,p,li,td,th,h1,h2,h3,h4,dd,dt,blockquote,figcaption{word-break:keep-all;overflow-wrap:break-word}</style>
 </head>
 <body>
@@ -602,6 +607,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
   function planHtml(D) {
     if (!D || (!(D.목록 || []).length && !D.측정 && !D.건물)) return '';
     PLD = D; var L = D.목록 || [], cur = L[PLI] || null, h = ['<section class="card"><h2>우리 집 도면</h2>'];
+    if (plStaff() && cur) h.push('<div class="plcad"><button type="button" class="btn" data-plcad="1">도면 고치기</button><span>직원 화면에만 보입니다</span></div>');   // 2026-12-14 대표: 상담 중 고객 페이지에서 바로 집지니 CAD로 고치고 표시
     var B = D.건물; if (B && (B.전용면적 || B.준공년도 || B.단지명)) h.push('<div class="hero">' + (B.전용면적 ? '<div><small>전용면적</small><b>' + esc(B.전용면적) + '㎡ · ' + esc(B.전용평) + '평</b></div>' : '') + (B.준공년도 ? '<div><small>준공</small><b>' + esc(B.준공년도) + '년</b></div>' : '') + (B.단지명 ? '<div><small>단지</small><b>' + esc(B.단지명) + '</b></div>' : '') + '</div>');
     // 2026-11-10 바깥 연결(딥링크): 단지 평면도는 네이버 부동산·KB부동산·호갱노노에서 직접 보도록 안내 — 그림을 가져오지 않고 주소만 안내(저작권 안전)
     if (B && B.단지명) { var nm = String(B.단지명).trim(), LK = [['네이버 부동산', 'https://new.land.naver.com/search?query=' + encodeURIComponent(nm)], ['KB부동산', 'https://kbland.kr/search?q=' + encodeURIComponent(nm)], ['호갱노노', 'https://hogangnono.com/search?q=' + encodeURIComponent(nm)]];
@@ -627,6 +633,73 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     } else if (cur && !plSvg(cur.표시 || [], true)) h.push('<p class="plnote">도면을 바탕으로 방 면적·창호를 재면 이곳에 표로 정리됩니다.</p>');
     h.push('</section>'); return h.join('');
   }
+  // ── 도면 고치기 (2026-12-14 대표: 상담하면서 고객 페이지에서 바로 집지니 CAD로 고치고 표시) — 직원 화면(?pv=1 또는 콘솔에서 연 기기)에만 보인다
+  function plStaff() { try { return PV || !!localStorage.getItem('jj_staff') || /[?&]jj_staff=1/.test(location.search); } catch (_e) { return PV; } }
+  function memoMount() {   // 상담 메모 위젯 (../assets/consult_memo.js) — 직원 화면은 콘솔 로그인으로 코디 메모
+    var go = function () { var el = document.getElementById('cmemoHost'); if (el && window.JJMemo) window.JJMemo.mount(el, { k: k, exec: EXEC, staff: plStaff() }); };
+    if (window.JJMemo) go(); else { var sc = document.createElement('script'); sc.src = '../assets/consult_memo.js?v=20261214a'; sc.onload = go; document.head.appendChild(sc); }
+  }
+  var PLCAD = { ready: false, key: '', id: '', srv: false, t: 0, busy: false, again: false };
+  // 콘솔에 로그인한 기기면 그 로그인으로 의뢰의 도면(시트 「도면」)을 바로 읽고 저장한다 — 고객 기기에는 로그인이 없어 저장 길 자체가 없다
+  function plSb() { try { var c = JSON.parse(localStorage.getItem('jjf_conf') || 'null'); if (!c || !c.url || !c.anon) return null; var key = 'sb-' + c.url.replace(/^https:\/\//, '').split('.')[0] + '-auth-token', ses = JSON.parse(localStorage.getItem(key) || 'null'); if (!ses || !ses.refresh_token) return null; return { c: c, key: key, ses: ses }; } catch (_e) { return null; } }
+  function plTok() {
+    var A = plSb(); if (!A) return Promise.reject(new Error('nologin'));
+    if ((A.ses.expires_at || 0) * 1000 > Date.now() + 90000) return Promise.resolve(A.ses.access_token);
+    return fetch(A.c.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: A.c.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: A.ses.refresh_token }) }).then(function (r) { return r.json(); }).then(function (n) {
+      if (!n || !n.access_token) throw new Error('nologin'); var keep = Object.assign({}, A.ses, n); if (!keep.expires_at && n.expires_in) keep.expires_at = Math.floor(Date.now() / 1000) + n.expires_in; localStorage.setItem(A.key, JSON.stringify(keep)); return n.access_token; });
+  }
+  function plRpc(fn, args) { return plTok().then(function (tok) { return fetch(EXEC + '?type=rpc', { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args, tok: tok, ck: '' }) }); }).then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error((j && j.e) || '서버 응답 없음'); return j.v; }); }
+  function plCadKey(cur) { return 'jj_pcad_' + String(k || '').slice(0, 24) + '_' + String(cur.도면ID || cur.이름 || PLI); }
+  function plCadState(cur, shapes) {
+    var sh = JSON.parse(JSON.stringify(shapes || cur.표시 || [])), xs = [], ys = [];
+    sh.forEach(function (q) { if (q.pts) q.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); if ('x1' in q) { xs.push(q.x1, q.x2); ys.push(q.y1, q.y2); } if ('x' in q) { xs.push(q.x); ys.push(q.y); } });
+    if (!xs.length) return null;
+    return { v: 2, W: Math.ceil(Math.max.apply(null, xs) + 40), H: Math.ceil(Math.max.apply(null, ys) + 40), shapes: sh, base: {}, baseOk: false, name: (cur.이름 || '도면') };
+  }
+  function plCadMsg(t) { var m = document.getElementById('plCadMsg'); if (m) m.textContent = t || ''; }
+  function plCadLocal(key) { try { var v = JSON.parse(localStorage.getItem(key) || 'null'); if (v && v.st && v.st.shapes && v.st.W) return v; if (v && v.shapes && v.W) return { st: v, dirty: false }; } catch (_e) {} return null; }
+  function plCadPush() {   // 의뢰에 저장 — 고친 뒤 2.5초 쉬면 한 번, 저장 중에 또 고치면 끝나고 한 번 더
+    if (!PLCAD.srv || !PLCAD.id) return; if (PLCAD.busy) { PLCAD.again = true; return; }
+    var L = plCadLocal(PLCAD.key); if (!L || !L.dirty) return; PLCAD.busy = true; PLCAD.again = false; plCadMsg('의뢰에 저장하는 중');
+    var key = PLCAD.key, id = PLCAD.id;
+    plRpc('api_planSave', [{ 도면ID: id, 표시: L.st.shapes }]).then(function (v) {
+      PLCAD.busy = false; var N = plCadLocal(key); if (N && N.st.at === L.st.at) { N.dirty = false; try { localStorage.setItem(key, JSON.stringify(N)); } catch (_q) {} }
+      var d = new Date(); plCadMsg('의뢰에 저장됨 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2)); if (PLCAD.again) plCadPush();
+    }, function (e) { PLCAD.busy = false; plCadMsg('의뢰에 저장하지 못했습니다(이 기기에는 남아 있음): ' + String(e.message || e).slice(0, 60)); });
+  }
+  function plCadOpen() {
+    var cur = PLD && (PLD.목록 || [])[PLI]; if (!cur) return;
+    var key = plCadKey(cur), L = plCadLocal(key);
+    var ov = document.getElementById('plCadOv');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'plCadOv'; ov.innerHTML = '<div class="pcbar"><b id="plCadNm"></b><span id="plCadMsg"></span><button type="button" class="pcx" data-plcadx="1">닫기</button></div><div class="pchost" id="plCadHost"></div>'; document.body.appendChild(ov); }
+    ov.classList.add('on'); document.body.style.overflow = 'hidden';
+    document.getElementById('plCadNm').textContent = (cur.이름 || '도면') + ' 고치기';
+    PLCAD.key = key; PLCAD.id = String(cur.도면ID || ''); PLCAD.srv = false;
+    var show = function (st, note) {
+      if (!PLCAD.ready) { window.JJCadEditor.mount(document.getElementById('plCadHost'), { root: '../', toast: function (m) { plCadMsg(m); }, onChange: function (s2) {
+        try { localStorage.setItem(PLCAD.key, JSON.stringify({ st: s2, dirty: true })); } catch (_q) {}
+        if (PLCAD.srv) { plCadMsg('고침 — 잠시 뒤 의뢰에 저장'); clearTimeout(PLCAD.t); PLCAD.t = setTimeout(plCadPush, 2500); } else plCadMsg('이 기기에 저장됨');
+      } }); PLCAD.ready = true; }
+      if (!st || !window.JJCadEditor.open(st)) plCadMsg('이 도면에는 고칠 선이 아직 없습니다. 콘솔에서 방을 먼저 그려 주세요.'); else plCadMsg(note);
+    };
+    var go = function () {
+      if (!plSb() || !PLCAD.id) { show(L ? L.st : plCadState(cur), '이 기기에만 저장됩니다 — 콘솔에 로그인한 기기에서 열면 의뢰에 바로 저장됩니다'); return; }
+      plCadMsg('의뢰에서 도면을 불러오는 중');
+      plRpc('api_planGet', [{ 도면ID: PLCAD.id }]).then(function (v) {
+        PLCAD.srv = true; var srvSt = plCadState(cur, (v && v.표시) || []);
+        if (L && L.dirty) { show(L.st, '이 기기에서 고친 내용으로 열었습니다 — 의뢰에 저장하는 중'); clearTimeout(PLCAD.t); PLCAD.t = setTimeout(plCadPush, 800); }
+        else show(srvSt, '의뢰에 저장된 도면입니다 — 고치면 자동으로 저장됩니다');
+      }, function (e) { show(L ? L.st : plCadState(cur), String(e.message) === 'nologin' ? '로그인이 끝나 이 기기에만 저장됩니다 — 콘솔에서 다시 로그인해 주세요' : '의뢰에서 불러오지 못해 이 기기에만 저장됩니다'); });
+    };
+    if (window.JJCadEditor) go();
+    else { plCadMsg('불러오는 중'); var one = function (src, next) { var sc = document.createElement('script'); sc.src = src; sc.onload = next; sc.onerror = function () { plCadMsg('편집기를 불러오지 못했습니다. 다시 눌러 주세요.'); }; document.head.appendChild(sc); }; one('../assets/cad_io.js?v=20261113f', function () { one('../assets/cad_editor.js?v=20261214a', go); }); }
+  }
+  function plCadClose() { var ov = document.getElementById('plCadOv'); if (ov) ov.classList.remove('on'); document.body.style.overflow = ''; if (PLCAD.srv) { clearTimeout(PLCAD.t); plCadPush(); setTimeout(load, 4000); } }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    if (t.closest('[data-plcad]')) { plCadOpen(); return; }
+    if (t.closest('[data-plcadx]')) plCadClose();
+  });
   var PL3V = null;
   function pl3dOpen(mode) {
     var box = document.getElementById('pl3dbox'), cur = PLD && (PLD.목록 || [])[PLI]; if (!box || !cur) return;
@@ -710,6 +783,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     var srStepOn = !!(P && P.샘플실 && P.샘플실.예약 && /확정|접수/.test(P.샘플실.예약.상태 || '') && /지금|다음/.test(stOf('샘플실')));
     if (P && P.체인) h.push(chainHtml(P.체인, P.계약요약 ? null : P.샘플실, (P.서류 || []).some(function (d) { return d.키 === 'quote' && d.있음; })));
     if (P && P.가정통신문) h.push(noteHtml(P.가정통신문));   // 2026-11-13 견적 뒤 코디에게 답하기
+    if (P) h.push('<section class="card" id="cmemo"><h2>상담 메모</h2><div id="cmemoHost"></div></section>');   // 2026-12-14 대표 「상담하면서 바로 메모 소통」 — 공정 세부 체크·모델 적용 요청·메모 삭제 요청
     if (P && P.샘플실 && P.샘플실.링크 && !P.계약요약 && !srStepOn) h.push(showroomHtml(P.샘플실));   // 예약이 잡혀 단계 카드에 확정 내용이 보이면 따로 두지 않음
     if (P && P.도면) h.push(planHtml(P.도면));   // 2026-11-09 우리 집 도면·측정·입체 보기
     if (P) h.push(planUpHtml(P.도면));   // 2026-11-10 고객이 직접 도면 넣기 → 자동 방 나누기·면적
@@ -806,6 +880,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
 
     h.push('<footer>집지니 · 인테리어 코디네이터<br>' + (d.갱신 ? esc(d.갱신) + ' 기준 · ' : '') + '5분마다 새로 고칩니다<br>이 링크는 고객님 전용입니다. 다른 분께 전달하지 말아 주세요.</footer>');
     app.innerHTML = h.join('');
+    if (document.getElementById('cmemoHost')) memoMount();
     if (window.jjAskMount) window.jjAskMount();
     try { plCatMount(); } catch (_pc) {}   // 2026-11-10 비슷한 평면 고르기
     requestAnimationFrame(function () { var b = document.getElementById('barfill'); if (b) b.style.width = pct + '%'; });
@@ -828,6 +903,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     var w = window.open('about:blank', '_blank'), go = b.querySelector('.go') || b, was = go.textContent; go.textContent = '집지니가 열고 있습니다…';   // 2026-11-15 진행 단계의 「견적서 보기」 버튼은 .go 칸이 없어 여기서 멈추고 아무 일도 없었다(대표 「견적서 보기 미작동」)
     fetch(EXEC + '?type=portal_doc&k=' + encodeURIComponent(k) + '&d=' + encodeURIComponent(b.getAttribute('data-doc')) + ((PV || STAFF) ? '&pv=1' : ''), { redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       go.textContent = was; var u = j && j.ok ? safeUrl(j.주소) : '';
+      if (u && b.getAttribute('data-doc') === 'quote' && /\/quote\.html\?/.test(u)) u += '&pk=' + encodeURIComponent(k);   // 견적서 화면에서도 상담 메모를 열 수 있게
       if (u) { if (w) w.location.href = u; else location.href = u; } else { if (w) w.close(); alertBox((j && j.err) || '지금 열 수 없습니다. 코디에게 문의해 주세요.'); }
     }).catch(function () { go.textContent = was; if (w) w.close(); alertBox('연결이 원활하지 않습니다. 잠시 뒤 다시 눌러 주세요.'); });
   });
