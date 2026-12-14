@@ -22,6 +22,8 @@
     'JJ-EVTR': [L0([0, 0], [1000, 0]), L0([1000, 0], [1000, 1000]), L0([1000, 1000], [0, 1000]), L0([0, 1000], [0, 0]), L0([0, 0], [1000, 1000]), L0([1000, 0], [0, 1000])]
   };
   var VERSION = '20261112zu';
+  // 2026-12-14 오토캐드 쓰기 도구는 이 파일이 있는 자리에서 부른다 — 'assets/…' 로 고정해 두어 /progress/ 같은 아래 폴더 화면에서는 .dwg 저장이 안 됐다
+  var BASE = ((root.document && root.document.currentScript && root.document.currentScript.src) || '').replace(/cad_io\.js.*$/, '') || 'assets/';
   function u(s) { return String(s == null ? '' : s).replace(/[^\x20-\x7e]/g, function (c) { var h = c.charCodeAt(0).toString(16).toUpperCase(); return '\\U+' + ('0000' + h).slice(-4); }); }
   function W() { this.o = []; }
   W.prototype.g = function (code, val) { this.o.push(String(code), typeof val === 'number' ? (Math.round(val * 1000) / 1000).toString() : String(val)); return this; };
@@ -160,7 +162,7 @@
   function dxf(state, opt) { var M = model(state, opt); return M ? { text: writeDXF(M), count: M.count } : null; }
 
   // ── 2단계 나: 오토캐드 고유 형식(acad-ts, 상업 이용 자유 공개 프로그램) — 덩치가 커서 누를 때만 불러온다(assets/cad_dwg.js)
-  function lib(cb) { if (root.JJDwgLib) return cb(root.JJDwgLib); var d = root.document, sc = d.createElement('script'); sc.src = 'assets/cad_dwg.js?v=' + VERSION; sc.onload = function () { cb(root.JJDwgLib || null); }; sc.onerror = function () { cb(null); }; d.head.appendChild(sc); }
+  function lib(cb) { if (root.JJDwgLib) return cb(root.JJDwgLib); var d = root.document, sc = d.createElement('script'); sc.src = BASE + 'cad_dwg.js?v=' + VERSION; sc.onload = function () { cb(root.JJDwgLib || null); }; sc.onerror = function () { cb(null); }; d.head.appendChild(sc); }
   function dwg(state, opt, cb) { var M = model(state, opt); if (!M) return cb(null, '척도'); lib(function (L) { if (!L) return cb(null, '불러오기'); try { cb({ bytes: L.write(M, LAYERS, BLOCKS), count: M.count }); } catch (e) { cb(null, e && e.message); } }); }
 
 

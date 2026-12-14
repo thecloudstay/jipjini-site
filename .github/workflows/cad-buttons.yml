@@ -1,0 +1,30 @@
+# 2026-12-14 집지니 CAD(고객 페이지 「도면 고치기」) 단추 전수 시험 — 대표 「버튼 기능 중에 안 되는 것 많아. 저장-PDF 등, 배경반전 등」
+#   편집기·도면 양식·고객 페이지가 바뀔 때마다 단추를 하나씩 실제로 눌러 본다(컴퓨터·태블릿 × 단독 주소·콘솔 안 틀). 서버는 흉내라 실제 자료는 건드리지 않는다.
+name: cad-buttons
+on:
+  push:
+    branches: [main]
+    paths: ["assets/cad_editor.js", "assets/cad_io.js", "assets/cad_dwg.js", "assets/plan_style.js", "assets/plan3d.js", "assets/kitchen_plan.js", "progress/index.html", "tools/test_cad_buttons.js", ".github/workflows/cad-buttons.yml"]
+  pull_request:
+    paths: ["assets/cad_editor.js", "assets/cad_io.js", "assets/cad_dwg.js", "assets/plan_style.js", "assets/plan3d.js", "assets/kitchen_plan.js", "progress/index.html", "tools/test_cad_buttons.js"]
+  workflow_dispatch:
+concurrency: { group: cad-buttons-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: 플레이라이트 준비
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - name: 단추 전수 시험
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          TABLE: /tmp/cad-buttons.md
+        run: |
+          node tools/test_cad_buttons.js; code=$?
+          if [ -f /tmp/cad-buttons.md ]; then { echo "## 집지니 CAD 단추 전수 시험"; echo; cat /tmp/cad-buttons.md; } >> "$GITHUB_STEP_SUMMARY"; fi
+          exit $code

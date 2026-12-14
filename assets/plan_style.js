@@ -4,6 +4,7 @@
    벽은 「방 바깥선을 굵게 긋고 그 위에 방 바닥을 덮는」 방식이라 방 사이 틈이 자연스럽게 벽이 된다. 문·창 자리는 알 수 없어 그리지 않는다(공간 구성도). */
 (function (root) {
   var INK = '#26302c', PAPER = '#f7f4ee', LINE = '#c9c2b4', ACC = '#4F6B2C', SUBT = '#7a7468';
+  var FILL_DK = { 거실: '#3b3528', 방: '#2c3a31', 주방: '#3d3429', 욕실: '#263c45', 발코니: '#2f342e', 현관: '#39322a', 드레스룸: '#3a302d', 실외기실: '#30312d', 기타: '#33322e', 피트: '#272b2f' };
   var FILL = { 거실: '#efe5d3', 방: '#e6ebe3', 주방: '#f2e9dd', 욕실: '#dde7ea', 발코니: '#eef0e9', 현관: '#e4ddd1', 드레스룸: '#ebe4dc', 실외기실: '#ecebe6', 기타: '#efede8', 피트: '#d9d6cd' };
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // 가로·세로가 거의 같은 꼭짓점들을 한 줄로 맞춘다(방끼리 벽선이 가지런해진다)
@@ -83,7 +84,9 @@
     // 2026-11-12 대표 지시 「캐드식으로」(오토캐드 화면 그림을 보여 주며): 벽선이 있는 평면은 오토캐드 화면처럼 — 짙은 바탕, 회색 벽(A-WALL-PATT),
     //   흰 글자, 파란 창(A-GLAZ), 청록 문(A-DOOR). 이 함수 안의 색 이름을 통째로 바꾼다
     var CADV = !!(r.그림 && r.그림.벽선 && r.그림.벽선.length && Number(r.mmpp) > 0) && opt.cadStyle !== false;
-    var DK = CADV && (opt.cadBg || (typeof window !== 'undefined' && window.JJ_CAD_BG) || 'dark') !== 'light';   // 「배경은 반전 가능하게」: 짙은 바탕(오토캐드 화면) ↔ 흰 바탕(출력)
+    // 2026-12-14 벽선이 없는 보통 도면(의뢰에 저장된 도면·직접 그린 도면)도 편집기에서 배경을 반전할 수 있게: opt.plainBg === 'dark' 일 때만 짙은 바탕(내보내는 그림·고객 화면은 늘 밝은 바탕 그대로)
+    var PDK = !CADV && opt.plainBg === 'dark', FL = PDK ? FILL_DK : FILL;
+    var DK = PDK || (CADV && (opt.cadBg || (typeof window !== 'undefined' && window.JJ_CAD_BG) || 'dark') !== 'light');   // 「배경은 반전 가능하게」: 짙은 바탕(오토캐드 화면) ↔ 흰 바탕(출력)
     var INK = DK ? '#E8EAED' : '#26302c', PAPER = DK ? '#212830' : (CADV ? '#ffffff' : '#f7f4ee'), LINE = DK ? '#5B6670' : '#c9c2b4', SUBT = DK ? '#AEB6BF' : '#7a7468', BGC = PAPER, WOUT = DK ? '#C9CDD2' : '#26302c';
     var rooms = r.rooms.filter(function (m) { return m.pts && m.pts.length >= 3; }).map(function (m) { return { m: m, p: m.pts.map(function (q) { return [q[0], q[1]]; }) }; }); if (!rooms.length) return '';
     var xs = [], ys = []; rooms.forEach(function (o) { o.p.forEach(function (q) { xs.push(q[0]); ys.push(q[1]); }); });
@@ -102,7 +105,7 @@
     var h = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + VW.toFixed(0) + ' ' + VH.toFixed(0) + '" style="width:100%;height:auto;display:block;background:' + BGC + '" ' + F + '>'];
     h.push('<defs>' +
       '<pattern id="' + id + 'b" width="' + (D / 60).toFixed(1) + '" height="' + (D / 60).toFixed(1) + '" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="' + (D / 60).toFixed(1) + '" stroke="' + LINE + '" stroke-width="' + (D / 700).toFixed(2) + '"/></pattern>' +
-      '<pattern id="' + id + 't" width="' + (D / 45).toFixed(1) + '" height="' + (D / 45).toFixed(1) + '" patternUnits="userSpaceOnUse"><path d="M0 0H' + (D / 45).toFixed(1) + 'M0 0V' + (D / 45).toFixed(1) + '" stroke="#c3d0d4" stroke-width="' + (D / 600).toFixed(2) + '" fill="none"/></pattern>' +
+      '<pattern id="' + id + 't" width="' + (D / 45).toFixed(1) + '" height="' + (D / 45).toFixed(1) + '" patternUnits="userSpaceOnUse"><path d="M0 0H' + (D / 45).toFixed(1) + 'M0 0V' + (D / 45).toFixed(1) + '" stroke="' + (PDK ? '#42565e' : '#c3d0d4') + '" stroke-width="' + (D / 600).toFixed(2) + '" fill="none"/></pattern>' +
       '<pattern id="' + id + 'w" width="' + (D / 3.2).toFixed(0) + '" height="' + (D / 5.5).toFixed(0) + '" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><text x="0" y="' + (D / 11).toFixed(0) + '" font-size="' + (D / 30).toFixed(1) + '" font-weight="800" fill="' + ACC + '" fill-opacity="0.13" letter-spacing="' + (D / 160).toFixed(1) + '">집지니</text></pattern>' +
       '</defs>');
     h.push('<rect width="100%" height="100%" fill="' + PAPER + '"/>');
@@ -123,11 +126,11 @@
     // 바닥을 먼저 칠하고, 벽은 모든 방 둘레를 같은 굵기의 먹선 한 줄로 긋는다(맞닿은 변은 같은 자리라 겹쳐 보이지 않는다)
     var outer = function (k) { return k === '발코니' || k === '실외기실'; }, TW = Math.max(D * 0.006, Math.min(D * 0.0092, T * 0.55));   // 2026-11-12 대표 지적 「굵은 벽이 너무 두껍다」 — 벽선을 3할쯤 가늘게
     var G = r.그림 && r.그림.벽 ? r.그림 : null;   // 2026-11-12 대표 지시 「네이버 도면을 그대로 가져와 우리 장점만 얹어라」: 원본을 따라 그린 벽·선이 있으면 벽·문·창·기구는 그것으로 그린다
-    if (hull && !G) h.push('<polygon points="' + pts(hull) + '" fill="' + (FILL.피트 || '#ddd') + '"/><polygon points="' + pts(hull) + '" fill="url(#' + id + 'b)"/><polygon points="' + pts(hull) + '" fill="none" stroke="' + INK + '" stroke-width="' + (TW * 1.2).toFixed(2) + '" stroke-linejoin="miter" stroke-miterlimit="3"/>');   // 외곽선을 먼저 긋고 그 안에 방을 놓는다 — 방을 못 찾은 자리도 집 모양은 남는다
+    if (hull && !G) h.push('<polygon points="' + pts(hull) + '" fill="' + (FL.피트 || '#ddd') + '"/><polygon points="' + pts(hull) + '" fill="url(#' + id + 'b)"/><polygon points="' + pts(hull) + '" fill="none" stroke="' + INK + '" stroke-width="' + (TW * 1.2).toFixed(2) + '" stroke-linejoin="miter" stroke-miterlimit="3"/>');   // 외곽선을 먼저 긋고 그 안에 방을 놓는다 — 방을 못 찾은 자리도 집 모양은 남는다
     var Gc = r.그림 && r.그림.칸 && r.그림.칸.length ? r.그림.칸 : null, done = {};
-    if (Gc) Gc.forEach(function (c) { var o = rooms[c.i]; if (!o) return; done[c.i] = 1; var k = o.m.kind, f = CADV ? PAPER : (FILL[k] || FILL.기타), tr = ' transform="translate(' + ox.toFixed(1) + ' ' + oy.toFixed(1) + ')"'; h.push('<path d="' + c.d + '" fill="' + f + '" fill-rule="evenodd"' + tr + '/>');
+    if (Gc) Gc.forEach(function (c) { var o = rooms[c.i]; if (!o) return; done[c.i] = 1; var k = o.m.kind, f = CADV ? PAPER : (FL[k] || FL.기타), tr = ' transform="translate(' + ox.toFixed(1) + ' ' + oy.toFixed(1) + ')"'; h.push('<path d="' + c.d + '" fill="' + f + '" fill-rule="evenodd"' + tr + '/>');
       if (CADV) {} else if (k === '발코니' || k === '실외기실') h.push('<path d="' + c.d + '" fill="url(#' + id + 'b)" fill-rule="evenodd"' + tr + '/>'); else if (k === '욕실' || k === '현관') h.push('<path d="' + c.d + '" fill="url(#' + id + 't)" fill-rule="evenodd"' + tr + '/>'); });   // 원본에서 따 온 칸 모양으로 칠하기
-    rooms.forEach(function (o, oi) { if (done[oi]) return; var k = o.m.kind, f = CADV ? PAPER : (FILL[k] || FILL.기타); h.push('<polygon points="' + pts(o.p) + '" fill="' + f + '"/>');
+    rooms.forEach(function (o, oi) { if (done[oi]) return; var k = o.m.kind, f = CADV ? PAPER : (FL[k] || FL.기타); h.push('<polygon points="' + pts(o.p) + '" fill="' + f + '"/>');
       if (CADV) {} else if (k === '발코니' || k === '실외기실') h.push('<polygon points="' + pts(o.p) + '" fill="url(#' + id + 'b)"/>'); else if (k === '욕실' || k === '현관') h.push('<polygon points="' + pts(o.p) + '" fill="url(#' + id + 't)"/>');
       else if (k === '피트') { var px = o.p.map(function (q) { return q[0]; }), py = o.p.map(function (q) { return q[1]; }), ax = Math.min.apply(null, px) + ox, bx = Math.max.apply(null, px) + ox, ay = Math.min.apply(null, py) + oy, by2 = Math.max.apply(null, py) + oy; h.push('<path d="M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + 'L' + bx.toFixed(1) + ' ' + by2.toFixed(1) + 'M' + bx.toFixed(1) + ' ' + ay.toFixed(1) + 'L' + ax.toFixed(1) + ' ' + by2.toFixed(1) + '" stroke="' + INK + '" stroke-width="' + (D / 700).toFixed(2) + '" fill="none"/>'); } });
     // 2026-11-12 네이버 평면과 맞추기: 외곽 안인데 방이 아닌 곳(설비 공간 피트·PD)은 가위표 빗금, 욕실에는 욕조·변기·세면대, 주방에는 싱크대·가스레인지를 그린다(그림만 — 물량에는 넣지 않는다).
