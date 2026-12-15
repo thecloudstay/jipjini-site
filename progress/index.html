@@ -869,6 +869,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     var chS = (P && P.체인 && P.체인.단계) || [], stOf = function (key) { var x = chS.filter(function (s) { return s.키 === key; })[0]; return x ? x.상태 : ''; };
     ASON = !!(P && (/지금|끝남/.test(stOf('시공')) || phases.length || (P.AS목록 || []).length));
     var srStepOn = !!(P && P.샘플실 && P.샘플실.예약 && /확정|접수/.test(P.샘플실.예약.상태 || '') && /지금|다음/.test(stOf('샘플실')));
+    h.push('<div id="cpSlot"></div>');   // 2026-12-15 크리스마스 쿠폰(coupon.js) — 맨 위. 칸은 따로 살아 있어 5분 새로 고침에도 받은 상태·숫자가 그대로
     if (P && P.체인) h.push(chainHtml(P.체인, P.계약요약 ? null : P.샘플실, (P.서류 || []).some(function (d) { return d.키 === 'quote' && d.있음; })));
     if (P && P.가정통신문) h.push(noteHtml(P.가정통신문));   // 2026-11-13 견적 뒤 코디에게 답하기
     h.push('<div id="askSlot"></div>');   // 2026-12-14 견적 항목 문의(ask.js) — 옛 「상담 메모」를 합침. 칸은 따로 살아 있어 5분 새로 고침에도 적던 글이 안 지워진다
@@ -968,6 +969,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     h.push('<footer>집지니 · 인테리어 코디네이터<br>' + (d.갱신 ? esc(d.갱신) + ' 기준 · ' : '') + '5분마다 새로 고칩니다<br>이 링크는 고객님 전용입니다. 다른 분께 전달하지 말아 주세요.</footer>');
     app.innerHTML = h.join('');
     if (window.jjAskMount) window.jjAskMount();
+    if (window.jjCouponMount) window.jjCouponMount();
     try { plCatMount(); } catch (_pc) {}   // 2026-11-10 비슷한 평면 고르기
     requestAnimationFrame(function () { var b = document.getElementById('barfill'); if (b) b.style.width = pct + '%'; });
   }
@@ -1084,6 +1086,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
 })();
 </script>
 <script src="/progress/ask.js?v=5" defer></script>
+<script src="/progress/coupon.js?v=1" defer></script>
 <script src="/assets/site_config.js" defer></script>
 <script src="/assets/track.js?v=2" data-page="portal" defer></script>
 </body>
