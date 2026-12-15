@@ -1,0 +1,50 @@
+<h1>착공일만 넣으면 공정표가 나옵니다</h1>
+<p class="lead">순서·기간·양생·자재 주문 마감일까지. 소음 공정은 휴일을 피해서 잡습니다.</p>
+
+<form id="f" onsubmit="return false" autocomplete="off">
+<div class="grid2">
+  <div><label class="f" for="start">착공일</label><input type="date" id="start" style="width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:4px"></div>
+  <div><label class="f" for="site">현장 <small>(선택)</small></label><input type="text" id="site" placeholder="예: 가양 ○○아파트 34평"></div>
+</div>
+<label class="f">평형</label>
+<div class="chips" id="size" role="group" aria-label="평형">
+  <button type="button" class="chip" data-v="0" aria-pressed="false">20평대 이하</button>
+  <button type="button" class="chip" data-v="1" aria-pressed="true">30평대</button>
+  <button type="button" class="chip" data-v="2" aria-pressed="false">40평대 이상</button>
+</div>
+<label class="f">쉬는 날</label>
+<div class="chips" id="rest" role="group" aria-label="쉬는 날">
+  <button type="button" class="chip" data-v="1" aria-pressed="true">일요일·공휴일</button>
+  <button type="button" class="chip" data-v="2" aria-pressed="false">토·일·공휴일</button>
+</div>
+<p class="hint">소음이 큰 공정(철거·창호·설비·목공·타일·바닥·가구)은 어느 쪽을 골라도 토요일에 잡지 않습니다.</p>
+<label class="f">할 공사 <small>— 안 하는 것만 눌러서 빼세요</small></label>
+<div class="chips" id="pick" role="group" aria-label="할 공사"></div>
+</form>
+
+<div class="res" id="res">
+  <div class="total"><div class="big" id="big">-</div><div class="sub" id="span"></div></div>
+  <div class="facts"><div><b id="k1">-</b><span>작업일</span></div><div><b id="k2">-</b><span>쉬는 날·양생 대기</span></div><div><b id="k3">-</b><span>주문 마감 지난 자재</span></div></div>
+  <p class="note" id="warn" hidden></p>
+
+  <div class="axis"><div></div><div id="axis"></div></div>
+  <div class="gantt" id="gantt"></div>
+  <p class="note">막대는 작업, 점선은 양생 대기입니다. 공정을 누르면 세부 순서와 검수 포인트가 열립니다.</p>
+
+  <h2>자재 주문 마감일</h2>
+  <table class="lines" id="lead"><thead><tr><th>자재</th><th class="d">마감</th><th class="d">남은 날</th></tr></thead><tbody></tbody></table>
+
+  <div class="btns">
+    <button type="button" class="btn" id="copy">글 복사</button>
+    <button type="button" class="btn line" id="ics">휴대폰 달력에 넣기</button>
+    <button type="button" class="btn line" id="print">인쇄</button>
+    <button type="button" class="btn line" id="reset">처음 일정으로</button>
+  </div>
+  <p class="said" id="said" role="status"></p>
+</div>
+
+<div class="cta">
+  <h2>이 공정표대로 기술자와 자재까지</h2>
+  <p>집지니에 맡기면 도면·물량표·작업지시서와 함께 공정마다 기술자 예약과 자재 주문 알림이 같이 돕니다. 견적은 24시간 안에, 무료입니다.</p>
+  <div class="btns"><a class="btn" href="../../request.html" data-ev="pro_go_request">무료 견적 신청</a><a class="btn line" href="../../calc/">물량 계산</a></div>
+</div>
