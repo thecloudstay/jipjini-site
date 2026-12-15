@@ -778,7 +778,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
       });
     };
     if (window.JJCadEditor) go();
-    else { plCadMsg('불러오는 중'); var one = function (src, next) { var sc = document.createElement('script'); sc.src = src; sc.onload = next; sc.onerror = function () { plCadMsg('편집기를 불러오지 못했습니다. 다시 눌러 주세요.'); }; document.head.appendChild(sc); }; one('../assets/plan_style.js?v=20261214a', function () { one('../assets/cad_io.js?v=20261214a', function () { one('../assets/cad_editor.js?v=20261215b', go); }); }); }
+    else { plCadMsg('불러오는 중'); var one = function (src, next) { var sc = document.createElement('script'); sc.src = src; sc.onload = next; sc.onerror = function () { plCadMsg('편집기를 불러오지 못했습니다. 다시 눌러 주세요.'); }; document.head.appendChild(sc); }; one('../assets/plan_style.js?v=20261214a', function () { one('../assets/cad_io.js?v=20261214a', function () { one('../assets/cad_editor.js?v=20261215c', go); }); }); }
   }
   function plCadDirty() { return PLCAD.list.filter(function (S) { return S.dirty; }); }
   function plCadClose() { plCadFlush(); var D = plCadDirty(); if (PLCAD.srv) D.forEach(plCadPush); if (window.JJCadEditor && window.JJCadEditor.leave) { try { window.JJCadEditor.leave(); } catch (_l) {} } var ov = document.getElementById('plCadOv'); if (ov) ov.classList.remove('on'); document.body.style.overflow = ''; if (PLCAD.srv) setTimeout(load, 4000); }
