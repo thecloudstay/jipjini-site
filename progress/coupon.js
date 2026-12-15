@@ -18,7 +18,7 @@
     return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error((j && j.err) || '연결이 원활하지 않습니다.'); return j; });
   }
   var CSS = '#cpSlot:not(:empty)+section.top{margin-top:14px}' +
-    '.cpx{font-family:"IBM Plex Sans KR",Pretendard,sans-serif;color:#1C1F1B;background:#fff;border:1px solid #DCDFD8;border-radius:4px;margin-top:-14px;padding:0 0 18px;overflow:hidden}' +
+    '.cpx{font-family:"IBM Plex Sans KR",Pretendard,sans-serif;color:#1C1F1B;background:#fff;border:1px solid #DCDFD8;border-radius:4px;margin-top:18px;padding:0 0 18px;overflow:hidden;box-shadow:0 1px 0 rgba(28,31,27,.04)}' +
     '.cpx .rib{height:4px;background:linear-gradient(#1F5E2E 0 2px,#fff 2px 3px,#9E2A2B 3px 4px)}' +
     '.cpx .hd{padding:18px 16px 4px}.cpx .hd small{display:block;font-size:12.5px;color:#5F645B;letter-spacing:.2px}.cpx .hd h2{font-size:19px;line-height:1.45;font-weight:700;color:#1C1F1B;margin:4px 0 0}' +
     '.cpx .dl{display:flex;gap:14px;padding:8px 16px 2px;font-size:13px;color:#5F645B}.cpx .dl b{color:#9E2A2B;font-weight:700}' +
@@ -32,9 +32,14 @@
     '.cpx .tk.dead{opacity:.55}.cpx .tk.dead .r{font-size:12.5px;color:#5F645B;text-align:center;line-height:1.4}' +
     '.cpx .all{display:block;margin:14px 16px 0;width:calc(100% - 32px);appearance:none;border:0;background:#1F5E2E;color:#fff;font:inherit;font-size:16px;font-weight:700;padding:15px;border-radius:4px;cursor:pointer}' +
     '.cpx .all[disabled]{background:#DCDFD8;color:#5F645B;cursor:default}' +
-    '.cpx .sum{margin:16px 16px 0;border-top:1px solid #1C1F1B;padding-top:12px}.cpx .sum .row{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:#5F645B;padding:3px 0}.cpx .sum .row b{color:#1C1F1B;font-weight:600}' +
-    '.cpx .sum .off b{color:#9E2A2B}.cpx .sum .fin{padding-top:8px;margin-top:6px;border-top:1px solid #DCDFD8}.cpx .sum .fin span{color:#1C1F1B;font-weight:700}.cpx .sum .fin b{font-size:24px;font-weight:700;color:#1F5E2E;letter-spacing:-.4px}' +
-    '.cpx .sum .was{font-size:13px;color:#8E9389;text-decoration:line-through;margin-right:8px;font-weight:400}' +
+        // 2026-12-15 대표 「UX 깨진다」: 고객 페이지 자체 .sum(3칸 격자·칸마다 왼쪽 선) 규칙과 이름이 겹쳐 합계 줄이 찌그러졌다 → 쿠폰 전용 이름(cps)으로 분리
+    '.cpx .cps{margin:18px 16px 0;display:grid;grid-template-columns:1fr 1fr 1.25fr;align-items:stretch;border:1px solid #DCDFD8;border-radius:4px;overflow:hidden}' +
+    '.cpx .cps>div{padding:14px 16px 13px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0}.cpx .cps>div+div{border-left:1px solid #DCDFD8}' +
+    '.cpx .cps small{font-size:12.5px;color:#5F645B;letter-spacing:.2px}.cpx .cps b{font-size:18px;font-weight:600;color:#1C1F1B;letter-spacing:-.3px;white-space:nowrap}.cpx .cps .op{color:#8E9389;font-weight:400;margin-right:2px}' +
+    '.cpx .cps .off b{color:#9E2A2B}.cpx .cps .fin{background:#F3F6F1}.cpx .cps .fin small{color:#1F5E2E;font-weight:700}.cpx .cps .fin b{font-size:26px;font-weight:700;color:#1F5E2E;letter-spacing:-.5px}.cpx .cps .fin b i{font-style:normal;font-size:15px;font-weight:600;margin-left:2px}' +
+    '.cpx .cps .was{display:block;font-size:12.5px;color:#8E9389;text-decoration:line-through;font-weight:400;letter-spacing:0}' +
+    '.cpx .note{margin:12px 16px 0;font-size:12.5px;line-height:1.75;color:#5F645B}' +
+    '@media(max-width:560px){.cpx .cps{grid-template-columns:1fr}.cpx .cps>div{flex-direction:row;align-items:baseline;padding:11px 14px}.cpx .cps>div+div{border-left:0;border-top:1px solid #DCDFD8}.cpx .cps .fin{flex-wrap:wrap}.cpx .cps .fin b{font-size:23px}.cpx .cps .was{display:inline;margin-right:6px}}' +
     '.cpx .nt{margin:12px 16px 0;font-size:12.5px;line-height:1.7;color:#5F645B}.cpx .go{display:block;margin:12px 16px 0;text-align:center;border:1px solid #1C1F1B;color:#1C1F1B;background:#fff;font:inherit;font-weight:700;font-size:15px;padding:13px;border-radius:4px;width:calc(100% - 32px);cursor:pointer}' +
     '.cpx .msg{margin:8px 16px 0;font-size:13px;color:#1F5E2E;min-height:1em}' +
     '.cpq{margin-top:10px;border-top:1px solid #DCDFD8;padding-top:10px;font-family:"IBM Plex Sans KR",Pretendard,sans-serif}.cpq .kv{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}.cpq .kv.off b{color:#9E2A2B}.cpq .kv.fin b{color:#1F5E2E;font-size:20px}.cpq a{color:#1F5E2E;font-weight:700}';
@@ -61,9 +66,9 @@
     });
     if (!v.소멸 && can.length > 1 && !PV) h.push('<button type="button" class="all" data-cp="*">두 장 한 번에 받기 · −' + won(canSum) + '원</button>');
     if (m.합계전) {
-      h.push('<div class="sum"><div class="row"><span>견적 합계</span><b>' + won(m.합계전) + '원</b></div>' +
-        '<div class="row off"><span>받은 쿠폰</span><b>' + (got ? '−' + won(got) + '원' : '0원') + '</b></div>' +
-        '<div class="row fin"><span>쿠폰 적용 뒤</span><b><span class="was"' + (got ? '' : ' style="display:none"') + '>' + won(m.합계전) + '</span><span id="cpFin">' + won(shownTotal || m.합계전) + '</span>원</b></div></div>');
+      h.push('<div class="cps"><div><small>견적 합계</small><b>' + won(m.합계전) + '원</b></div>' +
+        '<div class="off"><small>받은 쿠폰</small><b>' + (got ? '<span class="op">−</span>' + won(got) + '원' : '0원') + '</b></div>' +
+        '<div class="fin"><small>쿠폰 적용 뒤</small><b><span class="was"' + (got ? '' : ' style="display:none"') + '>' + won(m.합계전) + '원</span><span id="cpFin">' + won(shownTotal || m.합계전) + '</span><i>원</i></b></div></div>');
       h.push('<p class="nt">부가세 10% 별도 · 쿠폰은 집지니가 받는 코디 운영비·현장관리비에서만 빠지고, 자재비·인건비는 그대로입니다. ' + mmdd(v.마감일) + '까지 계약하시면 적용되고, 이후에는 소멸합니다.</p>');
     }
     if (got && !v.소멸) h.push(v.요청됨 ? '<p class="msg">할인을 넣은 견적서를 보내 드릴게요. 코디에게 전달했습니다.</p>' : (PV ? '' : '<button type="button" class="go" data-apply="1">할인 넣은 견적서로 받기</button><p class="msg" id="cpMsg"></p>'));
