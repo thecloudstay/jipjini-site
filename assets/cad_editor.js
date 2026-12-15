@@ -66,7 +66,7 @@
   function U0() { return Math.max(8, D0 / 34); }
   function U() { var b = U0(); if (LODOFF || sheetMode || !V || !V.z || !EL) return b; return Math.max(b, Math.min(b * UMAX, UPX / V.z)); }
   // 꼬리표 단계: 화면에서 글자가 읽히지 않을 만큼 작으면(한 칸 < 20픽셀) 글 꼬리표는 접고 번호 동그라미만 — 가까이 가면 글이 나온다. 번호를 누르면 내용이 안내 줄에 뜬다
-  var LODOFF = false; function lite() { if (LODOFF || sheetMode || !V || !V.z) return false; return U0() * V.z < 16; }
+  var LODOFF = false; function lite() { if (LODOFF || sheetMode || !V || !V.z) return false; return U0() * V.z < 21; }   /* 한 칸이 21픽셀보다 작으면(대개 「맞춤」 화면) 묶음 표시 — 낱개 번호는 한 번 확대하면 나온다 */
   // 주석 축척(오토캐드 주석 축척과 같은 생각): 번호·꼬리표 글자는 화면에서 늘 읽히는 크기(한 칸 ANPX 픽셀)보다 작아지지 않는다. 기호 그림은 도면 크기를 따르되 너무 작아지지만 않게(UPX) — 멀리서 기호까지 키우면 서로 덮는다. 내보내는 그림·작업지시서는 늘 도면 크기 그대로
   function AU(u) { if (LODOFF || sheetMode || !V || !V.z || !EL) return u; return Math.max(u, ANPX / V.z); }
   // 같은 방에 놓인 같은 기호(종류·상태·규격·메모가 같은 것)는 한 묶음 — 멀리서는 묶음마다 꼬리표 하나(「10구 멀티 ×6」), 가까이서는 같은 글 꼬리표를 한 번만 적는다. 번호는 작업지시서와 맞아야 하므로 바꾸지 않는다
