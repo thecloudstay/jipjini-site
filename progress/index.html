@@ -280,9 +280,15 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
 </style>
 <style>.plcad{display:flex;align-items:center;gap:10px;margin:0 0 12px}.plcad span{font-size:12.5px;color:#6B7067}
 #plCadOv{display:none;position:fixed;inset:0;z-index:900;background:#fff;flex-direction:column}#plCadOv.on{display:flex}
-#plCadOv .pcbar{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid #DCDFD8;font-family:'IBM Plex Sans KR',sans-serif;color:#1C1F1B;min-height:52px}
-#plCadOv .pcbar span{flex:1;font-size:13px;color:#6B7067}#plCadOv .pcx{min-height:44px;padding:0 18px;border:1px solid #1C1F1B;background:#1C1F1B;color:#fff;border-radius:4px;font-size:15px;cursor:pointer}
-#plCadOv .pchost{flex:1;overflow:auto}#plCadOv .pchost .jje{height:calc(100vh - 54px);height:calc(100dvh - 54px);border:0}</style>
+#plCadOv .pcbar{flex:none;display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid #DCDFD8;font-family:'IBM Plex Sans KR',sans-serif;color:#1C1F1B;min-height:52px}
+#plCadOv .pcbar b{flex:none;max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plCadOv .pcbar span{flex:1;min-width:0;font-size:13px;color:#6B7067;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plCadOv .pcbar span.warn{color:#b4232a;font-weight:600}
+#plCadHist{position:fixed;inset:0;z-index:2100;background:rgba(26,26,26,.6);display:flex;align-items:center;justify-content:center;padding:12px;font-family:'IBM Plex Sans KR',sans-serif}
+#plCadHist .bx{background:#fff;width:min(440px,100%);max-height:86vh;overflow:auto;border-radius:4px;padding:16px;color:#1C1F1B}#plCadHist h4{margin:0 0 4px;font-size:17px}#plCadHist p{margin:0 0 10px;font-size:13px;color:#6B7067;line-height:1.6}
+#plCadHist .hv{display:flex;align-items:center;gap:10px;border-top:1px solid #DCDFD8;padding:10px 0;font-size:14.5px}#plCadHist .hv div{flex:1;line-height:1.5}#plCadHist .hv small{display:block;color:#6B7067;font-size:12.5px}#plCadHist button{min-height:42px;padding:0 14px;border:1px solid #1C1F1B;background:#fff;border-radius:4px;font:inherit;cursor:pointer}#plCadHist .x{background:#1C1F1B;color:#fff;margin-top:12px;width:100%}
+@media (max-width:640px){#plCadOv .pcbar{min-height:38px;padding:2px 6px 2px 10px;gap:8px}#plCadOv .pcbar b{font-size:13.5px;max-width:34%}#plCadOv .pcbar span{font-size:12px}#plCadOv .pcx{min-height:34px!important;padding:0 12px!important;font-size:13.5px!important}}#plCadOv .pcx{min-height:44px;padding:0 18px;border:1px solid #1C1F1B;background:#1C1F1B;color:#fff;border-radius:4px;font-size:15px;cursor:pointer}
+#plCadOv .pchost{flex:1;min-height:0;overflow:hidden}#plCadOv .pchost .jje{height:100%;border:0}</style>
 <style>body,p,li,td,th,h1,h2,h3,h4,dd,dt,blockquote,figcaption{word-break:keep-all;overflow-wrap:break-word}</style>
 </head>
 <body>
@@ -653,26 +659,52 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     if (!xs.length) return null;
     return { v: 2, W: Math.ceil(Math.max.apply(null, xs) + 40), H: Math.ceil(Math.max.apply(null, ys) + 40), shapes: sh, base: {}, baseOk: false, name: (name || '도면') };
   }
-  function plCadMsg(t) { var m = document.getElementById('plCadMsg'); if (m) m.textContent = t || ''; }
+  function plCadMsg(t, warn) { var m = document.getElementById('plCadMsg'); if (m) { m.textContent = t || ''; m.title = t || ''; m.className = warn ? 'warn' : ''; } }
+  function plCadRooms(L) { return (L || []).filter(function (q) { return q && q.t === 'room'; }).length; }
   function plCadLocal(key) { try { var v = JSON.parse(localStorage.getItem(key) || 'null'); if (v && v.st && v.st.shapes && v.st.W) return v; if (v && v.shapes && v.W) return { st: v, dirty: false }; } catch (_e) {} return null; }
   var PLST = /^(room|win|door|scale)$/;
   function plCadStruct(L) { return (L || []).filter(function (q) { return q && PLST.test(q.t); }); }
   function plCadLayer(L) { return (L || []).filter(function (q) { return q && !PLST.test(q.t); }); }
   function plCadCur() { for (var i = 0; i < PLCAD.list.length; i++) if (PLCAD.list[i].id === PLCAD.cur) return PLCAD.list[i]; return null; }
-  function plCadTabs(note) { if (!window.JJCadEditor || !window.JJCadEditor.sheets) return; var base = PLCAD.list[0];
-    window.JJCadEditor.sheets({ list: PLCAD.list.map(function (S) { return { id: S.id, no: S.no, name: S.tab, dirty: S.dirty, fixed: S.fixed }; }), cur: PLCAD.cur, make: PLCAD.srv && PLCAD.list.length === 1 && !!base && PLCAD.canMake, fix: PLCAD.srv ? plCadOff().length : 0, busy: PLCAD.busy, note: note || '' }); }
-  // 벽·방이 기본 도면과 다른 공정 시트(전에 기본 도면만 고쳐 둔 의뢰) — 탭 줄에 「기본 도면 벽에 맞추기」 단추로 알린다
+  function plCadTabs(note) { if (!window.JJCadEditor || !window.JJCadEditor.sheets) return; var base = PLCAD.list[0], menu = [];
+    if (PLCAD.srv && base) { var lost = plCadLost(), off = lost.length ? [] : plCadOff();
+      if (lost.length) menu.push({ id: 'heal', label: '기본 도면에서 빠진 방 ' + lost.length + '곳 되살리기', sub: lost.map(function (q) { return q.name || '공간'; }).slice(0, 6).join(' · ') + ' — 공정 시트에 남아 있는 그대로', warn: true });
+      if (off.length) menu.push({ id: 'fix', label: '공정 시트 ' + off.length + '장을 기본 도면 벽에 맞추기', sub: '공정마다 놓은 기호·치수·메모는 그대로', warn: true });
+      var C0 = plCadCur(); if (C0 && C0.no && PLCAD.spec && PLSPEC[C0.tab]) menu.push({ id: 'spec', label: C0.tab + ' 작업지시서 열기', sub: '이 공정의 지시문·기준·점검 항목(새 창)' });
+      if (C0 && C0.no && PLCAD.list.length > 2) menu.push({ id: 'ghost', label: PLCAD.ghost ? '다른 공정 숨기기' : '다른 공정 같이 보기', sub: PLCAD.ghost ? '이 공정만 진하게 봅니다' : '다른 공정의 기호를 연하게 겹쳐 봅니다(고쳐지지 않음)' });
+      menu.push({ id: 'hist', label: '이전 판으로 되돌리기', sub: '지금 탭의 저장 기록(최근 20판)' });
+      if (PLCAD.list.length === 1 && PLCAD.canMake) menu.push({ id: 'make', label: '공정 시트 만들기', sub: '철거 → 가구·주방 순서, 고객 비공개' }); }
+    window.JJCadEditor.sheets({ list: PLCAD.list.map(function (S) { return { id: S.id, no: S.no, name: S.tab, dirty: S.dirty, fixed: S.fixed }; }), cur: PLCAD.cur, menu: menu, busy: PLCAD.busy, note: note || '' }); }
+  function plCadGhost() { var E = window.JJCadEditor, C = plCadCur(); if (!E || !E.ghost) return; var L = []; if (PLCAD.ghost && C && C.no) PLCAD.list.forEach(function (S) { if (S.no && S !== C) L = L.concat(plCadLayer(S.shapes)); }); E.ghost(L); }
+  // 공정 탭 → 자동 생성된 작업지시서(work/spec)의 그 공정 자리. 열쇠는 콘솔 api_planSheets 가 같이 준다(없으면 메뉴에 안 나옴)
+  var PLSPEC = { '철거': 'demo', '설비': 'plumb', '전기·조명': 'elec', '전기·배선': 'elec', '목공': 'carp', '타일': 'tile', '욕실': 'bath', '필름': 'film', '도배': 'paper', '바닥': 'floor', '가구·주방': 'kitchen' };
+  function plCadSpecUrl() { var C = plCadCur(); return C && C.no && /^[0-9a-f]{32}$/.test(PLCAD.spec || '') && PLSPEC[C.tab] ? '../work/spec/?k=' + PLCAD.spec + '#t-' + PLSPEC[C.tab] : ''; }
+  function plCadMenu(id) { if (id === 'spec') { var su = plCadSpecUrl(); if (su) window.open(su, '_blank', 'noopener'); return; } if (id === 'ghost') { PLCAD.ghost = !PLCAD.ghost; plCadGhost(); plCadTabs(); plCadMsg(PLCAD.ghost ? '다른 공정의 기호를 연하게 겹쳐 봅니다' : '이 공정만 봅니다'); return; } if (id === 'make') plCadMake(); else if (id === 'fix') plCadFix(); else if (id === 'heal') plCadHeal(); else if (id === 'hist') plCadHist(); }
+  // 벽·방이 기본 도면과 다른 공정 시트(전에 기본 도면만 고쳐 둔 의뢰)
   function plCadOff() { var B = PLCAD.list[0]; if (!B || B.dirty) return []; var sig = JSON.stringify(plCadStruct(B.shapes)); return PLCAD.list.filter(function (S, i) { return i > 0 && !S.dirty && JSON.stringify(plCadStruct(S.shapes)) !== sig; }); }
-  function plCadFix() { var B = PLCAD.list[0], off = plCadOff(); if (!B || !off.length || PLCAD.busy) return; if (!window.confirm('공정 시트 ' + off.length + '장의 벽·방을 기본 도면과 같게 맞춥니다. 공정마다 놓은 기호·치수·메모는 그대로 둡니다. 맞출까요?')) return;
+  // 기본 도면에서만 빠진 방(공정 시트에는 그대로 남아 있음) — 기본 도면의 나머지 바탕이 공정 시트와 같을 때만 「되살리기」로 내놓는다
+  function plCadLost() { var B = PLCAD.list[0], P = PLCAD.list[1]; if (!B || !P || B.dirty) return []; var bs = plCadStruct(B.shapes).map(function (q) { return JSON.stringify(q); }), ps = plCadStruct(P.shapes), has = {}; bs.forEach(function (j) { has[j] = 1; });
+    var miss = ps.filter(function (q) { return !has[JSON.stringify(q)]; }), pj = {}; ps.forEach(function (q) { pj[JSON.stringify(q)] = 1; }); if (!miss.length || bs.some(function (j) { return !pj[j]; }) || miss.some(function (q) { return q.t !== 'room'; })) return []; return miss; }
+  function plCadHeal() { var B = PLCAD.list[0], P = PLCAD.list[1], lost = plCadLost(); if (!lost.length || PLCAD.busy) return; if (!window.confirm('기본 도면에서 빠진 방 ' + lost.length + '곳(' + lost.map(function (q) { return q.name || '공간'; }).join(', ') + ')을 공정 시트에 남아 있는 그대로 되살립니다. 기본 도면에 놓은 기호·치수는 그대로 둡니다. 되살릴까요?')) return;
+    PLCAD.busy = true; plCadTabs(); plCadMsg('빠진 방을 되살리는 중'); var next = plCadStruct(P.shapes).concat(plCadLayer(B.shapes));
+    plRpc('api_planSave', [{ 도면ID: B.id, 표시: next, 함께: false }]).then(function () { PLCAD.busy = false; B.shapes = next; B.saved = JSON.stringify(next); B.rooms0 = plCadRooms(next); B.fixed = true; PLCAD.sig = JSON.stringify(plCadStruct(next)); if (PLCAD.cur === B.id) { var E = window.JJCadEditor; if (!E.swap || !E.swap(B.shapes, B.name)) E.open(plCadState(B.name, B.shapes)); } plCadTabs(); plCadMsg('빠진 방 ' + lost.length + '곳을 되살렸습니다'); }, function (e) { PLCAD.busy = false; plCadTabs(); plCadMsg('되살리지 못했습니다: ' + String(e.message || e).slice(0, 70), true); }); }
+  function plCadFix() { var B = PLCAD.list[0], off = plCadOff(); if (!B || !off.length || PLCAD.busy) return; var nb = plCadRooms(B.shapes), ns = Math.max.apply(null, off.map(function (S) { return plCadRooms(S.shapes); }));
+    if (nb < ns) { window.alert('기본 도면의 방(' + nb + '곳)이 공정 시트(' + ns + '곳)보다 적습니다. 이대로 맞추면 공정 시트의 방이 지워지므로 맞추지 않습니다. 「이전 판으로 되돌리기」로 기본 도면을 먼저 되돌려 주세요.'); return; }
+    if (!window.confirm('공정 시트 ' + off.length + '장의 벽·방을 기본 도면(방 ' + nb + '곳)과 같게 맞춥니다. 공정마다 놓은 기호·치수·메모는 그대로 둡니다. 맞출까요?')) return;
     plCadFlush(); PLCAD.busy = true; plCadTabs(); plCadMsg('기본 도면의 벽·방을 공정 시트에 넣는 중'); var st = plCadStruct(B.shapes);
-    plRpc('api_planSave', [{ 도면ID: B.id, 표시: B.shapes, 함께: true }]).then(function (v) { PLCAD.busy = false; PLCAD.sig = JSON.stringify(st); off.forEach(function (S) { S.shapes = JSON.parse(PLCAD.sig).concat(plCadLayer(S.shapes)); S.saved = JSON.stringify(S.shapes); S.fixed = true; }); var C = plCadCur(); if (C && off.indexOf(C) >= 0 && window.JJCadEditor.swap) window.JJCadEditor.swap(C.shapes, C.name); plCadTabs(); plCadMsg('벽·방을 공정 시트 ' + ((v && v.함께고침) || off.length) + '장에 맞췄습니다'); }, function (e) { PLCAD.busy = false; plCadTabs(); plCadMsg('맞추지 못했습니다: ' + String(e.message || e).slice(0, 70)); }); }
+    plRpc('api_planSave', [{ 도면ID: B.id, 표시: B.shapes, 함께: true }]).then(function (v) { PLCAD.busy = false; PLCAD.sig = JSON.stringify(st); off.forEach(function (S) { S.shapes = JSON.parse(PLCAD.sig).concat(plCadLayer(S.shapes)); S.saved = JSON.stringify(S.shapes); S.rooms0 = plCadRooms(S.shapes); S.fixed = true; }); var C = plCadCur(); if (C && off.indexOf(C) >= 0 && window.JJCadEditor.swap) window.JJCadEditor.swap(C.shapes, C.name); plCadTabs(); plCadMsg('벽·방을 공정 시트 ' + ((v && v.함께고침) || off.length) + '장에 맞췄습니다'); }, function (e) { PLCAD.busy = false; plCadTabs(); plCadMsg('맞추지 못했습니다: ' + String(e.message || e).slice(0, 70), true); }); }
+  // 이전 판으로 되돌리기 — 저장할 때마다 서버가 덮어쓰기 전 판을 최근 20판까지 남긴다(콘솔 plan.gs plHistPush_)
+  function plCadHist() { var S = plCadCur(); if (!S || !PLCAD.srv) return; var old = document.getElementById('plCadHist'); if (old) old.remove(); var m = document.createElement('div'); m.id = 'plCadHist'; m.innerHTML = '<div class="bx"><h4>이전 판으로 되돌리기</h4><p>' + esc(S.no ? S.no + ' ' + S.tab : '기본 도면') + ' — 저장할 때마다 그 전 판이 남습니다(최근 20판). 되돌려도 지금 판은 목록에 남아 다시 돌아올 수 있습니다.</p><div id="plCadHistL">불러오는 중</div><button type="button" class="x" data-hx="1">닫기</button></div>'; document.body.appendChild(m);
+    m.addEventListener('click', function (ev) { if (ev.target === m || ev.target.closest('[data-hx]')) { m.remove(); return; } var b = ev.target.closest('[data-hat]'); if (!b) return; var at = b.getAttribute('data-hat'); if (!window.confirm('이 판으로 되돌릴까요?' + (S.id === PLCAD.base && PLCAD.list.length > 1 ? ' 기본 도면의 벽·방은 공정 시트에도 함께 들어갑니다.' : ''))) return; b.disabled = true; plCadFlush(); clearTimeout(S.t); S.dirty = false;
+      plRpc('api_planRestore', [{ 도면ID: S.id, at: at }]).then(function (v) { m.remove(); var keep = PLCAD.cur, nm = PLCAD.list[0].name; PLCAD.list.forEach(function (o) { clearTimeout(o.t); try { localStorage.removeItem(o.key); } catch (_r) {} }); plCadBuild(v, nm); PLCAD.cur = PLCAD.list.some(function (o) { return o.id === keep; }) ? keep : PLCAD.base; var T = plCadCur(), E = window.JJCadEditor; if (!E.swap || !E.swap(T.shapes, T.name)) E.open(plCadState(T.name, T.shapes)); if (E.lock) E.lock(T.no ? 'sheet' : 'base'); plCadTabs(); plCadMsg('이전 판으로 되돌렸습니다'); }, function (e) { b.disabled = false; plCadMsg('되돌리지 못했습니다: ' + String(e.message || e).slice(0, 70), true); }); });
+    plRpc('api_planHistory', [{ 도면ID: S.id }]).then(function (v) { var L = (v && v.판) || [], el = document.getElementById('plCadHistL'); if (!el) return; el.innerHTML = L.length ? L.map(function (h) { var d = new Date(h.at); return '<div class="hv"><div>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) + ' 에 덮어쓰인 판<small>방 ' + h.방 + '곳 · 기호 ' + h.기호 + '개 · 표시 ' + h.표시수 + '개</small></div><button type="button" data-hat="' + esc(h.at) + '">되돌리기</button></div>'; }).join('') : '<p>아직 남은 이전 판이 없습니다. 12월 14일 밤부터 저장할 때마다 남습니다.</p>'; }, function (e) { var el = document.getElementById('plCadHistL'); if (el) el.textContent = '이전 판 목록을 못 받았습니다: ' + String(e.message || e).slice(0, 70); }); }
   function plCadSheet(id, name, tab, no, shapes) { var S = { id: String(id), name: name, tab: tab, no: no, shapes: shapes || [], dirty: false, fixed: false, wall: false, saving: false, again: false, t: 0, key: plCadKey(id) }; S.saved = JSON.stringify(S.shapes);
     var L = plCadLocal(S.key); if (L && L.dirty && JSON.stringify(L.st.shapes) !== S.saved) { S.shapes = L.st.shapes; S.dirty = true; S.wall = JSON.stringify(plCadStruct(S.shapes)) !== JSON.stringify(plCadStruct(shapes || [])); } return S; }
   // 서버가 준 묶음(기본 + 공정)으로 탭 목록을 만든다. 이 기기에 저장 못 한 고침이 남아 있으면 그 내용으로 열고 바로 저장한다
   function plCadBuild(v, baseName) {
     var L = [plCadSheet(v.기본.도면ID, baseName || v.기본.이름, '기본 도면', 0, v.기본.표시)];
     (v.공정 || []).forEach(function (x, i) { L.push(plCadSheet(x.도면ID, x.이름, x.공정 || x.이름, i + 1, x.표시)); });
-    PLCAD.list = L; PLCAD.base = L[0].id; PLCAD.sig = JSON.stringify(plCadStruct((L.filter(function (S) { return S.dirty && S.wall; })[0] || L[0]).shapes)); PLCAD.canMake = true;
+    PLCAD.list = L; PLCAD.base = L[0].id; PLCAD.sig = JSON.stringify(plCadStruct((L.filter(function (S) { return S.dirty && S.wall; })[0] || L[0]).shapes)); PLCAD.canMake = true; PLCAD.spec = /^[0-9a-f]{32}$/.test(String(v.지시서 || '')) ? String(v.지시서) : '';
     L.forEach(function (S) { if (S.dirty) { clearTimeout(S.t); S.t = setTimeout(function () { plCadPush(S); }, 800); } });
   }
   // 편집기가 알린 고침 → 지금 시트에 담고, 벽·방을 고쳤으면 다른 시트의 바탕도 바로 갈아 끼운다(탭을 넘겨도 같은 벽)
@@ -686,11 +718,16 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
   }
   function plCadPush(S) {   // 의뢰에 저장 — 시트마다 따로. 저장 중에 또 고치면 끝나고 한 번 더
     if (!PLCAD.srv || !S || !S.dirty) return; if (S.saving) { S.again = true; return; }
+    // 안전망: 방 수가 마지막 저장보다 줄었으면 자동 저장을 멈추고 묻는다 — 「취소」면 마지막 저장 판으로 되돌린다
+    var r0 = S.rooms0 == null ? (S.rooms0 = plCadRooms(JSON.parse(S.saved))) : S.rooms0, r1 = plCadRooms(S.shapes), okDrop = false;
+    if (r1 < r0) { clearTimeout(S.t); if (S.asking) return; S.asking = true; var yes = window.confirm('방이 ' + r0 + '곳에서 ' + r1 + '곳으로 줄었습니다(' + (S.no ? S.no + ' ' + S.tab : '기본 도면') + ').\n일부러 지운 것이 맞으면 「확인」을 눌러 저장하고, 아니면 「취소」를 누르세요 — 마지막으로 저장된 도면으로 되돌립니다.'); S.asking = false;
+      if (!yes) { S.shapes = JSON.parse(S.saved); S.dirty = false; S.wall = false; PLCAD.sig = JSON.stringify(plCadStruct(PLCAD.list[0] === S ? S.shapes : PLCAD.list[0].shapes)); try { localStorage.removeItem(S.key); } catch (_k) {} PLCAD.list.forEach(function (o) { if (o !== S && !o.dirty) o.shapes = JSON.parse(o.saved); }); if (PLCAD.cur === S.id) { var E0 = window.JJCadEditor; if (!E0.swap || !E0.swap(S.shapes, S.name)) E0.open(plCadState(S.name, S.shapes)); } plCadTabs(); plCadMsg('저장하지 않고 마지막 저장 판(방 ' + r0 + '곳)으로 되돌렸습니다', true); return; }
+      okDrop = true; }
     clearTimeout(S.t); S.saving = true; S.again = false; var js = JSON.stringify(S.shapes), wall = S.wall; S.wall = false; plCadMsg('의뢰에 저장하는 중 — ' + S.tab);
-    plRpc('api_planSave', [{ 도면ID: S.id, 표시: JSON.parse(js), 함께: !!wall }]).then(function (v) {
-      S.saving = false; S.saved = js; S.fixed = true; if (JSON.stringify(S.shapes) === js && !S.wall) { S.dirty = false; try { var N = plCadLocal(S.key); if (N) { N.dirty = false; localStorage.setItem(S.key, JSON.stringify(N)); } } catch (_q) {} }
+    plRpc('api_planSave', [{ 도면ID: S.id, 표시: JSON.parse(js), 함께: !!wall, 방줄임확인: okDrop }]).then(function (v) {
+      S.saving = false; S.saved = js; S.rooms0 = plCadRooms(S.shapes); S.fixed = true; if (JSON.stringify(S.shapes) === js && !S.wall) { S.dirty = false; try { var N = plCadLocal(S.key); if (N) { N.dirty = false; localStorage.setItem(S.key, JSON.stringify(N)); } } catch (_q) {} }
       var d = new Date(), n = (v && v.함께고침) || 0; plCadMsg('의뢰에 저장됨 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) + ' — ' + S.tab + (n ? ' · 벽·방을 다른 시트 ' + n + '장에도 반영' : '')); plCadTabs(); if (S.again || S.dirty) plCadPush(S);
-    }, function (e) { S.saving = false; S.wall = S.wall || wall; plCadTabs(); plCadMsg('의뢰에 저장하지 못했습니다(이 기기에는 남아 있음) — ' + S.tab + ': ' + String(e.message || e).slice(0, 60)); });
+    }, function (e) { S.saving = false; S.wall = S.wall || wall; plCadTabs(); plCadMsg('의뢰에 저장하지 못했습니다(이 기기에는 남아 있음) — ' + S.tab + ': ' + String(e.message || e).replace('[방줄임] ', '').slice(0, 90), true); });
   }
   function plCadFlush() { if (window.JJCadEditor && window.JJCadEditor.flush && PLCAD.ready && plCadCur()) { try { plCadChanged(window.JJCadEditor.flush()); } catch (_f) {} } }
   // 탭 누름: 지금 시트의 고침을 먼저 담아 저장을 걸고, 그 공정 시트의 층으로 갈아 끼운다(다시 부르지 않음)
@@ -698,7 +735,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     var T = null; PLCAD.list.forEach(function (S) { if (S.id === String(id)) T = S; }); if (!T || T.id === PLCAD.cur) return;
     plCadFlush(); var S0 = plCadCur(); if (S0 && S0.dirty) plCadPush(S0);
     PLCAD.cur = T.id; var E = window.JJCadEditor; if (!E.swap || !E.swap(T.shapes, T.name)) { var st = plCadState(T.name, T.shapes); if (st) E.open(st); }
-    plCadTabs(); if (!(S0 && S0.dirty)) plCadMsg(T.no ? T.no + ' ' + T.tab + ' 시트 — 고치면 자동으로 저장됩니다' : '기본 도면 — 벽·방을 고치면 모든 공정 시트에 반영됩니다');
+    if (E.lock) E.lock(T.no ? 'sheet' : 'base'); plCadGhost(); plCadTabs(); if (!(S0 && S0.dirty)) plCadMsg(T.no ? T.no + ' ' + T.tab + ' 시트 — 이 공정의 기호·치수·메모만 고칩니다(벽·방은 잠김)' : '기본 도면 — 벽·방은 잠겨 있습니다(「메뉴」에서 레이아웃 고치기)');
   }
   // 기호가 어느 공정 시트로 가는지(공정 순서: 철거 → 설비 → 전기·조명 → 전기·배선 → 목공 → 타일 → 욕실 → 필름 → 도배 → 바닥 → 가구·주방)
   function plCadProc(q) { var SY = (window.JJCadEditor && window.JJCadEditor.SYMS) || {}, tr = (SY[q.k] || [])[0] || ''; if (/^(wc|bs|tub|glass|bcab|smc|dr)$/.test(q.k)) return '욕실'; if (/^(dl|cl|pd|ll|cfan)$/.test(q.k)) return '전기·조명'; if (tr === '전기') return '전기·배선'; if (tr === '창호' || q.k === 'base') return '목공'; if (tr === '도장') return '필름'; if (tr === '가구') return '가구·주방'; return tr; }
@@ -717,13 +754,13 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     if (!ov) { ov = document.createElement('div'); ov.id = 'plCadOv'; ov.innerHTML = '<div class="pcbar"><b id="plCadNm"></b><span id="plCadMsg"></span><button type="button" class="pcx" data-plcadx="1">닫기</button></div><div class="pchost" id="plCadHost"></div>'; document.body.appendChild(ov); }
     ov.classList.add('on'); document.body.style.overflow = 'hidden';
     document.getElementById('plCadNm').textContent = (cur.이름 || '도면') + ' 고치기';
-    PLCAD.srv = false; PLCAD.list = []; PLCAD.cur = ''; PLCAD.busy = false; PLCAD.canMake = false;
+    PLCAD.srv = false; PLCAD.list = []; PLCAD.cur = ''; PLCAD.busy = false; PLCAD.canMake = false; PLCAD.spec = ''; PLCAD.ghost = false;
     var show = function (note) {
       var E = window.JJCadEditor;
-      if (!PLCAD.ready) { E.mount(document.getElementById('plCadHost'), { root: '../', embed: true, toast: function (m) { plCadMsg(m); }, onChange: plCadChanged, onSheet: plCadPick, onSheetMake: plCadMake, onSheetFix: plCadFix }); PLCAD.ready = true; }
+      if (!PLCAD.ready) { E.mount(document.getElementById('plCadHost'), { root: '../', embed: true, toast: function (m) { plCadMsg(m); }, onChange: plCadChanged, onSheet: plCadPick, onSheetMenu: plCadMenu }); PLCAD.ready = true; }
       var S = PLCAD.list[0], st = S && plCadState(S.name, S.shapes); PLCAD.cur = S ? S.id : '';
       if (!st || !E.open(st)) { if (E.sheets) E.sheets(null); plCadMsg('이 도면에는 고칠 선이 아직 없습니다. 콘솔에서 방을 먼저 그려 주세요.'); return; }
-      plCadTabs(); plCadMsg(PLCAD.list.some(function (x) { return x.dirty; }) ? '이 기기에서 고친 내용으로 열었습니다 — 의뢰에 저장하는 중' : note);
+      if (E.lock) E.lock('base'); plCadTabs(); plCadMsg(PLCAD.list.some(function (x) { return x.dirty; }) ? '이 기기에서 고친 내용으로 열었습니다 — 의뢰에 저장하는 중' : note);
     };
     var solo = function (shapes, note) { PLCAD.list = [plCadSheet(cur.도면ID || cur.이름 || PLI, cur.이름 || '도면', '기본 도면', 0, shapes)]; PLCAD.base = PLCAD.list[0].id; PLCAD.sig = JSON.stringify(plCadStruct(PLCAD.list[0].shapes)); show(note); };
     var go = function () {
@@ -741,7 +778,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
       });
     };
     if (window.JJCadEditor) go();
-    else { plCadMsg('불러오는 중'); var one = function (src, next) { var sc = document.createElement('script'); sc.src = src; sc.onload = next; sc.onerror = function () { plCadMsg('편집기를 불러오지 못했습니다. 다시 눌러 주세요.'); }; document.head.appendChild(sc); }; one('../assets/plan_style.js?v=20261214a', function () { one('../assets/cad_io.js?v=20261214a', function () { one('../assets/cad_editor.js?v=20261214b', go); }); }); }
+    else { plCadMsg('불러오는 중'); var one = function (src, next) { var sc = document.createElement('script'); sc.src = src; sc.onload = next; sc.onerror = function () { plCadMsg('편집기를 불러오지 못했습니다. 다시 눌러 주세요.'); }; document.head.appendChild(sc); }; one('../assets/plan_style.js?v=20261214a', function () { one('../assets/cad_io.js?v=20261214a', function () { one('../assets/cad_editor.js?v=20261215a', go); }); }); }
   }
   function plCadDirty() { return PLCAD.list.filter(function (S) { return S.dirty; }); }
   function plCadClose() { plCadFlush(); var D = plCadDirty(); if (PLCAD.srv) D.forEach(plCadPush); if (window.JJCadEditor && window.JJCadEditor.leave) { try { window.JJCadEditor.leave(); } catch (_l) {} } var ov = document.getElementById('plCadOv'); if (ov) ov.classList.remove('on'); document.body.style.overflow = ''; if (PLCAD.srv) setTimeout(load, 4000); }
