@@ -97,7 +97,8 @@
       var el = document.getElementById('cpx');
       if (el) { if (el.parentNode !== slot) slot.appendChild(el); return; }
       el = document.createElement('section'); el.className = 'cpx'; el.id = 'cpx'; el.style.display = 'none'; slot.appendChild(el); bind(el);
-      call('get', { where: '고객 페이지' }).then(function (j) { if (!j.있음) { el.remove(); return; } D = j; el.style.display = ''; shownTotal = 0; draw(el, j, false); }).catch(function () { el.remove(); });
+      var src = qs.get('src') === 'mail' ? '이메일 링크' : qs.get('src') === 'sms' ? '문자 링크' : '고객 페이지';   // 열람 경로(현황판)
+      call('get', { where: src }).then(function (j) { if (!j.있음) { el.remove(); return; } D = j; el.style.display = ''; shownTotal = 0; draw(el, j, false); if (location.hash === '#cp') setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); }).catch(function () { el.remove(); });
     },
     // 견적서: 합계 아래 「쿠폰 적용 −○○원 · 최종 합계」(받은 쿠폰이 있을 때), 아직 안 받았으면 받으러 가는 한 줄
     markQuote: function (root, quoteId) {
