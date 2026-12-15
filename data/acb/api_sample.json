@@ -1,5 +1,5 @@
 {
- "때": "2026-12-14 18:34",
+ "때": "2026-12-16 00:30",
  "키": true,
  "단지": "A10027118",
  "결과": {
@@ -120,42 +120,28 @@
    }
   },
   "AptCmnuseManageCostServiceV3/getHsmpFacilityMntncCostInfoV3": {
-   "오류": "Remote end closed connection without response"
+   "response": {
+    "body": {
+     "item": {
+      "kaptCode": "A10027118",
+      "kaptName": "경희궁자이2단지 아파트",
+      "lrefCost2": 11985705
+     }
+    },
+    "header": {
+     "resultCode": "00",
+     "resultMsg": "NORMAL SERVICE."
+    }
+   }
   },
   "AptIndvdlzManageCostServiceV3/getHsmpHeatCostInfoV3": {
-   "오류": "Remote end closed connection without response"
+   "오류": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)>"
   },
   "AptIndvdlzManageCostServiceV3/getHsmpHotWaterCostInfoV3": {
-   "response": {
-    "body": {
-     "item": {
-      "kaptCode": "A10027118",
-      "kaptName": "경희궁자이2단지 아파트",
-      "waterHotC": "0",
-      "waterHotP": "0"
-     }
-    },
-    "header": {
-     "resultCode": "00",
-     "resultMsg": "NORMAL SERVICE."
-    }
-   }
+   "오류": "Remote end closed connection without response"
   },
   "AptIndvdlzManageCostServiceV3/getHsmpElectricityCostInfoV3": {
-   "response": {
-    "body": {
-     "item": {
-      "kaptCode": "A10027118",
-      "kaptName": "경희궁자이2단지 아파트",
-      "electC": "20268619",
-      "electP": "64656090"
-     }
-    },
-    "header": {
-     "resultCode": "00",
-     "resultMsg": "NORMAL SERVICE."
-    }
-   }
+   "오류": "<urlopen error _ssl.c:1063: The handshake operation timed out>"
   },
   "AptIndvdlzManageCostServiceV3/getHsmpWaterCostInfoV3": {
    "response": {
