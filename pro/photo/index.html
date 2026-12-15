@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사진대지 만들기 — 현장 사진 2·4·6컷 A4 한 장 · 집지니</title>
+<meta name="description" content="현장 사진을 고르면 A4 사진대지 한 장으로 묶어 그림으로 저장합니다. 시공 전·후 비교, 2컷·4컷·6컷. 사진은 휴대폰 밖으로 나가지 않습니다. 무료.">
+<link rel="canonical" href="https://jipjini.com/pro/photo/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="사진대지 만들기 — 현장 사진 2·4·6컷 A4 한 장 · 집지니">
+<meta property="og:description" content="현장 사진을 고르면 A4 사진대지 한 장으로 묶어 그림으로 저장합니다. 시공 전·후 비교, 2컷·4컷·6컷. 사진은 휴대폰 밖으로 나가지 않습니다. 무료.">
+<meta property="og:url" content="https://jipjini.com/pro/photo/">
+<meta property="og:image" content="https://jipjini.com/og-cover.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1F5E2E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/fix/fix.css?v=20261116">
+<link rel="stylesheet" href="/assets/pro/pro.css?v=20261215a">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-35EM7T3M9W"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());(function(){try{if(/[?&]jj_staff=1/.test(location.search))localStorage.setItem('jj_staff','1');if(localStorage.getItem('jj_staff'))window['ga-disable-G-35EM7T3M9W']=true}catch(e){}})();gtag('config','G-35EM7T3M9W');</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"집지니","item":"https://jipjini.com/"},{"@type":"ListItem","position":2,"name":"현장 도구","item":"https://jipjini.com/pro/"},{"@type":"ListItem","position":3,"name":"사진대지 만들기","item":"https://jipjini.com/pro/photo/"}]},{"@type":"WebApplication","name":"사진대지 만들기","url":"https://jipjini.com/pro/photo/","applicationCategory":"BusinessApplication","operatingSystem":"모든 기기(웹)","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"현장 사진을 고르면 A4 사진대지 한 장으로 묶어 그림으로 저장합니다. 시공 전·후 비교, 2컷·4컷·6컷. 사진은 휴대폰 밖으로 나가지 않습니다. 무료.","provider":{"@id":"https://jipjini.com/#business"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"사진이 서버에 올라가나요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 사진은 휴대폰 안에서만 합쳐집니다. 집지니 서버로 보내지 않습니다."}},{"@type":"Question","name":"사진대지는 언제 쓰나요?","acceptedAnswer":{"@type":"Answer","text":"벽을 덮기 전 배관·배선, 방수, 단열처럼 나중에 안 보이는 곳을 남길 때, 추가 공사 근거를 남길 때, 공사 전 기존 하자를 기록할 때 씁니다."}}]}]}</script>
+</head>
+<body data-tool="photo">
+<main>
+<div class="top"><a class="logo" href="/">집지니</a><nav><a href="/pro/">현장 도구</a><a href="/cad.html">집지니 CAD</a><a href="/pm/">현장관리자 모집</a></nav></div>
+<nav class="tabs" aria-label="현장 도구"><a href="../">전체</a><a href="../daily/">작업일보</a><a href="../photo/" aria-current="page">사진대지</a><a href="../plan/">공정표</a><a href="../../calc/">물량 계산</a><a href="../terms/">현장 용어</a></nav>
+<h1>덮기 전에 찍은 사진, A4 한 장으로</h1>
+<p class="lead">배관·방수·보강은 덮으면 안 보입니다. 사진을 고르면 사진대지가 됩니다. 사진은 휴대폰 밖으로 나가지 않습니다.</p>
+
+<form id="f" onsubmit="return false" autocomplete="off">
+<label class="f">컷 수</label>
+<div class="chips" id="lay" role="group" aria-label="컷 수">
+  <button type="button" class="chip" data-n="2" aria-pressed="false">2컷 · 전후 비교</button>
+  <button type="button" class="chip" data-n="4" aria-pressed="true">4컷</button>
+  <button type="button" class="chip" data-n="6" aria-pressed="false">6컷</button>
+</div>
+<div class="grid2">
+  <div><label class="f" for="site">현장</label><input type="text" id="site" placeholder="예: 가양 ○○아파트 34평"></div>
+  <div><label class="f" for="what">공종·내용</label><input type="text" id="what" placeholder="예: 욕실 방수 · 배관"></div>
+</div>
+<label class="f" for="date">날짜</label><input type="text" id="date" inputmode="numeric" style="max-width:200px">
+<label class="f">사진과 설명</label>
+<div class="drop" id="cuts"></div>
+</form>
+
+<div class="res" id="res">
+  <div class="total"><div class="big" id="big">0 / 4컷</div><div class="sub">A4 세로 · 인쇄 150dpi</div></div>
+  <div class="sheet"><canvas id="cv" width="1240" height="1754" aria-label="사진대지 미리 보기"></canvas></div>
+  <div class="btns">
+    <button type="button" class="btn" id="png">그림으로 저장</button>
+    <button type="button" class="btn line" id="clear">사진 비우기</button>
+    <a class="btn line" href="../daily/">작업일보 쓰기</a>
+  </div>
+  <p class="said" id="said" role="status"></p>
+</div>
+
+<h2>무엇을 찍어 두나</h2>
+<table class="lines"><thead><tr><th>때</th><th>찍을 것</th><th>왜</th></tr></thead><tbody>
+<tr><td>공사 전</td><td>방·욕실·복도·엘리베이터</td><td>원래 있던 흠과 새로 생긴 흠을 가릅니다</td></tr>
+<tr><td>철거 뒤</td><td>드러난 배관·배선·방수층</td><td>추가 공사가 필요한 근거</td></tr>
+<tr><td>방수 뒤</td><td>바닥 전체와 벽 아래쪽, 모서리</td><td>타일을 붙이면 다시 볼 수 없습니다</td></tr>
+<tr><td>목공 중</td><td>벽 속 합판 보강, 단열재</td><td>TV·상부장을 달 자리를 나중에 찾습니다</td></tr>
+<tr><td>자재 도착</td><td>상자 라벨과 수량</td><td>주문한 것과 같은지, 모자라지 않는지</td></tr>
+</tbody></table>
+
+<div class="cta">
+  <h2>공정마다 무엇을 볼지 모르겠다면</h2>
+  <p>공정표 작성기에서 공정을 누르면 세부 순서와 검수 포인트가 나옵니다.</p>
+  <div class="btns"><a class="btn line" href="../plan/">공정표 만들기</a></div>
+</div>
+
+<h2>자주 묻는 질문</h2>
+<details class="qa"><summary>사진이 서버에 올라가나요?</summary><p>아니요. 사진은 휴대폰 안에서만 합쳐집니다. 집지니 서버로 보내지 않습니다.</p></details>
+<details class="qa"><summary>사진대지는 언제 쓰나요?</summary><p>벽을 덮기 전 배관·배선, 방수, 단열처럼 나중에 안 보이는 곳을 남길 때, 추가 공사 근거를 남길 때, 공사 전 기존 하자를 기록할 때 씁니다.</p></details>
+</main>
+<footer class="fix">집지니 · 대표 박찬영 · 사업자등록번호 874-10-00088 · 서울·경기·인천 · <a href="/privacy.html">개인정보 처리방침</a></footer>
+<script src="/assets/pro/pro.js?v=20261215a"></script>
+<script src="/assets/pro/photo.js?v=20261215a"></script>
+</body>
+</html>

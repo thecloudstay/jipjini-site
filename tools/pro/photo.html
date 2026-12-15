@@ -1,0 +1,44 @@
+<h1>덮기 전에 찍은 사진, A4 한 장으로</h1>
+<p class="lead">배관·방수·보강은 덮으면 안 보입니다. 사진을 고르면 사진대지가 됩니다. 사진은 휴대폰 밖으로 나가지 않습니다.</p>
+
+<form id="f" onsubmit="return false" autocomplete="off">
+<label class="f">컷 수</label>
+<div class="chips" id="lay" role="group" aria-label="컷 수">
+  <button type="button" class="chip" data-n="2" aria-pressed="false">2컷 · 전후 비교</button>
+  <button type="button" class="chip" data-n="4" aria-pressed="true">4컷</button>
+  <button type="button" class="chip" data-n="6" aria-pressed="false">6컷</button>
+</div>
+<div class="grid2">
+  <div><label class="f" for="site">현장</label><input type="text" id="site" placeholder="예: 가양 ○○아파트 34평"></div>
+  <div><label class="f" for="what">공종·내용</label><input type="text" id="what" placeholder="예: 욕실 방수 · 배관"></div>
+</div>
+<label class="f" for="date">날짜</label><input type="text" id="date" inputmode="numeric" style="max-width:200px">
+<label class="f">사진과 설명</label>
+<div class="drop" id="cuts"></div>
+</form>
+
+<div class="res" id="res">
+  <div class="total"><div class="big" id="big">0 / 4컷</div><div class="sub">A4 세로 · 인쇄 150dpi</div></div>
+  <div class="sheet"><canvas id="cv" width="1240" height="1754" aria-label="사진대지 미리 보기"></canvas></div>
+  <div class="btns">
+    <button type="button" class="btn" id="png">그림으로 저장</button>
+    <button type="button" class="btn line" id="clear">사진 비우기</button>
+    <a class="btn line" href="../daily/">작업일보 쓰기</a>
+  </div>
+  <p class="said" id="said" role="status"></p>
+</div>
+
+<h2>무엇을 찍어 두나</h2>
+<table class="lines"><thead><tr><th>때</th><th>찍을 것</th><th>왜</th></tr></thead><tbody>
+<tr><td>공사 전</td><td>방·욕실·복도·엘리베이터</td><td>원래 있던 흠과 새로 생긴 흠을 가릅니다</td></tr>
+<tr><td>철거 뒤</td><td>드러난 배관·배선·방수층</td><td>추가 공사가 필요한 근거</td></tr>
+<tr><td>방수 뒤</td><td>바닥 전체와 벽 아래쪽, 모서리</td><td>타일을 붙이면 다시 볼 수 없습니다</td></tr>
+<tr><td>목공 중</td><td>벽 속 합판 보강, 단열재</td><td>TV·상부장을 달 자리를 나중에 찾습니다</td></tr>
+<tr><td>자재 도착</td><td>상자 라벨과 수량</td><td>주문한 것과 같은지, 모자라지 않는지</td></tr>
+</tbody></table>
+
+<div class="cta">
+  <h2>공정마다 무엇을 볼지 모르겠다면</h2>
+  <p>공정표 작성기에서 공정을 누르면 세부 순서와 검수 포인트가 나옵니다.</p>
+  <div class="btns"><a class="btn line" href="../plan/">공정표 만들기</a></div>
+</div>

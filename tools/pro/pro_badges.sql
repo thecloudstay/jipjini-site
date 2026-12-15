@@ -1,0 +1,5 @@
+-- 집지니 등록 확인(jipjini.com/pro/check/) — 2026-12-15 슈퍼베이스에 적용함(이름 pro_badges_check).
+-- 표 pro_badges 는 바깥에서 못 읽고, 공개 열쇠로는 pro_badge_check(등록 번호) 하나만 부른다. 이름은 가운데를 가려 돌려준다.
+-- 등록:  insert into pro_badges(code, role, name, trade, region) values ('JJ-26-001', '현장관리자', '이름', '현장관리', '서울·경기');
+-- 중지:  update pro_badges set status = '중지', updated_at = now() where code = 'JJ-26-001';
+-- 본인 동의를 받은 사람만 넣는다. 명함·문자에는 https://jipjini.com/pro/check/?c=등록번호 를 적는다.

@@ -1,0 +1,32 @@
+# 2026-12-15 현장 도구(/pro/: 작업일보·사진대지·공정표·현장 용어·등록 확인) 자가 점검
+#   고칠 때마다, 그리고 매주 월요일 — 쪽이 자료(세부공정 표준·용어)와 어긋나지 않는지 보고, 휴대폰·컴퓨터 화면에서 단추를 실제로 눌러 본다.
+name: pro-tools
+on:
+  push:
+    branches: [main]
+    paths: ["pro/**", "assets/pro/**", "data/pro-*.json", "tools/pro/**", "tools/pro_build.py", "tools/test_pro_tools.js", ".github/workflows/pro-tools.yml"]
+  pull_request:
+    paths: ["pro/**", "assets/pro/**", "data/pro-*.json", "tools/pro/**", "tools/pro_build.py", "tools/test_pro_tools.js"]
+  schedule:
+    - cron: "17 22 * * 0"   # 월요일 07:17 (한국)
+  workflow_dispatch:
+concurrency:
+  group: pro-tools-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: 쪽이 자료와 같은지
+        run: python3 tools/pro_build.py --check
+      - name: 플레이라이트 준비
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - name: 화면 시험 (휴대폰·컴퓨터)
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: node tools/test_pro_tools.js

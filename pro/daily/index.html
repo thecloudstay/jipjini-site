@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>작업일보 만들기 — 문자로 보내는 인테리어 현장 일보 · 집지니</title>
+<meta name="description" content="출역 인원, 오늘 한 일, 내일 필요한 자재를 넣으면 문자용 작업일보가 바로 나옵니다. 공종을 고르면 그날 확인할 검수 포인트가 같이 붙습니다. 무료.">
+<link rel="canonical" href="https://jipjini.com/pro/daily/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="작업일보 만들기 — 문자로 보내는 인테리어 현장 일보 · 집지니">
+<meta property="og:description" content="출역 인원, 오늘 한 일, 내일 필요한 자재를 넣으면 문자용 작업일보가 바로 나옵니다. 공종을 고르면 그날 확인할 검수 포인트가 같이 붙습니다. 무료.">
+<meta property="og:url" content="https://jipjini.com/pro/daily/">
+<meta property="og:image" content="https://jipjini.com/og-cover.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1F5E2E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/fix/fix.css?v=20261116">
+<link rel="stylesheet" href="/assets/pro/pro.css?v=20261215a">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-35EM7T3M9W"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());(function(){try{if(/[?&]jj_staff=1/.test(location.search))localStorage.setItem('jj_staff','1');if(localStorage.getItem('jj_staff'))window['ga-disable-G-35EM7T3M9W']=true}catch(e){}})();gtag('config','G-35EM7T3M9W');</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"집지니","item":"https://jipjini.com/"},{"@type":"ListItem","position":2,"name":"현장 도구","item":"https://jipjini.com/pro/"},{"@type":"ListItem","position":3,"name":"작업일보 만들기","item":"https://jipjini.com/pro/daily/"}]},{"@type":"WebApplication","name":"작업일보 만들기","url":"https://jipjini.com/pro/daily/","applicationCategory":"BusinessApplication","operatingSystem":"모든 기기(웹)","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"출역 인원, 오늘 한 일, 내일 필요한 자재를 넣으면 문자용 작업일보가 바로 나옵니다. 공종을 고르면 그날 확인할 검수 포인트가 같이 붙습니다. 무료.","provider":{"@id":"https://jipjini.com/#business"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"작업일보에는 무엇을 적나요?","acceptedAnswer":{"@type":"Answer","text":"현장 이름과 날짜, 공종별 출역 인원, 오늘 끝낸 일, 내일 할 일과 필요한 자재, 민원·변경 같은 특이사항, 퇴근 전 전기·수도·문단속 확인까지 여섯 가지입니다."}},{"@type":"Question","name":"어제 적은 내용이 남아 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 휴대폰 안에 저장되어 다음 날 열면 현장 이름이 그대로 있고, 어제의 「내일 할 일」을 오늘 한 일로 불러올 수 있습니다. 공수 누계도 현장별로 쌓입니다."}}]}]}</script>
+</head>
+<body data-tool="daily">
+<main>
+<div class="top"><a class="logo" href="/">집지니</a><nav><a href="/pro/">현장 도구</a><a href="/cad.html">집지니 CAD</a><a href="/pm/">현장관리자 모집</a></nav></div>
+<nav class="tabs" aria-label="현장 도구"><a href="../">전체</a><a href="../daily/" aria-current="page">작업일보</a><a href="../photo/">사진대지</a><a href="../plan/">공정표</a><a href="../../calc/">물량 계산</a><a href="../terms/">현장 용어</a></nav>
+<h1>작업일보, 적으면 바로 보낼 글이 됩니다</h1>
+<p class="lead">공종을 고르면 그날 확인할 검수 포인트가 같이 붙습니다. 어제 적은 것은 휴대폰에 남습니다.</p>
+
+<form id="f" onsubmit="return false" autocomplete="off">
+<div class="grid2">
+  <div><label class="f" for="site">현장</label><input type="text" id="site" placeholder="예: 가양 ○○아파트 34평"></div>
+  <div><label class="f" for="date">날짜</label><input type="text" id="date" inputmode="numeric" placeholder="2026-12-15"></div>
+</div>
+
+<h2><span class="n">1</span>오늘 들어온 공종과 인원</h2>
+<div class="chips" id="blocks" role="group" aria-label="공종"></div>
+<div class="crew" id="crew" style="margin-top:14px"></div>
+<p class="hint" id="sum"></p>
+
+<h2><span class="n">2</span>한 일과 내일</h2>
+<label class="f" for="done">오늘 끝낸 일</label>
+<textarea id="done" style="min-height:92px" placeholder="예: 거실 천장 석고보드 2겹, TV 벽 합판 보강"></textarea>
+<div class="btns noprint" id="yrow" hidden style="margin-top:8px"><button type="button" class="chip" id="ybtn">어제 적은 「내일 할 일」 가져오기</button></div>
+<label class="f" for="next">내일 할 일</label>
+<textarea id="next" style="min-height:76px" placeholder="예: 방문 문틀 3곳 설치"></textarea>
+<div class="grid2">
+  <div><label class="f" for="in">오늘 들어온 자재</label><input type="text" id="in" placeholder="예: 석고보드 40장"></div>
+  <div><label class="f" for="need">내일 필요한 자재</label><input type="text" id="need" placeholder="예: 우레탄폼 5개"></div>
+</div>
+<label class="f" for="issue">민원·변경 요청·추가 공사</label>
+<input type="text" id="issue" placeholder="없으면 비워 두세요">
+
+<h2><span class="n">3</span>오늘 검수할 것</h2>
+<p class="hint" id="chint">위에서 공종을 고르면 집지니 세부공정 표준의 검수 포인트가 나옵니다.</p>
+<ul class="checks" id="checks"></ul>
+
+<h2><span class="n">4</span>퇴근 전</h2>
+<ul class="checks">
+  <li><label><input type="checkbox" id="c1"><span>전기 — 전열기 코드 뽑고 임시 조명 끄기</span></label></li>
+  <li><label><input type="checkbox" id="c2"><span>수도 — 밸브 잠그기</span></label></li>
+  <li><label><input type="checkbox" id="c3"><span>문 — 창 닫고 현관 잠그기</span></label></li>
+</ul>
+</form>
+
+<div class="res" id="res">
+  <div class="total"><div class="big" id="big">0명</div><div class="sub" id="acc"></div></div>
+  <div class="preview" id="pv" aria-live="polite"></div>
+  <div class="btns">
+    <button type="button" class="btn" id="copy">글 복사</button>
+    <button type="button" class="btn line" id="png">그림으로 저장</button>
+    <a class="btn line" href="../photo/">사진대지 붙이기</a>
+  </div>
+  <p class="said" id="said" role="status"></p>
+  <canvas id="cv" width="1240" height="1754" hidden></canvas>
+</div>
+
+<h2>공수 누계</h2>
+<p class="hint">복사하거나 저장한 날이 이 휴대폰에 쌓입니다. 현장 이름이 같으면 한 현장으로 셉니다.</p>
+<table class="lines" id="log"><thead><tr><th>날짜</th><th>공종</th><th class="n">인원</th></tr></thead><tbody></tbody></table>
+<div class="btns noprint"><button type="button" class="chip" id="wipe">이 현장 기록 지우기</button></div>
+
+<div class="cta">
+  <h2>일보를 집주인이 바로 보는 현장</h2>
+  <p>집지니 현장은 올린 사진과 일보가 집주인 화면에 바로 뜹니다. 현장에 오지 않아도 됩니다.</p>
+  <div class="btns"><a class="btn line" href="../../pm/" data-ev="pro_go_pm">현장관리자 모집 보기</a></div>
+</div>
+
+<h2>자주 묻는 질문</h2>
+<details class="qa"><summary>작업일보에는 무엇을 적나요?</summary><p>현장 이름과 날짜, 공종별 출역 인원, 오늘 끝낸 일, 내일 할 일과 필요한 자재, 민원·변경 같은 특이사항, 퇴근 전 전기·수도·문단속 확인까지 여섯 가지입니다.</p></details>
+<details class="qa"><summary>어제 적은 내용이 남아 있나요?</summary><p>네. 휴대폰 안에 저장되어 다음 날 열면 현장 이름이 그대로 있고, 어제의 「내일 할 일」을 오늘 한 일로 불러올 수 있습니다. 공수 누계도 현장별로 쌓입니다.</p></details>
+</main>
+<footer class="fix">집지니 · 대표 박찬영 · 사업자등록번호 874-10-00088 · 서울·경기·인천 · <a href="/privacy.html">개인정보 처리방침</a></footer>
+<script src="/assets/pro/pro.js?v=20261215a"></script>
+<script src="/assets/pro/daily.js?v=20261215a"></script>
+</body>
+</html>
