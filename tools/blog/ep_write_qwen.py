@@ -15,6 +15,7 @@ import argparse
 import glob
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -145,7 +146,25 @@ def process_one(rec, led, 트렌드파일, 트렌드어, 시험=False):
         print(f"[{글번호}] 시험 모드 — {tmp} 에 저장만 하고 올리지 않음")
         return True
     rc = blog_draft.build(str(tmp))
+    if rc == 0:
+        _git_push(글번호)
     return rc == 0
+
+
+def _git_push(글번호):
+    """초안 쪽 + 대장만 main 에 올린다(RUNBOOK 4단계). 올라가야 콘솔 텔레그램(blog_watch.gs)이
+    8~21시 사이 대표에게 「할 일 · 블로그 초안」으로 알린다 — 실제 네이버 발행은 그 뒤 대표가 직접 한다."""
+    try:
+        subprocess.run(["git", "-C", str(ROOT), "add", f"blog-draft/{글번호}", "data/blog-ledger.json"], check=True)
+        diff = subprocess.run(["git", "-C", str(ROOT), "diff", "--cached", "--quiet"])
+        if diff.returncode == 0:
+            return  # 바뀐 게 없음
+        subprocess.run(["git", "-C", str(ROOT), "-c", "user.name=집 큐원", "-c", "user.email=qwen@local",
+                         "commit", "-m", f"블로그 초안(큐원): {글번호}"], check=True)
+        subprocess.run(["git", "-C", str(ROOT), "push", "origin", "HEAD:main"], check=True)
+        print(f"[{글번호}] main 에 올림 — 콘솔이 텔레그램으로 검수 요청 보낼 것")
+    except subprocess.CalledProcessError as e:
+        print(f"[{글번호}] 깃허브 올리기 실패({e}) — 로컬엔 초안 있음, 다음에 사람이 올려야 함")
 
 
 def main():
