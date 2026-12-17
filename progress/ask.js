@@ -122,6 +122,7 @@
     '.ak .jpt-msg{font-size:var(--jj-fs-xs,13px);color:var(--jj-g,#1F5E2E);margin-top:6px;min-height:1px}.ak .jpt-msg.err{color:var(--jj-red,#B42318)}' +
     // 요청과 결과: 줄마다 [요청 글 · 금액] / [어디 · 날짜 · 처리 표시 · 금액 막대(가운데 0, 왼쪽 줄어듦 · 오른쪽 늘어남)]
     '.ak ol.jpt-cl{list-style:none;margin:0;padding:0}.ak .jpt-cl>li{padding:var(--jj-s3,12px) 0;border-bottom:1px solid var(--jj-rule,#DCDFD8)}' +
+    '.ak .jpt-pp{margin-top:4px;font-size:var(--jj-fs-xs,13px);color:var(--jj-pencil,#6B7067);font-variant-numeric:tabular-nums}.ak .jpt-pp b{color:var(--jj-ink,#1C1F1B);font-weight:600}'+
     '.ak .jpt-r1,.ak .jpt-r2{display:flex;justify-content:space-between;align-items:center;gap:12px}.ak .jpt-r1 b{font-size:var(--jj-fs-sm,15px);font-weight:600;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}.ak .jpt-r2{margin-top:2px;font-size:var(--jj-fs-xs,13px);color:var(--jj-pencil,#6B7067)}.ak .jpt-r2 time{margin-left:8px;font-variant-numeric:tabular-nums}' +
     '.ak .jpt-amt{flex:0 0 auto;font-size:var(--jj-fs-sm,15px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.ak .jpt-amt.z{font-weight:400;color:var(--jj-pencil,#6B7067)}' +
     '.ak .jpt-st{flex:0 0 auto;display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--jj-ink,#1C1F1B)}.ak .jpt-st i{width:10px;height:10px;border-radius:2px}' +
@@ -238,10 +239,12 @@
   var OUTL = { '답만': '답변 드림' };   // 보이는 말만 바꿈(저장 값은 「답만」)
   var STC = { '반영': 'jpt-s1', '고객 뜻 따름': 'jpt-s2', '답만': 'jpt-s3', '확인 중': 'jpt-s4', '코디 변경': 'jpt-s1' };
   function amtHtml(a) { return a == null ? '<span class="jpt-amt u">확인 중</span>' : '<span class="jpt-amt' + (a < 0 ? ' n' : a ? '' : ' z') + '">' + signed(a) + '</span>'; }
+  function won(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR') + '원'; }
+  function ppHtml(x) { return x.전 != null && x.후 != null ? '<div class="jpt-pp">견적 ' + (x.전 === x.후 ? '<b>' + won(x.후) + '</b> 그대로' : won(x.전) + ' → <b>' + won(x.후) + '</b>') + '</div>' : ''; }
   function chgRow(x) {
     var pr = x.종류 === 'model' ? prodOf(x.요청) : null;
     return '<li' + (pr ? ' class="jpt-row" style="border-top:0"' : '') + '>' + (pr ? phBtn(pr) + '<div style="flex:1;min-width:0">' : '') + '<div class="jpt-r1"><b>' + esc(String(x.요청 || '-').replace(/ → (.+) → /, ' $1 → ')) + (pr ? '<span class="jpt-pm">' + esc(pr.브랜드 + (pr.품번 ? ' · ' + pr.품번 : ' · ' + pr.제품명)) + '</span>' : '') + '</b>' + amtHtml(x.금액차) + '</div>' +
-      '<div class="jpt-r2"><span>' + whereHtml(x.공종, x.항목).replace('<i aria-hidden="true">›</i>', ' › ') + '<time>' + when(x.시각).split(' ')[0] + '</time></span>' + (x.결과 === '확인 중' ? '' : '<span class="jpt-st"><i class="' + (STC[x.결과] || 'jpt-s4') + '" aria-hidden="true"></i>' + esc(OUTL[x.결과] || x.결과) + '</span>') + '</div>' +
+      '<div class="jpt-r2"><span>' + whereHtml(x.공종, x.항목).replace('<i aria-hidden="true">›</i>', ' › ') + '<time>' + when(x.시각).split(' ')[0] + '</time></span>' + (x.결과 === '확인 중' ? '' : '<span class="jpt-st"><i class="' + (STC[x.결과] || 'jpt-s4') + '" aria-hidden="true"></i>' + esc(OUTL[x.결과] || x.결과) + '</span>') + '</div>' + ppHtml(x) +
       (staffOn() && x.종류 !== 'postit' ? '<div class="jpt-ed"><select data-out="' + x.id + '" aria-label="결과"><option value="">결과 자동</option>' + OUTS.map(function (o) { return '<option value="' + o + '"' + (x.정함 && x.결과 === o ? ' selected' : '') + '>' + (OUTL[o] || o) + '</option>'; }).join('') + '</select>' +
         '<input data-amt="' + x.id + '" inputmode="numeric" aria-label="금액 변화" placeholder="' + (x.자동금액 != null ? '자동 ' + x.자동금액 : '예: -50000') + '" value="' + (x.정함 && x.금액차 ? x.금액차 : '') + '"><button type="button" data-out-save="' + x.id + '">저장</button></div>' : '') + (pr ? '</div>' : '') + '</li>';
   }
