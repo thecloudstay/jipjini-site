@@ -169,7 +169,7 @@ body.loading .jl .k{opacity:.15;animation:jp 1.6s ease-in-out infinite}
         });
       });
     }
-    var EDGE_FN = { api_payList: 1, api_portalInbox: 1, api_portalMark: 1, api_portalReply: 1, api_portalDecide: 1, api_xmasBoard: 1, api_xmasTargets: 1, api_xmasIssue: 1, api_xmasMarkSent: 1, api_xmasCancel: 1, api_xmasForQuote: 1, api_xmasHistory: 1, api_xmasEmail: 1 };   // 슈퍼베이스 함수로 옮긴 기능(옮길 때마다 여기 하나씩)
+    var EDGE_FN = { api_payList: 1, api_portalInbox: 1, api_portalMark: 1, api_portalReply: 1, api_portalDecide: 1, api_portalPostit: 1, api_portalPostitDel: 1, api_portalOutcome: 1, api_xmasBoard: 1, api_xmasTargets: 1, api_xmasIssue: 1, api_xmasMarkSent: 1, api_xmasCancel: 1, api_xmasForQuote: 1, api_xmasHistory: 1, api_xmasEmail: 1 };   // 슈퍼베이스 함수로 옮긴 기능(옮길 때마다 여기 하나씩)
     function call(fn, args, ok, bad, uo, ck) {
       // 2026-10-21 보기 화면: 슈퍼베이스에 남은 지난 결과를 먼저 그리고(meta.cached), 구글 서버의 새 결과가 다르면 다시 그린다
       var live = false, shown = null;
