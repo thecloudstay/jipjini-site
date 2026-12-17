@@ -277,6 +277,8 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
   header h1{font-size:30px}
 }
 @media (min-width:1300px){.wrap{max-width:800px}header .in{max-width:760px}}
+/* 2026-12-17 움직임 줄이기 설정을 켠 사람에게는 막대 차오름·부드러운 넘김을 끈다 */
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}html{scroll-behavior:auto}}
 </style>
 <style>.plcad{display:flex;align-items:center;gap:10px;margin:0 0 12px}.plcad span{font-size:12.5px;color:#6B7067}
 #plCadOv{display:none;position:fixed;inset:0;z-index:900;background:#fff;flex-direction:column}#plCadOv.on{display:flex}
@@ -1087,7 +1089,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
   setInterval(function () { if (!document.hidden && !lb.classList.contains('on')) load(); }, REFRESH_MS);
 })();
 </script>
-<script src="/progress/ask.js?v=6" defer></script>
+<script src="/progress/ask.js?v=7" defer></script>
 <script src="/progress/coupon.js?v=2" defer></script>
 <script src="/assets/site_config.js" defer></script>
 <script src="/assets/track.js?v=2" data-page="portal" defer></script>
