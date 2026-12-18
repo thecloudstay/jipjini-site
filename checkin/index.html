@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>운휴원 석모점 · 셀프 체크인</title>
+<link rel="stylesheet" href="/assets/jj-tokens.css">
+<style>
+  :root{--paper:var(--jj-paper,#fff);--ink:var(--jj-ink,#1C1F1B);--pencil:var(--jj-pencil,#6B7067);--rule:var(--jj-rule,#DCDFD8);--wash:var(--jj-wash,#F6F7F4);--g:var(--jj-g,#1F5E2E);--red:var(--jj-red,#B42318);--rad:var(--jj-radius,4px);--ff:var(--jjf,"IBM Plex Sans KR",-apple-system,"Malgun Gothic",sans-serif);}
+  html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff)}
+  body,p,li,h1,h2{word-break:keep-all;overflow-wrap:break-word}
+  .wrap{max-width:460px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:19px;font-weight:700;margin:0 0 4px}
+  .sub{font-size:13px;color:var(--pencil);margin:0 0 22px}
+  section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--rad);padding:22px 18px}
+  label{display:block;font-size:13px;color:var(--pencil);margin:0 0 8px}
+  input{width:100%;box-sizing:border-box;padding:13px 12px;border:1px solid var(--rule);border-radius:var(--rad);font-size:16px;font-family:var(--ff)}
+  button{width:100%;margin-top:16px;padding:14px;border:0;border-radius:var(--rad);background:var(--g);color:#fff;font-size:15px;font-weight:600;cursor:pointer;font-family:var(--ff)}
+  button:disabled{opacity:.5}
+  .msg{font-size:14px;line-height:1.7;margin-top:14px;min-height:18px}.msg.bad{color:var(--red)}
+  .code{margin-top:20px;padding:22px;border:1px solid var(--g);border-radius:var(--rad);text-align:center;display:none}
+  .code b{display:block;font-size:40px;letter-spacing:10px;color:var(--g);font-variant-numeric:tabular-nums;margin:6px 0}
+  .code .rm{font-size:14px;color:var(--pencil)}
+  .guide{font-size:13px;color:var(--pencil);line-height:1.8;margin-top:16px}
+  .foot{font-size:12px;color:var(--pencil);text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>운휴원 석모점 셀프 체크인</h1>
+  <p class="sub">예약번호(또는 예약자 이름)를 넣으면 객실 출입 번호를 드립니다.</p>
+  <section>
+    <label for="q">예약번호 또는 예약자 이름</label>
+    <input id="q" autocomplete="off" placeholder="예: HM1A2B3C4 또는 홍길동">
+    <button id="go">출입 번호 받기</button>
+    <div class="msg" id="msg"></div>
+    <div class="code" id="codeBox">
+      <div class="rm" id="rm"></div>
+      <b id="code"></b>
+      <div class="rm">키오스크에서 이 4자리를 누르면 카드가 나옵니다</div>
+    </div>
+    <div class="guide" id="guide" style="display:none">
+      1. 1층 키오스크 화면에서 「셀프 체크인」을 누릅니다.<br>
+      2. 위 4자리 번호를 입력합니다.<br>
+      3. 카드가 나오면 뽑아서 객실 문에 대세요.
+    </div>
+  </section>
+  <p class="foot">문의: 운휴원 석모점</p>
+</div>
+<script>
+(function(){
+  var FN="https://pnqyysuyrovgnmrchrrg.supabase.co/functions/v1/checkin";
+  var ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBucXl5c3V5cm92Z25tcmNocnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMjE3NjEsImV4cCI6MjEwNzY5Nzc2MX0.9wr00u4CJo-grW2WRBXSTRDg286MDeFKWsbrOqIkcOk";
+  var $=function(i){return document.getElementById(i);};
+  function go(){
+    var q=$("q").value.trim(); if(!q){ $("msg").className="msg bad"; $("msg").textContent="예약번호나 이름을 넣어 주세요."; return; }
+    $("go").disabled=true; $("msg").className="msg"; $("msg").textContent="확인 중…"; $("codeBox").style.display="none"; $("guide").style.display="none";
+    fetch(FN,{method:"POST",headers:{"content-type":"application/json",apikey:ANON,authorization:"Bearer "+ANON},body:JSON.stringify({mode:"lookup",q:q})})
+      .then(function(r){return r.json();}).then(function(j){
+        $("go").disabled=false;
+        if(j&&j.ok){ $("msg").textContent=""; $("rm").textContent=(j.room?j.room+"호":"")+(j.checkin?"  "+j.checkin+" ~ "+(j.checkout||""):""); $("code").textContent=j.code4; $("codeBox").style.display="block"; $("guide").style.display="block"; }
+        else{ $("msg").className="msg bad"; $("msg").textContent=(j&&j.error)||"확인에 실패했습니다."; }
+      }).catch(function(e){ $("go").disabled=false; $("msg").className="msg bad"; $("msg").textContent="오류: "+String(e&&e.message||e); });
+  }
+  $("go").onclick=go; $("q").addEventListener("keydown",function(e){if(e.key==="Enter")go();});
+})();
+</script>
+</body>
+</html>
