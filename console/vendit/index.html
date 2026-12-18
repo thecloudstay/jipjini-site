@@ -8,69 +8,103 @@
 <link rel="icon" href="/console/icons/icon-192.png">
 <link rel="stylesheet" href="/assets/jj-tokens.css">
 <style>
+  /* 집지니 하우스 스타일(먹·연필·가는 선·초록, IBM Plex Sans KR, 4px) 위에서 간격·위계를 끌어올림 */
   :root{
-    --paper:var(--jj-paper,#fff); --ink:var(--jj-ink,#1C1F1B); --pencil:var(--jj-pencil,#6B7067);
-    --rule:var(--jj-rule,#DCDFD8); --wash:var(--jj-wash,#F6F7F4); --g:var(--jj-g,#1F5E2E);
+    --paper:var(--jj-paper,#fff); --ink:var(--jj-ink,#1C1F1B); --ink2:var(--jj-ink-2,#2E322C);
+    --pencil:var(--jj-pencil,#6B7067); --pencil2:var(--jj-pencil-2,#8E9389);
+    --rule:var(--jj-rule,#DCDFD8); --grid:var(--jj-grid,#EEF0EB); --wash:var(--jj-wash,#F6F7F4);
+    --g:var(--jj-g,#1F5E2E); --gl:var(--jj-gl,#EAF2E6); --gd:var(--jj-gd,#164421);
     --red:var(--jj-red,#B42318); --amber:var(--jj-amber,#9A5B00); --radius:var(--jj-radius,4px);
     --ff:var(--jjf,"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);
   }
-  html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff)}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
   body,p,li,td,th,h1,h2,h3{word-break:keep-all;overflow-wrap:break-word}
-  .wrap{max-width:560px;margin:0 auto;padding:24px 18px 64px}
-  header{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--rule);padding-bottom:14px;margin-bottom:20px}
-  header h1{font-size:18px;font-weight:700;margin:0;letter-spacing:-.3px}
-  header .loc{font-size:13px;color:var(--pencil)}
-  .mode{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--pencil);margin:0 0 18px}
-  .dot{width:8px;height:8px;border-radius:999px;background:var(--pencil);flex:none}
-  .dot.on{background:var(--g)} .dot.cloud{background:var(--amber)}
-  section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:20px 18px;margin-bottom:18px}
-  section h2{font-size:14px;font-weight:600;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
-  label.fld{display:block;font-size:13px;color:var(--pencil);margin:0 0 7px}
-  select,.btn{width:100%;box-sizing:border-box;font-family:var(--ff)}
-  select{padding:12px;border:1px solid var(--rule);border-radius:var(--radius);font-size:16px;background:var(--paper);color:var(--ink)}
-  .btn{margin-top:16px;padding:13px 14px;border:0;border-radius:var(--radius);background:var(--g);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
-  .btn:disabled{opacity:.5;cursor:default}
+  .wrap{max-width:540px;margin:0 auto;padding:28px 20px 72px}
+
+  /* 머리말 — 선 아이콘(열쇠) + 제목 */
+  header{display:flex;align-items:center;gap:11px;padding-bottom:18px;margin-bottom:22px;border-bottom:1px solid var(--rule)}
+  header .ico{width:26px;height:26px;color:var(--g);flex:none}
+  header .tt{display:flex;flex-direction:column;gap:2px}
+  header h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.4px;line-height:1.2}
+  header .loc{font-size:12.5px;color:var(--pencil);letter-spacing:.2px}
+
+  /* 연결 상태 띠 */
+  .mode{display:flex;align-items:center;gap:9px;padding:11px 14px;margin:0 0 20px;
+        background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);font-size:13px;color:var(--ink2)}
+  .dot{width:9px;height:9px;border-radius:999px;background:var(--pencil2);flex:none;position:relative}
+  .dot.on{background:var(--g);box-shadow:0 0 0 3px var(--gl)}
+  .dot.cloud{background:var(--amber);box-shadow:0 0 0 3px #F3ECDD}
+
+  section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:24px 20px;margin-bottom:18px}
+  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+  .sec-h h2{font-size:14px;font-weight:600;margin:0;letter-spacing:-.2px}
+  .sec-h .cnt{font-size:12px;color:var(--pencil2);font-variant-numeric:tabular-nums}
+
+  label.fld{display:block;font-size:12.5px;color:var(--pencil);margin:0 0 8px;letter-spacing:.1px}
+  .selwrap{position:relative}
+  .selwrap::after{content:"";position:absolute;right:14px;top:50%;width:9px;height:9px;margin-top:-5px;
+    border-right:1.6px solid var(--pencil);border-bottom:1.6px solid var(--pencil);transform:rotate(45deg);pointer-events:none}
+  select{width:100%;appearance:none;-webkit-appearance:none;padding:13px 36px 13px 13px;border:1px solid var(--rule);
+    border-radius:var(--radius);font-size:16px;background:var(--paper);color:var(--ink);font-family:var(--ff)}
+  select:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
+
+  .btn{width:100%;margin-top:18px;padding:14px;border:0;border-radius:var(--radius);background:var(--g);color:#fff;
+    font-size:15px;font-weight:600;cursor:pointer;font-family:var(--ff);transition:background .15s ease}
+  .btn:hover{background:var(--gd)} .btn:disabled{opacity:.45;cursor:default}
   .btn.ghost{background:transparent;color:var(--pencil);border:1px solid var(--rule);font-weight:500}
-  .note{font-size:12.5px;color:var(--pencil);line-height:1.7;margin:14px 0 0}
+  .btn.ghost:hover{background:var(--grid)}
+
+  .note{font-size:12.5px;color:var(--pencil);line-height:1.75;margin:16px 0 0}
   .msg{font-size:14px;line-height:1.7;margin-top:14px;min-height:20px}
-  .msg.ok{color:var(--g)}.msg.bad{color:var(--red)}
-  .confirm{margin-top:16px;padding:16px;border:1px solid var(--rule);border-radius:var(--radius);background:var(--wash)}
-  .confirm p{font-size:14px;line-height:1.7;margin:0 0 14px}
-  .confirm .row{display:flex;gap:10px}.confirm .row .btn{margin-top:0}
-  table{width:100%;border-collapse:collapse;font-size:13.5px}
-  th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--rule)}
-  th{color:var(--pencil);font-weight:500;font-size:12.5px}
+  .msg.ok{color:var(--g)} .msg.bad{color:var(--red)}
+
+  .confirm{margin-top:16px;padding:18px;border:1px solid var(--rule);border-left:3px solid var(--g);border-radius:var(--radius);background:var(--wash)}
+  .confirm p{font-size:14px;line-height:1.75;margin:0 0 16px}
+  .confirm .row{display:flex;gap:10px}.confirm .row .btn{margin-top:0;flex:1}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:11px 6px;border-bottom:1px solid var(--grid)}
+  tr:last-child td{border-bottom:0}
+  th{color:var(--pencil);font-weight:500;font-size:12px;letter-spacing:.2px}
   td.rm{font-weight:600}
-  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--rule)}
-  .tag.disp{color:var(--g);border-color:var(--g)}
-  .tag.err{color:var(--red);border-color:var(--red)}
-  .tag.wait{color:var(--amber);border-color:var(--amber)}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--pencil)}
+  .tag::before{content:"";width:6px;height:6px;border-radius:999px;background:currentColor;flex:none}
+  .tag.disp{color:var(--g);border-color:var(--gl);background:var(--gl)}
+  .tag.err{color:var(--red);border-color:#F0D9D6;background:#FBEEEC}
+  .tag.wait{color:var(--amber);border-color:#EFE3CC;background:#FaF4E8}
   .tag.etc{color:var(--pencil)}
-  .mono{font-variant-numeric:tabular-nums}
-  .gate{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:24px 20px;margin-top:30px;text-align:center}
-  .gate a{color:var(--g);font-weight:600}
-  .foot{font-size:12px;color:var(--pencil);line-height:1.7;text-align:center;margin-top:8px}
+  .mono{font-variant-numeric:tabular-nums;letter-spacing:.2px}
+
+  .gate{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:40px 24px;margin-top:40px;text-align:center}
+  .gate .ico{width:30px;height:30px;color:var(--pencil2);margin:0 auto 14px;display:block}
+  .gate p{font-size:14px;line-height:1.7;margin:0 0 14px}
+  .gate a{color:var(--g);font-weight:600;text-decoration:none}
+  .foot{font-size:11.5px;color:var(--pencil2);line-height:1.7;text-align:center;margin-top:10px;letter-spacing:.2px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>키 발급</h1>
-    <span class="loc">운휴원 석모점</span>
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="8" cy="8" r="4.5"/><path d="M11.2 11.2 L20 20"/><path d="M16.5 16.5 L19 14"/><path d="M14 19 L16.5 16.5"/>
+    </svg>
+    <span class="tt"><h1>키 발급</h1><span class="loc">운휴원 석모점</span></span>
   </header>
 
   <div id="gate" class="gate" style="display:none">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <p class="msg">콘솔 로그인이 필요합니다.</p>
-    <p><a href="/console/">콘솔에서 로그인하기</a></p>
+    <p><a href="/console/">콘솔에서 로그인하기 →</a></p>
   </div>
 
   <div id="app" style="display:none">
     <div class="mode"><span class="dot" id="dot"></span><span id="modeTxt">연결 확인 중…</span></div>
 
     <section>
-      <h2>객실 키 발급</h2>
-      <label class="fld" for="room">객실</label>
-      <select id="room"></select>
+      <div class="sec-h"><h2>객실 키 발급</h2></div>
+      <label class="fld" for="room">객실 선택</label>
+      <div class="selwrap"><select id="room"></select></div>
       <button class="btn" id="issueBtn">이 객실 키 발급</button>
       <div class="confirm" id="confirm" style="display:none">
         <p id="confirmTxt"></p>
@@ -85,12 +119,11 @@
     </section>
 
     <section>
-      <h2>최근 발급·상태</h2>
+      <div class="sec-h"><h2>최근 발급·상태</h2><button class="btn ghost" id="refresh" style="width:auto;margin:0;padding:7px 12px;font-size:12.5px">새로고침</button></div>
       <table>
         <thead><tr><th style="width:92px">객실</th><th style="width:96px">상태</th><th>시각</th></tr></thead>
         <tbody id="mon"><tr><td colspan="3" style="color:var(--pencil)">불러오는 중…</td></tr></tbody>
       </table>
-      <button class="btn ghost" id="refresh">새로고침</button>
     </section>
   </div>
 
@@ -126,7 +159,7 @@
     ["404호","e99cf140-3f00-11ed-a982-3f25cb9ff499","404"],
     ["405호","e9c33df0-3f00-11ed-88d2-8da91f7b13da","405"],
     ["406호","e9de18f0-3f00-11ed-a982-3f25cb9ff499","406"],
-    ["407호","ea041780-3f00-11ed-88d2-8da91f7b13da","407"],
+    ["407호","ea041780-3f00-11ed-b08d-95975af12203","407"],
     ["408호","ea2003f0-3f00-11ed-b08d-95975af12203","408"]
   ];
   var $=function(id){return document.getElementById(id);};
