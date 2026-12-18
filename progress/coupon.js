@@ -27,7 +27,7 @@
     '.cpx .tk:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}' +
     '.cpx .tk.pop{animation:cpPop .5s cubic-bezier(.2,1.4,.4,1)}.cpx .tk.pop:after{animation:cpShine .9s .15s ease-out}' +
     '@keyframes cpPop{0%{transform:scale(.96)}60%{transform:scale(1.025)}100%{transform:scale(1)}}@keyframes cpShine{to{transform:translateX(120%)}}' +
-    '.cpx .tk .l{padding:15px 14px 15px 20px}.cpx .tk .tag{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.2px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.18)}' +
+    '.cpx .tk .l{padding:15px 14px 15px 20px}.cpx .tk .cptg{display:inline-block;color:#fff!important;font-size:11.5px;font-weight:600;letter-spacing:.2px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.18)}' +
     '.cpx .tk .nm{font-size:13.5px;margin-top:8px;opacity:.92}.cpx .tk .am{font-size:29px;font-weight:700;line-height:1.3;margin-top:1px;letter-spacing:-.6px}.cpx .tk .am span{font-size:15px;font-weight:500;margin-left:2px}.cpx .tk .bs{font-size:12px;margin-top:4px;opacity:.78;line-height:1.5}' +
     '.cpx .tk .r{border-left:2px dashed rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;padding:0 8px}' +
     '.cpx .tk button{appearance:none;border:0;background:#fff;color:var(--bg);font:inherit;font-weight:700;font-size:15px;padding:11px 0;width:100%;border-radius:20px;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.12)}.cpx .tk button:active{transform:scale(.96)}' +
@@ -64,7 +64,7 @@
     h.push('<div class="dl"><span>' + mmdd(v.마감일) + ' 계약분까지</span><span>' + (v.소멸 ? '이후 소멸됨' : '남은 날 <b>' + leftText(v) + '</b>') + '</span></div>');
     v.쿠폰.forEach(function (c) {
       var dead = c.상태 === '만료';
-      h.push('<div class="tk' + (c.종류 === '코디비' ? '' : ' k2') + (c.받음 && !dead ? ' on' : '') + (dead ? ' dead' : '') + '" data-kind="' + esc(c.종류) + '"><div class="l"><span class="tag">크리스마스 쿠폰</span><div class="nm">' + esc(c.이름) + ' 할인</div><div class="am">−' + won(c.금액) + '<span>원</span></div><div class="bs">이 견적의 ' + (c.종류 === '코디비' ? '코디 운영비' : '현장관리비') + ' ' + won(c.기준) + '원 기준</div></div>' +
+      h.push('<div class="tk' + (c.종류 === '코디비' ? '' : ' k2') + (c.받음 && !dead ? ' on' : '') + (dead ? ' dead' : '') + '" data-kind="' + esc(c.종류) + '"><div class="l"><span class="cptg">크리스마스 쿠폰</span><div class="nm">' + esc(c.이름) + ' 할인</div><div class="am">−' + won(c.금액) + '<span>원</span></div><div class="bs">이 견적의 ' + (c.종류 === '코디비' ? '코디 운영비' : '현장관리비') + ' ' + won(c.기준) + '원 기준</div></div>' +
         '<div class="r">' + (dead ? '기간<br>끝남' : c.받음 ? '<div class="ok">' + CHECK + '받았어요</div>' : (PV ? '<span style="font-size:12.5px">받기 전</span>' : '<button type="button" data-cp="' + esc(c.종류) + '">받기</button>')) + '</div></div>');
     });
     if (!v.소멸 && can.length > 1 && !PV) h.push('<button type="button" class="all" data-cp="*">두 장 한 번에 받기 · −' + won(canSum) + '원</button>');
