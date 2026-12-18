@@ -17,9 +17,12 @@
   html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff)}
   body,p,li,td,th,h1,h2,h3{word-break:keep-all;overflow-wrap:break-word}
   .wrap{max-width:560px;margin:0 auto;padding:24px 18px 64px}
-  header{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--rule);padding-bottom:14px;margin-bottom:22px}
+  header{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--rule);padding-bottom:14px;margin-bottom:20px}
   header h1{font-size:18px;font-weight:700;margin:0;letter-spacing:-.3px}
   header .loc{font-size:13px;color:var(--pencil)}
+  .mode{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--pencil);margin:0 0 18px}
+  .dot{width:8px;height:8px;border-radius:999px;background:var(--pencil);flex:none}
+  .dot.on{background:var(--g)} .dot.cloud{background:var(--amber)}
   section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:20px 18px;margin-bottom:18px}
   section h2{font-size:14px;font-weight:600;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
   label.fld{display:block;font-size:13px;color:var(--pencil);margin:0 0 7px}
@@ -41,6 +44,7 @@
   .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--rule)}
   .tag.disp{color:var(--g);border-color:var(--g)}
   .tag.err{color:var(--red);border-color:var(--red)}
+  .tag.wait{color:var(--amber);border-color:var(--amber)}
   .tag.etc{color:var(--pencil)}
   .mono{font-variant-numeric:tabular-nums}
   .gate{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:24px 20px;margin-top:30px;text-align:center}
@@ -61,6 +65,8 @@
   </div>
 
   <div id="app" style="display:none">
+    <div class="mode"><span class="dot" id="dot"></span><span id="modeTxt">연결 확인 중…</span></div>
+
     <section>
       <h2>객실 키 발급</h2>
       <label class="fld" for="room">객실</label>
@@ -93,117 +99,142 @@
 
 <script>
 (function(){
-  var SB_URL="https://pnqyysuyrovgnmrchrrg.supabase.co";
+  var SB="https://pnqyysuyrovgnmrchrrg.supabase.co";
   var ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBucXl5c3V5cm92Z25tcmNocnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMjE3NjEsImV4cCI6MjEwNzY5Nzc2MX0.9wr00u4CJo-grW2WRBXSTRDg286MDeFKWsbrOqIkcOk";
-  var FN=SB_URL+"/functions/v1/vendit-key";
+  var FN=SB+"/functions/v1/vendit-key";
+  var REST=SB+"/rest/v1";
+  var KIOSK="seokmo";
+  // [방이름, roomId(클라우드용), 방번호(독립용)]
   var ROOMS=[
-    ["101호(VIP실)","5a12bbf0-de5f-11ed-a55f-9d61170819e9"],
-    ["102호(인산리LAKE)","243835e0-e563-11ed-9d02-953cdd2287d2"],
-    ["201호","ae9e82b0-3d5d-11ed-b08d-95975af12203"],
-    ["202호","aeb788f0-3d5d-11ed-b08d-95975af12203"],
-    ["203호","aed06820-3d5d-11ed-a70f-c90af4140eb0"],
-    ["204호","aeee2950-3d5d-11ed-a70f-c90af4140eb0"],
-    ["205호(스파)","af0756a0-3d5d-11ed-88d2-8da91f7b13da"],
-    ["206호(스파)","af27fe00-3d5d-11ed-b08d-95975af12203"],
-    ["207호(스파)","af44adc0-3d5d-11ed-b08d-95975af12203"],
-    ["208호","af602500-3d5d-11ed-9357-0988cb9846cc"],
-    ["301호","b5370c50-3d5d-11ed-a982-3f25cb9ff499"],
-    ["302호","b5519930-3d5d-11ed-88d2-8da91f7b13da"],
-    ["303호","b56b14a0-3d5d-11ed-b08d-95975af12203"],
-    ["304호","b5835790-3d5d-11ed-b08d-95975af12203"],
-    ["401호","e938b130-3f00-11ed-b08d-95975af12203"],
-    ["402호","e9538c30-3f00-11ed-a70f-c90af4140eb0"],
-    ["403호","e97f0900-3f00-11ed-b08d-95975af12203"],
-    ["404호","e99cf140-3f00-11ed-a982-3f25cb9ff499"],
-    ["405호","e9c33df0-3f00-11ed-88d2-8da91f7b13da"],
-    ["406호","e9de18f0-3f00-11ed-a982-3f25cb9ff499"],
-    ["407호","ea041780-3f00-11ed-88d2-8da91f7b13da"],
-    ["408호","ea2003f0-3f00-11ed-b08d-95975af12203"]
+    ["101호(VIP실)","5a12bbf0-de5f-11ed-a55f-9d61170819e9","101"],
+    ["102호(인산리LAKE)","243835e0-e563-11ed-9d02-953cdd2287d2","102"],
+    ["201호","ae9e82b0-3d5d-11ed-b08d-95975af12203","201"],
+    ["202호","aeb788f0-3d5d-11ed-b08d-95975af12203","202"],
+    ["203호","aed06820-3d5d-11ed-a70f-c90af4140eb0","203"],
+    ["204호","aeee2950-3d5d-11ed-a70f-c90af4140eb0","204"],
+    ["205호(스파)","af0756a0-3d5d-11ed-88d2-8da91f7b13da","205"],
+    ["206호(스파)","af27fe00-3d5d-11ed-b08d-95975af12203","206"],
+    ["207호(스파)","af44adc0-3d5d-11ed-b08d-95975af12203","207"],
+    ["208호","af602500-3d5d-11ed-9357-0988cb9846cc","208"],
+    ["301호","b5370c50-3d5d-11ed-a982-3f25cb9ff499","301"],
+    ["302호","b5519930-3d5d-11ed-88d2-8da91f7b13da","302"],
+    ["303호","b56b14a0-3d5d-11ed-b08d-95975af12203","303"],
+    ["304호","b5835790-3d5d-11ed-b08d-95975af12203","304"],
+    ["401호","e938b130-3f00-11ed-b08d-95975af12203","401"],
+    ["402호","e9538c30-3f00-11ed-a70f-c90af4140eb0","402"],
+    ["403호","e97f0900-3f00-11ed-b08d-95975af12203","403"],
+    ["404호","e99cf140-3f00-11ed-a982-3f25cb9ff499","404"],
+    ["405호","e9c33df0-3f00-11ed-88d2-8da91f7b13da","405"],
+    ["406호","e9de18f0-3f00-11ed-a982-3f25cb9ff499","406"],
+    ["407호","ea041780-3f00-11ed-88d2-8da91f7b13da","407"],
+    ["408호","ea2003f0-3f00-11ed-b08d-95975af12203","408"]
   ];
   var $=function(id){return document.getElementById(id);};
 
-  // 콘솔과 같은 출처라 로그인 토큰을 그대로 쓴다
-  function token(){
-    try{
-      var raw=localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token");
-      if(!raw)return null;
-      var s=JSON.parse(raw);
-      return (s&&s.access_token)?s:null;
-    }catch(e){return null;}
-  }
-  function bearer(s){return (s&&s.access_token)?s.access_token:ANON;}
-
-  var ses=token();
-  if(!ses){ $("gate").style.display="block"; return; }
+  function token(){ try{ var s=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token")); return (s&&s.access_token)?s.access_token:null; }catch(e){return null;} }
+  var TOK=token();
+  if(!TOK){ $("gate").style.display="block"; return; }
   $("app").style.display="block";
 
-  // 객실 드롭다운
-  var sel=$("room");
-  ROOMS.forEach(function(r){var o=document.createElement("option");o.value=r[1];o.textContent=r[0];sel.appendChild(o);});
+  function authHdr(){ return {"apikey":ANON,"authorization":"Bearer "+TOK,"content-type":"application/json"}; }
+  function rest(path,opt){ opt=opt||{}; opt.headers=Object.assign(authHdr(),opt.headers||{}); return fetch(REST+path,opt).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){} if(!r.ok)throw new Error((j&&(j.message||j.hint))||("오류 "+r.status)); return j;});}); }
 
-  function post(body){
-    return fetch(FN,{method:"POST",headers:{
-      "content-type":"application/json",
-      "apikey":ANON,
-      "authorization":"Bearer "+bearer(ses)
-    },body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{ok:false,error:"응답 오류 ("+r.status+")"};});});
+  var sel=$("room");
+  ROOMS.forEach(function(r){var o=document.createElement("option");o.value=JSON.stringify({id:r[1],no:r[2],name:r[0]});o.textContent=r[0];sel.appendChild(o);});
+
+  // 모드 판별 — 에이전트 heartbeat 가 최근(60초) 이면 독립, 아니면 클라우드
+  var MODE="cloud";
+  function detectMode(){
+    return rest("/kiosk_beat?kiosk=eq."+KIOSK+"&select=last_seen").then(function(rows){
+      var seen=rows&&rows[0]&&rows[0].last_seen?Date.parse(rows[0].last_seen):0;
+      MODE=(seen&&(Date.now()-seen<60000))?"agent":"cloud";
+    }).catch(function(){ MODE="cloud"; }).then(setModeUI);
   }
+  function setModeUI(){
+    if(MODE==="agent"){ $("dot").className="dot on"; $("modeTxt").textContent="독립 모드 · 석모점 에이전트 연결됨 (벤디트 없이 발급)"; }
+    else{ $("dot").className="dot cloud"; $("modeTxt").textContent="클라우드 모드 · 벤디트 경유로 발급 (에이전트 미연결)"; }
+  }
+
+  function fmtErr(j){ if(!j)return "응답 없음"; if(j.error)return String(j.error).slice(0,160); if(j.errors)return JSON.stringify(j.errors).slice(0,160); return "원인 불명"; }
 
   // 발급
   var issuing=false;
   $("issueBtn").onclick=function(){
-    var name=sel.options[sel.selectedIndex].text;
-    $("confirmTxt").textContent=name+" 키를 발급합니다. 석모점 키오스크에서 카드가 한 장 배출됩니다. 진행할까요?";
-    $("confirm").style.display="block"; $("issueMsg").textContent="";
-    $("issueBtn").disabled=true;
+    var r=JSON.parse(sel.value);
+    var via=MODE==="agent"?"석모점 에이전트로 직접":"벤디트 클라우드 경유로";
+    $("confirmTxt").textContent=r.name+" 키를 "+via+" 발급합니다. 키오스크에서 카드가 한 장 배출됩니다. 진행할까요?";
+    $("confirm").style.display="block"; $("issueMsg").textContent=""; $("issueBtn").disabled=true;
   };
   $("no").onclick=function(){ $("confirm").style.display="none"; $("issueBtn").disabled=false; };
   $("yes").onclick=function(){
     if(issuing)return; issuing=true;
-    var roomId=sel.value, name=sel.options[sel.selectedIndex].text;
+    var r=JSON.parse(sel.value);
     $("confirm").style.display="none";
-    $("issueMsg").className="msg"; $("issueMsg").textContent=name+" 발급 요청 중…";
-    post({roomId:roomId,action:"issueKeyCard",receipt:false}).then(function(j){
-      issuing=false; $("issueBtn").disabled=false;
-      if(j&&j.ok){ $("issueMsg").className="msg ok"; $("issueMsg").textContent=name+" 발급 요청 전송됨 — 키오스크에서 카드가 배출됩니다."; setTimeout(loadMon,1500); }
-      else{ $("issueMsg").className="msg bad"; $("issueMsg").textContent="발급 실패 — "+fmtErr(j); }
+    $("issueMsg").className="msg"; $("issueMsg").textContent=r.name+" 발급 요청 중…";
+    var p = MODE==="agent" ? issueAgent(r) : issueCloud(r);
+    p.then(function(ok){ issuing=false; $("issueBtn").disabled=false;
+      if(ok.ok){ $("issueMsg").className="msg ok"; $("issueMsg").textContent=r.name+" "+ok.msg; setTimeout(loadMon,1500); }
+      else{ $("issueMsg").className="msg bad"; $("issueMsg").textContent="발급 실패 — "+ok.msg; }
     }).catch(function(e){ issuing=false; $("issueBtn").disabled=false; $("issueMsg").className="msg bad"; $("issueMsg").textContent="발급 실패 — "+String(e&&e.message||e); });
   };
-  function fmtErr(j){
-    if(!j)return "응답 없음";
-    if(j.error)return String(j.error).slice(0,160);
-    if(j.errors)return JSON.stringify(j.errors).slice(0,160);
-    return "원인 불명";
+  function issueCloud(r){
+    return fetch(FN,{method:"POST",headers:authHdr(),body:JSON.stringify({roomId:r.id,action:"issueKeyCard",receipt:false})})
+      .then(function(x){return x.json();}).then(function(j){ return j&&j.ok?{ok:true,msg:"발급 요청 전송됨(클라우드) — 카드가 배출됩니다."}:{ok:false,msg:fmtErr(j)}; });
+  }
+  function issueAgent(r){
+    // kiosk_cmd 에 명령 1건 넣고 상태를 지켜본다
+    return rest("/kiosk_cmd",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({kiosk:KIOSK,room:r.no,action:"issue"})})
+      .then(function(rows){ var id=rows&&rows[0]&&rows[0].id; if(!id)throw new Error("명령 등록 실패"); return waitCmd(id); });
+  }
+  function waitCmd(id){
+    var t0=Date.now();
+    return new Promise(function(res,rej){
+      (function poll(){
+        setTimeout(function(){
+          rest("/kiosk_cmd?id=eq."+id+"&select=status,result").then(function(rows){
+            var c=rows&&rows[0];
+            if(c&&c.status==="done")return res({ok:true,msg:"발급 완료(에이전트) — 카드가 배출됩니다."});
+            if(c&&c.status==="error")return res({ok:false,msg:"에이전트 오류 — "+(c.result||"원인 불명")});
+            if(Date.now()-t0>30000)return res({ok:false,msg:"응답 지연 — 에이전트·인터넷 연결을 확인해 주세요."});
+            poll();
+          }).catch(function(e){ if(Date.now()-t0>30000)rej(e); else poll(); });
+        },2000);
+      })();
+    });
   }
 
-  // 모니터링 — 벤디트 알림 구조를 그대로 가져와 보여 준다
-  function rel(ms){
-    var d=Math.max(0,Date.now()-ms), m=Math.floor(d/60000);
-    if(m<1)return "방금"; if(m<60)return m+"분 전";
-    var h=Math.floor(m/60); if(h<24)return h+"시간 전";
-    var dt=new Date(ms); return (dt.getMonth()+1)+"/"+dt.getDate()+" "+String(dt.getHours()).padStart(2,"0")+":"+String(dt.getMinutes()).padStart(2,"0");
-  }
-  function tag(t){
-    if(t==="KEY_CARD_DISPENSE")return '<span class="tag disp">발급</span>';
-    if(/ERROR|FAIL|실패|오류/i.test(t||""))return '<span class="tag err">오류</span>';
-    return '<span class="tag etc">'+(t||"-")+'</span>';
-  }
+  // 모니터링
+  function rel(ms){ var d=Math.max(0,Date.now()-ms),m=Math.floor(d/60000); if(m<1)return "방금"; if(m<60)return m+"분 전"; var h=Math.floor(m/60); if(h<24)return h+"시간 전"; var dt=new Date(ms); return (dt.getMonth()+1)+"/"+dt.getDate()+" "+String(dt.getHours()).padStart(2,"0")+":"+String(dt.getMinutes()).padStart(2,"0"); }
+  function tagDisp(){return '<span class="tag disp">발급</span>';}
+  function tagErr(){return '<span class="tag err">오류</span>';}
+  function tagWait(){return '<span class="tag wait">대기</span>';}
   function loadMon(){
-    post({mode:"status"}).then(function(j){
-      var tb=$("mon");
-      if(!j||!j.ok||!Array.isArray(j.items)){
-        tb.innerHTML='<tr><td colspan="3" style="color:var(--pencil)">모니터링은 함수 업데이트 후 표시됩니다 ('+fmtErr(j)+')</td></tr>';
-        return;
-      }
-      if(!j.items.length){ tb.innerHTML='<tr><td colspan="3" style="color:var(--pencil)">최근 기록 없음</td></tr>'; return; }
-      tb.innerHTML=j.items.slice(0,20).map(function(n){
-        var at=typeof n.createdAt==="number"?n.createdAt:Date.parse(n.createdAt);
-        return '<tr><td class="rm">'+(n.objective||"-")+'</td><td>'+tag(n.template)+'</td><td class="mono" style="color:var(--pencil)">'+rel(at)+'</td></tr>';
-      }).join("");
-    }).catch(function(e){ $("mon").innerHTML='<tr><td colspan="3" style="color:var(--pencil)">불러오지 못함 — '+String(e&&e.message||e).slice(0,80)+'</td></tr>'; });
+    if(MODE==="agent"){
+      rest("/kiosk_cmd?kiosk=eq."+KIOSK+"&order=created_at.desc&limit=20&select=room,status,created_at,result").then(function(rows){
+        var tb=$("mon");
+        if(!rows||!rows.length){ tb.innerHTML='<tr><td colspan="3" style="color:var(--pencil)">최근 기록 없음</td></tr>'; return; }
+        tb.innerHTML=rows.map(function(c){
+          var tg=c.status==="done"?tagDisp():(c.status==="error"?tagErr():tagWait());
+          return '<tr><td class="rm">'+(c.room||"-")+'호</td><td>'+tg+'</td><td class="mono" style="color:var(--pencil)">'+rel(Date.parse(c.created_at))+'</td></tr>';
+        }).join("");
+      }).catch(function(e){ $("mon").innerHTML='<tr><td colspan="3" style="color:var(--pencil)">불러오지 못함 — '+String(e&&e.message||e).slice(0,80)+'</td></tr>'; });
+    }else{
+      fetch(FN,{method:"POST",headers:authHdr(),body:JSON.stringify({mode:"status"})}).then(function(x){return x.json();}).then(function(j){
+        var tb=$("mon");
+        if(!j||!j.ok||!Array.isArray(j.items)){ tb.innerHTML='<tr><td colspan="3" style="color:var(--pencil)">모니터링은 함수 업데이트(v4) 후 표시됩니다</td></tr>'; return; }
+        if(!j.items.length){ tb.innerHTML='<tr><td colspan="3" style="color:var(--pencil)">최근 기록 없음</td></tr>'; return; }
+        tb.innerHTML=j.items.slice(0,20).map(function(n){
+          var at=typeof n.createdAt==="number"?n.createdAt:Date.parse(n.createdAt);
+          var tg=n.template==="KEY_CARD_DISPENSE"?tagDisp():(/ERROR|FAIL|실패|오류/i.test(n.template||"")?tagErr():'<span class="tag etc">'+(n.template||"-")+'</span>');
+          return '<tr><td class="rm">'+(n.objective||"-")+'</td><td>'+tg+'</td><td class="mono" style="color:var(--pencil)">'+rel(at)+'</td></tr>';
+        }).join("");
+      }).catch(function(e){ $("mon").innerHTML='<tr><td colspan="3" style="color:var(--pencil)">불러오지 못함 — '+String(e&&e.message||e).slice(0,80)+'</td></tr>'; });
+    }
   }
   $("refresh").onclick=loadMon;
-  loadMon(); setInterval(loadMon,20000);
+
+  detectMode().then(loadMon);
+  setInterval(function(){ detectMode().then(loadMon); },20000);
 })();
 </script>
 </body>
