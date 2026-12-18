@@ -22,14 +22,17 @@
     '.cpx .rib{height:4px;background:linear-gradient(#1F5E2E 0 2px,#fff 2px 3px,#9E2A2B 3px 4px)}' +
     '.cpx .hd{padding:18px 16px 4px}.cpx .hd small{display:block;font-size:12.5px;color:#5F645B;letter-spacing:.2px}.cpx .hd h2{font-size:19px;line-height:1.45;font-weight:700;color:#1C1F1B;margin:4px 0 0}' +
     '.cpx .dl{display:flex;gap:14px;padding:8px 16px 2px;font-size:13px;color:#5F645B}.cpx .dl b{color:#9E2A2B;font-weight:700}' +
-    '.cpx .tk{display:grid;grid-template-columns:1fr 88px;margin:12px 16px 0;border:1px solid #DCDFD8;border-radius:4px;position:relative;transition:border-color .3s,background .3s}' +
-    '.cpx .tk .l{padding:14px 14px 13px}.cpx .tk .nm{font-size:13.5px;color:#5F645B}.cpx .tk .am{font-size:24px;font-weight:700;line-height:1.35;margin-top:2px;letter-spacing:-.4px}.cpx .tk .am span{font-size:14px;font-weight:500;margin-left:2px}.cpx .tk .bs{font-size:12px;color:#8E9389;margin-top:2px}' +
-    '.cpx .tk .r{border-left:1px dashed #C9CDC4;display:flex;align-items:center;justify-content:center;position:relative}' +
-    '.cpx .tk .r:before,.cpx .tk .r:after{content:"";position:absolute;left:-7px;width:12px;height:12px;border-radius:50%;background:#fff;border:1px solid #DCDFD8}.cpx .tk .r:before{top:-7px;border-top-color:#fff}.cpx .tk .r:after{bottom:-7px;border-bottom-color:#fff}' +
-    '.cpx .tk button{appearance:none;border:1px solid #1F5E2E;background:#fff;color:#1F5E2E;font:inherit;font-weight:700;font-size:15px;padding:10px 0;width:64px;border-radius:4px;cursor:pointer}' +
-    '.cpx .tk.on{border-color:#1F5E2E;background:#F3F6F1}.cpx .tk.on .r{border-left-color:#1F5E2E}.cpx .tk.on .am{color:#1F5E2E}' +
-    '.cpx .tk .ok{display:flex;flex-direction:column;align-items:center;gap:2px;color:#1F5E2E;font-size:13px;font-weight:700}.cpx .tk .ok svg{width:26px;height:26px;stroke:#1F5E2E}' +
-    '.cpx .tk.dead{opacity:.55}.cpx .tk.dead .r{font-size:12.5px;color:#5F645B;text-align:center;line-height:1.4}' +
+    '.cpx .tk{--bg:#1F5E2E;--sx:92px;display:grid;grid-template-columns:1fr var(--sx);margin:14px 16px 0;border-radius:10px;position:relative;color:#fff;background:var(--bg);filter:drop-shadow(0 2px 3px rgba(31,94,46,.22));-webkit-mask:radial-gradient(circle 9px at 0 50%,#0000 96%,#000),radial-gradient(circle 9px at 100% 50%,#0000 96%,#000),radial-gradient(circle 8px at calc(100% - var(--sx)) 0,#0000 96%,#000),radial-gradient(circle 8px at calc(100% - var(--sx)) 100%,#0000 96%,#000);-webkit-mask-composite:source-in;mask:radial-gradient(circle 9px at 0 50%,#0000 96%,#000),radial-gradient(circle 9px at 100% 50%,#0000 96%,#000),radial-gradient(circle 8px at calc(100% - var(--sx)) 0,#0000 96%,#000),radial-gradient(circle 8px at calc(100% - var(--sx)) 100%,#0000 96%,#000);mask-composite:intersect;overflow:hidden;transition:transform .25s}' +
+    '.cpx .tk.k2{--bg:#9E2A2B}.cpx .tk.k2{filter:drop-shadow(0 2px 3px rgba(158,42,43,.22))}' +
+    '.cpx .tk:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}' +
+    '.cpx .tk.pop{animation:cpPop .5s cubic-bezier(.2,1.4,.4,1)}.cpx .tk.pop:after{animation:cpShine .9s .15s ease-out}' +
+    '@keyframes cpPop{0%{transform:scale(.96)}60%{transform:scale(1.025)}100%{transform:scale(1)}}@keyframes cpShine{to{transform:translateX(120%)}}' +
+    '.cpx .tk .l{padding:15px 14px 15px 20px}.cpx .tk .tag{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.2px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.18)}' +
+    '.cpx .tk .nm{font-size:13.5px;margin-top:8px;opacity:.92}.cpx .tk .am{font-size:29px;font-weight:700;line-height:1.3;margin-top:1px;letter-spacing:-.6px}.cpx .tk .am span{font-size:15px;font-weight:500;margin-left:2px}.cpx .tk .bs{font-size:12px;margin-top:4px;opacity:.78;line-height:1.5}' +
+    '.cpx .tk .r{border-left:2px dashed rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;padding:0 8px}' +
+    '.cpx .tk button{appearance:none;border:0;background:#fff;color:var(--bg);font:inherit;font-weight:700;font-size:15px;padding:11px 0;width:100%;border-radius:20px;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.12)}.cpx .tk button:active{transform:scale(.96)}' +
+    '.cpx .tk .ok{display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;font-size:13px;font-weight:700}.cpx .tk .ok svg{width:28px;height:28px;stroke:#fff}' +
+    '.cpx .tk.dead{--bg:#9AA096;filter:none}.cpx .tk.dead .r{font-size:12.5px;text-align:center;line-height:1.4}' +
     '.cpx .all{display:block;margin:14px 16px 0;width:calc(100% - 32px);appearance:none;border:0;background:#1F5E2E;color:#fff;font:inherit;font-size:16px;font-weight:700;padding:15px;border-radius:4px;cursor:pointer}' +
     '.cpx .all[disabled]{background:#DCDFD8;color:#5F645B;cursor:default}' +
         // 2026-12-15 대표 「UX 깨진다」: 고객 페이지 자체 .sum(3칸 격자·칸마다 왼쪽 선) 규칙과 이름이 겹쳐 합계 줄이 찌그러졌다 → 쿠폰 전용 이름(cps)으로 분리
@@ -61,8 +64,8 @@
     h.push('<div class="dl"><span>' + mmdd(v.마감일) + ' 계약분까지</span><span>' + (v.소멸 ? '이후 소멸됨' : '남은 날 <b>' + leftText(v) + '</b>') + '</span></div>');
     v.쿠폰.forEach(function (c) {
       var dead = c.상태 === '만료';
-      h.push('<div class="tk' + (c.받음 && !dead ? ' on' : '') + (dead ? ' dead' : '') + '" data-kind="' + esc(c.종류) + '"><div class="l"><div class="nm">' + esc(c.이름) + ' 할인</div><div class="am">−' + won(c.금액) + '<span>원</span></div><div class="bs">이 견적의 ' + (c.종류 === '코디비' ? '코디 운영비' : '현장관리비') + ' ' + won(c.기준) + '원 기준</div></div>' +
-        '<div class="r">' + (dead ? '기간<br>끝남' : c.받음 ? '<div class="ok">' + CHECK + '받음</div>' : (PV ? '<span style="font-size:12.5px;color:#5F645B">받기 전</span>' : '<button type="button" data-cp="' + esc(c.종류) + '">받기</button>')) + '</div></div>');
+      h.push('<div class="tk' + (c.종류 === '코디비' ? '' : ' k2') + (c.받음 && !dead ? ' on' : '') + (dead ? ' dead' : '') + '" data-kind="' + esc(c.종류) + '"><div class="l"><span class="tag">크리스마스 쿠폰</span><div class="nm">' + esc(c.이름) + ' 할인</div><div class="am">−' + won(c.금액) + '<span>원</span></div><div class="bs">이 견적의 ' + (c.종류 === '코디비' ? '코디 운영비' : '현장관리비') + ' ' + won(c.기준) + '원 기준</div></div>' +
+        '<div class="r">' + (dead ? '기간<br>끝남' : c.받음 ? '<div class="ok">' + CHECK + '받았어요</div>' : (PV ? '<span style="font-size:12.5px">받기 전</span>' : '<button type="button" data-cp="' + esc(c.종류) + '">받기</button>')) + '</div></div>');
     });
     if (!v.소멸 && can.length > 1 && !PV) h.push('<button type="button" class="all" data-cp="*">두 장 한 번에 받기 · −' + won(canSum) + '원</button>');
     if (m.합계전) {
@@ -80,6 +83,7 @@
     var to = v.합계후 || (v.견적 && v.견적.합계전) || 0;
     if (animate && prev !== to) countTo(document.getElementById('cpFin'), prev, to); else { var f = document.getElementById('cpFin'); if (f) f.textContent = won(to); }
     shownTotal = to;
+    if (animate) Array.prototype.forEach.call(el.querySelectorAll('.tk.on'), function (x) { x.classList.add('pop'); });
   }
   function bind(el) {
     el.addEventListener('click', function (e) {
