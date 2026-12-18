@@ -1,5 +1,5 @@
 {
- "때": "2026-12-16 18:31",
+ "때": "2026-12-18 09:47",
  "키": true,
  "단지": "A10027118",
  "결과": {
@@ -151,20 +151,7 @@
    }
   },
   "AptIndvdlzManageCostServiceV3/getHsmpHotWaterCostInfoV3": {
-   "response": {
-    "body": {
-     "item": {
-      "kaptCode": "A10027118",
-      "kaptName": "경희궁자이2단지 아파트",
-      "waterHotC": "0",
-      "waterHotP": "0"
-     }
-    },
-    "header": {
-     "resultCode": "00",
-     "resultMsg": "NORMAL SERVICE."
-    }
-   }
+   "오류": "Remote end closed connection without response"
   },
   "AptIndvdlzManageCostServiceV3/getHsmpElectricityCostInfoV3": {
    "response": {
@@ -183,36 +170,10 @@
    }
   },
   "AptIndvdlzManageCostServiceV3/getHsmpWaterCostInfoV3": {
-   "response": {
-    "body": {
-     "item": {
-      "kaptCode": "A10027118",
-      "kaptName": "경희궁자이2단지 아파트",
-      "waterCoolC": "3068910",
-      "waterCoolP": "26041860"
-     }
-    },
-    "header": {
-     "resultCode": "00",
-     "resultMsg": "NORMAL SERVICE."
-    }
-   }
+   "오류": "Remote end closed connection without response"
   },
   "AptIndvdlzManageCostServiceV3/getHsmpGasRentalFeeInfoV3": {
-   "response": {
-    "body": {
-     "item": {
-      "kaptCode": "A10027118",
-      "kaptName": "경희궁자이2단지 아파트",
-      "gasC": "0",
-      "gasP": "0"
-     }
-    },
-    "header": {
-     "resultCode": "00",
-     "resultMsg": "NORMAL SERVICE."
-    }
-   }
+   "오류": "Remote end closed connection without response"
   }
  }
 }
