@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>운휴원 석모점 · 무인 체크인</title>
+<link rel="icon" href="/console/icons/icon-192.png">
+<link rel="stylesheet" href="/assets/jj-tokens.css">
+<style>
+  /* 집지니 하우스 스타일(흰 종이·먹색·연필색·가는 선·초록, IBM Plex Sans KR, 4px) 위에서
+     키오스크용으로 글씨·누름 영역을 크게. 상자·알약·금색·그라데이션 장식 없음. */
+  :root{
+    --paper:var(--jj-paper,#fff); --ink:var(--jj-ink,#1C1F1B); --ink2:var(--jj-ink-2,#2E322C);
+    --pencil:var(--jj-pencil,#6B7067); --pencil2:var(--jj-pencil-2,#8E9389);
+    --rule:var(--jj-rule,#DCDFD8); --grid:var(--jj-grid,#EEF0EB); --wash:var(--jj-wash,#F6F7F4);
+    --g:var(--jj-g,#1F5E2E); --gl:var(--jj-gl,#EAF2E6); --gd:var(--jj-gd,#164421);
+    --red:var(--jj-red,#B42318); --amber:var(--jj-amber,#9A5B00); --radius:var(--jj-radius,4px);
+    --ff:var(--jjf,"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);
+    font-family:var(--ff);-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased;
+    touch-action:manipulation}
+  body,p,h1,h2,h3,span,div,td,th{word-break:keep-all;overflow-wrap:break-word}
+
+  .screen{position:fixed;inset:0;display:none;flex-direction:column}
+  .screen.on{display:flex}
+
+  /* 안쪽 폭 제한 — 큰 화면에서도 가운데 정렬 */
+  .inner{width:100%;max-width:720px;margin:0 auto;padding:0 40px}
+
+  /* 숨은 관리자 진입 — 좌상단 구석을 5회 연속 탭 */
+  .corner{position:fixed;top:0;left:0;width:92px;height:92px;z-index:50}
+
+  /* ───────── 대기(유휴) 화면 ───────── */
+  #idle{align-items:center;justify-content:center;text-align:center;cursor:pointer;background:var(--paper)}
+  #idle .mark{width:72px;height:72px;color:var(--g);margin:0 auto 34px;display:block}
+  #idle .loc{font-size:var(--jj-fs-lg,19px);color:var(--pencil);letter-spacing:.4px;margin:0 0 10px}
+  #idle h1{font-size:46px;font-weight:700;margin:0 0 40px;letter-spacing:-.8px;text-wrap:balance;line-height:1.25}
+  #idle .cta{display:inline-flex;align-items:center;gap:14px;font-size:24px;font-weight:600;color:var(--ink)}
+  #idle .cta .touch{width:34px;height:34px;color:var(--g)}
+  #idle .tap{font-size:16px;color:var(--pencil2);margin-top:44px;letter-spacing:.3px}
+  @keyframes jj-breathe{0%,100%{opacity:.4}50%{opacity:1}}
+  #idle .cta .touch{animation:jj-breathe 2.6s ease-in-out infinite}
+
+  /* ───────── 공통 머리말(진행 화면) ───────── */
+  .top{flex:none;display:flex;align-items:center;gap:16px;padding:26px 40px 0}
+  .top .back{display:inline-flex;align-items:center;gap:9px;min-height:var(--jj-hit,44px);padding:10px 18px 10px 12px;
+    border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);color:var(--ink);
+    font-family:var(--ff);font-size:17px;font-weight:500;cursor:pointer}
+  .top .back:active{background:var(--grid)}
+  .top .back svg{width:20px;height:20px;color:var(--pencil)}
+  .top .spacer{flex:1}
+  .top .loc{font-size:15px;color:var(--pencil);letter-spacing:.3px}
+
+  .body{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:auto}
+
+  .head{text-align:center;margin:0 0 22px}
+  .head h2{font-size:34px;font-weight:700;margin:0 0 10px;letter-spacing:-.6px;text-wrap:balance}
+  .head p{font-size:19px;color:var(--pencil);margin:0;line-height:1.6}
+
+  /* 입력 표시 */
+  .disp{font-size:58px;font-weight:600;letter-spacing:16px;font-variant-numeric:tabular-nums;
+    text-align:center;min-height:74px;padding:4px 0 14px;margin:0 auto 6px;max-width:420px;
+    border-bottom:2px solid var(--rule)}
+  .disp .ph{color:var(--pencil2);letter-spacing:16px}
+  .msg{text-align:center;font-size:18px;line-height:1.6;min-height:26px;margin:4px 0 20px}
+  .msg.bad{color:var(--red)} .msg.ok{color:var(--g)}
+
+  /* 키패드 — 큰 터치 */
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:480px;margin:0 auto;width:100%}
+  .key{min-height:84px;font-size:32px;font-weight:600;border:1px solid var(--rule);border-radius:var(--radius);
+    background:var(--paper);color:var(--ink);cursor:pointer;font-family:var(--ff)}
+  .key:active{background:var(--grid)}
+  .key.go{background:var(--g);color:#fff;border-color:var(--g)}
+  .key.go:active{background:var(--gd)}
+  .key.go:disabled{opacity:.4}
+  .key.del{color:var(--pencil);font-size:22px;font-weight:500}
+
+  .subfoot{flex:none;text-align:center;padding:16px 40px 30px}
+  .linkbtn{display:inline-block;min-height:var(--jj-hit,44px);padding:12px 20px;border:0;background:transparent;
+    color:var(--pencil);font-family:var(--ff);font-size:16px;cursor:pointer;text-decoration:underline;
+    text-underline-offset:3px;text-decoration-color:var(--rule)}
+  .linkbtn:active{color:var(--ink)}
+
+  /* ───────── 안내/결과 화면 공통 ───────── */
+  .panel{text-align:center;max-width:560px;margin:0 auto}
+  .panel .mark{width:58px;height:58px;margin:0 auto 26px;display:block}
+  .panel .mark.g{color:var(--g)} .panel .mark.a{color:var(--amber)} .panel .mark.p{color:var(--pencil)}
+  .panel h2{font-size:32px;font-weight:700;margin:0 0 16px;letter-spacing:-.5px;text-wrap:balance}
+  .panel p{font-size:20px;color:var(--ink2);line-height:1.75;margin:0 0 14px}
+  .panel .rm{font-size:40px;font-weight:700;color:var(--g);margin:0 0 10px;letter-spacing:-.5px}
+  .panel .small{font-size:16px;color:var(--pencil)}
+  .panel .phone{font-size:30px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;
+    letter-spacing:.5px;margin:18px 0}
+  .btnrow{display:flex;gap:16px;justify-content:center;margin-top:30px}
+  .bigbtn{min-height:68px;padding:0 40px;border:1px solid var(--rule);border-radius:var(--radius);
+    background:var(--paper);color:var(--ink);font-family:var(--ff);font-size:19px;font-weight:600;cursor:pointer}
+  .bigbtn:active{background:var(--grid)}
+  .bigbtn.pri{background:var(--g);color:#fff;border-color:var(--g)}
+  .bigbtn.pri:active{background:var(--gd)}
+
+  /* ───────── 관리자 패널 ───────── */
+  #admin .body{justify-content:flex-start;padding-top:8px}
+  .mode{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;margin:0 auto 22px;
+    background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);font-size:15px;color:var(--ink2)}
+  .dot{width:10px;height:10px;border-radius:999px;background:var(--pencil2);flex:none}
+  .dot.on{background:var(--g);box-shadow:0 0 0 3px var(--gl)}
+  .dot.cloud{background:var(--amber);box-shadow:0 0 0 3px #F3ECDD}
+  .admgrid{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start;max-width:860px;margin:0 auto;width:100%}
+  @media (max-width:760px){.admgrid{grid-template-columns:1fr;gap:24px}}
+  .col h3{font-size:16px;font-weight:600;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--rule);
+    display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .col h3 .hint{font-size:13px;color:var(--pencil2);font-weight:400}
+  .admin-note{font-size:14px;color:var(--pencil);line-height:1.7;margin:14px 0 0}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:11px 6px;border-bottom:1px solid var(--grid)}
+  tr:last-child td{border-bottom:0}
+  th{color:var(--pencil);font-weight:500;font-size:13px}
+  td.rm{font-weight:600;font-variant-numeric:tabular-nums}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--pencil)}
+  .tag::before{content:"";width:6px;height:6px;border-radius:999px;background:currentColor;flex:none}
+  .tag.disp{color:var(--g);border-color:var(--gl);background:var(--gl)}
+  .tag.err{color:var(--red);border-color:#F0D9D6;background:#FBEEEC}
+  .tag.wait{color:var(--amber);border-color:#EFE3CC;background:#FAF4E8}
+  .mono{font-variant-numeric:tabular-nums;color:var(--pencil)}
+</style>
+</head>
+<body>
+
+<!-- 숨은 관리자 진입: 좌상단 구석 5회 연속 탭 -->
+<div class="corner" id="corner" aria-hidden="true"></div>
+
+<!-- ───────── 1) 대기(유휴) ───────── -->
+<div class="screen on" id="idle">
+  <div class="inner">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 20V7a1 1 0 0 1 .7-.95l9-2.86a1 1 0 0 1 1.3.95V20"/><path d="M14 20V5.5"/>
+      <path d="M3 20h18"/><circle cx="11" cy="12.5" r="1"/>
+    </svg>
+    <p class="loc">운휴원 석모점</p>
+    <h1>무인 체크인</h1>
+    <div class="cta">
+      <svg class="touch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V8.5a1.5 1.5 0 0 1 3 0V11"/>
+        <path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11a1.5 1.5 0 0 1 3 0v3a6 6 0 0 1-6 6h-2.5a5 5 0 0 1-3.6-1.5L4 15.8a1.5 1.5 0 0 1 2.3-1.9L8 15.5V11"/>
+      </svg>
+      <span>체크인하려면 화면을 터치하세요</span>
+    </div>
+    <p class="tap">예약하신 번호로 바로 입실할 수 있습니다</p>
+  </div>
+</div>
+
+<!-- ───────── 2) 셀프 체크인(예약번호) ───────── -->
+<div class="screen" id="checkin">
+  <div class="top">
+    <button class="back" data-go="idle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>처음으로</button>
+    <div class="spacer"></div><span class="loc">운휴원 석모점</span>
+  </div>
+  <div class="body">
+    <div class="inner">
+      <div class="head">
+        <h2>셀프 체크인</h2>
+        <p>문자로 받으신 예약번호 네 자리를 누르세요</p>
+      </div>
+      <div class="disp" id="ciDisp"></div>
+      <div class="msg" id="ciMsg"></div>
+      <div class="pad" id="ciPad">
+        <button class="key">1</button><button class="key">2</button><button class="key">3</button>
+        <button class="key">4</button><button class="key">5</button><button class="key">6</button>
+        <button class="key">7</button><button class="key">8</button><button class="key">9</button>
+        <button class="key del" data-act="del">지움</button><button class="key">0</button>
+        <button class="key go" data-act="go">입실</button>
+      </div>
+    </div>
+  </div>
+  <div class="subfoot">
+    <button class="linkbtn" data-go="reissue">카드를 잃어버렸거나 다시 받아야 하나요?</button>
+  </div>
+</div>
+
+<!-- ───────── 처리 중 / 결과 안내 ───────── -->
+<div class="screen" id="result">
+  <div class="top">
+    <button class="back" data-go="idle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>처음으로</button>
+    <div class="spacer"></div><span class="loc">운휴원 석모점</span>
+  </div>
+  <div class="body">
+    <div class="inner"><div class="panel" id="resultPanel"></div></div>
+  </div>
+</div>
+
+<!-- ───────── 3) 카드 재발급 안내 ───────── -->
+<div class="screen" id="reissue">
+  <div class="top">
+    <button class="back" data-go="checkin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>뒤로</button>
+    <div class="spacer"></div><span class="loc">운휴원 석모점</span>
+  </div>
+  <div class="body">
+    <div class="inner">
+      <div class="panel">
+        <svg class="mark p" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 10h18"/><path d="M7 14h5"/>
+        </svg>
+        <h2>카드 재발급 안내</h2>
+        <p>이미 체크인하셨다면, 같은 예약번호를 다시 눌러<br>카드를 한 장 더 받을 수 있습니다.</p>
+        <p class="small">카드를 분실하셨거나 문이 열리지 않으면<br>아래 번호로 연락 주세요. 바로 도와드립니다.</p>
+        <p class="phone" id="rsPhone">010-9806-0422</p>
+        <div class="btnrow">
+          <button class="bigbtn" data-go="checkin">예약번호 다시 입력</button>
+          <button class="bigbtn pri" data-go="idle">처음으로</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────── 4a) 관리자 PIN ───────── -->
+<div class="screen" id="pin">
+  <div class="top">
+    <button class="back" data-go="idle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>나가기</button>
+    <div class="spacer"></div><span class="loc">관리자</span>
+  </div>
+  <div class="body">
+    <div class="inner">
+      <div class="head">
+        <h2>관리자 인증</h2>
+        <p>관리자 PIN을 입력하세요</p>
+      </div>
+      <div class="disp" id="pinDisp"></div>
+      <div class="msg" id="pinMsg"></div>
+      <div class="pad" id="pinPad">
+        <button class="key">1</button><button class="key">2</button><button class="key">3</button>
+        <button class="key">4</button><button class="key">5</button><button class="key">6</button>
+        <button class="key">7</button><button class="key">8</button><button class="key">9</button>
+        <button class="key del" data-act="del">지움</button><button class="key">0</button>
+        <button class="key go" data-act="go">확인</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────── 4b) 관리자 패널 ───────── -->
+<div class="screen" id="admin">
+  <div class="top">
+    <button class="back" data-go="idle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>관리자 종료</button>
+    <div class="spacer"></div><span class="loc">관리자 · 석모점 키오스크</span>
+  </div>
+  <div class="body">
+    <div class="inner" style="max-width:900px">
+      <div style="text-align:center"><span class="mode"><span class="dot" id="admDot"></span><span id="admMode">연결 확인 중…</span></span></div>
+      <div class="admgrid">
+        <div class="col">
+          <h3>방번호 직접 발급 <span class="hint">일반 · 마스터 겸용</span></h3>
+          <div class="disp" id="rmDisp" style="font-size:44px;letter-spacing:12px;min-height:60px"></div>
+          <div class="msg" id="rmMsg" style="min-height:22px;margin:2px 0 14px"></div>
+          <div class="pad" id="rmPad" style="max-width:none;gap:12px">
+            <button class="key">1</button><button class="key">2</button><button class="key">3</button>
+            <button class="key">4</button><button class="key">5</button><button class="key">6</button>
+            <button class="key">7</button><button class="key">8</button><button class="key">9</button>
+            <button class="key del" data-act="del">지움</button><button class="key">0</button>
+            <button class="key go" data-act="go">발급</button>
+          </div>
+          <p class="admin-note">입력한 방번호로 카드를 한 장 배출합니다. 마스터키도 정해진 방번호값을
+            그대로 입력하면 같은 방식으로 발급됩니다. (도어락에 등록된 객실·퇴실 정보로 열립니다.)</p>
+        </div>
+        <div class="col">
+          <h3>최근 발급 기록 <button class="linkbtn" id="admRefresh" style="padding:6px 10px;font-size:13px;min-height:auto">새로고침</button></h3>
+          <table>
+            <thead><tr><th style="width:92px">방번호</th><th style="width:96px">상태</th><th>시각</th></tr></thead>
+            <tbody id="admMon"><tr><td colspan="3" style="color:var(--pencil)">불러오는 중…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // ───────── 연동 설정 (기존 파일들과 동일) ─────────
+  var SB   = "https://pnqyysuyrovgnmrchrrg.supabase.co";
+  var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBucXl5c3V5cm92Z25tcmNocnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMjE3NjEsImV4cCI6MjEwNzY5Nzc2MX0.9wr00u4CJo-grW2WRBXSTRDg286MDeFKWsbrOqIkcOk";
+  var CHECKIN = SB + "/functions/v1/checkin";  // 셀프 체크인(예약번호 → 발급): checkin/screen 과 동일 경로
+  var REST    = SB + "/rest/v1";                // 독립모드 발급: kiosk_cmd 큐 (console/vendit 과 동일)
+  var KIOSK   = "seokmo";
+
+  // 관리자 PIN — 하드코딩 금지.
+  // 운영 중에는 이 키오스크 PC에서 한 번만 설정하면 됩니다(브라우저 콘솔):
+  //   localStorage.setItem("jj_kiosk_admin_pin", "원하는PIN")
+  // 설정값이 없으면 아래 자리표시자를 사용합니다. 반드시 설치 시 바꾸세요.
+  var ADMIN_PIN_PLACEHOLDER = "0000"; // TODO: 설치 시 localStorage 설정값으로 교체
+  function adminPin(){ try{ return localStorage.getItem("jj_kiosk_admin_pin") || ADMIN_PIN_PLACEHOLDER; }catch(e){ return ADMIN_PIN_PLACEHOLDER; } }
+
+  var $ = function(id){ return document.getElementById(id); };
+  function H(){ return {"apikey":ANON,"authorization":"Bearer "+ANON,"content-type":"application/json"}; }
+
+  // ───────── 화면 전환 ─────────
+  var IDLE_MS = 90000;   // 유휴 자동 복귀(진행 화면 방치 시)
+  var idleTimer = null, busy = false, current = "idle";
+  function show(name){
+    current = name;
+    ["idle","checkin","result","reissue","pin","admin"].forEach(function(s){
+      var el=$(s); if(el) el.classList.toggle("on", s===name);
+    });
+    clearInterval(adminPoll); adminPoll=null;
+    if(name==="admin"){ enterAdmin(); }
+    armIdle();
+  }
+  function armIdle(){
+    if(idleTimer) clearTimeout(idleTimer); idleTimer=null;
+    if(current==="idle") return;
+    if(busy) return; // 발급 처리 중에는 복귀하지 않음
+    idleTimer=setTimeout(function(){ resetAll(); show("idle"); }, IDLE_MS);
+  }
+  function resetAll(){
+    ciCode=""; drawCi(); $("ciMsg").className="msg"; $("ciMsg").textContent="";
+    pinCode=""; drawPin(); $("pinMsg").className="msg"; $("pinMsg").textContent="";
+    rmCode=""; drawRm(); $("rmMsg").className="msg"; $("rmMsg").textContent="";
+  }
+  // 사용자 조작마다 유휴 타이머 재설정
+  document.addEventListener("click", armIdle, true);
+  document.addEventListener("touchstart", armIdle, true);
+
+  // 대기화면 터치 → 체크인
+  $("idle").addEventListener("click", function(){ show("checkin"); });
+
+  // data-go 버튼
+  document.addEventListener("click", function(e){
+    var b=e.target.closest ? e.target.closest("[data-go]") : null;
+    if(b){ var g=b.getAttribute("data-go"); if(g==="checkin"){ ciCode=""; drawCi(); $("ciMsg").textContent=""; } show(g); }
+  });
+
+  // ───────── 숨은 관리자 진입: 좌상단 5회 연속 탭(1.5초 내) ─────────
+  var tapN=0, tapT=0;
+  $("corner").addEventListener("click", function(e){
+    e.stopPropagation();
+    var now=Date.now(); if(now-tapT>1500) tapN=0; tapT=now; tapN++;
+    if(tapN>=5){ tapN=0; pinCode=""; drawPin(); $("pinMsg").textContent=""; show("pin"); }
+  });
+
+  // ───────── 공통 키패드 처리 ─────────
+  function bindPad(padId, getCode, setCode, maxLen, onGo, draw){
+    $(padId).addEventListener("click", function(e){
+      var t=e.target; if(t.tagName!=="BUTTON") return;
+      var act=t.getAttribute("data-act");
+      if(act==="go") return onGo();
+      if(act==="del"){ setCode(getCode().slice(0,-1)); draw(); return; }
+      if(getCode().length<maxLen){ setCode(getCode()+t.textContent); draw(); }
+    });
+  }
+
+  // ───────── 2) 셀프 체크인 ─────────
+  var ciCode="";
+  function drawCi(){
+    var el=$("ciDisp");
+    if(!ciCode){ el.innerHTML='<span class="ph">····</span>'; return; }
+    el.textContent = ciCode + "·".repeat(Math.max(0,4-ciCode.length));
+  }
+  function ciSubmit(){
+    if(busy) return;
+    if(ciCode.length!==4){ $("ciMsg").className="msg bad"; $("ciMsg").textContent="예약번호 네 자리를 눌러 주세요"; return; }
+    var code=ciCode; busy=true;
+    $("ciMsg").className="msg"; $("ciMsg").textContent="확인 중입니다…";
+    fetch(CHECKIN,{method:"POST",headers:H(),body:JSON.stringify({mode:"redeem",code4:code})})
+      .then(function(r){ return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){} return {ok:r.ok,j:j}; }); })
+      .then(function(x){
+        busy=false;
+        var j=x.j;
+        if(j && j.ok){ ciCode=""; drawCi(); resultIssued(j.room); }
+        else {
+          $("ciMsg").className="msg bad";
+          $("ciMsg").textContent=(j&&j.error) ? String(j.error) : "번호를 확인할 수 없습니다. 다시 확인해 주세요.";
+          ciCode=""; drawCi();
+        }
+      })
+      .catch(function(){
+        busy=false; $("ciMsg").className="msg bad";
+        $("ciMsg").textContent="연결이 불안정합니다. 잠시 후 다시 시도하거나 직원에게 문의해 주세요.";
+      });
+  }
+  bindPad("ciPad", function(){return ciCode;}, function(v){ciCode=v;}, 4, ciSubmit, drawCi);
+
+  // 체크인 성공 → 카드 배출 안내(결과 화면)
+  function resultIssued(room){
+    busy=true; // 안내 보는 동안 자동복귀 멈춤
+    $("resultPanel").innerHTML =
+      '<svg class="mark g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+      '<rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 10h18"/><path d="M8.5 15.5l2 2 4-4.5"/></svg>'+
+      (room ? '<p class="rm">'+String(room)+'호</p>' : '')+
+      '<h2>카드가 곧 나옵니다</h2>'+
+      '<p>아래 배출구에서 카드를 뽑아<br>객실 문에 대면 열립니다.</p>'+
+      '<p class="small">카드가 나오지 않으면 직원에게 연락해 주세요 · 010-9806-0422</p>'+
+      '<div class="btnrow"><button class="bigbtn pri" data-go="idle">처음으로</button></div>';
+    show("result");
+    // 안내를 충분히 보여준 뒤 자동 복귀
+    setTimeout(function(){ busy=false; }, 6000);
+    setTimeout(function(){ if(current==="result"){ show("idle"); } }, 18000);
+  }
+
+  // ───────── 4a) 관리자 PIN ─────────
+  var pinCode="";
+  function drawPin(){
+    var el=$("pinDisp");
+    if(!pinCode){ el.innerHTML='<span class="ph">····</span>'; return; }
+    el.textContent="•".repeat(pinCode.length);
+  }
+  function pinSubmit(){
+    if(pinCode.length<4){ $("pinMsg").className="msg bad"; $("pinMsg").textContent="PIN을 입력하세요"; return; }
+    if(pinCode===adminPin()){ pinCode=""; drawPin(); $("pinMsg").textContent=""; show("admin"); }
+    else { $("pinMsg").className="msg bad"; $("pinMsg").textContent="PIN이 올바르지 않습니다"; pinCode=""; drawPin(); }
+  }
+  bindPad("pinPad", function(){return pinCode;}, function(v){pinCode=v;}, 8, pinSubmit, drawPin);
+
+  // ───────── 4b) 관리자 패널 ─────────
+  var MODE="cloud", adminPoll=null;
+  function enterAdmin(){
+    rmCode=""; drawRm(); $("rmMsg").textContent="";
+    detectMode().then(loadMon);
+    adminPoll=setInterval(function(){ detectMode().then(loadMon); }, 20000);
+  }
+  function detectMode(){
+    return fetch(REST+"/kiosk_beat?kiosk=eq."+KIOSK+"&select=last_seen",{headers:H()})
+      .then(function(r){return r.json();})
+      .then(function(rows){
+        var seen=rows&&rows[0]&&rows[0].last_seen?Date.parse(rows[0].last_seen):0;
+        MODE=(seen&&(Date.now()-seen<60000))?"agent":"cloud";
+      })
+      .catch(function(){ MODE="cloud"; })
+      .then(setModeUI);
+  }
+  function setModeUI(){
+    if(MODE==="agent"){ $("admDot").className="dot on"; $("admMode").textContent="독립 모드 · 석모점 키오스크 연결됨 (벤디트 없이 발급)"; }
+    else { $("admDot").className="dot cloud"; $("admMode").textContent="미연결 · 키오스크 에이전트 응답 없음 — 인터넷·키오스크 PC를 확인하세요"; }
+  }
+
+  // 방번호 직접 발급
+  var rmCode="";
+  function drawRm(){
+    var el=$("rmDisp");
+    if(!rmCode){ el.innerHTML='<span class="ph">방번호</span>'; return; }
+    el.textContent=rmCode;
+  }
+  function rmSubmit(){
+    if(busy) return;
+    if(!rmCode){ $("rmMsg").className="msg bad"; $("rmMsg").textContent="방번호를 입력하세요"; return; }
+    var room=rmCode; busy=true;
+    $("rmMsg").className="msg"; $("rmMsg").textContent=room+"호 발급 요청 중…";
+    // 독립모드 경로: kiosk_cmd 에 1건 등록 → 상태 폴링 (console/vendit 과 동일)
+    fetch(REST+"/kiosk_cmd",{method:"POST",headers:Object.assign(H(),{Prefer:"return=representation"}),
+      body:JSON.stringify({kiosk:KIOSK,room:room,action:"issue"})})
+      .then(function(r){ return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){} if(!r.ok) throw new Error((j&&(j.message||j.hint))||("등록 오류 "+r.status)); return j; }); })
+      .then(function(rows){ var id=rows&&rows[0]&&rows[0].id; if(!id) throw new Error("명령 등록 실패"); return waitCmd(id); })
+      .then(function(res){
+        busy=false;
+        if(res.ok){ $("rmMsg").className="msg ok"; $("rmMsg").textContent=room+"호 "+res.msg; rmCode=""; drawRm(); setTimeout(loadMon,1200); }
+        else { $("rmMsg").className="msg bad"; $("rmMsg").textContent="발급 실패 — "+res.msg; }
+      })
+      .catch(function(e){ busy=false; $("rmMsg").className="msg bad"; $("rmMsg").textContent="발급 실패 — "+String(e&&e.message||e).slice(0,120); });
+  }
+  function waitCmd(id){
+    var t0=Date.now();
+    return new Promise(function(res){
+      (function poll(){
+        setTimeout(function(){
+          fetch(REST+"/kiosk_cmd?id=eq."+id+"&select=status,result",{headers:H()})
+            .then(function(r){return r.json();})
+            .then(function(rows){
+              var c=rows&&rows[0];
+              if(c&&c.status==="done") return res({ok:true,msg:"발급 완료 — 카드가 배출됩니다."});
+              if(c&&c.status==="error") return res({ok:false,msg:(c.result||"키오스크 오류")});
+              if(Date.now()-t0>30000) return res({ok:false,msg:"응답 지연 — 키오스크·인터넷 연결을 확인하세요."});
+              poll();
+            })
+            .catch(function(){ if(Date.now()-t0>30000) return res({ok:false,msg:"응답 없음 — 연결을 확인하세요."}); poll(); });
+        },2000);
+      })();
+    });
+  }
+  bindPad("rmPad", function(){return rmCode;}, function(v){rmCode=v;}, 6, rmSubmit, drawRm);
+
+  // 최근 발급 기록
+  function rel(ms){ var d=Math.max(0,Date.now()-ms),m=Math.floor(d/60000); if(m<1)return "방금"; if(m<60)return m+"분 전"; var h=Math.floor(m/60); if(h<24)return h+"시간 전"; var dt=new Date(ms); return (dt.getMonth()+1)+"/"+dt.getDate()+" "+String(dt.getHours()).padStart(2,"0")+":"+String(dt.getMinutes()).padStart(2,"0"); }
+  function tagFor(s){ if(s==="done")return '<span class="tag disp">발급</span>'; if(s==="error")return '<span class="tag err">오류</span>'; return '<span class="tag wait">대기</span>'; }
+  function loadMon(){
+    fetch(REST+"/kiosk_cmd?kiosk=eq."+KIOSK+"&order=created_at.desc&limit=20&select=room,status,created_at,result",{headers:H()})
+      .then(function(r){return r.json();})
+      .then(function(rows){
+        var tb=$("admMon");
+        if(!Array.isArray(rows)||!rows.length){ tb.innerHTML='<tr><td colspan="3" style="color:var(--pencil)">최근 기록 없음</td></tr>'; return; }
+        tb.innerHTML=rows.map(function(c){
+          return '<tr><td class="rm">'+(c.room||"-")+'호</td><td>'+tagFor(c.status)+'</td><td class="mono">'+rel(Date.parse(c.created_at))+'</td></tr>';
+        }).join("");
+      })
+      .catch(function(e){ $("admMon").innerHTML='<tr><td colspan="3" style="color:var(--pencil)">불러오지 못함 — '+String(e&&e.message||e).slice(0,70)+'</td></tr>'; });
+  }
+  $("admRefresh").addEventListener("click", function(e){ e.stopPropagation(); loadMon(); });
+
+  // 초기화
+  drawCi(); drawPin(); drawRm();
+})();
+</script>
+</body>
+</html>
