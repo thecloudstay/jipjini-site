@@ -284,7 +284,8 @@
   var SB   = "https://pnqyysuyrovgnmrchrrg.supabase.co";
   var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBucXl5c3V5cm92Z25tcmNocnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMjE3NjEsImV4cCI6MjEwNzY5Nzc2MX0.9wr00u4CJo-grW2WRBXSTRDg286MDeFKWsbrOqIkcOk";
   var CHECKIN = SB + "/functions/v1/checkin";  // 셀프 체크인(예약번호 → 발급): checkin/screen 과 동일 경로
-  var REST    = SB + "/rest/v1";                // 독립모드 발급: kiosk_cmd 큐 (console/vendit 과 동일)
+  var REST    = SB + "/rest/v1";                // 조회(읽기)용: kiosk_cmd/kiosk_beat
+  var ADMIN_ISSUE = SB + "/functions/v1/kiosk-admin-issue";  // 관리자 발급(PIN 검증·service role)
   var KIOSK   = "seokmo";
 
   // 관리자 PIN — 하드코딩 금지.
@@ -293,6 +294,7 @@
   // 설정값이 없으면 아래 자리표시자를 사용합니다. 반드시 설치 시 바꾸세요.
   var ADMIN_PIN_PLACEHOLDER = "0000"; // TODO: 설치 시 localStorage 설정값으로 교체
   function adminPin(){ try{ return localStorage.getItem("jj_kiosk_admin_pin") || ADMIN_PIN_PLACEHOLDER; }catch(e){ return ADMIN_PIN_PLACEHOLDER; } }
+  var adminPinEntered = "";  // 관리자가 입력한 PIN(서버 발급 함수로 전달해 재검증)
 
   var $ = function(id){ return document.getElementById(id); };
   function H(){ return {"apikey":ANON,"authorization":"Bearer "+ANON,"content-type":"application/json"}; }
@@ -409,7 +411,7 @@
   }
   function pinSubmit(){
     if(pinCode.length<4){ $("pinMsg").className="msg bad"; $("pinMsg").textContent="PIN을 입력하세요"; return; }
-    if(pinCode===adminPin()){ pinCode=""; drawPin(); $("pinMsg").textContent=""; show("admin"); }
+    if(pinCode===adminPin()){ adminPinEntered=pinCode; pinCode=""; drawPin(); $("pinMsg").textContent=""; show("admin"); }
     else { $("pinMsg").className="msg bad"; $("pinMsg").textContent="PIN이 올바르지 않습니다"; pinCode=""; drawPin(); }
   }
   bindPad("pinPad", function(){return pinCode;}, function(v){pinCode=v;}, 8, pinSubmit, drawPin);
@@ -448,11 +450,11 @@
     if(!rmCode){ $("rmMsg").className="msg bad"; $("rmMsg").textContent="방번호를 입력하세요"; return; }
     var room=rmCode; busy=true;
     $("rmMsg").className="msg"; $("rmMsg").textContent=room+"호 발급 요청 중…";
-    // 독립모드 경로: kiosk_cmd 에 1건 등록 → 상태 폴링 (console/vendit 과 동일)
-    fetch(REST+"/kiosk_cmd",{method:"POST",headers:Object.assign(H(),{Prefer:"return=representation"}),
-      body:JSON.stringify({kiosk:KIOSK,room:room,action:"issue"})})
-      .then(function(r){ return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){} if(!r.ok) throw new Error((j&&(j.message||j.hint))||("등록 오류 "+r.status)); return j; }); })
-      .then(function(rows){ var id=rows&&rows[0]&&rows[0].id; if(!id) throw new Error("명령 등록 실패"); return waitCmd(id); })
+    // 관리자 발급은 서버 함수(PIN 검증·service role)로 — 공개키 직접쓰기 금지
+    fetch(ADMIN_ISSUE,{method:"POST",headers:Object.assign(H(),{"content-type":"application/json"}),
+      body:JSON.stringify({pin:adminPinEntered,room:room})})
+      .then(function(r){ return r.json().then(function(j){ if(!r.ok||!j||!j.ok) throw new Error((j&&j.error)||("등록 오류 "+r.status)); return j; },function(){ throw new Error("등록 오류 "+r.status); }); })
+      .then(function(){ return waitCmdByRoom(room); })
       .then(function(res){
         busy=false;
         if(res.ok){ $("rmMsg").className="msg ok"; $("rmMsg").textContent=room+"호 "+res.msg; rmCode=""; drawRm(); setTimeout(loadMon,1200); }
@@ -466,6 +468,25 @@
       (function poll(){
         setTimeout(function(){
           fetch(REST+"/kiosk_cmd?id=eq."+id+"&select=status,result",{headers:H()})
+            .then(function(r){return r.json();})
+            .then(function(rows){
+              var c=rows&&rows[0];
+              if(c&&c.status==="done") return res({ok:true,msg:"발급 완료 — 카드가 배출됩니다."});
+              if(c&&c.status==="error") return res({ok:false,msg:(c.result||"키오스크 오류")});
+              if(Date.now()-t0>30000) return res({ok:false,msg:"응답 지연 — 키오스크·인터넷 연결을 확인하세요."});
+              poll();
+            })
+            .catch(function(){ if(Date.now()-t0>30000) return res({ok:false,msg:"응답 없음 — 연결을 확인하세요."}); poll(); });
+        },2000);
+      })();
+    });
+  }
+  function waitCmdByRoom(room){
+    var t0=Date.now();
+    return new Promise(function(res){
+      (function poll(){
+        setTimeout(function(){
+          fetch(REST+"/kiosk_cmd?kiosk=eq."+KIOSK+"&room=eq."+room+"&order=created_at.desc&limit=1&select=status,result",{headers:H()})
             .then(function(r){return r.json();})
             .then(function(rows){
               var c=rows&&rows[0];
