@@ -1,1 +1,1 @@
-{"repo": "thecloudstay/jipjini-site", "at": "2026-12-19T01:38:39Z", "fails": [{"name": "windows-path-check", "n": 30, "since": "2026-12-18", "last": "2026-12-18T14:50:08Z", "url": "https://github.com/thecloudstay/jipjini-site/actions/runs/50319597820"}]}
+{"repo": "thecloudstay/jipjini-site", "at": "2026-12-20T01:24:48Z", "fails": [{"name": "windows-path-check", "n": 30, "since": "2026-12-18", "last": "2026-12-19T12:39:51Z", "url": "https://github.com/thecloudstay/jipjini-site/actions/runs/50488481413"}]}
