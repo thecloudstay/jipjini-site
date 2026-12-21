@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>운휴원 석모점 · 손익(VPMS)</title>
+<link rel="icon" href="/console/icons/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{ --bg:#262a33; --panel:#2e333d; --card:#353b47; --line:#434a58; --ink:#eef1f6; --sub:#9aa3b2; --sub2:#6b7483;
+    --green:#3fbf7f; --red:#e4675f; --blue:#5aa2e6; --amber:#e0a94a; --ff:"Pretendard",-apple-system,"Malgun Gothic",sans-serif; }
+  *{box-sizing:border-box} html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
+  body,p,td,th{word-break:keep-all}
+  .top{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  .top .t{font-size:16px;font-weight:700} .top .loc{font-size:12px;color:var(--sub)} .top a{color:var(--blue);text-decoration:none}
+  .seg{margin-left:auto;display:flex;gap:6px}
+  .seg button{font:inherit;font-size:13px;padding:7px 14px;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:6px;cursor:pointer}
+  .seg button.on{background:var(--green);border-color:var(--green);color:#0f241a;font-weight:700}
+  .wrap{padding:18px 20px 60px;max-width:1100px;margin:0 auto}
+  #status{color:var(--sub2);font-size:13px;padding:6px 0 14px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--sub);font-weight:600;font-size:12.5px;position:sticky;top:57px;background:var(--bg)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr:hover td{background:var(--card)}
+  .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .s-in{background:#1e3a2b;color:var(--green)} .s-out{background:#2b3240;color:var(--sub)} .s-res{background:#1e2f45;color:var(--blue)} .s-can{background:#3a2626;color:var(--red)}
+  .pf{font-size:12px;color:var(--sub)}
+  .out{color:var(--red)}
+  .gate{max-width:420px;margin:16vh auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px;text-align:center}
+  .gate a{color:var(--green);font-weight:600;text-decoration:none}
+  .empty{color:var(--sub2);font-size:13px;padding:28px 4px}
+  .tools{display:flex;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
+  .tools input,.tools select{font:inherit;font-size:13px;padding:8px 11px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px}
+  .tools input{flex:1;min-width:180px}
+  td a.tel{color:var(--blue);text-decoration:none}
+  tbody tr{cursor:pointer}
+  .ov{position:fixed;inset:0;background:rgba(10,12,16,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+  .ov.on{display:flex}
+  .modal{width:420px;max-width:100%;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .modal .mh{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px}
+  .modal .mh .rn{font-size:19px;font-weight:700}
+  .modal .mh .x{background:none;border:0;color:var(--sub);font-size:20px;cursor:pointer}
+  .modal .rt{font-size:12.5px;color:var(--sub);margin-bottom:14px}
+  .modal .info{font-size:13px;color:var(--sub);line-height:2;border-top:1px solid var(--line);padding-top:12px}
+  .modal .info b{color:var(--ink);font-weight:500;float:right;font-variant-numeric:tabular-nums}
+  .modal h4{font-size:12px;color:var(--sub);margin:18px 0 8px;font-weight:600}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .btn{padding:12px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn:hover{background:#3b4150} .btn:disabled{opacity:.45;cursor:default}
+  .btn.go{background:var(--green);border-color:var(--green);color:#0f241a}
+  .btn.out{background:#3a2626;border-color:#5a3636;color:#f0a9a3}
+  .mmsg{font-size:13px;line-height:1.6;margin-top:12px;min-height:18px}
+  .mmsg.ok{color:var(--green)} .mmsg.bad{color:var(--red)}
+  /* 손익 전용 */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:4px 0 20px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .kpi .lb{font-size:12px;color:var(--sub);margin-bottom:8px}
+  .kpi .vl{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .kpi .vl .u{font-size:13px;font-weight:500;color:var(--sub);margin-left:3px}
+  .kpi.red .vl{color:var(--red)} .kpi.green .vl{color:var(--green)}
+  .sec{font-size:13px;font-weight:600;color:var(--sub);margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .daterow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 14px}
+  .daterow input[type=date]{font:inherit;font-size:13px;padding:8px 11px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px}
+  .daterow .dash{color:var(--sub2)}
+  .chk{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:4px 0 14px;font-size:13px;color:var(--sub)}
+  .chk label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  .sub-row td{background:var(--panel);font-size:12.5px;color:var(--sub)}
+  .sub-row td .cl{display:inline-block;min-width:120px}
+  .expand{background:none;border:0;color:var(--blue);font:inherit;font-size:12px;cursor:pointer;padding:0}
+</style>
+</head>
+<body>
+<div id="gate" class="gate" style="display:none"><p>콘솔 로그인이 필요합니다.</p><p><a href="/console/">콘솔에서 로그인하기 →</a></p></div>
+<div id="app" style="display:none">
+  <div class="top">
+    <div><div class="t">운휴원 석모점 · 손익(VPMS)</div><div class="loc">집지니 콘솔 · <a href="../board/">관제</a> · <a href="../reservations/">예약</a> · <a href="../calendar/">달력</a> · <a href="../stats/">통계</a> · <a href="../history/">내역</a> · <a href="../crm/">고객</a> · <a href="../pnl/">손익</a></div></div>
+    <div class="seg" id="seg">
+      <button data-p="month" class="on">이번 달</button><button data-p="prev">지난 달</button><button data-p="custom">직접 지정</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <div id="status">불러오는 중…</div>
+
+    <div class="daterow" id="daterow" style="display:none">
+      <input id="dFrom" type="date"><span class="dash">~</span><input id="dTo" type="date">
+      <button class="btn" id="applyDate" style="padding:8px 16px">조회</button>
+    </div>
+
+    <div class="chk" id="chk">
+      <span>채널</span>
+      <label><input type="checkbox" value="PLATFORM" checked> 플랫폼(OTA)</label>
+      <label><input type="checkbox" value="KIOSK" checked> 키오스크</label>
+      <label><input type="checkbox" value="FRONT" checked> 프런트(수기)</label>
+      <span style="margin-left:14px">기준</span>
+      <label><input type="radio" name="dc" value="CHECK_IN" checked> 입실 기준</label>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="lb">총매출</div><div class="vl" id="kRev">-<span class="u">원</span></div></div>
+      <div class="kpi red"><div class="lb">미수 합계</div><div class="vl" id="kOut">-<span class="u">원</span></div></div>
+      <div class="kpi"><div class="lb">수수료 합계</div><div class="vl" id="kCom">-<span class="u">원</span></div></div>
+      <div class="kpi green"><div class="lb">순매출(총매출-수수료)</div><div class="vl" id="kNet">-<span class="u">원</span></div></div>
+    </div>
+
+    <div class="sec">채널별 집계</div>
+    <table id="chTbl"><thead><tr><th>채널</th><th class="num">건수</th><th class="num">매출</th><th class="num">미수</th><th class="num">수수료</th><th></th></tr></thead><tbody id="chTb"><tr><td colspan="6" class="empty">불러오는 중…</td></tr></tbody></table>
+
+    <div class="sec">원장 상세</div>
+    <table id="lgTbl"><thead><tr><th>일시</th><th>예약번호</th><th>투숙자</th><th>객실</th><th>유형</th><th>수단</th><th class="num">박수</th><th class="num">금액</th><th class="num">미수</th><th class="num">수수료</th></tr></thead><tbody id="lgTb"><tr><td colspan="10" class="empty">불러오는 중…</td></tr></tbody></table>
+    <div style="margin-top:14px;text-align:center"><button class="btn" id="moreBtn" style="display:none;padding:10px 28px">더 보기</button></div>
+  </div>
+</div>
+<script>
+(function(){
+  var SB="https://pnqyysuyrovgnmrchrrg.supabase.co";
+  var ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBucXl5c3V5cm92Z25tcmNocnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMjE3NjEsImV4cCI6MjEwNzY5Nzc2MX0.9wr00u4CJo-grW2WRBXSTRDg286MDeFKWsbrOqIkcOk";
+  var GQLFN=SB+"/functions/v1/vendit-gql", ACC="7c6335f0-2dc4-11ed-b8de-916daaa35458", KIOSK="347e67e0-2dc5-11ed-b3db-3b2983eea00d";
+  var $=function(i){return document.getElementById(i);};
+  var S={}; try{S=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{};}catch(e){}
+  var TOK=S.access_token, RT=S.refresh_token;
+  if(!TOK){ $("gate").style.display="block"; return; }
+  $("app").style.display="block";
+  function refresh(){ if(!RT)return Promise.resolve(false);
+    return fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"content-type":"application/json",apikey:ANON},body:JSON.stringify({refresh_token:RT})})
+      .then(function(r){return r.json();}).then(function(d){ if(d&&d.access_token){ TOK=d.access_token; RT=d.refresh_token||RT;
+        try{ var o=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{}; o.access_token=TOK; o.refresh_token=RT; if(d.expires_at)o.expires_at=d.expires_at; localStorage.setItem("sb-pnqyysuyrovgnmrchrrg-auth-token",JSON.stringify(o)); }catch(e){}
+        return true;} return false; }).catch(function(){return false;}); }
+  function gql(q,v){ var b=JSON.stringify({query:q,variables:v||{}}); function go(){return fetch(GQLFN,{method:"POST",headers:{"content-type":"application/json",apikey:ANON,authorization:"Bearer "+TOK},body:b});}
+    return go().then(function(r){return r.status===401?refresh().then(function(ok){return ok?go():r;}):r;}).then(function(r){return r.json();}); }
+  function won(n){ return Number(n||0).toLocaleString("ko-KR"); }
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function dt(ms){ if(!ms)return"-"; var d=new Date(typeof ms==="number"?ms:Date.parse(ms)); if(isNaN(d))return"-"; return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+
+  // ===== 손익(VPMS) 전용 =====
+  var CH_LABEL={PLATFORM:"플랫폼(OTA)",KIOSK:"키오스크",FRONT:"프런트(수기)"};
+  var Q_CH="query($a:String!,$s:Date!,$e:Date!,$f:RevenueAggregateFilter!,$dc:DateCriteriaType!,$types:[RevenueAggregateType!]!){"+
+    "revenueAggregate(criteria:{types:$types,accommodationId:$a,filter:$f,startDate:$s,endDate:$e,dateCriteriaType:$dc}){"+
+    "type data{ ... on RevenueByChannelEntry{ salesRoute groupedSalesStats{ count totalAmount totalOutstandingAmount totalCommissionAmount salesStats{ classifier count amount outstandingAmount commissionAmount reservationUsageType } } } }"+
+    "}}";
+  var Q_LG="query($a:String!,$s:Date!,$e:Date!,$f:RevenueAggregateFilter!,$dc:DateCriteriaType!,$first:Int,$after:String){"+
+    "paginatedRevenueLedgerRecords(first:$first,after:$after,filter:$f,accommodationId:$a,startDate:$s,endDate:$e,dateCriteriaType:$dc){"+
+    "pageInfo{ hasNextPage endCursor } edges{ cursor node{ id status nights sleeps roomName roomTypeId reservationNumber reservationType paymentMethod compactPaymentMethod totalAmount outstandingAmount commissionAmount guestName guestContact useStartAt useExpireAt checkedInAt checkedOutAt createdAt platformProductName } }"+
+    "}}";
+
+  function pad(n){return String(n).padStart(2,"0");}
+  function ymd(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  // 월초 00:00:00.000+09:00 / 월말 23:59:59.999+09:00 형식 ISO 문자열
+  function isoStart(d){ return ymd(d)+"T00:00:00.000+09:00"; }
+  function isoEnd(d){ return ymd(d)+"T23:59:59.999+09:00"; }
+  function monthRange(off){ var now=new Date(); var s=new Date(now.getFullYear(),now.getMonth()+(off||0),1); var e=new Date(now.getFullYear(),now.getMonth()+(off||0)+1,0); return [s,e]; }
+
+  var curP="month", startD, endD;
+  var lgRows=[], lgCursor=null, lgHasNext=false, lgLoading=false;
+
+  function channels(){ var out=[]; [].forEach.call($("chk").querySelectorAll("input[type=checkbox]"),function(c){ if(c.checked)out.push(c.value); }); return out; }
+  function criteria(){ return $("chk").querySelector("input[name=dc]:checked").value; }
+
+  function setRangeFromPreset(p){
+    if(p==="custom"){ $("daterow").style.display="flex";
+      if(!$("dFrom").value){ var r=monthRange(0); $("dFrom").value=ymd(r[0]); $("dTo").value=ymd(r[1]); }
+      startD=new Date($("dFrom").value+"T00:00:00"); endD=new Date($("dTo").value+"T00:00:00");
+    } else {
+      $("daterow").style.display="none";
+      var rg=monthRange(p==="prev"?-1:0); startD=rg[0]; endD=rg[1];
+    }
+  }
+
+  function tyKo(t){ return (t==="rent"||t==="RENT")?"대실":(t==="longTerm"||t==="LONG_TERM")?"장기":"숙박"; }
+
+  function renderKPIs(rev,out,com){
+    $("kRev").innerHTML=won(rev)+'<span class="u">원</span>';
+    $("kOut").innerHTML=won(out)+'<span class="u">원</span>';
+    $("kCom").innerHTML=won(com)+'<span class="u">원</span>';
+    $("kNet").innerHTML=won(rev-com)+'<span class="u">원</span>';
+  }
+
+  function renderChannels(entries){
+    if(!entries||!entries.length){ $("chTb").innerHTML='<tr><td colspan="6" class="empty">해당 기간·채널에 집계 자료가 없습니다.</td></tr>'; return [0,0,0]; }
+    var tRev=0,tOut=0,tCom=0, html="";
+    entries.forEach(function(en,idx){
+      var g=en.groupedSalesStats||{}; var cnt=g.count||0, amt=g.totalAmount||0, o=g.totalOutstandingAmount||0, cm=g.totalCommissionAmount||0;
+      tRev+=amt; tOut+=o; tCom+=cm;
+      var subs=g.salesStats||[], hasSub=subs.length>0;
+      html+='<tr data-ch="'+idx+'"><td>'+esc(CH_LABEL[en.salesRoute]||en.salesRoute||"-")+'</td>'+
+        '<td class="num">'+won(cnt)+'</td>'+
+        '<td class="num">'+won(amt)+'</td>'+
+        '<td class="num '+(o>0?"out":"")+'">'+(o>0?won(o):"-")+'</td>'+
+        '<td class="num">'+(cm>0?won(cm):"-")+'</td>'+
+        '<td>'+(hasSub?'<button class="expand" data-ex="'+idx+'">세부 ▾</button>':'')+'</td></tr>';
+      if(hasSub){
+        subs.forEach(function(s){
+          html+='<tr class="sub-row" data-sub="'+idx+'" style="display:none"><td><span class="cl">└ '+esc(s.classifier||"-")+'</span> <span class="pf">'+tyKo(s.reservationUsageType)+'</span></td>'+
+            '<td class="num">'+won(s.count||0)+'</td>'+
+            '<td class="num">'+won(s.amount||0)+'</td>'+
+            '<td class="num '+((s.outstandingAmount||0)>0?"out":"")+'">'+((s.outstandingAmount||0)>0?won(s.outstandingAmount):"-")+'</td>'+
+            '<td class="num">'+((s.commissionAmount||0)>0?won(s.commissionAmount):"-")+'</td><td></td></tr>';
+        });
+      }
+    });
+    html+='<tr style="font-weight:700"><td>합계</td><td class="num"></td><td class="num">'+won(tRev)+'</td><td class="num '+(tOut>0?"out":"")+'">'+(tOut>0?won(tOut):"-")+'</td><td class="num">'+(tCom>0?won(tCom):"-")+'</td><td></td></tr>';
+    $("chTb").innerHTML=html;
+    [].forEach.call($("chTb").querySelectorAll("button[data-ex]"),function(b){ b.onclick=function(ev){ ev.stopPropagation();
+      var i=b.getAttribute("data-ex"), open=false;
+      [].forEach.call($("chTb").querySelectorAll('tr[data-sub="'+i+'"]'),function(tr){ var sh=tr.style.display==="none"; tr.style.display=sh?"table-row":"none"; open=sh; });
+      b.textContent=open?"세부 ▴":"세부 ▾";
+    }; });
+    return [tRev,tOut,tCom];
+  }
+
+  function lgRowHtml(n){
+    var when=n.checkedInAt||n.createdAt;
+    var o=n.outstandingAmount||0;
+    return '<tr><td>'+dt(when)+'</td>'+
+      '<td class="pf">'+esc(n.reservationNumber||"-")+'</td>'+
+      '<td>'+esc(n.guestName||"-")+'</td>'+
+      '<td>'+esc(n.roomName||"-")+'</td>'+
+      '<td>'+tyKo(n.reservationType)+'</td>'+
+      '<td class="pf">'+esc(n.compactPaymentMethod||n.paymentMethod||"-")+'</td>'+
+      '<td class="num">'+(n.nights!=null?won(n.nights):"-")+'</td>'+
+      '<td class="num">'+won(n.totalAmount)+'</td>'+
+      '<td class="num '+(o>0?"out":"")+'">'+(o>0?won(o):"-")+'</td>'+
+      '<td class="num">'+((n.commissionAmount||0)>0?won(n.commissionAmount):"-")+'</td></tr>';
+  }
+  function renderLedger(){
+    if(!lgRows.length){ $("lgTb").innerHTML='<tr><td colspan="10" class="empty">해당 기간·채널에 원장 자료가 없습니다.</td></tr>'; }
+    else { $("lgTb").innerHTML=lgRows.map(lgRowHtml).join(""); }
+    $("moreBtn").style.display=lgHasNext?"inline-block":"none";
+    $("moreBtn").textContent=lgLoading?"불러오는 중…":"더 보기";
+    $("moreBtn").disabled=lgLoading;
+  }
+
+  function loadLedger(append){
+    if(lgLoading)return; lgLoading=true; if(append)renderLedger();
+    var f={excludeCancelled:true,salesRoute:channels()};
+    gql(Q_LG,{a:ACC,s:isoStart(startD),e:isoEnd(endD),dc:criteria(),f:f,first:30,after:append?lgCursor:null}).then(function(j){
+      lgLoading=false;
+      var d=j&&j.ok&&j.data&&j.data.paginatedRevenueLedgerRecords;
+      if(!d){ if(!append){ lgRows=[]; } lgHasNext=false; renderLedger(); return; }
+      var edges=d.edges||[];
+      var rows=edges.map(function(x){return x.node;});
+      if(append)lgRows=lgRows.concat(rows); else lgRows=rows;
+      lgHasNext=!!(d.pageInfo&&d.pageInfo.hasNextPage); lgCursor=d.pageInfo&&d.pageInfo.endCursor;
+      renderLedger();
+    }).catch(function(){ lgLoading=false; lgHasNext=false; renderLedger(); });
+  }
+
+  function load(){
+    var ch=channels();
+    if(!ch.length){ $("status").textContent="채널을 하나 이상 선택하세요."; $("chTb").innerHTML='<tr><td colspan="6" class="empty">채널 미선택</td></tr>'; $("lgTb").innerHTML='<tr><td colspan="10" class="empty">채널 미선택</td></tr>'; $("moreBtn").style.display="none"; renderKPIs(0,0,0); return; }
+    $("status").textContent=ymd(startD)+" ~ "+ymd(endD)+" 불러오는 중…";
+    // 채널 집계
+    gql(Q_CH,{a:ACC,s:isoStart(startD),e:isoEnd(endD),dc:criteria(),f:{salesRoute:ch},types:["REVENUE_CHANNEL"]}).then(function(j){
+      var agg=j&&j.ok&&j.data&&j.data.revenueAggregate;
+      var entries=[];
+      if(agg&&agg.length){ agg.forEach(function(r){ if(r&&r.data){ r.data.forEach(function(e){ if(e&&e.salesRoute)entries.push(e); }); } }); }
+      var t=renderChannels(entries);
+      renderKPIs(t[0],t[1],t[2]);
+      $("status").textContent=ymd(startD)+" ~ "+ymd(endD)+" · 채널 "+entries.length+"개 · 총매출 "+won(t[0])+"원"+(t[1]>0?" · 미수 "+won(t[1])+"원":"");
+    }).catch(function(e){ $("status").textContent="집계 오류 — "+String(e&&e.message||e); });
+    // 원장
+    loadLedger(false);
+  }
+
+  function reload(){ setRangeFromPreset(curP); load(); }
+
+  [].forEach.call(document.querySelectorAll("#seg button"),function(b){ b.onclick=function(){
+    [].forEach.call(document.querySelectorAll("#seg button"),function(x){x.classList.remove("on");}); b.classList.add("on");
+    curP=b.getAttribute("data-p"); reload();
+  }; });
+  $("applyDate").onclick=function(){ if(!$("dFrom").value||!$("dTo").value){ $("status").textContent="기간을 선택하세요."; return; } reload(); };
+  [].forEach.call($("chk").querySelectorAll("input"),function(c){ c.addEventListener("change",reload); });
+  $("moreBtn").onclick=function(){ if(lgHasNext)loadLedger(true); };
+
+  setRangeFromPreset("month"); load();
+})();
+</script>
+</body>
+</html>

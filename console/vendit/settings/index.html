@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>운휴원 석모점 · 설정 개요</title>
+<link rel="icon" href="/console/icons/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{ --bg:#262a33; --panel:#2e333d; --card:#353b47; --line:#434a58; --ink:#eef1f6; --sub:#9aa3b2; --sub2:#6b7483;
+    --green:#3fbf7f; --red:#e4675f; --blue:#5aa2e6; --amber:#e0a94a; --ff:"Pretendard",-apple-system,"Malgun Gothic",sans-serif; }
+  *{box-sizing:border-box} html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
+  body,p,td,th{word-break:keep-all}
+  .top{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  .top .t{font-size:16px;font-weight:700} .top .loc{font-size:12px;color:var(--sub)} .top a{color:var(--blue);text-decoration:none}
+  .seg{margin-left:auto;display:flex;gap:6px}
+  .seg button{font:inherit;font-size:13px;padding:7px 14px;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:6px;cursor:pointer}
+  .seg button.on{background:var(--green);border-color:var(--green);color:#0f241a;font-weight:700}
+  .wrap{padding:18px 20px 60px;max-width:1100px;margin:0 auto}
+  #status{color:var(--sub2);font-size:13px;padding:6px 0 14px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--sub);font-weight:600;font-size:12.5px;position:sticky;top:57px;background:var(--bg)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr:hover td{background:var(--card)}
+  .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .s-in{background:#1e3a2b;color:var(--green)} .s-out{background:#2b3240;color:var(--sub)} .s-res{background:#1e2f45;color:var(--blue)} .s-can{background:#3a2626;color:var(--red)}
+  .pf{font-size:12px;color:var(--sub)}
+  .out{color:var(--red)}
+  .gate{max-width:420px;margin:16vh auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px;text-align:center}
+  .gate a{color:var(--green);font-weight:600;text-decoration:none}
+  .empty{color:var(--sub2);font-size:13px;padding:28px 4px}
+  .tools{display:flex;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
+  .tools input,.tools select{font:inherit;font-size:13px;padding:8px 11px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px}
+  .tools input{flex:1;min-width:180px}
+  td a.tel{color:var(--blue);text-decoration:none}
+  tbody tr{cursor:pointer}
+  .ov{position:fixed;inset:0;background:rgba(10,12,16,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+  .ov.on{display:flex}
+  .modal{width:420px;max-width:100%;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .modal .mh{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px}
+  .modal .mh .rn{font-size:19px;font-weight:700}
+  .modal .mh .x{background:none;border:0;color:var(--sub);font-size:20px;cursor:pointer}
+  .modal .rt{font-size:12.5px;color:var(--sub);margin-bottom:14px}
+  .modal .info{font-size:13px;color:var(--sub);line-height:2;border-top:1px solid var(--line);padding-top:12px}
+  .modal .info b{color:var(--ink);font-weight:500;float:right;font-variant-numeric:tabular-nums}
+  .modal h4{font-size:12px;color:var(--sub);margin:18px 0 8px;font-weight:600}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .btn{padding:12px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn:hover{background:#3b4150} .btn:disabled{opacity:.45;cursor:default}
+  .btn.go{background:var(--green);border-color:var(--green);color:#0f241a}
+  .btn.out{background:#3a2626;border-color:#5a3636;color:#f0a9a3}
+  .mmsg{font-size:13px;line-height:1.6;margin-top:12px;min-height:18px}
+  .mmsg.ok{color:var(--green)} .mmsg.bad{color:var(--red)}
+  .sec{margin:26px 0 10px;font-size:14px;font-weight:700;color:var(--ink)}
+  .sec .cnt{font-size:12px;font-weight:500;color:var(--sub);margin-left:8px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 16px 8px;margin-bottom:8px}
+  .note{color:var(--sub2);font-size:12.5px;line-height:1.7;margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+</head>
+<body>
+<div id="gate" class="gate" style="display:none"><p>콘솔 로그인이 필요합니다.</p><p><a href="/console/">콘솔에서 로그인하기 →</a></p></div>
+<div id="app" style="display:none">
+  <div class="top">
+    <div><div class="t">운휴원 석모점 · 설정 개요</div><div class="loc">집지니 콘솔 ·
+      <a href="../board/">관제</a> ·
+      <a href="../reservations/">예약</a> ·
+      <a href="../calendar/">달력</a> ·
+      <a href="../stats/">통계</a> ·
+      <a href="../history/">내역</a> ·
+      <a href="../crm/">고객</a> ·
+      <a href="../pnl/">손익</a> ·
+      <a href="../settings/">설정</a></div></div>
+  </div>
+  <div class="wrap">
+    <div id="status">불러오는 중…</div>
+
+    <div class="sec">객실 타입<span class="cnt" id="rtCnt"></span></div>
+    <div class="card">
+      <table id="tblRt"><thead><tr><th>타입명</th><th class="num">객실 수</th></tr></thead>
+        <tbody id="tbRt"><tr><td colspan="2" class="empty">불러오는 중…</td></tr></tbody></table>
+    </div>
+
+    <div class="sec">객실 목록<span class="cnt" id="rmCnt"></span></div>
+    <div class="card">
+      <table id="tblRm"><thead><tr><th>객실명</th><th>객실 타입</th><th>판매 상태</th></tr></thead>
+        <tbody id="tbRm"><tr><td colspan="3" class="empty">불러오는 중…</td></tr></tbody></table>
+    </div>
+
+    <div class="note">읽기 전용 개요입니다. 객실 타입·객실·판매 상태는 벤디트 앱 또는 V-Cloud 설정에서 변경합니다.</div>
+  </div>
+</div>
+<script>
+(function(){
+  var SB="https://pnqyysuyrovgnmrchrrg.supabase.co";
+  var ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBucXl5c3V5cm92Z25tcmNocnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMjE3NjEsImV4cCI6MjEwNzY5Nzc2MX0.9wr00u4CJo-grW2WRBXSTRDg286MDeFKWsbrOqIkcOk";
+  var GQLFN=SB+"/functions/v1/vendit-gql", ACC="7c6335f0-2dc4-11ed-b8de-916daaa35458", KIOSK="347e67e0-2dc5-11ed-b3db-3b2983eea00d";
+  var $=function(i){return document.getElementById(i);};
+  var S={}; try{S=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{};}catch(e){}
+  var TOK=S.access_token, RT=S.refresh_token;
+  if(!TOK){ $("gate").style.display="block"; return; }
+  $("app").style.display="block";
+  function refresh(){ if(!RT)return Promise.resolve(false);
+    return fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"content-type":"application/json",apikey:ANON},body:JSON.stringify({refresh_token:RT})})
+      .then(function(r){return r.json();}).then(function(d){ if(d&&d.access_token){ TOK=d.access_token; RT=d.refresh_token||RT;
+        try{ var o=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{}; o.access_token=TOK; o.refresh_token=RT; if(d.expires_at)o.expires_at=d.expires_at; localStorage.setItem("sb-pnqyysuyrovgnmrchrrg-auth-token",JSON.stringify(o)); }catch(e){}
+        return true;} return false; }).catch(function(){return false;}); }
+  function gql(q,v){ var b=JSON.stringify({query:q,variables:v||{}}); function go(){return fetch(GQLFN,{method:"POST",headers:{"content-type":"application/json",apikey:ANON,authorization:"Bearer "+TOK},body:b});}
+    return go().then(function(r){return r.status===401?refresh().then(function(ok){return ok?go():r;}):r;}).then(function(r){return r.json();}); }
+  function won(n){ return Number(n||0).toLocaleString("ko-KR"); }
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function dt(ms){ if(!ms)return"-"; var d=new Date(typeof ms==="number"?ms:Date.parse(ms)); if(isNaN(d))return"-"; return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+
+  // reservations/index.html 의 Q_RT 쿼리를 그대로 재사용 (검증된 쿼리)
+  var Q_RT="query($id:ID!){getSingleAccommodation(id:$id){roomTypes{id name} rooms{id name number roomTypeId saleState}}}";
+
+  var RT_NAME={};
+  var SALE={DISABLED:["판매중지","s-can"],LODGE:["숙박만","s-res"]};
+  function saleTag(s){ var m=SALE[s]||["전체","s-in"]; return '<span class="tag '+m[1]+'">'+esc(m[0])+'</span>'; }
+
+  function renderTypes(types,rooms){
+    var cntBy={}; rooms.forEach(function(r){ if(r.roomTypeId)cntBy[r.roomTypeId]=(cntBy[r.roomTypeId]||0)+1; });
+    if(!types.length){ $("tbRt").innerHTML='<tr><td colspan="2" class="empty">등록된 객실 타입이 없습니다.</td></tr>'; return; }
+    $("tbRt").innerHTML=types.map(function(t){
+      return '<tr><td>'+esc(t.name||"-")+'</td><td class="num">'+(cntBy[t.id]||0)+'</td></tr>';
+    }).join("");
+  }
+  function renderRooms(rooms){
+    if(!rooms.length){ $("tbRm").innerHTML='<tr><td colspan="3" class="empty">등록된 객실이 없습니다.</td></tr>'; return; }
+    rooms=rooms.slice().sort(function(a,b){return (a.number||0)-(b.number||0);});
+    $("tbRm").innerHTML=rooms.map(function(r){
+      return '<tr><td>'+esc(r.name||"-")+'</td>'+
+        '<td class="pf">'+esc(RT_NAME[r.roomTypeId]||"-")+'</td>'+
+        '<td>'+saleTag(r.saleState)+'</td></tr>';
+    }).join("");
+  }
+  function load(){
+    $("status").textContent="불러오는 중…";
+    gql(Q_RT,{id:ACC}).then(function(j){
+      var a=j&&j.ok&&j.data&&j.data.getSingleAccommodation;
+      if(!a){ $("status").textContent="불러오지 못했습니다 — "+((j&&(j.error||JSON.stringify(j.errors)))||""); return; }
+      var types=a.roomTypes||[], rooms=a.rooms||[];
+      types.forEach(function(t){ RT_NAME[t.id]=t.name; });
+      $("rtCnt").textContent="· "+types.length+"종";
+      $("rmCnt").textContent="· "+rooms.length+"실";
+      $("status").textContent="객실 타입 "+types.length+"종 · 객실 "+rooms.length+"실";
+      renderTypes(types,rooms);
+      renderRooms(rooms);
+    }).catch(function(e){ $("status").textContent="오류 — "+String(e&&e.message||e); });
+  }
+  load();
+})();
+</script>
+</body>
+</html>
