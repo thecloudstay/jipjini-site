@@ -53,6 +53,17 @@
       <div class="box"><h3>플랫폼별 예약</h3><div id="bPlat"></div></div>
       <div class="box"><h3>요일별 매출</h3><div id="bDay"></div></div>
     </div>
+    <div class="box" style="margin-top:14px"><h3>결제 집계 · 미수·수수료</h3>
+      <table id="aggTbl" style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr>
+        <th style="text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--sub);font-size:12px">수단</th>
+        <th style="text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--sub);font-size:12px">등록</th>
+        <th style="text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--sub);font-size:12px">유형</th>
+        <th style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--sub);font-size:12px">건수</th>
+        <th style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--sub);font-size:12px">금액</th>
+        <th style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--sub);font-size:12px">미수</th>
+        <th style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--sub);font-size:12px">수수료</th>
+      </tr></thead><tbody id="aggBody"><tr><td colspan="7" style="padding:14px 10px;color:var(--sub2);font-size:13px">불러오는 중…</td></tr></tbody></table>
+    </div>
   </div>
 </div>
 <script>
@@ -97,6 +108,24 @@
       bars("bDay",DOWO.map(function(k){return {n:DOW[k],v:dmap[k]||0};}),"",won);
       $("status").textContent="기간: "+ymd(start)+" ~ "+ymd(end);
     }).catch(function(e){ $("status").textContent="오류 — "+String(e&&e.message||e); });
+    loadAgg(ymd(start),ymd(end));
+  }
+  var CB_KO={manual:"수기",auto:"자동",guest:"게스트"}, RT_KO={lodge:"숙박",rent:"대실"};
+  var QA="query($a:ID!,$f:Date!,$t:Date!){aggregatePayments(accommodationId:$a,from:$f,to:$t){type createdBy reservationType count amount outstandingAmount commissionAmount}}";
+  function loadAgg(s,e){
+    gql(QA,{a:ACC,f:s,t:e}).then(function(j){
+      var rows=j&&j.ok&&j.data&&j.data.aggregatePayments;
+      if(!rows){ $("aggBody").innerHTML='<tr><td colspan="7" style="padding:14px 10px;color:var(--sub2);font-size:13px">불러오지 못했습니다</td></tr>'; return; }
+      if(!rows.length){ $("aggBody").innerHTML='<tr><td colspan="7" style="padding:14px 10px;color:var(--sub2);font-size:13px">자료 없음</td></tr>'; return; }
+      rows=rows.slice().sort(function(a,b){return (b.amount||0)-(a.amount||0);});
+      var tA=0,tO=0,tC=0,tN=0;
+      var body=rows.map(function(r){ tA+=r.amount||0; tO+=r.outstandingAmount||0; tC+=r.commissionAmount||0; tN+=r.count||0;
+        var td='padding:8px 10px;border-bottom:1px solid var(--line)', tdr=td+';text-align:right;font-variant-numeric:tabular-nums';
+        return '<tr><td style="'+td+'">'+(TYPE_KO[r.type]||r.type||"-")+'</td><td style="'+td+';color:var(--sub)">'+(CB_KO[r.createdBy]||r.createdBy||"-")+'</td><td style="'+td+';color:var(--sub)">'+(RT_KO[r.reservationType]||r.reservationType||"-")+'</td><td style="'+tdr+'">'+(r.count||0)+'</td><td style="'+tdr+'">'+won(r.amount)+'</td><td style="'+tdr+(r.outstandingAmount>0?';color:var(--red)':'')+'">'+(r.outstandingAmount>0?won(r.outstandingAmount):"-")+'</td><td style="'+tdr+';color:var(--sub)">'+(r.commissionAmount>0?won(r.commissionAmount):"-")+'</td></tr>';
+      }).join("");
+      body+='<tr style="font-weight:700"><td style="padding:9px 10px" colspan="3">합계</td><td style="padding:9px 10px;text-align:right">'+tN+'</td><td style="padding:9px 10px;text-align:right">'+won(tA)+'</td><td style="padding:9px 10px;text-align:right'+(tO>0?';color:var(--red)':'')+'">'+(tO>0?won(tO):"-")+'</td><td style="padding:9px 10px;text-align:right;color:var(--sub)">'+(tC>0?won(tC):"-")+'</td></tr>';
+      $("aggBody").innerHTML=body;
+    }).catch(function(){ $("aggBody").innerHTML='<tr><td colspan="7" style="padding:14px 10px;color:var(--sub2);font-size:13px">오류</td></tr>'; });
   }
   [].forEach.call(document.querySelectorAll("#seg button"),function(b){ b.onclick=function(){
     [].forEach.call(document.querySelectorAll("#seg button"),function(x){x.classList.remove("on");}); b.classList.add("on"); load(+b.getAttribute("data-d")); }; });
