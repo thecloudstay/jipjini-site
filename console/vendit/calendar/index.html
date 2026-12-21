@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>운휴원 석모점 · 예약 달력</title>
+<link rel="icon" href="/console/icons/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{ --bg:#262a33; --panel:#2e333d; --card:#353b47; --line:#434a58; --ink:#eef1f6; --sub:#9aa3b2; --sub2:#6b7483;
+    --green:#3fbf7f; --red:#e4675f; --blue:#5aa2e6; --amber:#e0a94a; --ff:"Pretendard",-apple-system,"Malgun Gothic",sans-serif; }
+  *{box-sizing:border-box} html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
+  body,p,td,th{word-break:keep-all}
+  .top{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  .top .t{font-size:16px;font-weight:700} .top .loc{font-size:12px;color:var(--sub)} .top a{color:var(--blue);text-decoration:none}
+  .nav{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .nav button{font:inherit;font-size:14px;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer}
+  .nav .mo{font-size:15px;font-weight:700;min-width:120px;text-align:center}
+  .wrap{padding:16px 20px 60px;max-width:1180px;margin:0 auto}
+  #status{color:var(--sub2);font-size:13px;padding:4px 0 12px}
+  table.cal{width:100%;border-collapse:collapse;table-layout:fixed}
+  table.cal th{padding:8px 4px;font-size:12.5px;color:var(--sub);font-weight:600;border-bottom:1px solid var(--line)}
+  table.cal td{height:92px;vertical-align:top;border:1px solid var(--line);padding:6px 7px;cursor:pointer}
+  table.cal td.out{background:#2a2e37;cursor:default}
+  table.cal td:hover:not(.out){background:var(--card)}
+  td.today{outline:2px solid var(--green);outline-offset:-2px}
+  .dn{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  td:first-child .dn{color:var(--red)} td:last-child .dn{color:var(--blue)}
+  td.out .dn{color:var(--sub2)}
+  .cc{margin-top:8px;display:flex;flex-direction:column;gap:3px}
+  .pill{font-size:11.5px;padding:2px 7px;border-radius:4px;display:inline-block;width:fit-content}
+  .p-l{background:#1e3a2b;color:var(--green)} .p-r{background:#1e2f45;color:var(--blue)}
+  .ov{position:fixed;inset:0;background:rgba(10,12,16,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+  .ov.on{display:flex}
+  .modal{width:440px;max-width:100%;max-height:86vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .modal .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .modal .mh .rn{font-size:17px;font-weight:700} .modal .mh .x{background:none;border:0;color:var(--sub);font-size:20px;cursor:pointer}
+  .rrow{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:13.5px;align-items:baseline}
+  .rrow .nm{font-weight:600;min-width:72px} .rrow .mt{color:var(--sub);font-size:12.5px}
+  .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;margin-left:auto}
+  .s-in{background:#1e3a2b;color:var(--green)} .s-out{background:#2b3240;color:var(--sub)} .s-res{background:#1e2f45;color:var(--blue)} .s-can{background:#3a2626;color:var(--red)}
+  .gate{max-width:420px;margin:16vh auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px;text-align:center}
+  .gate a{color:var(--green);font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+<div id="gate" class="gate" style="display:none"><p>콘솔 로그인이 필요합니다.</p><p><a href="/console/">콘솔에서 로그인하기 →</a></p></div>
+<div id="app" style="display:none">
+  <div class="top">
+    <div><div class="t">운휴원 석모점 · 예약 달력</div><div class="loc">집지니 콘솔 · <a href="/console/vendit/board/">관제</a> · <a href="/console/vendit/reservations/">예약 목록</a> · <a href="/console/vendit/stats/">통계</a></div></div>
+    <div class="nav">
+      <button id="prev">‹</button>
+      <span class="mo" id="mo"></span>
+      <button id="next">›</button>
+      <button id="today">오늘</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <div id="status">불러오는 중…</div>
+    <table class="cal"><thead><tr><th>일</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>토</th></tr></thead><tbody id="grid"></tbody></table>
+  </div>
+  <div class="ov" id="ov"><div class="modal" id="modal"></div></div>
+</div>
+<script>
+(function(){
+  var SB="https://pnqyysuyrovgnmrchrrg.supabase.co";
+  var ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBucXl5c3V5cm92Z25tcmNocnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMjE3NjEsImV4cCI6MjEwNzY5Nzc2MX0.9wr00u4CJo-grW2WRBXSTRDg286MDeFKWsbrOqIkcOk";
+  var GQLFN=SB+"/functions/v1/vendit-gql", ACC="7c6335f0-2dc4-11ed-b8de-916daaa35458";
+  var $=function(i){return document.getElementById(i);};
+  var S={}; try{S=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{};}catch(e){}
+  var TOK=S.access_token, RT=S.refresh_token;
+  if(!TOK){ $("gate").style.display="block"; return; }
+  $("app").style.display="block";
+  function refresh(){ if(!RT)return Promise.resolve(false);
+    return fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"content-type":"application/json",apikey:ANON},body:JSON.stringify({refresh_token:RT})})
+      .then(function(r){return r.json();}).then(function(d){ if(d&&d.access_token){ TOK=d.access_token; RT=d.refresh_token||RT;
+        try{ var o=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{}; o.access_token=TOK; o.refresh_token=RT; if(d.expires_at)o.expires_at=d.expires_at; localStorage.setItem("sb-pnqyysuyrovgnmrchrrg-auth-token",JSON.stringify(o)); }catch(e){} return true;} return false; }).catch(function(){return false;}); }
+  function gql(q,v){ var b=JSON.stringify({query:q,variables:v||{}}); function go(){return fetch(GQLFN,{method:"POST",headers:{"content-type":"application/json",apikey:ANON,authorization:"Bearer "+TOK},body:b});}
+    return go().then(function(r){return r.status===401?refresh().then(function(ok){return ok?go():r;}):r;}).then(function(r){return r.json();}); }
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function won(n){return Number(n||0).toLocaleString("ko-KR");}
+  function pad(n){return String(n).padStart(2,"0");}
+  function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+  function keyOf(ms){var d=new Date(ms);return ymd(d);}
+  function hm(ms){var d=new Date(ms);return pad(d.getHours())+":"+pad(d.getMinutes());}
+  var ST={RESERVED:["예약","s-res"],CONFIRMED:["확정","s-res"],CHECKED_IN:["체크인","s-in"],CHECKING_IN:["입실중","s-in"],CHECKED_OUT:["체크아웃","s-out"],CANCELLED:["취소","s-can"],CANCELED:["취소","s-can"],NO_SHOW:["노쇼","s-can"]};
+  var RT_NAME={};
+  var cur=new Date(); cur.setDate(1);
+  var BYDAY={};
+
+  var Q_RT="query($id:ID!){getSingleAccommodation(id:$id){roomTypes{id name}}}";
+  var Q="query($a:ID!,$s:Date!,$e:Date!){L:getLodgeReservationsInDate(accommodationId:$a,startDate:$s,endDate:$e){id type useStartAt useExpireAt number guestName phone platform status roomTypeId} R:getRentReservationsInDate(accommodationId:$a,startDate:$s,endDate:$e){id type useStartAt useExpireAt number guestName phone platform status roomTypeId}}";
+
+  function gridRange(){
+    var first=new Date(cur.getFullYear(),cur.getMonth(),1);
+    var start=new Date(first); start.setDate(1-first.getDay());
+    var end=new Date(start); end.setDate(start.getDate()+41);
+    return [start,end];
+  }
+  function render(){
+    $("mo").textContent=cur.getFullYear()+"년 "+(cur.getMonth()+1)+"월";
+    var rg=gridRange(), start=rg[0], today=ymd(new Date()), mon=cur.getMonth();
+    var html="", d=new Date(start);
+    for(var w=0;w<6;w++){ html+="<tr>";
+      for(var i=0;i<7;i++){ var k=ymd(d), inMon=(d.getMonth()===mon), day=BYDAY[k]||{l:0,r:0};
+        var cls=inMon?"":"out"; if(k===today)cls+=" today";
+        html+='<td class="'+cls+'"'+(inMon?' data-k="'+k+'"':'')+'><div class="dn">'+d.getDate()+'</div><div class="cc">'+
+          (day.l?'<span class="pill p-l">숙박 '+day.l+'</span>':'')+
+          (day.r?'<span class="pill p-r">대실 '+day.r+'</span>':'')+'</div></td>';
+        d.setDate(d.getDate()+1);
+      }
+      html+="</tr>";
+    }
+    $("grid").innerHTML=html;
+    [].forEach.call($("grid").querySelectorAll("td[data-k]"),function(td){ td.onclick=function(){ openDay(td.getAttribute("data-k")); }; });
+  }
+  function load(){
+    var rg=gridRange(); $("status").textContent="불러오는 중…";
+    gql(Q,{a:ACC,s:ymd(rg[0]),e:ymd(rg[1])}).then(function(j){
+      if(!j||!j.ok||!j.data){ $("status").textContent="불러오지 못했습니다 — "+((j&&(j.error||JSON.stringify(j.errors)))||""); return; }
+      var rows=(j.data.L||[]).concat(j.data.R||[]);
+      BYDAY={}; rows.forEach(function(r){ var k=keyOf(r.useStartAt); if(!BYDAY[k])BYDAY[k]={l:0,r:0,rows:[]}; var rent=(r.type==="rent"||r.type==="RENT"); if(rent)BYDAY[k].r++; else BYDAY[k].l++; BYDAY[k].rows.push(r); });
+      var tot=rows.length;
+      $("status").textContent=cur.getFullYear()+"년 "+(cur.getMonth()+1)+"월 전후 포함 체크인 "+tot+"건";
+      render();
+    }).catch(function(e){ $("status").textContent="오류 — "+String(e&&e.message||e); });
+  }
+  function openDay(k){
+    var day=BYDAY[k]; var rows=(day&&day.rows)||[];
+    rows.sort(function(a,b){return (a.useStartAt||0)-(b.useStartAt||0);});
+    var m=$("modal");
+    m.innerHTML='<div class="mh"><div class="rn">'+k.replace(/-/g,". ")+' · 체크인 '+rows.length+'건</div><button class="x" id="mx">×</button></div>'+
+      (rows.length?rows.map(function(r){ var st=ST[r.status]||[r.status||"-","s-out"]; var ty=(r.type==="rent"||r.type==="RENT")?"대실":"숙박";
+        return '<div class="rrow"><span class="nm">'+esc(r.guestName||"-")+'</span><span><div>'+esc(RT_NAME[r.roomTypeId]||"")+' · '+ty+'</div><div class="mt">'+hm(r.useStartAt)+'~'+hm(r.useExpireAt)+(r.platform?' · '+esc(r.platform):'')+(r.number?' · #'+esc(r.number):'')+'</div></span><span class="tag '+st[1]+'">'+esc(st[0])+'</span></div>';
+      }).join(""):'<div style="color:var(--sub2);font-size:13px;padding:14px 2px">이 날 체크인 예약이 없습니다.</div>')+
+      '<div style="margin-top:14px;font-size:12.5px"><a href="/console/vendit/reservations/" style="color:var(--blue);text-decoration:none">예약 목록에서 처리하기 →</a></div>';
+    $("ov").classList.add("on"); $("mx").onclick=function(){ $("ov").classList.remove("on"); };
+  }
+  $("ov").onclick=function(e){ if(e.target===$("ov"))$("ov").classList.remove("on"); };
+  $("prev").onclick=function(){ cur.setMonth(cur.getMonth()-1); load(); };
+  $("next").onclick=function(){ cur.setMonth(cur.getMonth()+1); load(); };
+  $("today").onclick=function(){ cur=new Date(); cur.setDate(1); load(); };
+
+  gql(Q_RT,{id:ACC}).then(function(j){ var a=j&&j.data&&j.data.getSingleAccommodation; if(a&&a.roomTypes)a.roomTypes.forEach(function(t){RT_NAME[t.id]=t.name;}); }).then(load);
+})();
+</script>
+</body>
+</html>
