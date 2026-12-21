@@ -125,6 +125,29 @@
   .tag.err{color:var(--red);border-color:#F0D9D6;background:#FBEEEC}
   .tag.wait{color:var(--amber);border-color:#EFE3CC;background:#FAF4E8}
   .mono{font-variant-numeric:tabular-nums;color:var(--pencil)}
+
+  /* ───────── 메인 메뉴 ───────── */
+  #menu .body{justify-content:center}
+  .menu{display:flex;flex-direction:column;gap:20px;max-width:560px;margin:0 auto;width:100%}
+  .menubtn{display:flex;align-items:center;gap:22px;width:100%;text-align:left;padding:30px 32px;
+    border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);color:var(--ink);
+    font-family:var(--ff);cursor:pointer}
+  .menubtn:active{background:var(--grid)}
+  .menubtn.pri{background:var(--g);border-color:var(--g);color:#fff}
+  .menubtn.pri:active{background:var(--gd)}
+  .menubtn .ic{width:46px;height:46px;flex:none;color:var(--g)}
+  .menubtn.pri .ic{color:#fff}
+  .menubtn .t{font-size:28px;font-weight:700;letter-spacing:-.5px;display:block;margin-bottom:5px}
+  .menubtn .s{font-size:17px;color:var(--pencil);font-weight:400}
+  .menubtn.pri .s{color:#DDEBD9}
+
+  /* 현장 접수(전화) */
+  .panel .phone.big{font-size:48px;margin:20px 0 6px}
+  .callbtn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:72px;padding:0 46px;
+    border-radius:var(--radius);background:var(--g);color:#fff;text-decoration:none;font-size:23px;font-weight:700;
+    border:1px solid var(--g);font-family:var(--ff)}
+  .callbtn:active{background:var(--gd)}
+  .callbtn svg{width:26px;height:26px}
 </style>
 <meta property="og:image" content="https://jipjini.com/og-cover.png"><meta name="twitter:card" content="summary_large_image">
 </head>
@@ -147,9 +170,52 @@
         <path d="M8 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V8.5a1.5 1.5 0 0 1 3 0V11"/>
         <path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11a1.5 1.5 0 0 1 3 0v3a6 6 0 0 1-6 6h-2.5a5 5 0 0 1-3.6-1.5L4 15.8a1.5 1.5 0 0 1 2.3-1.9L8 15.5V11"/>
       </svg>
-      <span>체크인하려면 화면을 터치하세요</span>
+      <span>시작하려면 화면을 터치하세요</span>
     </div>
-    <p class="tap">예약하신 번호로 바로 입실할 수 있습니다</p>
+    <p class="tap">예약 체크인 · 현장 숙박 · 대실 안내</p>
+  </div>
+</div>
+
+<!-- ───────── 1-2) 메인 메뉴 ───────── -->
+<div class="screen" id="menu">
+  <div class="top">
+    <button class="back" data-go="idle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>처음으로</button>
+    <div class="spacer"></div><span class="loc">운휴원 석모점</span>
+  </div>
+  <div class="body">
+    <div class="inner">
+      <div class="head"><h2>무엇을 도와드릴까요?</h2><p>아래에서 선택해 주세요</p></div>
+      <div class="menu">
+        <button class="menubtn pri" data-go="checkin">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 10h18"/><path d="M7 14h5"/></svg>
+          <span><span class="t">예약 체크인</span><span class="s">문자로 받으신 예약번호로 바로 입실</span></span>
+        </button>
+        <button class="menubtn" data-go="onsite">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5V7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3.5"/><path d="M3 14h18v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M7 10.5V9a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5"/></svg>
+          <span><span class="t">현장 숙박 · 대실</span><span class="s">전화로 접수해 드립니다</span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────── 1-3) 현장 접수(전화 안내) ───────── -->
+<div class="screen" id="onsite">
+  <div class="top">
+    <button class="back" data-go="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>뒤로</button>
+    <div class="spacer"></div><span class="loc">운휴원 석모점</span>
+  </div>
+  <div class="body">
+    <div class="inner">
+      <div class="panel">
+        <svg class="mark g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3l1.5 5-2 1.5a12 12 0 0 0 6 6l1.5-2 5 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
+        <h2>현장 숙박 · 대실 접수</h2>
+        <p>현장 접수와 결제는 전화로 도와드립니다.<br>아래 번호로 연락 주시면 바로 안내해 드립니다.</p>
+        <p class="phone big">010-9806-0422</p>
+        <div class="btnrow"><a class="callbtn" href="tel:01098060422"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3l1.5 5-2 1.5a12 12 0 0 0 6 6l1.5-2 5 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>전화 걸기</a></div>
+        <div class="btnrow"><button class="bigbtn" data-go="idle">처음으로</button></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -305,7 +371,7 @@
   var idleTimer = null, busy = false, current = "idle";
   function show(name){
     current = name;
-    ["idle","checkin","result","reissue","pin","admin"].forEach(function(s){
+    ["idle","menu","onsite","checkin","result","reissue","pin","admin"].forEach(function(s){
       var el=$(s); if(el) el.classList.toggle("on", s===name);
     });
     clearInterval(adminPoll); adminPoll=null;
@@ -328,7 +394,7 @@
   document.addEventListener("touchstart", armIdle, true);
 
   // 대기화면 터치 → 체크인
-  $("idle").addEventListener("click", function(){ show("checkin"); });
+  $("idle").addEventListener("click", function(){ show("menu"); });
 
   // data-go 버튼
   document.addEventListener("click", function(e){
