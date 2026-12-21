@@ -224,6 +224,8 @@ a{color:inherit;text-decoration:none}
       [].forEach.call(document.querySelectorAll('.pane'),function(x){x.classList.remove('on')});
       b.classList.add('on');document.getElementById('p-'+b.dataset.p).classList.add('on');window.scrollTo(0,0)}});
     if(keep&&keep!=='q'){var kb=document.querySelector('.tab[data-p="'+keep+'"]');if(kb)kb.onclick()}
+    // 2026-12-22 의뢰서 대조 — 직원 보기(&pv=1 · 콘솔을 연 기기)에만 넷째 탭. 의뢰서에서 고른 것과 견적 줄을 한 화면에 나란히 (progress/reqcmp.js)
+    if(JJ_STAFF)(function(){var go=function(){window.JJReqCmp.mark(d,id,QUOTE_API)};if(window.JJReqCmp)go();else{var sc=document.querySelector('script[data-rc]');if(!sc){sc=document.createElement('script');sc.src='/progress/reqcmp.js?v=1';sc.setAttribute('data-rc','1');document.head.appendChild(sc)}sc.addEventListener('load',go)}})();
   }
   var _opened=[];window.addEventListener('beforeprint',function(){_opened=[];[].forEach.call(document.querySelectorAll('details:not([open])'),function(x){x.open=true;_opened.push(x)})});
   window.addEventListener('afterprint',function(){_opened.forEach(function(x){x.open=false});_opened=[]});
