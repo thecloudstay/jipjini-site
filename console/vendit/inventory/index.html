@@ -58,6 +58,11 @@
   td.sold{color:var(--sub)}
   .stopcell{display:inline-block;min-width:34px;padding:2px 6px;border-radius:5px;border:1px solid var(--line);font-size:11px;color:var(--sub2);background:#2b3240}
   .ph{color:var(--sub2);font-size:12px}
+  input.stoptoggle{width:15px;height:15px;accent-color:var(--red);cursor:pointer;vertical-align:middle}
+  .ratecell{display:inline-block;min-width:54px;padding:2px 7px;border:1px solid transparent;border-radius:5px;cursor:pointer;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .ratecell:hover{border-color:var(--line);background:#2b3240}
+  input.rateinput{width:76px;padding:3px 6px;border:1px solid var(--green);background:var(--card);color:var(--ink);border-radius:5px;font:inherit;font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+  .savemsg{display:block;font-size:10.5px;color:var(--red);margin-top:2px;line-height:1.3}
   .note{font-size:12px;color:var(--sub);background:#2b3240;border:1px solid var(--line);border-radius:7px;padding:9px 12px;margin:0 0 14px;line-height:1.6}
   .datenav{display:flex;gap:6px;align-items:center}
   .datenav button{font:inherit;font-size:13px;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer}
@@ -98,7 +103,7 @@
       <input id="startDate" type="date">
     </div>
     <div id="status">불러오는 중…</div>
-    <div class="note">판매중지 토글·요금은 현재 <b>표시 전용</b>입니다. 저장(쓰기) 연결 전까지 값 변경은 반영되지 않습니다.</div>
+    <div class="note">객실 타입별 <b>판매중지·요금</b>은 바로 저장됩니다(요금 칸을 눌러 입력, 비우면 해제). 전체 객실 요약 행은 표시 전용이며, 입/퇴실 시간은 추후 연결합니다.</div>
     <div class="gwrap">
       <table class="grid"><thead id="ghead"></thead><tbody id="gbody"><tr><td class="rowhead">불러오는 중…</td></tr></tbody></table>
     </div>
@@ -121,6 +126,9 @@
         return true;} return false; }).catch(function(){return false;}); }
   function gql(q,v){ var b=JSON.stringify({query:q,variables:v||{}}); function go(){return fetch(GQLFN,{method:"POST",headers:{"content-type":"application/json",apikey:ANON,authorization:"Bearer "+TOK},body:b});}
     return go().then(function(r){return r.status===401?refresh().then(function(ok){return ok?go():r;}):r;}).then(function(r){return r.json();}); }
+  function sbRest(method,qs,body){ var h={apikey:ANON,authorization:"Bearer "+TOK,"content-type":"application/json"}; var opt={method:method,headers:h}; if(method==="POST"){ h.Prefer="resolution=merge-duplicates,return=representation"; } if(body)opt.body=JSON.stringify(body);
+    function go(){return fetch(SB+"/rest/v1/vendit_inventory_overrides"+qs,opt);}
+    return go().then(function(r){ return r.status===401?refresh().then(function(ok){return ok?(h.authorization="Bearer "+TOK,go()):r;}):r; }).then(function(r){ return r.ok?r.json().catch(function(){return[];}):[]; }); }
   function won(n){ return Number(n||0).toLocaleString("ko-KR"); }
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   function dt(ms){ if(!ms)return"-"; var d=new Date(typeof ms==="number"?ms:Date.parse(ms)); if(isNaN(d))return"-"; return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
@@ -131,7 +139,8 @@
 
   var WDAYS=["일","월","화","수","목","금","토"];
   var WINDOW=14;
-  var curTab="all", ALL=[], DAYS=[], winStart=null;
+  var curTab="all", ALL=[], DAYS=[], winStart=null, OV={};
+  function ovKey(rtId,ymdStr){ return rtId+"|"+ymdStr; }
 
   function pad(n){return String(n).padStart(2,"0");}
   function ymd(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
@@ -192,7 +201,11 @@
     if(showStock){
       // 판매중지 (display-only toggle)
       var r1='<tr class="rtgroup'+(isSummary?' summary':'')+'">'+head;
-      for(var i=0;i<DAYS.length;i++){ r1+='<td class="cell"><span class="stopcell">판매</span></td>'; }
+      for(var i=0;i<DAYS.length;i++){
+        if(isSummary){ r1+='<td class="cell"><span class="stopcell">판매</span></td>'; }
+        else{ var yi=ymd(DAYS[i]); var ovi=OV[ovKey(rtId,yi)]; var ck=(ovi&&ovi.is_closed)?' checked':'';
+          r1+='<td class="cell"><input type="checkbox" class="stoptoggle" data-rt="'+esc(rtId)+'" data-ymd="'+yi+'"'+ck+' title="판매중지"></td>'; }
+      }
       r1+='</tr>'; rows.push(r1);
       // 잔여
       var r2='<tr'+(isSummary?' class="summary"':'')+'><td class="rowhead"><span class="sub">잔여</span></td>';
@@ -215,11 +228,86 @@
       }
       var r5='<tr'+(pre?' class="'+pre+'"':(isSummary?' class="summary"':''))+'>';
       r5+= (!showStock? head : '<td class="rowhead"><span class="sub">요금</span></td>');
-      for(var p=0;p<DAYS.length;p++){ r5+='<td class="cell ph">설정 안함</td>'; }
+      for(var p=0;p<DAYS.length;p++){
+        if(isSummary){ r5+='<td class="cell ph">설정 안함</td>'; }
+        else{ var yp=ymd(DAYS[p]); r5+='<td class="cell">'+rateCellHtml(rtId,yp)+'</td>'; }
+      }
       r5+='</tr>'; rows.push(r5);
     }
     return rows;
   }
+
+  function rateCellHtml(rtId,ymdStr){
+    var ov=OV[ovKey(rtId,ymdStr)];
+    var has=ov&&ov.charge!=null;
+    return '<span class="ratecell" data-rt="'+esc(rtId)+'" data-ymd="'+ymdStr+'">'+(has?won(ov.charge)+"원":'<span class="ph">설정 안함</span>')+'</span>';
+  }
+
+  // Merge-safe upsert: always send BOTH is_closed and charge (plus check-in/out) so
+  // merge-duplicates does not wipe a column we are not changing. `changes` overrides
+  // only the fields the user just edited; everything else comes from the existing OV row.
+  function upsertOV(rtId,ymdStr,changes){
+    var key=ovKey(rtId,ymdStr), ov=OV[key]||{};
+    var row={ accommodation_id:ACC, room_type_id:rtId, date:ymdStr,
+      is_closed:(changes.is_closed!==undefined?changes.is_closed:(ov.is_closed||false)),
+      charge:(changes.charge!==undefined?changes.charge:(ov.charge!=null?ov.charge:null)),
+      check_in_time:(ov.check_in_time!=null?ov.check_in_time:null),
+      check_out_time:(ov.check_out_time!=null?ov.check_out_time:null) };
+    return sbRest("POST","?on_conflict=accommodation_id,room_type_id,date",[row]).then(function(res){
+      if(res&&res.length){ OV[key]=res[0]; return true; }
+      OV[key]=row; return (res&&res.length)?true:false;
+    });
+  }
+  function deleteOV(rtId,ymdStr){
+    var qs="?accommodation_id=eq."+encodeURIComponent(ACC)+"&room_type_id=eq."+encodeURIComponent(rtId)+"&date=eq."+ymdStr;
+    return sbRest("DELETE",qs).then(function(){ delete OV[ovKey(rtId,ymdStr)]; return true; });
+  }
+  function loadOverrides(sYmd,eYmd){
+    var qs="?accommodation_id=eq."+encodeURIComponent(ACC)+"&date=gte."+sYmd+"&date=lte."+eYmd+"&select=room_type_id,date,is_closed,charge,check_in_time,check_out_time";
+    return sbRest("GET",qs).then(function(rows){ OV={}; (rows||[]).forEach(function(r){ OV[ovKey(r.room_type_id,r.date)]=r; }); });
+  }
+
+  function showCellMsg(td,text){
+    var old=td.querySelector(".savemsg"); if(old)old.parentNode.removeChild(old);
+    var m=document.createElement("span"); m.className="savemsg"; m.textContent=text; td.appendChild(m);
+    setTimeout(function(){ if(m.parentNode)m.parentNode.removeChild(m); },4000);
+  }
+
+  // 판매중지 toggle: upsert on change, revert + inline message on failure.
+  function onToggle(cb){
+    var rt=cb.getAttribute("data-rt"), ymdStr=cb.getAttribute("data-ymd"), want=cb.checked;
+    cb.disabled=true;
+    upsertOV(rt,ymdStr,{is_closed:want}).then(function(ok){
+      cb.disabled=false;
+      if(!ok){ cb.checked=!want; showCellMsg(cb.parentNode,"저장 실패"); }
+    }).catch(function(){ cb.disabled=false; cb.checked=!want; showCellMsg(cb.parentNode,"저장 실패"); });
+  }
+
+  // 요금: click span -> number input; blur/Enter saves (empty = DELETE), Esc cancels.
+  function editRate(span){
+    var rt=span.getAttribute("data-rt"), ymdStr=span.getAttribute("data-ymd");
+    var td=span.parentNode; var ov=OV[ovKey(rt,ymdStr)];
+    var inp=document.createElement("input"); inp.type="number"; inp.className="rateinput"; inp.min="0"; inp.step="1000";
+    inp.value=(ov&&ov.charge!=null)?ov.charge:"";
+    td.replaceChild(inp,span); inp.focus(); inp.select();
+    var done=false;
+    function restore(){ var s=document.createElement("span"); var tmp=document.createElement("div"); tmp.innerHTML=rateCellHtml(rt,ymdStr); if(inp.parentNode)inp.parentNode.replaceChild(tmp.firstChild,inp); }
+    function commit(){ if(done)return; done=true;
+      var v=inp.value.trim();
+      if(v===""){ if(ov&&ov.charge!=null){ deleteOV(rt,ymdStr).then(restore).catch(function(){ showCellMsg(td,"저장 실패"); restore(); }); } else { restore(); } return; }
+      var num=parseInt(v,10);
+      if(isNaN(num)||num<0){ restore(); return; }
+      inp.disabled=true;
+      upsertOV(rt,ymdStr,{charge:num}).then(function(ok){ if(!ok)showCellMsg(td,"저장 실패"); restore(); })
+        .catch(function(){ showCellMsg(td,"저장 실패"); restore(); });
+    }
+    inp.onblur=commit;
+    inp.onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); inp.blur(); } else if(e.key==="Escape"){ e.preventDefault(); done=true; restore(); } };
+  }
+
+  // one-time delegated handlers (grid HTML is rebuilt on every renderGrid)
+  $("gbody").addEventListener("change",function(ev){ var t=ev.target; if(t&&t.classList&&t.classList.contains("stoptoggle"))onToggle(t); });
+  $("gbody").addEventListener("click",function(ev){ var t=ev.target, s=t&&t.closest?t.closest(".ratecell"):null; if(s)editRate(s); });
 
   function renderGrid(){
     buildDays();
@@ -245,7 +333,7 @@
       ALL=(j.data.L||[]).concat(j.data.R||[]);
       var active=ALL.filter(function(r){return !r.isCancelled;}).length;
       $("status").textContent=sYmd+" ~ "+eYmd+" (14일) · 예약 "+ALL.length+"건 (유효 "+active+"건) · 객실 "+totalQty()+"실 / 타입 "+ROOMTYPES.length+"종";
-      renderGrid();
+      loadOverrides(sYmd,eYmd).then(renderGrid,renderGrid);
     }).catch(function(e){ $("status").textContent="오류 — "+String(e&&e.message||e); });
   }
 
