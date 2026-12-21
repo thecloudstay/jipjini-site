@@ -191,7 +191,9 @@
       '<div class="info">판매상태<b>'+(r.saleState==="DISABLED"?"판매중지":r.saleState==="LODGE"?"숙박만":"전체")+'</b>'+
         (r.checkOut?'<br>퇴실예정<b>'+esc(String(r.checkOut).replace("T"," ").slice(0,16))+'</b>':'')+
         ((r.memo&&r.memo.length)?'<br>메모<b style="float:none;color:#d7b36a">'+esc(r.memo.map(function(x){return x.content;}).join(", "))+'</b>':'')+'</div>'+
-      '<h4>객실 키</h4><div class="btns"><button class="btn key" id="bKey">이 객실 키 발급</button></div>'+
+      '<h4>객실 키 (재)발급</h4>'+
+      '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--sub);margin:0 0 8px"><input id="bRcp" type="checkbox"> 영수증 함께 배출</label>'+
+      '<div class="btns"><button class="btn key" id="bKey">이 객실 키 발급</button></div>'+
       '<h4>상태 변경</h4><div class="btns">'+
         '<button class="btn" data-s="AVAILABLE">공실로</button>'+
         '<button class="btn" data-s="NEED_CLEANING">청소필요로</button>'+
@@ -210,7 +212,8 @@
   function doKey(r){
     if(!confirm(r.name+" 키를 발급합니다. 키오스크에서 카드가 배출됩니다. 진행할까요?"))return;
     msg(r.name+" 발급 요청 중…");
-    var data=JSON.stringify({roomId:r.id,controlType:"issueKeyCard",receipt:false});
+    var rcp=$("bRcp")&&$("bRcp").checked;
+    var data=JSON.stringify({roomId:r.id,controlType:"issueKeyCard",receipt:!!rcp});
     gql("mutation($k:ID!,$d:String!){ sendKioskControlPacket(kioskId:$k,data:$d) }",{k:KIOSK,d:data}).then(function(j){
       if(j&&j.ok&&j.data&&j.data.sendKioskControlPacket){ msg(r.name+" 발급 요청 전송됨 — 카드가 배출됩니다.","ok"); setTimeout(loadLog,1500); }
       else msg("발급 실패 — "+((j&&(j.error||JSON.stringify(j.errors)))||"원인 불명"),"bad");
