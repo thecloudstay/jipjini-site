@@ -155,13 +155,24 @@
       '</div>'+
       ((out>0&&r.paymentId)?'<h4>미수 정산</h4><div class="btns"><button class="btn go" id="bPay" style="grid-column:1/-1">현금으로 '+won(out)+'원 정산</button></div>':'')+
       (((g==="res"||g==="in")&&ROOMS.length)?'<h4>객실 '+(g==="in"?"변경":"배정")+'</h4><div class="btns"><select id="rmSel" style="grid-column:1/-1;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;font:inherit"><option value="">객실 선택…</option>'+ROOMS.map(function(rm){return '<option value="'+esc(rm.id)+'">'+esc(rm.name)+(RT_NAME[rm.roomTypeId]?' ('+esc(RT_NAME[rm.roomTypeId])+')':'')+'</option>';}).join("")+'</select><button class="btn" id="bRm" style="grid-column:1/-1">선택 객실로 '+(g==="in"?"변경":"배정")+'</button></div>':'')+
+      '<h4>예약 관리</h4><div class="btns"><button class="btn" id="bEdit">예약 수정</button><button class="btn out" id="bDel"'+(g==="can"?' disabled':'')+'>예약 취소</button></div>'+
       '<div class="mmsg" id="mmsg"></div>';
     $("ov").classList.add("on"); $("mx").onclick=mclose;
-    var bi=$("bIn"), bo=$("bOut"), bp=$("bPay"), brm=$("bRm");
+    var bi=$("bIn"), bo=$("bOut"), bp=$("bPay"), brm=$("bRm"), be=$("bEdit"), bd=$("bDel");
     if(bi&&!bi.disabled) bi.onclick=function(){ doCheck(r,"in"); };
     if(bo&&!bo.disabled) bo.onclick=function(){ doCheck(r,"out"); };
     if(bp) bp.onclick=function(){ doResolve(r,out); };
     if(brm) brm.onclick=function(){ doAssign(r,g); };
+    if(be) be.onclick=function(){ openEdit(r); };
+    if(bd&&!bd.disabled) bd.onclick=function(){ doDelete(r); };
+  }
+  function doDelete(r){
+    if(!confirm("⚠ "+(r.guestName||"")+" 예약(#"+(r.number||"")+")을 취소·삭제합니다.\n되돌릴 수 없습니다. 진행할까요?"))return;
+    mmsg("예약 취소 중…");
+    gql("mutation($id:ID!){ deleteReservation(id:$id){ id } }",{id:r.id},true).then(function(j){
+      if(j&&j.ok&&j.data&&j.data.deleteReservation){ mmsg("예약 취소됨","ok"); setTimeout(function(){ mclose(); load(curP); },900); }
+      else mmsg("취소 실패 — "+((j&&(j.error||JSON.stringify(j.errors)))||"원인 불명"),"bad");
+    }).catch(function(e){ mmsg("취소 실패 — "+String(e&&e.message||e),"bad"); });
   }
   function doAssign(r,g){
     var sel=$("rmSel"), rid=sel&&sel.value; if(!rid){ mmsg("객실을 선택하세요.","bad"); return; }
@@ -256,6 +267,41 @@
       if(d){ mmsg("예약 등록됨 (번호 "+(d.number||d.id)+")","ok"); setTimeout(function(){ mclose(); load(curP); },1100); }
       else mmsg("등록 실패 — "+((j&&(j.error||JSON.stringify(j.errors)))||"원인 불명"),"bad");
     }).catch(function(e){ mmsg("등록 실패 — "+String(e&&e.message||e),"bad"); });
+  }
+  function openEdit(r){
+    var fs='padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;font:inherit;width:100%';
+    var rtOpts=ROOMTYPES.map(function(t){return '<option value="'+esc(t.id)+'"'+(t.id===r.roomTypeId?' selected':'')+'>'+esc(t.name)+'</option>';}).join("");
+    var isRent=(r.type==="rent"||r.type==="RENT");
+    var inV=r.useStartAt?localDT(new Date(r.useStartAt)):"", outV=r.useExpireAt?localDT(new Date(r.useExpireAt)):"";
+    $("modal").innerHTML='<div class="mh"><div class="rn">예약 수정</div><button class="x" id="mx">×</button></div>'+
+      '<div class="rt">#'+esc(r.number||"")+' · '+esc(r.guestName||"")+'</div>'+
+      '<div style="display:grid;gap:10px;margin-top:6px">'+
+      '<label style="font-size:12px;color:var(--sub)">구분<select id="eType" style="'+fs+';margin-top:4px"><option value="lodge"'+(!isRent?' selected':'')+'>숙박</option><option value="rent"'+(isRent?' selected':'')+'>대실</option></select></label>'+
+      '<label style="font-size:12px;color:var(--sub)">객실 타입<select id="eRt" style="'+fs+';margin-top:4px">'+rtOpts+'</select></label>'+
+      '<label style="font-size:12px;color:var(--sub)">입실<input id="eIn" type="datetime-local" value="'+inV+'" style="'+fs+';margin-top:4px"></label>'+
+      '<label style="font-size:12px;color:var(--sub)">퇴실<input id="eOut" type="datetime-local" value="'+outV+'" style="'+fs+';margin-top:4px"></label>'+
+      '<label style="font-size:12px;color:var(--sub)">손님명<input id="eName" type="text" value="'+esc(r.guestName||"")+'" style="'+fs+';margin-top:4px"></label>'+
+      '<label style="font-size:12px;color:var(--sub)">전화<input id="ePhone" type="tel" value="'+esc(r.phone||"")+'" style="'+fs+';margin-top:4px"></label>'+
+      '</div><div class="btns" style="margin-top:14px"><button class="btn go" id="bUpd" style="grid-column:1/-1">수정 저장</button></div>'+
+      '<div class="mmsg" id="mmsg"></div>';
+    $("ov").classList.add("on"); $("mx").onclick=mclose;
+    $("bUpd").onclick=function(){ doUpdate(r); };
+  }
+  function doUpdate(r){
+    var inV=$("eIn").value, outV=$("eOut").value;
+    if(!inV||!outV){ mmsg("입실·퇴실은 필수입니다.","bad"); return; }
+    var us=new Date(inV), ue=new Date(outV);
+    if(ue<=us){ mmsg("퇴실이 입실보다 뒤여야 합니다.","bad"); return; }
+    var input={id:r.id,type:$("eType").value,roomTypeId:$("eRt").value,useStartAt:us.toISOString(),useExpireAt:ue.toISOString()};
+    var nm=($("eName").value||"").trim(), ph=($("ePhone").value||"").trim();
+    if(nm)input.guestName=nm; if(ph)input.phone=ph;
+    if(!confirm("이 예약을 수정합니다.\n입실 "+inV.replace("T"," ")+" / 퇴실 "+outV.replace("T"," ")+"\n진행할까요?"))return;
+    mmsg("수정 저장 중…");
+    gql("mutation($i:ModifyReservationInput!){ modifyReservation(input:$i){ id number } }",{i:input},true).then(function(j){
+      var d=j&&j.ok&&j.data&&j.data.modifyReservation;
+      if(d){ mmsg("수정 완료","ok"); setTimeout(function(){ mclose(); load(curP); },900); }
+      else mmsg("수정 실패 — "+((j&&(j.error||JSON.stringify(j.errors)))||"원인 불명"),"bad");
+    }).catch(function(e){ mmsg("수정 실패 — "+String(e&&e.message||e),"bad"); });
   }
   $("newBtn").addEventListener("click",openNew);
   $("q").addEventListener("input",applyFilter); $("fst").addEventListener("change",applyFilter);
