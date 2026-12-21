@@ -97,7 +97,9 @@
     <div class="main"><div class="kpis" id="kpis"></div><div class="grid" id="grid"><div class="empty">객실 불러오는 중…</div></div></div>
   </div>
   <aside class="side">
-    <h3>사용기록</h3>
+    <h3>다가오는 예약</h3>
+    <ul class="log" id="resv"><li><span class="tx">불러오는 중…</span></li></ul>
+    <h3 style="margin-top:22px">사용기록</h3>
     <ul class="log" id="log"><li><span class="tx">불러오는 중…</span></li></ul>
   </aside>
 </div>
@@ -234,8 +236,22 @@
     gql(Q_TCNT,{id:ACC}).then(function(j){ var a=j&&j.ok&&j.data&&j.data.getSingleAccommodation; if(a&&a.todayReservationCountByType){ TODAY.cnts=a.todayReservationCountByType; renderToday(); } }).catch(function(){});
   }
 
-  loadRooms(); loadLog(); loadToday();
-  setInterval(function(){ loadRooms(); loadLog(); loadToday(); },30000);
+  // 다가오는 예약
+  var Q_UP="query($id:ID!){ getSingleAccommodation(id:$id){ upcomingReservations{ id type number guestName phone platform status useStartAt useExpireAt sleeps room{name} roomType{name} } } }";
+  function dt(x){ if(!x)return""; var d=new Date(typeof x==="number"?x:Date.parse(x)); if(isNaN(d))return esc(String(x)); return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+  function loadUpcoming(){
+    gql(Q_UP,{id:ACC}).then(function(j){ var el=$("resv"); var a=j&&j.ok&&j.data&&j.data.getSingleAccommodation; var rs=a&&a.upcomingReservations;
+      if(!rs){ el.innerHTML='<li><span class="tx" style="color:var(--sub2)">불러오지 못함</span></li>'; return; }
+      if(!rs.length){ el.innerHTML='<li><span class="tx" style="color:var(--sub2)">예정된 예약 없음</span></li>'; return; }
+      el.innerHTML=rs.slice(0,15).map(function(r){ var t=(r.type==="RENT"?"대실":r.type==="LODGE"?"숙박":(r.type||""));
+        var who=esc(r.guestName||"-")+(r.number?' <span style="color:var(--sub2)">#'+esc(r.number)+'</span>':'');
+        var rm=esc((r.roomType&&r.roomType.name)||(r.room&&r.room.name)||"");
+        return '<li><span class="dot"></span><span><span class="tx">'+who+(rm?' · '+rm:'')+'</span><div class="mt">'+t+' '+dt(r.useStartAt)+'~'+dt(r.useExpireAt)+(r.platform?' · '+esc(r.platform):'')+'</div></span></li>'; }).join("");
+    }).catch(function(){});
+  }
+
+  loadRooms(); loadLog(); loadToday(); loadUpcoming();
+  setInterval(function(){ loadRooms(); loadLog(); loadToday(); loadUpcoming(); },30000);
 })();
 </script>
 </body>
