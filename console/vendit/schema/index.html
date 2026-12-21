@@ -15,8 +15,8 @@
   .bar{ display:flex; gap:10px; flex-wrap:wrap; margin:14px 0; }
   button{ font:inherit; padding:9px 16px; border:1px solid var(--line); background:#fff; border-radius:4px; cursor:pointer; }
   button.main{ background:var(--green); color:#fff; border-color:var(--green); }
-  #status{ font-size:14px; color:var(--pencil); margin:10px 0; }
-  textarea{ width:100%; height:62vh; border:1px solid var(--line); border-radius:4px; padding:12px;
+  #status{ font-size:14px; color:var(--pencil); margin:10px 0; word-break:break-all; }
+  textarea{ width:100%; height:60vh; border:1px solid var(--line); border-radius:4px; padding:12px;
             font-family:"D2Coding","Consolas",monospace; font-size:12.5px; line-height:1.55; white-space:pre; }
   #gate{ display:none; border:1px solid var(--line); border-radius:4px; padding:18px; background:#fff; }
   a.plain{ color:var(--green); }
@@ -48,99 +48,76 @@
   var ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBucXl5c3V5cm92Z25tcmNocnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMjE3NjEsImV4cCI6MjEwNzY5Nzc2MX0.9wr00u4CJo-grW2WRBXSTRDg286MDeFKWsbrOqIkcOk";
   var GQLFN=SB+"/functions/v1/vendit-gql";
   var $=function(i){return document.getElementById(i);};
-  function tok(){ try{ var s=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token")); return (s&&s.access_token)?s.access_token:null; }catch(e){return null;} }
-  var TOK=tok();
+
+  function sess(){ try{ return JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{}; }catch(e){ return {}; } }
+  var S=sess();
+  var TOK=S.access_token||null, RT=S.refresh_token||null;
   if(!TOK){ $("gate").style.display="block"; return; }
   $("main").style.display="block";
 
-  var INTRO="query IntrospectionQuery{ __schema{ queryType{name} mutationType{name} types{ kind name description fields(includeDeprecated:true){ name args{ name type{...TR} } type{...TR} } inputFields{ name type{...TR} } enumValues(includeDeprecated:true){ name } } } } fragment TR on __Type{ kind name ofType{ kind name ofType{ kind name ofType{ kind name ofType{ kind name } } } } }";
-
-  function typeName(t){
-    if(!t) return "?";
-    if(t.kind==="NON_NULL") return typeName(t.ofType)+"!";
-    if(t.kind==="LIST") return "["+typeName(t.ofType)+"]";
-    return t.name||"?";
+  // 토큰 만료 시 자동 갱신(리프레시 토큰)
+  function refresh(){
+    if(!RT) return Promise.resolve(false);
+    return fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",
+      headers:{"content-type":"application/json",apikey:ANON},body:JSON.stringify({refresh_token:RT})})
+      .then(function(r){return r.json();})
+      .then(function(d){ if(d&&d.access_token){ TOK=d.access_token; RT=d.refresh_token||RT; return true; } return false; })
+      .catch(function(){ return false; });
   }
 
-  function build(schema){
-    var types=schema.types||[];
-    var qn=(schema.queryType||{}).name, mn=(schema.mutationType||{}).name;
-    var byName={}; types.forEach(function(t){byName[t.name]=t;});
-    var L=[];
-    L.push("# 벤디트 GraphQL 전체 스키마 — "+new Date().toISOString());
-    L.push("");
+  var INTRO="query IntrospectionQuery{ __schema{ queryType{name} mutationType{name} types{ kind name fields(includeDeprecated:true){ name args{ name type{...TR} } type{...TR} } inputFields{ name type{...TR} } enumValues(includeDeprecated:true){ name } } } } fragment TR on __Type{ kind name ofType{ kind name ofType{ kind name ofType{ kind name ofType{ kind name } } } } }";
 
-    function dumpOps(title,tn){
-      var t=byName[tn]; if(!t||!t.fields) return;
+  function typeName(t){ if(!t)return"?"; if(t.kind==="NON_NULL")return typeName(t.ofType)+"!"; if(t.kind==="LIST")return "["+typeName(t.ofType)+"]"; return t.name||"?"; }
+
+  function build(schema){
+    var types=schema.types||[]; var qn=(schema.queryType||{}).name, mn=(schema.mutationType||{}).name;
+    var byName={}; types.forEach(function(t){byName[t.name]=t;});
+    var L=["# 벤디트 GraphQL 전체 스키마 — "+new Date().toISOString(),""];
+    function dumpOps(title,tn){ var t=byName[tn]; if(!t||!t.fields)return;
       L.push("================ "+title+" ("+t.fields.length+") ================");
       t.fields.slice().sort(function(a,b){return a.name<b.name?-1:1;}).forEach(function(f){
         var args=(f.args||[]).map(function(a){return a.name+":"+typeName(a.type);}).join(", ");
-        L.push("  "+f.name+"("+args+") : "+typeName(f.type));
-      });
-      L.push("");
-    }
-    if(qn) dumpOps("QUERY",qn);
-    if(mn) dumpOps("MUTATION",mn);
-
-    // 타입(객체·입력·열거) — 내부(__)·스칼라 제외
-    var obj=[],inp=[],enm=[];
-    types.forEach(function(t){
-      if(!t.name||t.name.indexOf("__")===0) return;
-      if(t.kind==="OBJECT"&&t.name!==qn&&t.name!==mn) obj.push(t);
-      else if(t.kind==="INPUT_OBJECT") inp.push(t);
-      else if(t.kind==="ENUM") enm.push(t);
-    });
+        L.push("  "+f.name+"("+args+") : "+typeName(f.type)); }); L.push(""); }
+    if(qn)dumpOps("QUERY",qn); if(mn)dumpOps("MUTATION",mn);
+    var obj=[],inp=[],enm=[]; types.forEach(function(t){ if(!t.name||t.name.indexOf("__")===0)return;
+      if(t.kind==="OBJECT"&&t.name!==qn&&t.name!==mn)obj.push(t); else if(t.kind==="INPUT_OBJECT")inp.push(t); else if(t.kind==="ENUM")enm.push(t); });
     function sortn(a,b){return a.name<b.name?-1:1;}
-
     L.push("================ ENUM ("+enm.length+") ================");
-    enm.sort(sortn).forEach(function(t){
-      L.push("  "+t.name+" = "+(t.enumValues||[]).map(function(v){return v.name;}).join(" | "));
-    });
-    L.push("");
-
+    enm.sort(sortn).forEach(function(t){ L.push("  "+t.name+" = "+(t.enumValues||[]).map(function(v){return v.name;}).join(" | ")); }); L.push("");
     L.push("================ INPUT ("+inp.length+") ================");
-    inp.sort(sortn).forEach(function(t){
-      L.push("  "+t.name+" {");
-      (t.inputFields||[]).forEach(function(f){ L.push("    "+f.name+": "+typeName(f.type)); });
-      L.push("  }");
-    });
-    L.push("");
-
+    inp.sort(sortn).forEach(function(t){ L.push("  "+t.name+" {"); (t.inputFields||[]).forEach(function(f){ L.push("    "+f.name+": "+typeName(f.type)); }); L.push("  }"); }); L.push("");
     L.push("================ OBJECT ("+obj.length+") ================");
-    obj.sort(sortn).forEach(function(t){
-      L.push("  "+t.name+" {");
-      (t.fields||[]).forEach(function(f){
-        var args=(f.args||[]).map(function(a){return a.name+":"+typeName(a.type);}).join(", ");
-        L.push("    "+f.name+(args?"("+args+")":"")+": "+typeName(f.type));
-      });
-      L.push("  }");
-    });
+    obj.sort(sortn).forEach(function(t){ L.push("  "+t.name+" {"); (t.fields||[]).forEach(function(f){
+      var args=(f.args||[]).map(function(a){return a.name+":"+typeName(a.type);}).join(", ");
+      L.push("    "+f.name+(args?"("+args+")":"")+": "+typeName(f.type)); }); L.push("  }"); });
     return L.join("\n");
   }
 
+  function call(){
+    return fetch(GQLFN,{method:"POST",headers:{"content-type":"application/json",apikey:ANON,authorization:"Bearer "+TOK},
+      body:JSON.stringify({query:INTRO,variables:{}})}).then(function(r){ return r.text().then(function(t){ return {st:r.status,raw:t}; }); });
+  }
+
   function run(){
-    $("status").textContent="불러오는 중…";
-    fetch(GQLFN,{method:"POST",headers:{"content-type":"application/json",apikey:ANON,authorization:"Bearer "+TOK},
-      body:JSON.stringify({query:INTRO,variables:{}})})
-      .then(function(r){return r.json();})
-      .then(function(j){
-        if(!j||!j.ok||!j.data||!j.data.__schema){
-          $("status").textContent="실패 — "+((j&&(j.error||JSON.stringify(j.errors)))||"응답 없음");
-          return;
-        }
-        var txt=build(j.data.__schema);
-        $("out").value=txt;
-        $("status").textContent="완료 — 질의/명령/타입 전량. 아래 상자를 복사하거나 파일로 저장하세요. ("+txt.length.toLocaleString()+"자)";
-      })
-      .catch(function(e){ $("status").textContent="오류 — "+String(e&&e.message||e); });
+    $("status").textContent="불러오는 중…"; $("out").value="";
+    call().then(function(res){
+      if(res.st===401){ return refresh().then(function(ok){ return ok?call():res; }); }
+      return res;
+    }).then(function(res){
+      var j=null; try{ j=JSON.parse(res.raw); }catch(e){}
+      if(!j){ $("status").textContent="실패 — HTTP "+res.st+" (JSON 아님). 상자에 원문."; $("out").value=(res.raw||"(빈 응답)").slice(0,4000); return; }
+      if(!j.ok||!j.data||!j.data.__schema){
+        $("status").textContent="실패 — HTTP "+res.st+" / "+(j.error||j.msg||j.message||"")+" / errors="+JSON.stringify(j.errors||null);
+        $("out").value=JSON.stringify(j,null,2).slice(0,8000); return;
+      }
+      var txt=build(j.data.__schema); $("out").value=txt;
+      $("status").textContent="완료 — 질의/명령/타입 전량 ("+txt.length.toLocaleString()+"자). 복사 또는 파일로 저장.";
+    }).catch(function(e){ $("status").textContent="오류 — "+String(e&&e.message||e); });
   }
 
   $("run").onclick=run;
   $("copy").onclick=function(){ $("out").select(); document.execCommand("copy"); $("status").textContent="복사됨."; };
-  $("save").onclick=function(){
-    var b=new Blob([$("out").value],{type:"text/plain;charset=utf-8"});
-    var a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="vendit_schema.txt"; a.click();
-  };
+  $("save").onclick=function(){ var b=new Blob([$("out").value],{type:"text/plain;charset=utf-8"}); var a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="vendit_schema.txt"; a.click(); };
   run();
 })();
 </script>
