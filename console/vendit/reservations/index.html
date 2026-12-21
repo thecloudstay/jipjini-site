@@ -86,7 +86,7 @@
 (function(){
   var SB="https://pnqyysuyrovgnmrchrrg.supabase.co";
   var ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBucXl5c3V5cm92Z25tcmNocnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMjE3NjEsImV4cCI6MjEwNzY5Nzc2MX0.9wr00u4CJo-grW2WRBXSTRDg286MDeFKWsbrOqIkcOk";
-  var GQLFN=SB+"/functions/v1/vendit-gql", ACC="7c6335f0-2dc4-11ed-b8de-916daaa35458";
+  var GQLFN=SB+"/functions/v1/vendit-gql", ACC="7c6335f0-2dc4-11ed-b8de-916daaa35458", KIOSK="347e67e0-2dc5-11ed-b3db-3b2983eea00d";
   var $=function(i){return document.getElementById(i);};
   var S={}; try{S=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{};}catch(e){}
   var TOK=S.access_token, RT=S.refresh_token;
@@ -113,7 +113,7 @@
     return [ymd(s),ymd(e)]; }
 
   var Q_RT="query($id:ID!){getSingleAccommodation(id:$id){roomTypes{id name} rooms{id name number roomTypeId saleState}}}";
-  var Q="query($a:ID!,$s:Date!,$e:Date!){L:getLodgeReservationsInDate(accommodationId:$a,startDate:$s,endDate:$e){id type useStartAt useExpireAt number guestName phone platform status isCancelled roomTypeId paymentId payment{totalAmount totalOutstandingAmount}} R:getRentReservationsInDate(accommodationId:$a,startDate:$s,endDate:$e){id type useStartAt useExpireAt number guestName phone platform status isCancelled roomTypeId paymentId payment{totalAmount totalOutstandingAmount}}}";
+  var Q="query($a:ID!,$s:Date!,$e:Date!){L:getLodgeReservationsInDate(accommodationId:$a,startDate:$s,endDate:$e){id type useStartAt useExpireAt number guestName phone platform status isCancelled roomTypeId roomId paymentId payment{totalAmount totalOutstandingAmount}} R:getRentReservationsInDate(accommodationId:$a,startDate:$s,endDate:$e){id type useStartAt useExpireAt number guestName phone platform status isCancelled roomTypeId roomId paymentId payment{totalAmount totalOutstandingAmount}}}";
 
   var ALL=[], curP="month";
   function stGroup(s){ if(s==="CHECKED_IN"||s==="CHECKING_IN")return "in"; if(s==="CHECKED_OUT")return "out"; if(s==="CANCELLED"||s==="CANCELED")return "can"; return "res"; }
@@ -150,7 +150,8 @@
         '전화<b style="float:none">'+telLink(r.phone)+'</b><br>플랫폼<b>'+esc(r.platform||"-")+'</b><br>'+
         '결제금액<b>'+won(pay.totalAmount)+'</b>'+(out>0?'<br>미수<b style="color:var(--red)">'+won(out)+'</b>':'')+'</div>'+
       '<h4>예약 처리</h4><div class="btns">'+
-        '<button class="btn go" id="bIn"'+(g==="in"||g==="out"||g==="can"?' disabled':'')+'>체크인 처리</button>'+
+        (g==="res"?'<button class="btn go" id="bInKey" style="grid-column:1/-1">체크인 + 카드 발급</button>':'')+
+        '<button class="btn" id="bIn"'+(g==="in"||g==="out"||g==="can"?' disabled':'')+'>체크인만</button>'+
         '<button class="btn out" id="bOut"'+(g==="in"?'':' disabled')+'>체크아웃 처리</button>'+
       '</div>'+
       ((out>0&&r.paymentId)?'<h4>미수 정산</h4><div class="btns"><button class="btn go" id="bPay" style="grid-column:1/-1">현금으로 '+won(out)+'원 정산</button></div>':'')+
@@ -158,13 +159,36 @@
       '<h4>예약 관리</h4><div class="btns"><button class="btn" id="bEdit">예약 수정</button><button class="btn out" id="bDel"'+(g==="can"?' disabled':'')+'>예약 취소</button></div>'+
       '<div class="mmsg" id="mmsg"></div>';
     $("ov").classList.add("on"); $("mx").onclick=mclose;
-    var bi=$("bIn"), bo=$("bOut"), bp=$("bPay"), brm=$("bRm"), be=$("bEdit"), bd=$("bDel");
+    var bi=$("bIn"), bo=$("bOut"), bp=$("bPay"), brm=$("bRm"), be=$("bEdit"), bd=$("bDel"), bik=$("bInKey");
+    if(bik) bik.onclick=function(){ doCheckInIssue(r); };
     if(bi&&!bi.disabled) bi.onclick=function(){ doCheck(r,"in"); };
     if(bo&&!bo.disabled) bo.onclick=function(){ doCheck(r,"out"); };
     if(bp) bp.onclick=function(){ doResolve(r,out); };
     if(brm) brm.onclick=function(){ doAssign(r,g); };
     if(be) be.onclick=function(){ openEdit(r); };
     if(bd&&!bd.disabled) bd.onclick=function(){ doDelete(r); };
+  }
+  function doCheckInIssue(r){
+    var roomId=r.roomId||null, sel=$("rmSel");
+    if(!roomId && sel && sel.value) roomId=sel.value;
+    if(!roomId){ mmsg("배정할 객실을 먼저 선택하세요 (아래 「객실 배정」).","bad"); return; }
+    var rm=ROOMS.filter(function(x){return x.id===roomId;})[0], roomName=rm?rm.name:"선택 객실";
+    var needAssign=!r.roomId;
+    if(!confirm((r.guestName||"")+" 예약을 "+roomName+"에 "+(needAssign?"배정·":"")+"체크인하고 카드를 발급합니다. 진행할까요?"))return;
+    mmsg("처리 중…");
+    var p=Promise.resolve(true);
+    if(needAssign){ p=gql("mutation($i:PreAssignRoomInput!){ preAssignRoom(input:$i){ roomId } }",{i:{reservationId:r.id,roomId:roomId}},true).then(function(j){ return !!(j&&j.ok&&j.data&&j.data.preAssignRoom); }); }
+    p.then(function(okA){
+      if(needAssign&&!okA){ mmsg("객실 배정 실패 — 중단(체크인·발급 안 함)","bad"); return; }
+      return gql("mutation($id:ID!){ reservationCheckIn(reservationId:$id){ id status } }",{id:r.id},true).then(function(j){
+        if(!(j&&j.ok&&j.data&&j.data.reservationCheckIn)){ mmsg("체크인 실패 — "+((j&&(j.error||JSON.stringify(j.errors)))||"원인 불명")+" (카드 미발급)","bad"); return; }
+        var data=JSON.stringify({roomId:roomId,controlType:"issueKeyCard",receipt:false});
+        return gql("mutation($k:ID!,$d:String!){ sendKioskControlPacket(kioskId:$k,data:$d) }",{k:KIOSK,d:data},true).then(function(j2){
+          if(j2&&j2.ok&&j2.data&&j2.data.sendKioskControlPacket){ mmsg("체크인 완료 + "+roomName+" 카드 발급 요청됨 — 카드가 배출됩니다.","ok"); setTimeout(function(){ mclose(); load(curP); },1200); }
+          else mmsg("체크인은 됐으나 카드 발급 실패 — "+((j2&&(j2.error||JSON.stringify(j2.errors)))||"원인 불명")+" (관제에서 재발급)","bad");
+        });
+      });
+    }).catch(function(e){ mmsg("실패 — "+String(e&&e.message||e),"bad"); });
   }
   function doDelete(r){
     if(!confirm("⚠ "+(r.guestName||"")+" 예약(#"+(r.number||"")+")을 취소·삭제합니다.\n되돌릴 수 없습니다. 진행할까요?"))return;
