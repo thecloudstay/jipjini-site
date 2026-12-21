@@ -31,6 +31,10 @@
   .gate{max-width:420px;margin:16vh auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px;text-align:center}
   .gate a{color:var(--green);font-weight:600;text-decoration:none}
   .empty{color:var(--sub2);font-size:13px;padding:28px 4px}
+  .tools{display:flex;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
+  .tools input,.tools select{font:inherit;font-size:13px;padding:8px 11px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px}
+  .tools input{flex:1;min-width:180px}
+  td a.tel{color:var(--blue);text-decoration:none}
 </style>
 </head>
 <body>
@@ -44,7 +48,18 @@
   </div>
   <div class="wrap">
     <div id="status">불러오는 중…</div>
-    <table id="tbl"><thead><tr><th>체크인 ~ 체크아웃</th><th>객실</th><th>구분</th><th>손님</th><th>플랫폼</th><th class="num">결제금액</th><th class="num">미수</th><th>상태</th></tr></thead><tbody id="tb"><tr><td colspan="8" class="empty">불러오는 중…</td></tr></tbody></table>
+    <div class="tools">
+      <input id="q" type="search" placeholder="이름·전화·예약번호 검색" autocomplete="off">
+      <select id="fst">
+        <option value="">상태 전체</option>
+        <option value="in">체크인</option>
+        <option value="res">예약·확정</option>
+        <option value="out">체크아웃</option>
+        <option value="can">취소</option>
+        <option value="due">미수 있음</option>
+      </select>
+    </div>
+    <table id="tbl"><thead><tr><th>체크인 ~ 체크아웃</th><th>객실</th><th>구분</th><th>손님</th><th>전화</th><th>플랫폼</th><th class="num">결제금액</th><th class="num">미수</th><th>상태</th></tr></thead><tbody id="tb"><tr><td colspan="9" class="empty">불러오는 중…</td></tr></tbody></table>
   </div>
 </div>
 <script>
@@ -80,9 +95,12 @@
   var Q_RT="query($id:ID!){getSingleAccommodation(id:$id){roomTypes{id name}}}";
   var Q="query($a:ID!,$s:Date!,$e:Date!){L:getLodgeReservationsInDate(accommodationId:$a,startDate:$s,endDate:$e){id type useStartAt useExpireAt number guestName phone platform status isCancelled roomTypeId payment{totalAmount totalOutstandingAmount}} R:getRentReservationsInDate(accommodationId:$a,startDate:$s,endDate:$e){id type useStartAt useExpireAt number guestName phone platform status isCancelled roomTypeId payment{totalAmount totalOutstandingAmount}}}";
 
+  var ALL=[];
+  function stGroup(s){ if(s==="CHECKED_IN"||s==="CHECKING_IN")return "in"; if(s==="CHECKED_OUT")return "out"; if(s==="CANCELLED"||s==="CANCELED")return "can"; return "res"; }
+  function telLink(p){ if(!p)return "-"; var d=String(p).replace(/[^0-9+]/g,""); return '<a class="tel" href="tel:'+esc(d)+'">'+esc(p)+'</a>'; }
   function render(rows){
-    if(!rows.length){ $("tb").innerHTML='<tr><td colspan="8" class="empty">이 기간 예약이 없습니다.</td></tr>'; return; }
-    rows.sort(function(a,b){return (b.useStartAt||0)-(a.useStartAt||0);});
+    if(!rows.length){ $("tb").innerHTML='<tr><td colspan="9" class="empty">조건에 맞는 예약이 없습니다.</td></tr>'; return; }
+    rows=rows.slice().sort(function(a,b){return (b.useStartAt||0)-(a.useStartAt||0);});
     $("tb").innerHTML=rows.map(function(r){
       var st=ST[r.status]||[r.status||"-","s-out"];
       var ty=r.type==="rent"||r.type==="RENT"?"대실":"숙박";
@@ -91,11 +109,22 @@
         '<td>'+esc(RT_NAME[r.roomTypeId]||"")+'</td>'+
         '<td>'+ty+'</td>'+
         '<td>'+esc(r.guestName||"-")+(r.number?' <span class="pf">#'+esc(r.number)+'</span>':'')+'</td>'+
+        '<td class="pf">'+telLink(r.phone)+'</td>'+
         '<td class="pf">'+esc(r.platform||"")+'</td>'+
         '<td class="num">'+won(pay.totalAmount)+'</td>'+
         '<td class="num '+(out>0?"out":"")+'">'+(out>0?won(out):"-")+'</td>'+
         '<td><span class="tag '+st[1]+'">'+esc(st[0])+'</span></td></tr>';
     }).join("");
+  }
+  function applyFilter(){
+    var q=($("q").value||"").trim().toLowerCase(), f=$("fst").value;
+    var rows=ALL.filter(function(r){
+      if(f==="due"){ if(!(r.payment&&r.payment.totalOutstandingAmount>0))return false; }
+      else if(f){ if(stGroup(r.status)!==f)return false; }
+      if(q){ var hay=((r.guestName||"")+" "+(r.phone||"")+" "+(r.number||"")).toLowerCase(); if(hay.indexOf(q)<0)return false; }
+      return true;
+    });
+    render(rows);
   }
   function load(p){
     var rg=range(p); $("status").textContent=rg[0]+" ~ "+rg[1]+" 불러오는 중…";
@@ -105,9 +134,10 @@
       var sum=rows.reduce(function(s,r){return s+((r.payment&&r.payment.totalAmount)||0);},0);
       var out=rows.reduce(function(s,r){return s+((r.payment&&r.payment.totalOutstandingAmount)||0);},0);
       $("status").textContent=rg[0]+" ~ "+rg[1]+" · 예약 "+rows.length+"건 · 결제합계 "+won(sum)+"원"+(out>0?" · 미수 "+won(out)+"원":"");
-      render(rows);
+      ALL=rows; applyFilter();
     }).catch(function(e){ $("status").textContent="오류 — "+String(e&&e.message||e); });
   }
+  $("q").addEventListener("input",applyFilter); $("fst").addEventListener("change",applyFilter);
   [].forEach.call(document.querySelectorAll("#seg button"),function(b){ b.onclick=function(){ [].forEach.call(document.querySelectorAll("#seg button"),function(x){x.classList.remove("on");}); b.classList.add("on"); load(b.getAttribute("data-p")); }; });
   gql(Q_RT,{id:ACC}).then(function(j){ var a=j&&j.data&&j.data.getSingleAccommodation; if(a&&a.roomTypes)a.roomTypes.forEach(function(t){RT_NAME[t.id]=t.name;}); }).then(function(){ load("month"); });
 })();
