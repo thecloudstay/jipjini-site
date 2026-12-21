@@ -177,13 +177,20 @@
   ];
   var $=function(id){return document.getElementById(id);};
 
-  function token(){ try{ var s=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token")); return (s&&s.access_token)?s.access_token:null; }catch(e){return null;} }
-  var TOK=token();
+  var SESS=(function(){ try{ return JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{}; }catch(e){ return {}; } })();
+  var TOK=SESS.access_token||null, RT=SESS.refresh_token||null;
   if(!TOK){ $("gate").style.display="block"; return; }
   $("app").style.display="block";
 
+  function refresh(){ if(!RT)return Promise.resolve(false);
+    return fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"content-type":"application/json",apikey:ANON},body:JSON.stringify({refresh_token:RT})})
+      .then(function(r){return r.json();}).then(function(d){ if(d&&d.access_token){ TOK=d.access_token; RT=d.refresh_token||RT;
+        try{ var o=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{}; o.access_token=TOK; o.refresh_token=RT; if(d.expires_at)o.expires_at=d.expires_at; localStorage.setItem("sb-pnqyysuyrovgnmrchrrg-auth-token",JSON.stringify(o)); }catch(e){}
+        return true; } return false; }).catch(function(){return false;}); }
   function authHdr(){ return {"apikey":ANON,"authorization":"Bearer "+TOK,"content-type":"application/json"}; }
-  function rest(path,opt){ opt=opt||{}; opt.headers=Object.assign(authHdr(),opt.headers||{}); return fetch(REST+path,opt).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){} if(!r.ok)throw new Error((j&&(j.message||j.hint))||("오류 "+r.status)); return j;});}); }
+  function afetch(url,opt){ opt=opt||{}; var h=opt._h||opt.headers||{}; opt._h=h; function go(){ opt.headers=Object.assign(authHdr(),h); return fetch(url,opt); }
+    return go().then(function(r){ return r.status===401 ? refresh().then(function(ok){ return ok?go():r; }) : r; }); }
+  function rest(path,opt){ opt=opt||{}; return afetch(REST+path,opt).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){} if(!r.ok)throw new Error((j&&(j.message||j.hint))||("오류 "+r.status)); return j;});}); }
 
   var sel=$("room");
   ROOMS.forEach(function(r){var o=document.createElement("option");o.value=JSON.stringify({id:r[1],no:r[2],name:r[0]});o.textContent=r[0];sel.appendChild(o);});
@@ -224,7 +231,7 @@
     }).catch(function(e){ issuing=false; $("issueBtn").disabled=false; $("issueMsg").className="msg bad"; $("issueMsg").textContent="발급 실패 — "+String(e&&e.message||e); });
   };
   function issueCloud(r){
-    return fetch(FN,{method:"POST",headers:authHdr(),body:JSON.stringify({roomId:r.id,action:"issueKeyCard",receipt:false})})
+    return afetch(FN,{method:"POST",body:JSON.stringify({roomId:r.id,action:"issueKeyCard",receipt:false})})
       .then(function(x){return x.json();}).then(function(j){ return j&&j.ok?{ok:true,msg:"발급 요청 전송됨(클라우드) — 카드가 배출됩니다."}:{ok:false,msg:fmtErr(j)}; });
   }
   function issueAgent(r){
@@ -265,7 +272,7 @@
         }).join("");
       }).catch(function(e){ $("mon").innerHTML='<tr><td colspan="3" style="color:var(--pencil)">불러오지 못함 — '+String(e&&e.message||e).slice(0,80)+'</td></tr>'; });
     }else{
-      fetch(FN,{method:"POST",headers:authHdr(),body:JSON.stringify({mode:"status"})}).then(function(x){return x.json();}).then(function(j){
+      afetch(FN,{method:"POST",body:JSON.stringify({mode:"status"})}).then(function(x){return x.json();}).then(function(j){
         var tb=$("mon");
         if(!j||!j.ok||!Array.isArray(j.items)){ tb.innerHTML='<tr><td colspan="3" style="color:var(--pencil)">모니터링은 함수 업데이트(v4) 후 표시됩니다</td></tr>'; return; }
         if(!j.items.length){ tb.innerHTML='<tr><td colspan="3" style="color:var(--pencil)">최근 기록 없음</td></tr>'; return; }

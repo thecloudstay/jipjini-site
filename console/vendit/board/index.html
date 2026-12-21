@@ -114,14 +114,21 @@
   var ACC="7c6335f0-2dc4-11ed-b8de-916daaa35458";
   var KIOSK="347e67e0-2dc5-11ed-b3db-3b2983eea00d";
   var $=function(i){return document.getElementById(i);};
-  function tok(){ try{ var s=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token")); return (s&&s.access_token)?s.access_token:null; }catch(e){return null;} }
-  var TOK=tok();
+  var SESS=(function(){ try{ return JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{}; }catch(e){ return {}; } })();
+  var TOK=SESS.access_token||null, RT=SESS.refresh_token||null;
   if(!TOK){ $("gate").style.display="block"; return; }
   $("shell").style.display="grid";
 
+  function refresh(){ if(!RT)return Promise.resolve(false);
+    return fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"content-type":"application/json",apikey:ANON},body:JSON.stringify({refresh_token:RT})})
+      .then(function(r){return r.json();}).then(function(d){ if(d&&d.access_token){ TOK=d.access_token; RT=d.refresh_token||RT;
+        try{ var o=JSON.parse(localStorage.getItem("sb-pnqyysuyrovgnmrchrrg-auth-token"))||{}; o.access_token=TOK; o.refresh_token=RT; if(d.expires_at)o.expires_at=d.expires_at; localStorage.setItem("sb-pnqyysuyrovgnmrchrrg-auth-token",JSON.stringify(o)); }catch(e){}
+        return true; } return false; }).catch(function(){return false;}); }
+
   function gql(query,variables,allow){
-    return fetch(GQLFN,{method:"POST",headers:{"content-type":"application/json",apikey:ANON,authorization:"Bearer "+TOK},
-      body:JSON.stringify({query:query,variables:variables||{},allow:allow===true})}).then(function(r){return r.json();});
+    var body=JSON.stringify({query:query,variables:variables||{},allow:allow===true});
+    function go(){ return fetch(GQLFN,{method:"POST",headers:{"content-type":"application/json",apikey:ANON,authorization:"Bearer "+TOK},body:body}); }
+    return go().then(function(r){ return r.status===401 ? refresh().then(function(ok){ return ok?go():r; }) : r; }).then(function(r){return r.json();});
   }
 
   var ST={available:"공실",expired:"이용만료",needCleaning:"청소필요"};
