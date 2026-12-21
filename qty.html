@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>초간단 물량산출 — 도면 고르고 공정 누르면 바로 물량 | 집지니</title>
+<meta name="description" content="단지를 찾거나 평면도를 올리면 집지니 평면도로 다시 그려 드립니다. 철거·창호·설비·전기·목공·타일·도장·도배·바닥·가구 중 공정을 누르면 그 공정의 물량이 바로 나옵니다. 무료.">
+<link rel="canonical" href="https://jipjini.com/qty.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="집지니 · 집에서 나가는 돈을 줄입니다">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="초간단 물량산출 — 공정을 누르면 바로 물량">
+<meta property="og:description" content="단지를 찾거나 평면도를 올리고, 공정을 누르면 그 공정의 물량이 바로 나옵니다.">
+<meta property="og:url" content="https://jipjini.com/qty.html">
+<meta property="og:image" content="https://jipjini.com/og-cover.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--ink:#1C1F1B;--sub:#6B7067;--line:#DCDFD8;--grn:#1F5E2E;--bg:#FBFBF9}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font-family:"IBM Plex Sans KR",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:17px;line-height:1.75;word-break:keep-all}
+a{color:var(--grn)}
+.top{border-bottom:1px solid var(--line)}
+.top div{max-width:1120px;margin:0 auto;padding:14px 18px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top .b{font-weight:700;font-size:19px;color:var(--ink);text-decoration:none}
+.top nav a{margin-left:18px;font-size:15px;color:var(--sub);text-decoration:none}
+main{max-width:1120px;margin:0 auto;padding:30px 18px 70px}
+h1{font-size:30px;line-height:1.35;margin:0 0 10px;letter-spacing:-.01em}
+.lead{margin:0 0 30px;color:var(--sub);font-size:17px}
+h2{font-size:18px;margin:0 0 12px}
+.box{border:1px solid var(--line);border-radius:4px;padding:20px 20px 22px;margin:0 0 22px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.in{width:100%;height:50px;border:1px solid #B9BDB3;border-radius:4px;padding:0 14px;font:inherit;font-size:17px;background:#fff;color:var(--ink)}
+.in:focus,.btn:focus-visible,.chip:focus-visible,tr[data-i]:focus-visible{outline:3px solid #8DB79A;outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border:1px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);font:inherit;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.grn{background:var(--grn);border-color:var(--grn);color:#fff}
+.small{font-size:15px;color:var(--sub);margin:8px 0 0}
+.hit{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
+.hit li{border-bottom:1px solid var(--line)}
+.hit button{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 4px;font:inherit;cursor:pointer;color:var(--ink)}
+.hit button:hover{background:var(--bg)}
+.hit small{display:block;color:var(--sub);font-size:14.5px}
+.sz{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.drop{border:1px dashed #9AA095;border-radius:4px;padding:22px 16px;text-align:center;background:var(--bg)}
+.drop.over{border-color:var(--grn);background:#F0F5F1}
+.row{display:flex;gap:10px;align-items:center;margin:14px 0 0;flex-wrap:wrap}
+.row label{font-size:15.5px;color:var(--sub)}
+.row .in{width:130px;height:44px}
+#work{display:none}
+#work.on{display:block}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.bar b{font-size:18px}
+.bar span{color:var(--sub);font-size:15.5px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:26px;align-items:start}
+.plan{position:sticky;top:12px;border:1px solid var(--line);border-radius:4px;padding:8px;background:#fff}
+.plan svg{display:block;width:100%;height:auto}
+.leg{margin:8px 4px 2px;font-size:14.5px;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border:1px solid #B9BDB3;border-radius:4px;background:#fff;font:inherit;font-size:16.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.chip i{width:11px;height:11px;border-radius:2px;display:inline-block}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.on i{outline:1.5px solid #fff}
+.ceil{margin:16px 0 4px}
+.hint{margin:26px 0;padding:22px;border:1px dashed #B9BDB3;border-radius:4px;color:var(--sub);text-align:center;font-size:17px}
+table{border-collapse:collapse;width:100%;margin:12px 0 0}
+th,td{padding:12px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:14.5px;color:var(--sub);font-weight:600}
+td.q{text-align:right;white-space:nowrap;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+td.q span{font-weight:500;color:var(--sub);font-size:15px;margin-left:3px}
+td .f{display:block;font-size:14.5px;color:var(--sub);line-height:1.55;margin-top:2px}
+tr[data-i]{cursor:pointer}
+tr[data-i]:hover{background:var(--bg)}
+tr.on{background:#F0F5F1}
+.sec td{background:var(--bg);font-weight:700;border-top:1px solid var(--ink)}
+.act[hidden]{display:none}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+.note{margin:20px 0 0;color:var(--sub);font-size:15px;line-height:1.7}
+.wait{padding:26px 8px;color:var(--sub)}
+.err{margin:12px 0 0;padding:12px 14px;border:1px solid #D9A3A5;border-radius:4px;color:#8a1c22;background:#FBF2F2;font-size:15.5px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:4px;font-size:15.5px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+@media(max-width:860px){.two{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.plan{position:static}h1{font-size:25px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div><a class="b" href="./">집지니</a><nav><a href="cad.html">집지니 CAD</a><a href="request.html">무료 견적</a></nav></div></header>
+
+<main>
+  <h1>초간단 물량산출</h1>
+  <p class="lead">도면을 정하고, 공정을 누르세요. 그 공정의 물량이 바로 나옵니다.</p>
+
+  <section id="pick" class="two" aria-label="도면 고르기">
+    <div class="box">
+      <h2>1. 단지에서 찾기</h2>
+      <input class="in" id="q" type="search" placeholder="단지 이름 (예: 래미안 대치, 송파동 한양)" autocomplete="off" aria-label="단지 이름">
+      <p class="small" id="qSay">두 글자 이상 쓰면 찾아 드립니다.</p>
+      <ul class="hit" id="hit"></ul>
+      <div class="sz" id="sz"></div>
+    </div>
+    <div class="box">
+      <h2>2. 평면도 올리기</h2>
+      <div class="drop" id="drop">
+        <div>평면도 그림을 끌어다 놓거나</div>
+        <div style="margin-top:12px"><button type="button" class="btn dark" id="pickBtn">그림 고르기</button></div>
+        <p class="small">부동산 앱의 평면도를 갈무리한 그림이 가장 잘 읽힙니다. 화면에 붙여 넣어도 됩니다.</p>
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+      <div class="row"><label for="m2">전용면적(몰라도 됩니다)</label><input class="in" id="m2" type="number" inputmode="decimal" min="10" max="400" step="0.01" placeholder="84.9"><span>㎡</span></div>
+      <p class="small">넣으면 치수가 없는 그림도 벽 길이를 거꾸로 셉니다. 올린 그림은 이 기기에서만 읽고 밖으로 보내지 않습니다.</p>
+      <div class="wait" id="wait" hidden></div>
+      <div class="err" id="err" hidden></div>
+    </div>
+  </section>
+
+  <section id="work" aria-label="물량">
+    <div class="bar"><div><b id="nm">우리 집</b> <span id="sm"></span></div><button type="button" class="btn" id="again">도면 다시 고르기</button></div>
+    <div class="grid">
+      <div>
+        <div class="plan" id="plan"></div>
+        <p class="leg" id="leg"></p>
+      </div>
+      <div>
+        <div class="chips" id="chips" role="group" aria-label="공정"></div>
+        <div class="row ceil"><label for="ch">천장 높이</label><input class="in" id="ch" type="number" inputmode="numeric" min="2000" max="3500" step="10" value="2300"><span>mm</span></div>
+        <div id="res"></div>
+        <div class="act" id="act" hidden>
+          <button type="button" class="btn" id="copy">물량 복사하기</button>
+          <a class="btn grn" href="request.html" id="quote">이 도면으로 무료 견적 받기</a>
+          <a class="btn" href="cad.html" id="cadGo">집지니 CAD에서 자세히 고치기</a>
+        </div>
+        <p class="note">도면에서 직접 잰 값과, 도면에 찍히지 않아 기준으로 어림한 값이 섞여 있습니다. 어림한 줄은 계산 기준을 밑에 적어 두었습니다. 정확한 수량은 실측으로 확정합니다.<span id="credit"> 단지 평면도는 한국지능정보사회진흥원 「건축 도면 데이터」를 활용해 집지니가 다시 그린 것입니다.</span></p>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script src="assets/aptsearch.js?v=20261122a"></script>
+<script src="assets/plan_style.js?v=20261214a"></script>
+<script src="assets/qty_calc.js?v=20261221a"></script>
+<script src="assets/qty_app.js?v=20261221a"></script>
+</body>
+</html>
