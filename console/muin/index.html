@@ -114,6 +114,9 @@
   .modal .acts .btn{width:100%;padding:12px}
   .foot{font-size:12px;color:var(--pencil2);text-align:center;margin-top:24px;line-height:1.7}
   .dvbtns{display:flex;flex-wrap:wrap;gap:9px}
+  .kc{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--grid)}
+  .kc b{display:block;font-size:14px;font-weight:600} .kc span{font-size:12.5px;color:var(--pencil);line-height:1.7}
+  .kc .btn{min-width:96px} .kc .btn.on{background:var(--g);color:#fff;border-color:var(--g)}
   .dvbtns .btn{flex:1 1 auto;min-width:150px}
   .dvout{margin:14px 0 0;padding:12px 13px;background:var(--wash);border:1px solid var(--grid);border-radius:var(--radius);
     font-size:12.5px;line-height:1.7;color:var(--ink2);white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
@@ -191,6 +194,8 @@
       <button class="btn ghost" data-op="eject">카드 배출</button>
       <button class="btn ghost" data-op="collect">카드 회수</button>
     </div>
+    <div class="kc"><div><b>키 수거</b><span id="kcDesc">손님이 키오스크에서 카드를 반납하면 발급기가 회수합니다.</span></div>
+      <button class="btn ghost" id="kcBtn">확인 중…</button></div>
     <div class="msg" id="dvMsg"></div>
     <pre class="dvout" id="dvOut" style="display:none"></pre>
   </section>
@@ -454,7 +459,7 @@ $("nbBtn").onclick=async()=>{
   finally{ $("nbBtn").disabled=false; }
 };
 
-async // ── 발권기·장치 관리 ──
+// ── 발권기·장치 관리 ──
 var OPLABEL={status:"발권기 상태 확인",read_uid:"카드 UID 읽기",eject:"카드 배출",collect:"카드 회수"};
 document.querySelectorAll(".dvbtns [data-op]").forEach(function(b){
   b.addEventListener("click",function(){ dispenserOp(b.getAttribute("data-op")); });
@@ -488,7 +493,18 @@ async function dispenserOp(op){
   finally{ document.querySelectorAll(".dvbtns [data-op]").forEach(function(b){ b.disabled=false; }); }
 }
 
-function loadAll(){ await loadRooms(); loadSummary(); loadCal(); loadRes(); }
+// ── 키 수거 ON/OFF ──
+var KC=false;
+function drawKc(){ var b=$("kcBtn"); b.textContent=KC?"켜짐 (ON)":"꺼짐 (OFF)"; b.className="btn ghost"+(KC?" on":""); }
+async function loadKc(){ try{ var r=await rpc("kiosk_config",{}); KC=!!(r&&r[0]&&r[0].key_collect); drawKc(); }catch(e){ $("kcBtn").textContent="불러오기 실패"; } }
+$("kcBtn").onclick=async function(){
+  $("kcBtn").disabled=true;
+  try{ var r=await rpc("admin_set_key_collect",{p_pin:PIN,p_on:!KC}); KC=!!(r&&r[0]&&r[0].key_collect); drawKc(); }
+  catch(e){ $("dvMsg").className="msg bad"; $("dvMsg").textContent=rpcErr(e); }
+  finally{ $("kcBtn").disabled=false; }
+};
+
+async function loadAll(){ await loadRooms(); loadSummary(); loadCal(); loadRes(); loadKc(); }
 $("refreshBtn").onclick=loadAll;
 defDates();
 </script>
