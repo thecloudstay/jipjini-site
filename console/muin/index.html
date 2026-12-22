@@ -114,6 +114,7 @@
   .modal .acts .btn{width:100%;padding:12px}
   .foot{font-size:12px;color:var(--pencil2);text-align:center;margin-top:24px;line-height:1.7}
   .dvbtns{display:flex;flex-wrap:wrap;gap:9px}
+  .quick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
   .kc{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--grid)}
   .kc b{display:block;font-size:14px;font-weight:600} .kc span{font-size:12.5px;color:var(--pencil);line-height:1.7}
   .kc .btn{min-width:96px} .kc .btn.on{background:var(--g);color:#fff;border-color:var(--g)}
@@ -181,8 +182,19 @@
       <div></div>
       <div><label class="fld">입실</label><input id="nbStart" type="datetime-local"></div>
       <div><label class="fld">퇴실</label><input id="nbEnd" type="datetime-local"></div>
-      <div></div>
+      <div><label class="fld">결제 구분</label><select id="nbPay"><option value="현금">현금</option><option value="카드">카드</option><option value="계좌">계좌</option><option value="플랫폼">플랫폼</option></select></div>
     </div>
+    <div class="quick">
+      <span class="fld" style="margin:0">빠른 선택</span>
+      <button class="btn ghost sm" data-q="dayuse">지금부터 대실</button>
+      <button class="btn ghost sm" data-q="stay">지금부터 숙박</button>
+      <span class="fld" style="margin:0 0 0 10px">퇴실 조절</span>
+      <button class="btn ghost sm" data-adj="-24">-1일</button>
+      <button class="btn ghost sm" data-adj="-1">-1시간</button>
+      <button class="btn ghost sm" data-adj="1">+1시간</button>
+      <button class="btn ghost sm" data-adj="24">+1일</button>
+    </div>
+    <div style="margin-top:12px"><label class="fld">메모</label><input id="nbMemo" placeholder="요청 사항 등"></div>
     <button class="btn" id="nbBtn" style="margin-top:14px">예약 추가</button>
     <div class="msg" id="nbMsg"></div>
   </section>
@@ -441,6 +453,15 @@ $("nbKind").addEventListener("change",()=>{ // 대실이면 퇴실 기본값을 
   if($("nbKind").value==="dayuse"){ const e=new Date(d); e.setHours(e.getHours()+4); $("nbEnd").value=f(e); }
   else { const e=new Date(d); e.setDate(e.getDate()+1); e.setHours(11,0,0,0); $("nbEnd").value=f(e); }
 });
+function fmtLocal(x){ const pad=n=>String(n).padStart(2,"0"); return `${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`; }
+document.querySelectorAll(".quick [data-q]").forEach(b=>b.onclick=()=>{
+  const now=new Date(), e=new Date(now); const k=b.dataset.q; $("nbKind").value=k;
+  if(k==="dayuse") e.setHours(e.getHours()+4); else { e.setDate(e.getDate()+1); e.setHours(11,0,0,0); }
+  $("nbStart").value=fmtLocal(now); $("nbEnd").value=fmtLocal(e);
+});
+document.querySelectorAll(".quick [data-adj]").forEach(b=>b.onclick=()=>{
+  const v=$("nbEnd").value; if(!v) return; const e=new Date(v); e.setHours(e.getHours()+parseInt(b.dataset.adj,10)); $("nbEnd").value=fmtLocal(e);
+});
 $("nbBtn").onclick=async()=>{
   const room=$("nbRoom").value, name=$("nbName").value.trim(), phone=$("nbPhone").value.trim();
   const kind=$("nbKind").value, amt=parseInt($("nbAmt").value||"0",10)||0;
@@ -451,8 +472,12 @@ $("nbBtn").onclick=async()=>{
   try{
     const base={p_pin:PIN,p_room_no:room,p_name:name,p_phone:phone,
       p_start:new Date(s).toISOString(),p_end:new Date(e).toISOString(),p_amount:amt};
-    try{ await rpc("admin_create_booking",{...base,p_kind:kind}); }
-    catch(e1){ if(missing(e1)) await rpc("admin_create_booking",base); else throw e1; } // SQL 적용 전 구버전 후퇴
+    try{ await rpc("admin_add_booking",{...base,p_kind:kind,p_pay:$("nbPay").value,p_memo:$("nbMemo").value.trim()}); }
+    catch(e1){ if(missing(e1)) await rpc("admin_create_booking",{...base,p_kind:kind});
+      else if(/overlap/.test(e1.message)) throw new Error("그 시간에 이미 예약·투숙이 있는 방입니다.");
+      else if(/bad_time/.test(e1.message)) throw new Error("퇴실이 입실보다 뒤여야 합니다.");
+      else throw e1; }
+    $("nbMemo").value="";
     $("nbMsg").className="msg ok"; $("nbMsg").textContent=`${room}호 ${kind==="dayuse"?"대실":"숙박"} 예약 추가 완료.`;
     $("nbName").value=""; $("nbPhone").value=""; $("nbAmt").value=""; loadAll();
   }catch(e2){ $("nbMsg").className="msg bad"; $("nbMsg").textContent=rpcErr(e2); }
