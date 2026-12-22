@@ -196,6 +196,7 @@
     <div class="sec-h"><h2>예약 추가</h2><span class="cnt">예약번호를 비우면 4자리를 자동으로 붙입니다</span></div>
     <div id="nbForm"></div>
     <label class="chk"><input type="checkbox" id="nbNow"> 등록과 함께 바로 입실 처리</label>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="nbSms" checked> 예약 안내 문자 자동 발송 (전화번호가 있을 때)</label>
     <button class="btn" id="nbBtn" style="margin-top:14px">예약 추가</button>
     <div class="msg" id="nbMsg"></div>
   </section>
@@ -572,16 +573,12 @@ $("nbBtn").onclick=async()=>{
   $("nbBtn").disabled=false; if(!r) return;
   say($("nbMsg"),"ok",`${r.room_no}호 예약을 추가했습니다. 예약번호 ${r.resno}`);
   setForm("nb",null); $("nbNow").checked=false; await loadAll(); loadLog();
-  const b=B.bookings.find(x=>x.id===r.id); if(b) openBooking(b);
+  const b=B.bookings.find(x=>x.id===r.id); if(!b) return;
+  openBooking(b);
+  if($("nbSms").checked&&b.phone) sendSms(b.id);
 };
 
 // ── 예약 상세 모달 ──
-function smsText(b){
-  return `[운휴원 석모점] ${b.name||"고객"}님 예약 안내\n`+
-    `객실 ${b.room_no}호 (${KIND[b.stay_type]||"숙박"})\n입실 ${hhmm(b.start_at)}\n퇴실 ${hhmm(b.end_at)}\n예약번호 ${b.resno||"-"}\n\n`+
-    `도착하시면 현관 키오스크에서 「예약 확인 · 체크인」을 누르고 예약번호 4자리나 예약하신 전화번호를 입력해 주세요. 카드키가 나옵니다.\n`+
-    `주소 인천 강화군 삼산면 삼산남로 109-9\n문의 010-9806-0422`;
-}
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){
   const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(x){} a.remove(); return ok; } }
 function openBooking(b){
@@ -605,13 +602,30 @@ function openBooking(b){
   drawSms(b);
   $("bk").classList.remove("hide");
 }
-function drawSms(b){
+const SMS_FN="https://pnqyysuyrovgnmrchrrg.supabase.co/functions/v1/muin-sms";
+const SMSERR={night:"밤 9시부터 아침 8시까지는 문자 발송이 막혀 있습니다. 급하면 「문구 복사」나 「문자 앱으로 열기」로 보내 주세요.",
+  dup:"같은 번호로 10분 안에 이미 보냈습니다. 두 번 나가지 않게 막았습니다.",no_phone:"전화번호가 없는 예약입니다.",ended:"끝난 예약에는 보내지 않습니다."};
+async function sendSms(occ){
+  const msg=$("bkMsg"); say(msg,"","안내 문자를 보내는 중입니다.");
+  try{
+    const r=await fetch(SMS_FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:PIN,occ:occ})});
+    const j=await r.json().catch(()=>({}));
+    if(j.ok) say(msg,"ok","안내 문자를 보냈습니다.");
+    else say(msg,"bad",SMSERR[j.reason]||("문자를 보내지 못했습니다: "+(j.e||("HTTP "+r.status))));
+  }catch(e){ say(msg,"bad","문자를 보내지 못했습니다: "+e.message); }
+  drawSms({id:occ,status:"booked"});
+}
+async function drawSms(b){
   const box=$("bkSms"); if(b.status!=="booked"&&b.status!=="checked_in"){ box.innerHTML=""; return; }
-  const t=smsText(b), ph=(b.phone||"").replace(/\D/g,"");
-  box.innerHTML=`<label class="fld">손님 안내 문구</label><pre>${esc(t)}</pre>
-    <div class="rowbtns" style="margin-top:10px"><button class="btn ghost" id="smsCopy">문구 복사</button>
-    ${ph?`<a class="btn ghost" style="text-align:center;text-decoration:none" href="sms:${ph}?&body=${encodeURIComponent(t)}">문자 앱으로 열기(휴대폰)</a>`:""}</div>`;
+  let p; try{ p=await rpc("admin_sms_payload",{p_pin:PIN,p_occ:b.id}); }catch(e){ box.innerHTML=""; return; }
+  const t=p.text, ph=p.to||"", sent=p.sent;
+  const state=sent?(sent.ok?`마지막 발송 ${hhmm(sent.at)} 완료`:`마지막 시도 ${hhmm(sent.at)} 실패 (${SMSERR[sent.note]?sent.note==="night"?"밤 시간 막힘":"10분 안 재발송 막힘":esc(sent.note||"오류")})`):"아직 보내지 않았습니다";
+  box.innerHTML=`<label class="fld">손님 안내 문자 · ${state}</label><pre>${esc(t)}</pre>
+    <div class="rowbtns" style="margin-top:10px">${ph?`<button class="btn" id="smsSend">문자 보내기</button>`:""}<button class="btn ghost" id="smsCopy">문구 복사</button>
+    ${ph?`<a class="btn ghost" style="text-align:center;text-decoration:none" href="sms:${ph}?&body=${encodeURIComponent(t)}">문자 앱으로 열기(휴대폰)</a>`:""}</div>
+    ${ph?"":`<div class="msg" style="color:var(--pencil2)">전화번호를 적고 저장하면 문자를 보낼 수 있습니다.</div>`}`;
   $("smsCopy").onclick=async()=>{ say($("bkMsg"),(await copyText(t))?"ok":"bad","안내 문구를 복사했습니다."); };
+  if(ph) $("smsSend").onclick=()=>{ if(confirm(tel(ph)+" 번호로 안내 문자를 보낼까요?")) sendSms(b.id); };
 }
 $("bkClose").onclick=()=>$("bk").classList.add("hide");
 
