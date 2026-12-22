@@ -121,6 +121,22 @@
   </div>
 </div>
 
+<!-- 관리자 진입(시계 5회 탭) -->
+<div class="screen" id="adminGate" style="align-items:center;justify-content:center;text-align:center">
+  <div class="inner" style="max-width:360px">
+    <svg class="mark" style="width:48px;height:48px;color:var(--pencil)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    <h1 style="font-size:26px">관리자 모드</h1>
+    <p class="clock" style="margin-bottom:20px">관리자 패스코드를 입력하세요</p>
+    <input id="agPin" type="password" maxlength="40" autocomplete="off" placeholder="패스코드"
+      style="width:100%;padding:16px;font-size:22px;text-align:center;border:1px solid var(--rule);border-radius:var(--radius);font-family:inherit">
+    <div class="btnrow" style="margin-top:18px;max-width:360px">
+      <button class="bigbtn" id="agCancel">취소</button>
+      <button class="bigbtn pri" id="agGo">들어가기</button>
+    </div>
+    <p class="msg bad" id="agMsg" style="min-height:20px"></p>
+  </div>
+</div>
+
 <!-- 메뉴 -->
 <div class="screen" id="menu">
   <div class="top">
@@ -249,7 +265,7 @@
 
   // ── 화면 전환 + 유휴 복귀 ──
   var IDLE_MS=60000, idleTimer=null, busy=false, current="idle";
-  var SCREENS=["idle","menu","phone","resv","walkRooms","walkConfirm","staff","result"];
+  var SCREENS=["idle","menu","phone","resv","walkRooms","walkConfirm","staff","result","adminGate"];
   function show(name){
     current=name;
     SCREENS.forEach(function(s){ var el=$(s); if(el) el.classList.toggle("on", s===name); });
@@ -279,6 +295,28 @@
     var el=$("clock"); if(el) el.textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+wd+") "+p(d.getHours())+":"+p(d.getMinutes());
   }
   setInterval(tick,1000); tick();
+
+  // ── 관리자 진입: 대기화면 시계 5회 빠른 탭 ──
+  var tapN=0, tapT=0;
+  $("clock").addEventListener("click", function(e){
+    e.stopPropagation(); // 대기화면 '메뉴로' 이동 막기
+    var now=Date.now(); if(now-tapT>1500) tapN=0; tapT=now; tapN++;
+    if(tapN>=5){ tapN=0; $("agPin").value=""; $("agMsg").textContent=""; show("adminGate"); setTimeout(function(){ $("agPin").focus(); },100); }
+  });
+  function adminEnter(){
+    var p=$("agPin").value.trim(); if(!p) return;
+    $("agMsg").textContent=""; $("agGo").disabled=true;
+    rpc("admin_rooms",{p_pin:p})
+      .then(function(rows){
+        if(Array.isArray(rows)&&rows.length){ location.href="/console/muin/index.html"; }
+        else { $("agMsg").textContent="패스코드가 올바르지 않습니다."; }
+      })
+      .catch(function(err){ $("agMsg").textContent=/PGRST202|does not exist/.test(err&&err.message||"")?"콘솔 함수 미설치":"패스코드 확인에 실패했습니다."; })
+      .finally(function(){ $("agGo").disabled=false; });
+  }
+  $("agGo").addEventListener("click", adminEnter);
+  $("agPin").addEventListener("keydown", function(e){ if(e.key==="Enter") adminEnter(); });
+  $("agCancel").addEventListener("click", function(){ resetAll(); show("idle"); });
 
   // ── 전화번호 키패드 ──
   var tel="";
