@@ -151,7 +151,6 @@
 <script>
 const SB_URL="https://qqjxtdcdwuknzthqveoi.supabase.co";
 const SB_KEY="sb_publishable_vJoGJLJlFZA7STLh9NawoA_SfKgVh3N";
-const BRIDGE="http://127.0.0.1:17320"; // 키오스크 로컬 발급 브리지
 let PIN="";
 
 const $=id=>document.getElementById(id);
@@ -186,13 +185,10 @@ $("pinBtn").onclick=enter;
 $("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") enter(); });
 $("lockBtn").onclick=()=>{ PIN=""; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
 
-// ── 로컬 발급 브리지 상태 ──
+// ── 발급 방식 안내(명령큐) ──
 async function checkBridge(){
-  try{
-    const r=await fetch(BRIDGE+"/health",{method:"GET"});
-    if(r.ok){ $("brDot").className="dot on"; $("brTxt").textContent="카드 발급기 연결됨 (로컬)"; return; }
-    throw 0;
-  }catch(e){ $("brDot").className="dot off"; $("brTxt").textContent="카드 발급기 미연결 — 발급은 키오스크 PC에서만 됩니다"; }
+  $("brDot").className="dot on";
+  $("brTxt").textContent="발급: 명령큐 방식 (키오스크 PC의 발급 에이전트가 처리)";
 }
 
 // ── 객실 격자 ──
@@ -236,14 +232,25 @@ function openRoom(r){
 $("mClose").onclick=()=>$("modal").classList.add("hide");
 
 async function issueCard(room){
-  if(!confirm(room+"호 카드를 발급할까요? (디스펜서에 공카드가 있어야 합니다)")) return;
-  $("mMsg").className="msg"; $("mMsg").textContent="발급 중…";
+  if(!confirm(room+"호 카드를 발급할까요? (키오스크 디스펜서에 공카드가 있어야 합니다)")) return;
+  $("mMsg").className="msg"; $("mMsg").textContent="발급 요청 전송 중…";
   try{
-    const r=await fetch(BRIDGE+"/issue",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({room})});
-    const j=await r.json().catch(()=>({}));
-    if(j&&j.ok&&j.match!==false){ $("mMsg").className="msg ok"; $("mMsg").textContent=room+"호 카드 발급 완료 — 카드를 뽑아 주세요."; }
-    else { $("mMsg").className="msg bad"; $("mMsg").textContent="발급 실패: "+((j&&j.error)||"브리지 응답 오류")+" — 다시 시도하거나 직원 확인."; }
-  }catch(e){ $("mMsg").className="msg bad"; $("mMsg").textContent="발급기 연결 안 됨 — 키오스크 PC에서만 발급됩니다."; }
+    const r=await rpc("admin_issue_room",{p_pin:PIN,p_room_no:room});
+    const cmd=r&&r[0]&&r[0].command_id;
+    if(!cmd) throw new Error("발급 명령 생성 실패");
+    $("mMsg").textContent="발급기에 전달됨 — 카드 굽는 중…";
+    let done=false;
+    for(let i=0;i<20;i++){
+      await new Promise(res=>setTimeout(res,2000));
+      let st=null;
+      try{ const s=await rpc("kiosk_issue_status",{p_cmd:cmd}); st=s&&s[0]&&s[0].status;
+        if(st==="done"){ $("mMsg").className="msg ok"; $("mMsg").textContent=room+"호 카드 발급 완료 — 카드를 뽑아 주세요."; done=true; break; }
+        if(st==="error"){ $("mMsg").className="msg bad"; $("mMsg").textContent="발급 실패: "+((s[0].error_code)||"오류")+" — 다시 시도하거나 직원 확인."; done=true; break; }
+      }catch(e){}
+      if(i===4 && st==="queued"){ $("mMsg").textContent="발급기 응답 대기 중… (발급 에이전트가 꺼져 있으면 키오스크 PC 확인)"; }
+    }
+    if(!done){ $("mMsg").className="msg bad"; $("mMsg").textContent="발급기 무응답 — 키오스크 PC의 발급 에이전트를 확인하세요."; }
+  }catch(e){ $("mMsg").className="msg bad"; $("mMsg").textContent=rpcErr(e); }
 }
 async function setStatus(occ,st){
   const label=st==="checked_in"?"체크인":"체크아웃";
