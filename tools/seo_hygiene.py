@@ -22,7 +22,7 @@ GROUPS = [
     ("현장 도구", [("pro/", "현장 도구 전체"), ("pro/daily/", "작업일보"), ("pro/photo/", "사진대지"), ("pro/plan/", "공정표 작성기"), ("calc/", "물량 계산"), ("pro/terms/", "현장 용어")]),
     ("샘플실", [("showroom.html", "가양동 샘플실 · 상담 예약")]),
     ("진행 방식", [("workflow.html", "진행 방식 8단계"), ("interior-coordinator.html", "코디네이터란")]),
-    ("가격·견적", [("pricing.html", "가격·코디비"), ("interior-price-table.html", "실견적 시세표"), ("cases/", "견적 사례"), ("py/", "평형별 비용"), ("trade/", "공종별 비용")]),
+    ("가격·견적", [("pricing.html", "가격·코디비"), ("interior-price-table.html", "실견적 시세표"), ("cases/", "견적 사례"), ("portfolio/", "시공 사진"), ("py/", "평형별 비용"), ("trade/", "공종별 비용")]),
     ("가이드", [("banself-interior.html", "반셀프 코디"), ("jikyoung-interior.html", "직영 인테리어"), ("interior-margin-30.html", "마진 30%"), ("interior-estimate-compare.html", "견적서 비교"), ("apt-olsuri-cost.html", "32평 올수리"), ("bathroom-remodel-cost.html", "욕실 리모델링"), ("interior-scam-types.html", "사기 유형")]),
     ("회사", [("about.html", "회사소개"), ("faq.html", "자주 묻는 질문"), ("ai-answers.html", "AI에게 물어볼 때"), ("sitemap.html", "사이트 지도")]),
 ]
