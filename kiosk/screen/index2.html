@@ -395,7 +395,7 @@
     busy=true; logEvent("issue_start", (curRoom||"")+"호 (예약 체크인)"); showIssuing();
     rpc("kiosk_checkin",{p_occ:curOcc})
       .then(function(){ return rpc("kiosk_issue",{p_occ:curOcc}); })
-      .then(function(rows){ var cmd=rows&&rows[0]&&rows[0].command_id; if(!cmd) throw new Error("no_command"); return pollIssue(cmd); })
+      .then(function(rows){ if(rows&&rows[0]&&rows[0].room_no) curRoom=rows[0].room_no; var cmd=rows&&rows[0]&&rows[0].command_id; if(!cmd) throw new Error("no_command"); return pollIssue(cmd); })
       .then(function(res){ busy=false; if(res.ok) resultDone(curRoom); else resultFail(res.msg); })
       .catch(function(e){ busy=false; resultFail(enqErr(e)); });
   });
@@ -474,6 +474,7 @@
   function enqErr(e){
     var m=(e&&e.message)||"";
     if(/reservation_not_found/.test(m)) return "예약을 찾을 수 없거나 이미 퇴실된 예약입니다.\n직원("+TEL+")에게 문의해 주세요.";
+    if(/room_not_ready/.test(m)) return "객실을 준비하고 있습니다.\n직원("+TEL+")에게 전화 주시면 바로 안내해 드립니다.";
     if(/issue_limit/.test(m)) return "이 예약으로는 오늘 카드를 더 발급할 수 없습니다.\n직원("+TEL+")에게 문의해 주세요.";
     if(/no_room|invalid_room/.test(m))  return "선택한 객실을 사용할 수 없습니다. 직원("+TEL+")에게 문의해 주세요.";
     if(/duplicate|already/i.test(m))     return "이미 발급이 진행 중입니다. 잠시 후 다시 시도해 주세요.";
