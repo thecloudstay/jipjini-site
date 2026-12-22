@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<title>카드 발급 현장 시험 · 집지니 콘솔</title>
+<link rel="icon" href="/console/icons/icon-192.png">
+<link rel="stylesheet" href="/assets/jj-tokens.css">
+<style>
+  :root{
+    --paper:var(--jj-paper,#fff); --ink:var(--jj-ink,#1C1F1B); --pencil:var(--jj-pencil,#6B7067);
+    --rule:var(--jj-rule,#DCDFD8); --grid:var(--jj-grid,#EEF0EB); --wash:var(--jj-wash,#F6F7F4);
+    --g:var(--jj-g,#1F5E2E); --gl:var(--jj-gl,#EAF2E6); --gd:var(--jj-gd,#164421);
+    --red:var(--jj-red,#B42318); --radius:var(--jj-radius,4px);
+    --ff:var(--jjf,"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--ff);font-size:16px;line-height:1.65;
+    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+  body,p,h1,h2,td,th,button{word-break:keep-all;overflow-wrap:break-word}
+  .wrap{max-width:480px;margin:0 auto;padding:24px 20px calc(64px + env(safe-area-inset-bottom))}
+
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--ink)}
+  h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.4px;line-height:1.3}
+  header span{color:var(--pencil);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .done{display:flex;align-items:center;gap:16px;min-height:52px;padding:10px 0;border-bottom:1px solid var(--rule)}
+  .done dt{flex:none;width:64px;color:var(--pencil)}
+  .done dd{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+  .done button{flex:none;min-height:52px;margin:-10px -12px -10px 0;padding:0 12px;border:0;background:none;color:var(--g);font:600 16px var(--ff);cursor:pointer}
+  dl{margin:0}
+
+  main{padding-top:32px}
+  h2{font-size:22px;font-weight:700;margin:0 0 20px;letter-spacing:-.4px;line-height:1.4}
+  h2:focus{outline:none}
+  p{margin:0 0 16px}
+  .sub{color:var(--pencil)}
+  .bad{color:var(--red)} .ok{color:var(--g)}
+  #note:not(:empty){margin:0 0 20px;padding:2px 0 2px 14px;border-left:3px solid var(--red)}
+  #note.fine:not(:empty){border-left-color:var(--g)}
+
+  label.fld{display:block;color:var(--pencil);margin:0 0 8px}
+  .f{margin:0 0 20px}
+  select,input,textarea{display:block;width:100%;min-width:0;min-height:56px;padding:14px;border:1px solid var(--rule);border-radius:var(--radius);
+    background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--ff);-webkit-appearance:none;appearance:none}
+  textarea{min-height:84px;resize:vertical}
+  .sel{position:relative}
+  .sel::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:1.6px solid var(--pencil);
+    border-bottom:1.6px solid var(--pencil);transform:rotate(45deg);pointer-events:none}
+  select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+
+  .btn{display:block;width:100%;min-height:56px;padding:14px 16px;border:1px solid var(--g);border-radius:var(--radius);background:var(--g);color:#fff;
+    font:600 17px/1.4 var(--ff);text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation}
+  .btn+.btn{margin-top:12px}
+  .btn:active{background:var(--gd)}
+  .btn:disabled{background:var(--grid);border-color:var(--grid);color:var(--pencil);cursor:default}
+  .btn.line{background:var(--paper);border-color:var(--rule);color:var(--ink);font-weight:500}
+  .btn.line:active{background:var(--wash)}
+  .btn.line:disabled{color:var(--pencil)}
+
+  fieldset{border:0;margin:0 0 24px;padding:0}
+  legend{padding:0;margin:0 0 10px;font-size:17px;font-weight:600}
+  .yn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .yn button{min-height:60px;border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);color:var(--ink);font:500 17px var(--ff);cursor:pointer;touch-action:manipulation}
+  .yn button[aria-pressed=true]{border:2px solid var(--ink);background:var(--wash);font-weight:700}
+
+  .rows{margin:32px 0 0;border-top:1px solid var(--rule)}
+  .rows p{margin:16px 0 8px;color:var(--pencil)}
+  .rows button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 0;border:0;border-bottom:1px solid var(--rule);
+    background:none;color:var(--ink);font:400 16px/1.5 var(--ff);text-align:left;cursor:pointer}
+  .rows button b{color:var(--g);font-weight:600;white-space:nowrap}
+
+  table{width:100%;border-collapse:collapse;margin:0 0 28px;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
+  td{padding:12px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+  td:first-child{width:92px;color:var(--pencil)}
+
+  .bar{height:2px;background:var(--grid);overflow:hidden;margin:0 0 20px}
+  .bar::after{content:"";display:block;width:35%;height:100%;background:var(--g);animation:m 1.3s linear infinite}
+  @keyframes m{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+  @media (prefers-reduced-motion:reduce){.bar::after{animation:none;width:100%}}
+
+  dialog{width:calc(100% - 40px);max-width:400px;padding:28px 20px 20px;border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);color:var(--ink)}
+  dialog::backdrop{background:rgba(28,31,27,.5)}
+  dialog h2{font-size:28px;margin-bottom:12px}
+  dialog p{font-size:17px;margin-bottom:24px}
+  #vend:empty{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>카드 발급 시험</h1><span id="pos"></span></header>
+  <dl id="past"></dl>
+  <main>
+    <div id="note" role="status" aria-live="polite"></div>
+    <div id="now"></div>
+  </main>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgRoom">
+  <h2 id="dlgRoom"></h2>
+  <p id="dlgTxt"></p>
+  <button class="btn" id="dlgYes" type="button">발급</button>
+  <button class="btn line" id="dlgNo" type="button">취소</button>
+</dialog>
+
+<script>
+(function(){
+"use strict";
+var CORE="https://qqjxtdcdwuknzthqveoi.supabase.co";
+var CORE_KEY="sb_publishable_vJoGJLJlFZA7STLh9NawoA_SfKgVh3N";
+var CORE_LS="sb-qqjxtdcdwuknzthqveoi-auth-token";
+var OLD="https://pnqyysuyrovgnmrchrrg.supabase.co";
+var OLD_ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBucXl5c3V5cm92Z25tcmNocnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxMjE3NjEsImV4cCI6MjEwNzY5Nzc2MX0.9wr00u4CJo-grW2WRBXSTRDg286MDeFKWsbrOqIkcOk";
+var OLD_LS="sb-pnqyysuyrovgnmrchrrg-auth-token";
+var VENDIT=OLD+"/functions/v1/vendit-key";
+var DEFAULT_ROOM="408";
+var FIRE_TIMEOUT=20000;    // 발급 요청 시간 제한
+var CLAIM_FRESH=60000;     // 집은 지 이만큼 지났으면(화면이 잠들었던 경우) 발급하지 않는다
+var SETTLE=45000;          // 다른 창의 요청이 끝났다고 볼 수 있는 시간
+var LS_NOW="muin-os-test", LS_PEND="muin-os-pending-", LS_FIRED="muin-os-fired-";
+
+var $=function(id){return document.getElementById(id);};
+var S={login:"",uid:null,org:null,sites:[],site:null,units:[],device:null,unitId:null,roomOk:false,occ:null,cmds:[],logs:[],tests:[],vendit:null};
+var busy=false, sheet=null, answers={}, tick=null;
+
+/* ───────── 작은 도구 ───────── */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function del(k){try{localStorage.removeItem(k);}catch(e){}}
+function kst(ms){return new Date(ms+9*3600000).toISOString();}           // 석모점은 한국 시각 고정
+function when(t){var k=kst(Date.parse(t));return +k.slice(5,7)+"월 "+ +k.slice(8,10)+"일 "+k.slice(11,16);}
+function clock(t){return kst(typeof t==="number"?t:Date.parse(t)).slice(11,19);}
+function toInput(ms){return kst(ms).slice(0,16);}
+function fromInput(v){return Date.parse(v+":00+09:00");}
+function note(t,fine){$("note").className=fine?"fine":"";$("note").textContent=t||"";}
+function fail(code,msg,net){var e=new Error(msg||code);e.code=code;e.net=!!net;return e;}
+
+var MSG={
+  "23P01":"이미 예약이 있는 시간입니다", forbidden:"이 작업을 할 권한이 없습니다", "42501":"이 작업을 할 권한이 없습니다",
+  invalid_idempotency_key:"다시 시도해 주세요", idempotency_conflict:"다시 시도해 주세요",
+  occupancy_not_stay:"숙박 예약만 발급할 수 있습니다", occupancy_not_active:"취소되었거나 끝난 예약입니다",
+  occupancy_ended:"이용 시간이 지난 예약입니다", too_early:"입실 24시간 전부터 발급할 수 있습니다",
+  unit_inactive:"사용 중지된 객실입니다", device_required:"발급 장치를 확인해 주세요", device_not_found:"발급 장치를 확인해 주세요",
+  device_inactive:"발급 장치를 확인해 주세요", device_site_mismatch:"발급 장치를 확인해 주세요",
+  not_bridge_device:"발급 장치를 확인해 주세요", unit_not_mapped:"객실 연결 정보가 없습니다",
+  active_command_exists:"진행 중인 발급이 있습니다", command_expired:"발급 대기 시간이 지났습니다. 다시 눌러 주세요",
+  occupancy_changed:"예약이 취소되었거나 바뀌었습니다. 처음부터 다시 해 주세요", invalid_transition:"다른 창에서 이미 처리한 발급입니다", terminal_state:"이미 끝난 발급입니다", not_sent:"이미 기록된 발급입니다",
+  old_session_invalid:"기존 콘솔에서 먼저 로그인해 주세요", not_allowed:"이 계정에는 사용 권한이 없습니다",
+  account_conflict:"이 계정은 다른 사용자와 연결되어 있습니다. 관리자 확인이 필요합니다",
+  old_unreachable:"기존 콘솔이 응답하지 않습니다. 잠시 뒤 다시 시도해 주세요", no_site:"사업장이 등록되지 않았습니다", bad_end:"종료 시각을 확인해 주세요", net:"인터넷 연결을 확인해 주세요"
+};
+function say(e){return MSG[e.code]||MSG[e.message]||"처리하지 못했습니다 ("+String(e.code||e.message||"원인 불명").slice(0,60)+")";}
+
+/* ───────── 통신 ───────── */
+// 응답 본문까지 시간 안에 받아야 성공. 자동 재시도는 하지 않는다.
+async function http(url,opt,ms){
+  var ac=new AbortController(), t=setTimeout(function(){ac.abort();},ms||15000);
+  try{
+    var r=await fetch(url,Object.assign({cache:"no-store",signal:ac.signal},opt)), txt=await r.text(), j=null;
+    try{j=txt?JSON.parse(txt):null;}catch(e){}
+    return {status:r.status,ok:r.ok,json:j,text:txt};
+  }catch(e){throw fail("net","net",true);}
+  finally{clearTimeout(t);}
+}
+function expMs(s){
+  if(s.expires_at)return s.expires_at*1000;
+  try{return JSON.parse(atob(s.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).exp*1000;}catch(e){return 0;}
+}
+var refreshing={};
+// 세션 갱신. 성공 true, 거절 false, 통신 오류는 예외.
+function refresh(base,key,ls){
+  if(refreshing[ls])return refreshing[ls];
+  var p=(async function(){
+    var s=get(ls); if(!s||!s.refresh_token)return false;
+    var r=await http(base+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:s.refresh_token})});
+    if(r.ok&&r.json&&r.json.access_token){put(ls,stamp(Object.assign({},s,r.json),r.json));return true;}
+    if(r.status>=500)throw fail("net","net",true);
+    var n=get(ls); return !!(n&&n.access_token&&n.access_token!==s.access_token);   // 다른 창이 먼저 갱신한 경우
+  })();
+  refreshing[ls]=p; var clear=function(){delete refreshing[ls];}; p.then(clear,clear);
+  return p;
+}
+function stamp(s,fresh){if(!fresh.expires_at&&fresh.expires_in)s.expires_at=Math.floor(Date.now()/1000)+fresh.expires_in;return s;}
+async function oldToken(){
+  var s=get(OLD_LS); if(!s||!s.access_token)throw fail("old_session_invalid");
+  if(expMs(s)<Date.now()+60000){ if(!await refresh(OLD,OLD_ANON,OLD_LS))throw fail("old_session_invalid"); s=get(OLD_LS); }
+  return s.access_token;
+}
+async function bridge(){
+  var r;
+  for(var i=0;i<2;i++){
+    var tok=await oldToken();
+    r=await http(CORE+"/functions/v1/sso-bridge",{method:"POST",headers:{"Content-Type":"application/json",apikey:CORE_KEY},body:JSON.stringify({old_access_token:tok})});
+    if(r.status===401&&i===0&&await refresh(OLD,OLD_ANON,OLD_LS))continue;
+    break;
+  }
+  if(!r.json||!r.json.ok||!r.json.token_hash)throw fail((r.json&&r.json.error)||"로그인 "+r.status);
+  var hash=r.json.token_hash, types=["email","magiclink"], v;
+  for(i=0;i<2;i++){
+    v=await http(CORE+"/auth/v1/verify",{method:"POST",headers:{"Content-Type":"application/json",apikey:CORE_KEY},body:JSON.stringify({type:types[i],token_hash:hash})});
+    if(v.status<400||v.status>=500)break;
+  }
+  if(!v.ok||!v.json||!v.json.access_token)throw fail("로그인 확인 "+v.status);
+  put(CORE_LS,stamp(v.json,v.json));
+}
+async function coreToken(){
+  var s=get(CORE_LS);
+  if(!s||!s.access_token)await bridge();
+  else if(expMs(s)<Date.now()+60000&&!await refresh(CORE,CORE_KEY,CORE_LS)){del(CORE_LS);await bridge();}
+  return get(CORE_LS).access_token;
+}
+async function core(path,opt){
+  opt=opt||{};
+  var r;
+  for(var i=0;i<2;i++){
+    var tok=await coreToken();
+    r=await http(CORE+"/rest/v1"+path,{method:opt.method||"GET",body:opt.body===undefined?undefined:JSON.stringify(opt.body),
+      headers:Object.assign({apikey:CORE_KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},opt.headers||{})});
+    // 401 은 처리 전에 거절된 것이므로 갱신 뒤 한 번 더
+    if(r.status===401&&i===0){ if(!await refresh(CORE,CORE_KEY,CORE_LS))del(CORE_LS); continue; }
+    break;
+  }
+  if(!r.ok){
+    if(!r.json||(r.status>=500&&!r.json.code))throw fail("net","net",true);   // 처리 여부를 알 수 없음
+    throw fail(r.json.code==="P0001"?r.json.message:r.json.code||r.json.message,r.json.message);
+  }
+  return r.json;
+}
+function rpc(name,args){return core("/rpc/"+name,{method:"POST",body:args||{}});}
+
+/* ───────── 자료 읽기 ───────── */
+function unit(id){return S.units.find(function(u){return u.id===id;})||null;}
+function cmd(){return S.cmds[0]||null;}
+function active(c){return !!c&&(c.status==="queued"||c.status==="claimed"||c.status==="sent");}
+function remember(){put(LS_NOW,{site:S.site&&S.site.id,unit:S.unitId,occ:S.occ&&S.occ.id,room:S.roomOk});}
+async function loadSite(id){
+  S.site=S.sites.find(function(s){return s.id===id;})||S.sites[0];
+  var a=await Promise.all([
+    core("/unit?select=id,org_id,site_id,name,type,attrs,sort&site_id=eq."+S.site.id+"&active=is.true&order=sort,name"),
+    core("/device?select=id,name,kind,active,last_seen_at&site_id=eq."+S.site.id+"&active=is.true")]);
+  S.units=a[0].filter(function(u){return u.type==="room";});
+  S.device=a[1].find(function(d){return d.kind==="vendit_bridge";})||null;
+  var u=S.units.find(function(x){return x.attrs&&x.attrs.room_no===DEFAULT_ROOM;})||S.units[0];
+  S.unitId=u?u.id:null;
+}
+async function loadCmds(){
+  if(!S.occ)return;
+  S.cmds=await core("/device_command?select=*&occupancy_id=eq."+S.occ.id+"&order=created_at.desc");
+  // 진행 중인 것이 있으면 그것을 맨 앞에(한 예약에 하나뿐)
+  var i=S.cmds.findIndex(active); if(i>0)S.cmds.unshift(S.cmds.splice(i,1)[0]);
+  S.logs=cmd()?await core("/device_command_log?select=*&command_id=eq."+cmd().id+"&order=id"):[];
+}
+async function loadTests(){
+  var l=await core("/occupancy?select=*&site_id=eq."+S.site.id+"&is_test=is.true&order=created_at.desc&limit=20");
+  S.tests=l.filter(function(o){return o.status==="booked"||o.status==="checked_in";});
+}
+async function boot(){
+  note(""); $("now").innerHTML='<div class="bar"></div><p class="sub">로그인 확인 중</p>'; $("past").innerHTML=""; $("pos").textContent="1 / 6";
+  try{
+    await coreToken();
+    var ses=get(CORE_LS); S.login=(ses.user&&ses.user.email)||"";
+    S.uid=ses.user&&ses.user.id;
+    if(!S.uid)S.uid=JSON.parse(atob(ses.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub;
+    await flushPending();
+    try{await rpc("command_expire_stale");}catch(e){if(e.net)throw e;}
+    var m=await core("/org_member?select=org_id,role,org(id,name)&user_id=eq."+S.uid);
+    if(!m.length)throw fail("not_allowed");
+    S.org=m[0];
+    S.sites=await core("/site?select=id,org_id,name,timezone&active=is.true&order=name");
+    if(!S.sites.length)throw fail("no_site");
+    var k=get(LS_NOW)||{};
+    await loadSite(k.site);
+    if(k.unit&&unit(k.unit))S.unitId=k.unit;
+    S.roomOk=!!k.room&&!!S.unitId;
+    if(k.occ){
+      var o=await core("/occupancy?select=*&id=eq."+k.occ);
+      if(o[0]&&(o[0].status==="booked"||o[0].status==="checked_in")){S.occ=o[0];S.unitId=o[0].unit_id;S.roomOk=true;await loadCmds();}
+    }
+    if(S.roomOk&&!S.occ)await loadTests();
+    remember(); render();
+  }catch(e){
+    note(e.code==="old_session_invalid"||e.net?"":say(e));
+    var need=e.code==="old_session_invalid";
+    $("now").innerHTML='<h2>'+(need?"기존 콘솔에서 먼저 로그인해 주세요":e.net?"인터넷 연결을 확인해 주세요":"로그인하지 못했습니다")+'</h2>'
+      +'<button class="btn" id="again" type="button">다시 시도</button><a class="btn line" href="/console/">기존 콘솔 열기</a>';
+    $("again").onclick=boot;
+  }
+}
+
+/* ───────── 결과 기록: 실행은 다시 하지 않고 기록만 다시 보낸다 ───────── */
+var SETTLED={invalid_transition:1,terminal_state:1,invalid_target:1,not_bridge_device:1,"42501":1};
+// 서버가 돌려준 최신 명령을 바로 들고 있는다(다시 읽기에 실패해도 옛 화면으로 돌아가지 않게)
+function track(c){if(!c||!S.occ||c.occupancy_id!==S.occ.id)return;S.cmds=[c].concat(S.cmds.filter(function(x){return x.id!==c.id;}));}
+async function record(id,to,detail){
+  put(LS_PEND+id,{to:to,detail:detail});
+  for(var i=0;i<4;i++){
+    if(i)await wait(1000*i);
+    try{track(await rpc("command_advance",{p_command_id:id,p_to:to,p_detail:detail}));del(LS_PEND+id);return true;}
+    catch(e){if(SETTLED[e.code]){del(LS_PEND+id);return true;}}      // 이미 기록되었거나 닫힌 명령
+  }
+  return false;
+}
+async function flushPending(){
+  var ks=[]; try{ks=Object.keys(localStorage).filter(function(k){return k.indexOf(LS_PEND)===0;});}catch(e){}
+  for(var i=0;i<ks.length;i++){var p=get(ks[i]);if(p)await record(ks[i].slice(LS_PEND.length),p.to,p.detail);}
+}
+
+/* ───────── 물리 발급: 이 함수만 issueKeyCard 를 보낸다 ───────── */
+var fired={};
+async function fireOnce(c,claimedAt){
+  if(fired[c.id]||get(LS_FIRED+c.id))return {skip:true};
+  fired[c.id]=true; put(LS_FIRED+c.id,Date.now());
+  var body=JSON.stringify({roomId:c.payload.vendit_room_id,action:"issueKeyCard",receipt:false});
+  function send(){
+    return http(VENDIT,{method:"POST",headers:{apikey:OLD_ANON,Authorization:"Bearer "+(get(OLD_LS)||{}).access_token,"Content-Type":"application/json"},body:body},FIRE_TIMEOUT);
+  }
+  var r;
+  try{r=await send();}catch(e){return {unknown:true};}
+  if(r.status===401){                                        // 처리 전에 거절된 경우에만, 갱신 뒤 딱 한 번 더
+    var ok=false; try{ok=await refresh(OLD,OLD_ANON,OLD_LS);}catch(e){}
+    if(ok&&Date.now()-claimedAt<CLAIM_FRESH){ try{r=await send();}catch(e){return {unknown:true};} }
+  }
+  return {http:r.status,ok:!!(r.json&&r.json.ok===true),body:r.json||r.text.slice(0,300)};
+}
+
+function openSheet(re){
+  if(busy||sheet)return;
+  var c=cmd(), again=re||S.cmds.some(function(x){return x.status==="confirmed";});
+  sheet={key:crypto.randomUUID(),reissue:again,opened:Date.now(),occ:S.occ.id};
+  $("dlgRoom").textContent=unit(S.occ.unit_id)?unit(S.occ.unit_id).name:"객실";
+  $("dlgTxt").textContent=(again?"이미 발급된 예약입니다. 재발급하시겠습니까? ":c&&c.claimed_at?"앞서 요청한 카드가 나오지 않았는지 먼저 확인하세요. ":"")+"실제 카드가 배출됩니다.";
+  $("dlgYes").textContent=again?"재발급":"발급";
+  $("dlg").showModal(); $("dlgNo").focus();
+}
+$("dlg").addEventListener("close",function(){if(!busy)sheet=null;});
+$("dlgNo").onclick=function(){$("dlg").close();};
+$("dlgYes").onclick=function(){
+  // 확인창이 뜨자마자 들어온 두 번째 탭은 무시. 한 번 받으면 이 확인창은 끝.
+  if(busy||!sheet||Date.now()-sheet.opened<500)return;
+  var sh=sheet; busy=true; sheet=null; $("dlg").close();
+  note(""); issue(sh).catch(function(e){note(say(e));}).then(function(re){busy=false;render();if(re==="reissue")openSheet(true);});
+};
+
+async function issue(sh){
+  progress("발급 준비 중");
+  await oldToken();                                          // 1. 기존 세션 먼저 갱신
+  if(!S.device)throw fail("device_required");
+  var arg={p_occupancy_id:sh.occ,p_idempotency_key:sh.key,p_device_id:S.device.id,p_reissue:sh.reissue}, c;
+  try{                                                       // 2. 명령 생성(같은 키라 한 번 더 보내도 안전)
+    try{c=await rpc("issue_command_create",arg);}catch(e){if(!e.net)throw e;c=await rpc("issue_command_create",arg);}
+  }catch(e){
+    try{await loadCmds();}catch(x){}
+    if(e.code==="already_issued")return "reissue";
+    throw e;
+  }
+  track(c);
+  if(c.status!=="queued"){await reloadSafe();return;}
+  var u=unit(S.occ.unit_id), room=c.payload&&c.payload.vendit_room_id;
+  if(!room||!u||c.payload.unit_name!==u.name){               // 확인창에 보인 객실과 다르면 멈춘다
+    await record(c.id,"failed",{error_code:"cancelled",reason:"unit_mismatch"}); await reloadSafe();
+    throw fail("unit_not_mapped");
+  }
+  var t0=Date.now(), got;
+  try{got=await rpc("command_advance",{p_command_id:c.id,p_to:"claimed",p_detail:{}});}   // 3. 집기
+  catch(e){
+    if(e.net){ await record(c.id,"failed",{error_code:"cancelled",reason:"claim_no_answer"}); await reloadSafe(); throw fail("net"); }
+    await reloadSafe(); throw e;
+  }
+  if(!got||got.id!==c.id||got.status!=="claimed"){await reloadSafe();throw fail("invalid_transition");}
+  if(Date.now()-t0>CLAIM_FRESH){
+    await record(c.id,"failed",{error_code:"cancelled",reason:"screen_slept"}); await reloadSafe(); throw fail("command_expired");
+  }
+  track(got);
+  progress("벤디트에 카드 발급을 요청하는 중","화면을 닫지 마세요.");
+  var r=await fireOnce(got,t0);                              // 4. 물리 발급 한 번
+  if(r.skip){await reloadSafe();return;}
+  progress("결과를 기록하는 중");
+  if(r.ok)await record(c.id,"sent",{bridge:{ok:true,http:200}});           // 5. 기록
+  else if(r.unknown)await record(c.id,"failed",{error_code:"bridge_unknown"});
+  else await record(c.id,"failed",{error_code:"bridge_rejected",bridge:{http:r.http,body:r.body}});
+  await reloadSafe();
+}
+async function reloadSafe(){try{await loadCmds();}catch(e){}}
+
+/* 벤디트 배출 기록 — 참고 표시만. 발급 요청이 아니다 */
+function watchVendit(){
+  var c=cmd();
+  [0,6000,15000,30000].forEach(function(ms){setTimeout(function(){
+    if($("vend")&&cmd()&&cmd().id===c.id&&!(S.vendit&&S.vendit.id===c.id))peekVendit();
+  },ms);});
+}
+async function peekVendit(){
+  var c=cmd(); if(!c||!c.claimed_at)return;
+  try{
+    var tok=await oldToken(), r=await http(VENDIT,{method:"POST",headers:{apikey:OLD_ANON,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({mode:"status"})});
+    var from=Date.parse(c.claimed_at)-30000, hit=((r.json&&r.json.ok&&r.json.items)||[]).map(function(n){
+      return {at:typeof n.createdAt==="number"?n.createdAt:Date.parse(n.createdAt),n:n};
+    }).filter(function(x){return x.n.template==="KEY_CARD_DISPENSE"&&String(x.n.objective||"").indexOf(c.payload.room_no+"호")===0&&x.at>=from;})
+      .sort(function(a,b){return b.at-a.at;})[0];
+    S.vendit=hit?{id:c.id,at:hit.at}:null;
+  }catch(e){}
+  var el=$("vend"); if(el&&cmd()&&cmd().id===c.id)el.textContent=venditLine();
+}
+function venditLine(){return S.vendit&&cmd()&&S.vendit.id===cmd().id?"벤디트 기록 (참고) · 배출 "+clock(S.vendit.at):"";}
+
+/* ───────── 화면 ───────── */
+function progress(t,sub){clearInterval(tick);$("now").innerHTML='<div class="bar"></div><h2>'+esc(t)+'</h2>'+(sub?'<p class="sub">'+esc(sub)+'</p>':'');}
+function row(k,v,id){return '<div class="done"><dt>'+k+'</dt><dd>'+esc(v)+'</dd>'+(id?'<button type="button" id="'+id+'">바꾸기</button>':'')+'</div>';}
+function stepNo(){
+  if(!S.roomOk)return 2; if(!S.occ)return 3;
+  var c=cmd(); if(!c||c.status==="queued"||c.status==="claimed")return 4;
+  return c.status==="sent"?5:6;
+}
+function render(){
+  if(busy)return;
+  clearInterval(tick);
+  var n=stepNo(), c=cmd(), u=unit(S.unitId), h=row("로그인",S.login||"확인됨");
+  $("pos").textContent=n+" / 6";
+  if(n>2)h+=row("객실",(u?u.name:"객실")+", "+S.site.name,n===3?"chRoom":"");
+  if(n>3)h+=row("예약",when(S.occ.start_at)+" – "+when(S.occ.end_at));
+  if(n===5)h+=row("발급","벤디트에 전달됨 "+clock(c.sent_at));
+  $("past").innerHTML=h;
+  if($("chRoom"))$("chRoom").onclick=function(){S.roomOk=false;note("");remember();render();};
+  [0,0,room,book,card,door,result][n]();
+  var t=$("now").querySelector("h2"); if(t)t.tabIndex=-1;
+}
+// 버튼 공통: 누르는 순간 잠그고, 끝나면 다시 그린다
+function act(id,fn){
+  var b=$(id); if(!b)return;
+  b.onclick=async function(){
+    if(busy)return; busy=true; b.disabled=true; note("");
+    try{await fn();}catch(e){note(say(e));}
+    busy=false; render();
+  };
+}
+
+function room(){
+  var site=S.sites.length>1?'<div class="f"><label class="fld" for="site">사업장</label><div class="sel"><select id="site">'+S.sites.map(function(s){
+    return '<option value="'+s.id+'"'+(s.id===S.site.id?" selected":"")+'>'+esc(s.name)+'</option>';}).join("")+'</select></div></div>':'';
+  $("now").innerHTML='<h2>객실 고르기</h2>'+site+'<div class="f"><label class="fld" for="unit">'+esc(S.site.name)+' 객실</label><div class="sel"><select id="unit">'
+    +S.units.map(function(u){var m=u.attrs&&u.attrs.vendit_room_id;
+      return '<option value="'+u.id+'"'+(u.id===S.unitId?" selected":"")+(m?"":" disabled")+'>'+esc(u.name)+(m?"":" (연결 정보 없음)")+'</option>';}).join("")
+    +'</select></div></div><p class="'+(S.device?"sub":"bad")+'">'+(S.device?"발급 장치 · "+esc(S.device.name):"발급 장치를 확인해 주세요")+'</p>'
+    +'<button class="btn" id="go" type="button"'+(S.device&&S.unitId?"":" disabled")+'>이 객실로 시험</button>';
+  if($("site"))$("site").onchange=async function(){try{await loadSite(this.value);}catch(e){note(say(e));}render();};
+  $("unit").onchange=function(){S.unitId=this.value;};
+  act("go",async function(){S.unitId=$("unit").value;await loadTests();S.roomOk=true;remember();});
+}
+
+function book(){
+  var now=Date.now(), end=Date.parse(kst(now+86400000).slice(0,10)+"T11:00:00+09:00");
+  var mine=S.tests.filter(function(o){return o.unit_id===S.unitId;});
+  $("now").innerHTML='<h2>시험 예약 만들기</h2>'
+    +'<div class="f"><label class="fld" for="st">시작</label><input id="st" type="datetime-local" value="'+toInput(now)+'"></div>'
+    +'<div class="f"><label class="fld" for="en">종료</label><input id="en" type="datetime-local" value="'+toInput(end)+'"></div>'
+    +'<button class="btn" id="mk" type="button">시험 예약 만들기</button>'
+    +(mine.length?'<div class="rows"><p>만들어 둔 시험 예약</p>'+mine.map(function(o,i){
+      return '<button type="button" id="t'+i+'"><span>'+when(o.start_at)+' –<br>'+when(o.end_at)+'</span><b>이어서</b></button>';}).join("")+'</div>':'');
+  mine.forEach(function(o,i){act("t"+i,async function(){S.occ=o;S.cmds=[];try{await loadCmds();}catch(e){S.occ=null;throw e;}remember();});});
+  act("mk",async function(){
+    var a=fromInput($("st").value), b=fromInput($("en").value);
+    if(!(b>a)||b<=Date.now()){throw fail("bad_end");}
+    try{
+      var r=await core("/occupancy",{method:"POST",headers:{Prefer:"return=representation"},body:{org_id:S.site.org_id,site_id:S.site.id,unit_id:S.unitId,kind:"stay",
+        start_at:new Date(a).toISOString(),end_at:new Date(b).toISOString(),source:"test",is_test:true,memo:"현장 시험"}});
+      S.occ=r[0]; S.cmds=[]; S.logs=[]; remember();
+    }catch(e){try{await loadTests();}catch(x){}throw e;}
+  });
+}
+
+async function clean(){
+  var r=await core("/occupancy?id=eq."+S.occ.id,{method:"PATCH",headers:{Prefer:"return=representation"},body:{status:"cancelled"}});
+  if(!r||!r.length)throw fail("forbidden");
+  S.occ=null;S.cmds=[];S.logs=[];S.roomOk=false;S.vendit=null;answers={};remember();note("시험 예약을 정리했습니다",true);
+}
+
+function card(){
+  var c=cmd(), h;
+  if(!c){
+    $("now").innerHTML='<h2>카드 발급</h2><button class="btn" id="is" type="button">카드 발급</button><button class="btn line" id="cl" type="button">시험 예약 정리</button>';
+    $("is").onclick=function(){note("");openSheet();}; act("cl",clean); return;
+  }
+  if(c.status==="queued"){
+    $("now").innerHTML='<h2>요청하지 않은 발급이 남아 있습니다</h2><p>카드는 나오지 않았습니다. 취소한 뒤 다시 발급하세요.</p><button class="btn" id="qx" type="button">남은 발급 취소</button>';
+    act("qx",async function(){await rpc("command_advance",{p_command_id:c.id,p_to:"failed",p_detail:{error_code:"cancelled"}}).catch(function(e){if(e.net)throw e;});await loadCmds();}); return;
+  }
+  // claimed 인데 이 화면이 실행 중이 아님 → 다시 실행하지 않는다
+  if(get(LS_PEND+c.id)){
+    $("now").innerHTML='<h2>결과를 아직 기록하지 못했습니다</h2><p>인터넷이 되는 곳에서 다시 보내 주세요. 카드는 다시 나오지 않습니다.</p><button class="btn" id="re" type="button">기록 다시 보내기</button>';
+    act("re",async function(){progress("결과를 기록하는 중");await flushPending();await loadCmds();}); return;
+  }
+  $("now").innerHTML='<h2>카드가 나왔는지 확인해 주세요</h2><p>발급 결과가 기록되지 않았습니다. 확인하기 전에는 다시 발급하지 않습니다.</p><p class="sub" id="vend">'+venditLine()+'</p>'
+    +'<button class="btn" id="cy" type="button">카드가 나왔습니다</button><button class="btn line" id="cn" type="button">나오지 않았습니다</button>';
+  act("cy",async function(){await record(c.id,"sent",{bridge:{unknown:true},seen_by_person:true});await loadCmds();});
+  act("cn",async function(){await record(c.id,"failed",{error_code:"bridge_unknown"});await loadCmds();});
+  // 다른 창의 요청이 아직 가고 있을 수 있으므로 「안 나옴」은 잠시 뒤에만
+  var until=Math.min(Date.now()+SETTLE,Date.parse(c.claimed_at)+SETTLE);
+  function cd(){var b=$("cn"),s=Math.ceil((until-Date.now())/1000);if(!b||busy)return;b.disabled=s>0;b.textContent=s>0?"나오지 않았습니다 ("+s+"초 뒤)":"나오지 않았습니다";if(s<=0)clearInterval(tick);}
+  cd(); tick=setInterval(cd,500); watchVendit();
+}
+
+function yn(k,q){
+  function b(v,t){return '<button type="button" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(answers[k]===v)+'">'+t+'</button>';}
+  return '<fieldset><legend>'+q+'</legend><div class="yn">'+b(1,"예")+b(0,"아니오")+'</div></fieldset>';
+}
+function door(){
+  var c=cmd();
+  if(answers.id!==c.id)answers={id:c.id,card:c.result&&c.result.sent&&c.result.sent.seen_by_person?1:undefined,note:""};
+  function draw(){
+    var ready=answers.card===0||(answers.card===1&&answers.door!==undefined);
+    $("now").innerHTML='<h2>카드와 문 확인</h2>'+yn("card","카드가 나왔습니까")+(answers.card===1?yn("door","문이 열렸습니까"):"")
+      +(ready?'<div class="f"><label class="fld" for="memo">메모 (선택)</label><textarea id="memo" maxlength="300">'+esc(answers.note)+'</textarea></div>':'')
+      +'<button class="btn" id="ok" type="button"'+(ready?"":" disabled")+'>결과 기록</button><p class="sub" id="vend" style="margin-top:20px">'+venditLine()+'</p>';
+    if($("memo"))$("memo").oninput=function(){answers.note=this.value;};
+    $("now").querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){if(busy)return;answers[b.dataset.k]=+b.dataset.v;draw();};});
+    act("ok",async function(){
+      try{await rpc("command_confirm",{p_command_id:c.id,p_dispensed:answers.card===1,p_door_opened:answers.card===1&&answers.door===1,p_note:answers.note.trim()||null});}
+      catch(e){try{await loadCmds();}catch(x){} if(cmd().status==="sent")throw e; return;}   // 응답만 못 받은 경우
+      await loadCmds();
+    });
+  }
+  draw(); watchVendit();
+}
+
+var LOG={queued:"명령 생성",claimed:"실행 시작",sent:"전달됨",confirmed:"확인됨",failed:"실패",expired:"기한 지남"};
+function outcome(c){
+  if(c.status==="confirmed")return ["ok","발급 완료","카드가 나오고 문이 열렸습니다."];
+  if(c.status==="expired")return c.claimed_at?["bad","결과를 알 수 없습니다","기한 안에 기록되지 않았습니다. 카드가 나왔는지 확인해 주세요."]:["","발급하지 않았습니다","대기 시간이 지나 닫혔습니다."];
+  switch(c.error_code){
+    case "cancelled":return ["","발급하지 않았습니다","카드 발급을 요청하기 전에 멈췄습니다."];
+    case "not_dispensed":return ["bad","카드가 나오지 않았습니다",""];
+    case "door_not_opened":return ["bad","문이 열리지 않았습니다","카드는 나왔습니다."];
+    case "bridge_unknown":return ["bad","결과를 알 수 없습니다","카드가 나왔는지 확인해 주세요."];
+    case "bridge_rejected":
+      var b=(c.result&&c.result.failed&&c.result.failed.bridge)||{}, m=b.body&&(b.body.error||b.body.message||b.body.errors);
+      if(m&&typeof m!=="string")m=JSON.stringify(m);
+      return ["bad","벤디트가 발급하지 못했습니다","응답 "+(b.http||"없음")+(m?" · "+String(m).slice(0,120):"")+". 혹시 카드가 나왔는지 확인해 주세요."];
+  }
+  return ["bad","발급하지 못했습니다",c.error_code||""];
+}
+function result(){
+  var c=cmd(), o=outcome(c), unsure=!!c.claimed_at&&(c.status==="expired"||/^bridge_/.test(c.error_code||"")), f=c.result&&(c.result.confirmed||c.result.failed);
+  $("now").innerHTML='<h2 class="'+o[0]+'">'+esc(o[1])+'</h2>'+(o[2]?'<p>'+esc(o[2])+'</p>':'')+(f&&f.note?'<p class="sub">메모 · '+esc(f.note)+'</p>':'')+(unsure?'<p class="sub" id="vend">'+venditLine()+'</p>':'')
+    +'<table><tbody>'+S.logs.map(function(l){return '<tr><td>'+clock(l.created_at)+'</td><td>'+(LOG[l.to_status]||esc(l.to_status))+'</td></tr>';}).join("")+'</tbody></table>'
+    +'<button class="btn'+(c.status==="confirmed"?"":" line")+'" id="cl" type="button">시험 예약 정리</button>'
+    +'<button class="btn line" id="is" type="button">다시 발급</button>';
+  $("is").onclick=function(){note("");openSheet();}; act("cl",clean); if(unsure)watchVendit();
+}
+
+/* ───────── 진행 중 명령 3초마다 확인 ───────── */
+var polling=false;
+setInterval(async function(){
+  var c=cmd(); if(busy||polling||sheet||document.hidden||!S.occ||!active(c))return;
+  polling=true;
+  try{
+    var r=await core("/device_command?select=*&id=eq."+c.id);
+    if(!busy&&cmd()===c&&r[0]&&r[0].status!==c.status){await loadCmds();if(!busy)render();}
+  }catch(e){}
+  polling=false;
+},3000);
+window.addEventListener("beforeunload",function(e){if(busy){e.preventDefault();e.returnValue="";}});
+window.addEventListener("pageshow",function(e){if(e.persisted)location.reload();});
+
+boot();
+})();
+</script>
+</body>
+</html>

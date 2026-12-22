@@ -1,0 +1,11 @@
+project_id = "qqjxtdcdwuknzthqveoi"
+
+# 셋 다 함수 안에서 직접 인증한다(기존 세션 / 장치 토큰 / 피드 토큰).
+[functions.sso-bridge]
+verify_jwt = false
+
+[functions.device-api]
+verify_jwt = false
+
+[functions.ical]
+verify_jwt = false
