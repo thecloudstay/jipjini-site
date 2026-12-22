@@ -19,18 +19,28 @@
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
   body,p,li,td,th,h1,h2,h3{word-break:keep-all;overflow-wrap:break-word}
-  .wrap{max-width:860px;margin:0 auto;padding:24px 18px 80px}
+  .wrap{max-width:980px;margin:0 auto;padding:24px 18px 80px}
   header{display:flex;align-items:center;gap:11px;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
   header .ico{width:24px;height:24px;color:var(--g);flex:none}
   header h1{font-size:19px;font-weight:700;margin:0;letter-spacing:-.4px;line-height:1.2}
   header .loc{font-size:12.5px;color:var(--pencil)}
-  .bar{display:flex;align-items:center;gap:9px;padding:10px 13px;margin:0 0 18px;background:var(--paper);
+  .bar{display:flex;align-items:center;gap:9px;padding:10px 13px;margin:0 0 16px;background:var(--paper);
        border:1px solid var(--rule);border-radius:var(--radius);font-size:13px;color:var(--ink2)}
   .dot{width:9px;height:9px;border-radius:999px;background:var(--pencil2);flex:none}
   .dot.on{background:var(--g);box-shadow:0 0 0 3px var(--gl)} .dot.off{background:var(--amber);box-shadow:0 0 0 3px #F3ECDD}
   .bar .sp{flex:1}
   .bar button{border:1px solid var(--rule);background:var(--paper);color:var(--pencil);border-radius:var(--radius);
        padding:6px 11px;font-size:12.5px;cursor:pointer;font-family:var(--ff)}
+  /* 요약 KPI */
+  .kpis{display:flex;flex-wrap:wrap;gap:0;margin:0 0 16px;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius)}
+  .kpi{flex:1 1 0;min-width:92px;padding:14px 14px;border-right:1px solid var(--grid)}
+  .kpi:last-child{border-right:0}
+  .kpi .k{font-size:12px;color:var(--pencil);display:flex;align-items:center;gap:6px}
+  .kpi .k::before{content:"";width:8px;height:8px;border-radius:999px;background:currentColor;flex:none}
+  .kpi .v{font-size:24px;font-weight:700;letter-spacing:-.6px;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1}
+  .kpi.vacant .k{color:var(--pencil2)} .kpi.stay .k{color:var(--gd)} .kpi.dayuse .k{color:var(--blue)}
+  .kpi.clean .k{color:var(--amber)} .kpi.exp .k{color:var(--red)} .kpi.rev{flex:1.4 1 0}
+  .kpi.rev .k{color:var(--g)} .kpi.rev .v{color:var(--g)}
   section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:20px 18px;margin-bottom:16px}
   .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px;padding-bottom:11px;border-bottom:1px solid var(--rule)}
   .sec-h h2{font-size:14px;font-weight:600;margin:0;letter-spacing:-.2px}
@@ -43,9 +53,12 @@
   .room .no{font-size:19px;font-weight:700;letter-spacing:-.4px}
   .room .st{font-size:12px;margin-top:5px;display:inline-flex;align-items:center;gap:5px;color:var(--pencil)}
   .room .st::before{content:"";width:7px;height:7px;border-radius:999px;background:currentColor;flex:none}
-  .room.empty .st{color:var(--pencil2)}
+  .room.vacant .st{color:var(--pencil2)}
   .room.booked{border-color:#EFE3CC} .room.booked .st{color:var(--amber)}
-  .room.checked_in{border-color:var(--gl);background:var(--gl)} .room.checked_in .st{color:var(--gd)}
+  .room.stay{border-color:var(--gl);background:var(--gl)} .room.stay .st{color:var(--gd)}
+  .room.dayuse{border-color:#D6E3F0;background:#EEF4FA} .room.dayuse .st{color:var(--blue)}
+  .room.cleaning{border-color:#EFE3CC;background:#FBF6EC} .room.cleaning .st{color:var(--amber)}
+  .room.expired{border-color:#F0D9D6;background:#FBEEEC} .room.expired .st{color:var(--red)}
   .room .gu{font-size:12px;color:var(--pencil);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .room .nokey{font-size:11px;color:var(--red);margin-top:3px}
   table{width:100%;border-collapse:collapse;font-size:14px}
@@ -56,24 +69,42 @@
   .tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--pencil)}
   .tag::before{content:"";width:6px;height:6px;border-radius:999px;background:currentColor;flex:none}
   .tag.booked{color:var(--amber);border-color:#EFE3CC;background:#FaF4E8}
-  .tag.checked_in{color:var(--gd);border-color:var(--gl);background:var(--gl)}
+  .tag.stay{color:var(--gd);border-color:var(--gl);background:var(--gl)}
+  .tag.dayuse{color:var(--blue);border-color:#D6E3F0;background:#EEF4FA}
   .tag.checked_out{color:var(--pencil)} .tag.cancelled{color:var(--red);border-color:#F0D9D6;background:#FBEEEC}
+  /* 캘린더 */
+  .calwrap{overflow-x:auto;border:1px solid var(--grid);border-radius:var(--radius)}
+  table.cal{border-collapse:separate;border-spacing:0;font-size:12px;min-width:760px}
+  table.cal th,table.cal td{padding:0;border:0;text-align:center}
+  table.cal thead th{position:sticky;top:0;background:var(--wash);color:var(--pencil);font-weight:500;
+       padding:7px 4px;border-bottom:1px solid var(--rule);white-space:nowrap}
+  table.cal thead th.rh,table.cal tbody td.rh{position:sticky;left:0;background:var(--paper);z-index:1;
+       text-align:left;padding:0 10px;font-weight:600;color:var(--ink);border-right:1px solid var(--rule);min-width:58px}
+  table.cal thead th.rh{background:var(--wash);color:var(--pencil);font-weight:500}
+  table.cal th.wk{color:var(--red)}
+  table.cal tbody td{height:30px;border-bottom:1px solid var(--grid);border-right:1px solid var(--grid);min-width:46px;position:relative}
+  table.cal tbody tr:nth-child(even) td.rh{background:var(--wash)}
+  .cell{position:absolute;inset:4px 1px;border-radius:3px;font-size:11px;color:#fff;display:flex;align-items:center;
+        justify-content:center;overflow:hidden;white-space:nowrap;padding:0 4px}
+  .cell.stay{background:var(--g)} .cell.dayuse{background:var(--blue)} .cell.booked{background:var(--amber)}
+  .cell.checked_out{background:var(--pencil2)}
   .btn{padding:8px 13px;border:0;border-radius:var(--radius);background:var(--g);color:#fff;font-size:13px;font-weight:600;
        cursor:pointer;font-family:var(--ff)} .btn:hover{background:var(--gd)} .btn:disabled{opacity:.45;cursor:default}
   .btn.sm{padding:6px 10px;font-size:12.5px}
   .btn.ghost{background:transparent;color:var(--pencil);border:1px solid var(--rule);font-weight:500}
   .btn.ghost:hover{background:var(--grid)}
+  .btn.amber{background:var(--amber)} .btn.amber:hover{filter:brightness(.92)}
   .fld{display:block;font-size:12.5px;color:var(--pencil);margin:0 0 6px}
   input,select{width:100%;padding:11px 12px;border:1px solid var(--rule);border-radius:var(--radius);font-size:15px;
        background:var(--paper);color:var(--ink);font-family:var(--ff)}
   input:focus,select:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
   .msg{font-size:13.5px;line-height:1.7;margin-top:12px;min-height:18px}
   .msg.ok{color:var(--g)} .msg.bad{color:var(--red)}
-  /* 게이트 */
   .gate{max-width:360px;margin:60px auto;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:34px 26px;text-align:center}
   .gate h2{font-size:16px;margin:0 0 6px} .gate p{font-size:13px;color:var(--pencil);margin:0 0 20px;line-height:1.7}
-  .gate input{text-align:center;font-size:22px;letter-spacing:8px;font-variant-numeric:tabular-nums}
+  .gate input{text-align:center;font-size:22px;letter-spacing:8px}
   .gate .btn{width:100%;margin-top:16px;padding:13px}
   .hide{display:none!important}
   .modal{position:fixed;inset:0;background:rgba(20,22,19,.4);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
@@ -109,29 +140,41 @@
     <button id="lockBtn">잠금</button>
   </div>
 
+  <!-- 요약 -->
+  <div class="kpis" id="kpis"></div>
+
   <section>
     <div class="sec-h"><h2>객실 현황</h2><span class="cnt" id="roomCnt"></span></div>
     <div class="rooms" id="rooms"></div>
     <div class="msg" id="roomMsg"></div>
   </section>
 
+  <section id="calSec">
+    <div class="sec-h"><h2>예약 캘린더</h2><span class="cnt" id="calCnt">앞으로 14일</span></div>
+    <div class="calwrap"><table class="cal" id="calTbl"></table></div>
+    <div class="msg" id="calMsg"></div>
+  </section>
+
   <section>
     <div class="sec-h"><h2>오늘·다가오는 예약</h2><span class="cnt" id="resCnt"></span></div>
     <div style="overflow-x:auto"><table id="resTbl"><thead><tr>
-      <th>방</th><th>손님</th><th>입실</th><th>퇴실</th><th>상태</th><th>금액</th><th></th>
+      <th>방</th><th>손님</th><th>구분</th><th>입실</th><th>퇴실</th><th>상태</th><th>금액</th><th></th>
     </tr></thead><tbody id="resBody"></tbody></table></div>
     <div class="msg" id="resMsg"></div>
   </section>
 
   <section>
     <div class="sec-h"><h2>현장 예약 추가</h2></div>
-    <div class="grid2">
+    <div class="grid3">
       <div><label class="fld">방</label><select id="nbRoom"></select></div>
+      <div><label class="fld">구분</label><select id="nbKind"><option value="stay">숙박</option><option value="dayuse">대실</option></select></div>
       <div><label class="fld">금액(원)</label><input id="nbAmt" inputmode="numeric" placeholder="80000"></div>
       <div><label class="fld">손님 이름</label><input id="nbName" placeholder="홍길동"></div>
       <div><label class="fld">전화</label><input id="nbPhone" inputmode="numeric" placeholder="01012345678"></div>
+      <div></div>
       <div><label class="fld">입실</label><input id="nbStart" type="datetime-local"></div>
       <div><label class="fld">퇴실</label><input id="nbEnd" type="datetime-local"></div>
+      <div></div>
     </div>
     <button class="btn" id="nbBtn" style="margin-top:14px">예약 추가</button>
     <div class="msg" id="nbMsg"></div>
@@ -159,40 +202,64 @@ async function rpc(fn,args){
     headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
     body:JSON.stringify(args||{})});
   const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
-  if(!r.ok){ const m=(j&&(j.message||j.hint))||t||("HTTP "+r.status); throw new Error(m); }
+  if(!r.ok){ const m=(j&&(j.message||j.hint))||t||("HTTP "+r.status); const e=new Error(m); e.status=r.status; throw e; }
   return j;
 }
 function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function hhmm(iso){ if(!iso) return "-"; const d=new Date(iso);
   return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
 function won(n){ return n==null?"-":Number(n).toLocaleString("ko-KR")+"원"; }
-const STNAME={empty:"공실",booked:"예약",checked_in:"투숙",checked_out:"퇴실",cancelled:"취소"};
+const STNAME={vacant:"공실",booked:"예약",stay:"숙박",dayuse:"대실",cleaning:"청소",expired:"이용만료",checked_out:"퇴실",cancelled:"취소"};
+function missing(e){ return e && (e.status===404 || /PGRST202|does not exist|could not find|schema cache/i.test(e.message||"")); }
+
+// 방 한 건의 표시 상태 계산(신/구 응답 모두 대응)
+function roomState(r){
+  const occ = (r.occ_status!==undefined) ? r.occ_status
+            : (r.status==="empty" ? null : r.status);   // 구버전 호환
+  const hk = r.housekeeping;                              // 구버전엔 없음
+  const now=Date.now();
+  if(occ==="checked_in"){
+    if(r.end_at && new Date(r.end_at).getTime()<now) return "expired";
+    return r.kind==="dayuse" ? "dayuse" : "stay";
+  }
+  if(occ==="booked") return "booked";
+  if(hk==="dirty") return "cleaning";
+  return "vacant";
+}
 
 // ── 게이트 ──
 async function enter(){
   const p=$("pin").value.trim(); if(!p){return;}
   $("pinMsg").textContent=""; $("pinBtn").disabled=true;
   try{
-    const rows=await rpc("admin_rooms",{p_pin:p}); // 검증 겸 선조회
-    if(!Array.isArray(rows)||rows.length===0){ // 패스코드가 틀리면 빈 배열이 온다(등록된 방은 항상 있음)
-      $("pinMsg").textContent="패스코드가 올바르지 않습니다."; return;
-    }
+    const rows=await rpc("admin_rooms",{p_pin:p});
+    if(!Array.isArray(rows)||rows.length===0){ $("pinMsg").textContent="패스코드가 올바르지 않습니다."; return; }
     PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide");
     checkBridge(); loadAll();
   }catch(e){
     $("pinMsg").textContent = /패스코드/.test(e.message) ? "패스코드가 올바르지 않습니다."
-      : (/admin_rooms|does not exist|PGRST202/.test(e.message) ? "서버 함수(admin_rooms)가 아직 설치되지 않았습니다. 관리자에게 문의하세요." : e.message);
+      : (missing(e) ? "서버 함수(admin_rooms)가 아직 설치되지 않았습니다." : e.message);
   }finally{ $("pinBtn").disabled=false; }
 }
 $("pinBtn").onclick=enter;
 $("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") enter(); });
 $("lockBtn").onclick=()=>{ PIN=""; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
 
-// ── 발급 방식 안내(명령큐) ──
-async function checkBridge(){
-  $("brDot").className="dot on";
-  $("brTxt").textContent="발급: 명령큐 방식 (키오스크 PC의 발급 에이전트가 처리)";
+async function checkBridge(){ $("brDot").className="dot on";
+  $("brTxt").textContent="발급: 명령큐 방식 (키오스크 PC의 발급 에이전트가 처리)"; }
+
+// ── 요약 KPI ──
+async function loadSummary(){
+  try{
+    const s=(await rpc("admin_summary",{p_pin:PIN}))[0];
+    $("kpis").classList.remove("hide");
+    $("kpis").innerHTML=
+      kpi("vacant","공실",s.vacant)+kpi("stay","숙박",s.inuse)+kpi("dayuse","대실",s.dayuse)+
+      kpi("clean","청소",s.cleaning)+kpi("exp","이용만료",s.expired)+
+      `<div class="kpi rev"><div class="k">오늘 매출</div><div class="v">${won(s.today_revenue)}</div></div>`;
+  }catch(e){ if(missing(e)){ $("kpis").classList.add("hide"); } else { $("kpis").classList.remove("hide"); $("kpis").innerHTML=`<div class="kpi"><div class="k">요약</div><div class="v" style="font-size:13px">${esc(e.message)}</div></div>`; } }
 }
+function kpi(cls,k,v){ return `<div class="kpi ${cls}"><div class="k">${k}</div><div class="v">${v==null?"-":v}</div></div>`; }
 
 // ── 객실 격자 ──
 let ROOMS=[];
@@ -202,34 +269,40 @@ async function loadRooms(){
     ROOMS=await rpc("admin_rooms",{p_pin:PIN})||[];
     const box=$("rooms"); box.innerHTML="";
     const sel=$("nbRoom"); sel.innerHTML="";
+    let cStay=0,cDay=0,cBook=0;
     ROOMS.forEach(r=>{
+      const st=roomState(r); if(st==="stay")cStay++; if(st==="dayuse")cDay++; if(st==="booked")cBook++;
       const d=document.createElement("div");
-      d.className="room "+r.status;
+      d.className="room "+st;
       d.innerHTML=`<div class="no">${esc(r.room_no)}</div>
-        <div class="st">${STNAME[r.status]||r.status}</div>
+        <div class="st">${STNAME[st]||st}</div>
         ${r.guest_name?`<div class="gu">${esc(r.guest_name)}</div>`:""}
         ${r.has_key?"":`<div class="nokey">키 미등록</div>`}`;
-      d.onclick=()=>openRoom(r);
+      d.onclick=()=>openRoom(r,st);
       box.appendChild(d);
       const o=document.createElement("option"); o.value=r.room_no; o.textContent=r.room_no+"호"; sel.appendChild(o);
     });
-    $("roomCnt").textContent=`${ROOMS.length}실 · 투숙 ${ROOMS.filter(r=>r.status==="checked_in").length} · 예약 ${ROOMS.filter(r=>r.status==="booked").length}`;
+    $("roomCnt").textContent=`${ROOMS.length}실 · 숙박 ${cStay} · 대실 ${cDay} · 예약 ${cBook}`;
   }catch(e){ $("roomMsg").className="msg bad"; $("roomMsg").textContent=rpcErr(e); }
 }
-function rpcErr(e){ return /admin_\w+|PGRST202|does not exist/.test(e.message)
-  ? "서버 함수가 아직 설치되지 않았습니다(admin_rpcs.sql 적용 필요)." : e.message; }
+function rpcErr(e){ return missing(e) ? "서버 함수가 아직 설치되지 않았습니다(콘솔 벤디트화 SQL 적용 필요)." : e.message; }
 
-// ── 객실 모달(발급·체크인·체크아웃) ──
-let MROOM=null;
-function openRoom(r){
-  MROOM=r; $("mMsg").textContent="";
-  $("mTitle").textContent=r.room_no+"호 · "+(STNAME[r.status]||r.status);
+// ── 객실 모달 ──
+let MROOM=null,MST=null;
+function openRoom(r,st){
+  MROOM=r; MST=st; $("mMsg").textContent="";
+  $("mTitle").textContent=r.room_no+"호 · "+(STNAME[st]||st);
   $("mWho").textContent=r.guest_name?`${r.guest_name} · ${hhmm(r.start_at)} ~ ${hhmm(r.end_at)}`:"현재 손님 없음";
   const acts=$("mActs"); acts.innerHTML="";
-  const add=(label,fn,ghost)=>{ const b=document.createElement("button"); b.className="btn"+(ghost?" ghost":""); b.textContent=label; b.onclick=fn; acts.appendChild(b); };
+  const add=(label,fn,cls)=>{ const b=document.createElement("button"); b.className="btn"+(cls?" "+cls:""); b.textContent=label; b.onclick=fn; acts.appendChild(b); };
   add(r.has_key?`카드 발급 (${r.room_no}호)`:"카드 발급(키 미등록)",()=>issueCard(r.room_no));
-  if(r.occupancy_id && r.status==="booked") add("체크인 처리",()=>setStatus(r.occupancy_id,"checked_in"));
-  if(r.occupancy_id && r.status==="checked_in") add("체크아웃(공실 처리)",()=>setStatus(r.occupancy_id,"checked_out"),true);
+  const occ=(r.occ_status!==undefined)?r.occ_status:(r.status==="empty"?null:r.status);
+  if(r.occupancy_id && occ==="booked") add("체크인 처리",()=>setStatus(r.occupancy_id,"checked_in"));
+  if(r.occupancy_id && occ==="checked_in") add("체크아웃(공실 처리)",()=>setStatus(r.occupancy_id,"checked_out"),"ghost");
+  if(r.housekeeping!==undefined && r.unit_id){
+    if(st==="cleaning") add("청소 완료 처리",()=>setHk(r.unit_id,"clean"),"ghost");
+    else if(occ===null) add("청소 필요로 표시",()=>setHk(r.unit_id,"dirty"),"amber");
+  }
   $("modal").classList.remove("hide");
 }
 $("mClose").onclick=()=>$("modal").classList.add("hide");
@@ -263,6 +336,51 @@ async function setStatus(occ,st){
     $("mMsg").className="msg ok"; $("mMsg").textContent=label+" 완료."; setTimeout(()=>{$("modal").classList.add("hide"); loadAll();},700);
   }catch(e){ $("mMsg").className="msg bad"; $("mMsg").textContent=rpcErr(e); }
 }
+async function setHk(unit,state){
+  const label=state==="clean"?"청소 완료":"청소 필요";
+  $("mMsg").className="msg"; $("mMsg").textContent="처리 중…";
+  try{ await rpc("admin_set_housekeeping",{p_pin:PIN,p_unit:unit,p_state:state});
+    $("mMsg").className="msg ok"; $("mMsg").textContent=label+" 처리 완료."; setTimeout(()=>{$("modal").classList.add("hide"); loadAll();},600);
+  }catch(e){ $("mMsg").className="msg bad"; $("mMsg").textContent=rpcErr(e); }
+}
+
+// ── 예약 캘린더 ──
+async function loadCal(){
+  $("calMsg").textContent="";
+  try{
+    const DAYS=14;
+    const rows=await rpc("admin_calendar",{p_pin:PIN,p_days:DAYS})||[];
+    const start=new Date(); start.setHours(0,0,0,0);
+    const days=[]; for(let i=0;i<DAYS;i++){ const d=new Date(start); d.setDate(d.getDate()+i); days.push(d); }
+    const wk=["일","월","화","수","목","금","토"];
+    // 방 목록은 객실 현황 순서를 따른다
+    const order = ROOMS.length? ROOMS.map(r=>r.room_no) : [...new Set(rows.map(r=>r.room_no))];
+    // 헤더
+    let h="<thead><tr><th class='rh'>방</th>";
+    days.forEach(d=>{ const w=d.getDay(); h+=`<th class="${w===0||w===6?'wk':''}">${d.getMonth()+1}/${d.getDate()}<br>${wk[w]}</th>`; });
+    h+="</tr></thead>";
+    // 본문
+    const byRoom={}; rows.forEach(o=>{ (byRoom[o.room_no]=byRoom[o.room_no]||[]).push(o); });
+    let b="<tbody>";
+    order.forEach(rn=>{
+      b+=`<tr><td class="rh">${esc(rn)}</td>`;
+      for(let i=0;i<DAYS;i++){
+        const day=days[i], dayEnd=new Date(day); dayEnd.setDate(dayEnd.getDate()+1);
+        const hit=(byRoom[rn]||[]).find(o=>new Date(o.start_at)<dayEnd && new Date(o.end_at)>day);
+        if(hit){
+          const cls=hit.status==="checked_out"?"checked_out":(hit.status==="booked"?"booked":(hit.kind==="dayuse"?"dayuse":"stay"));
+          const firstDay=new Date(hit.start_at)>=day;  // 예약 시작일에만 이름
+          b+=`<td><div class="cell ${cls}" title="${esc(rn)}호 · ${esc(hit.guest_name||'')} · ${hhmm(hit.start_at)}~${hhmm(hit.end_at)}">${firstDay?esc(hit.guest_name||STNAME[cls]||''):""}</div></td>`;
+        } else b+="<td></td>";
+      }
+      b+="</tr>";
+    });
+    b+="</tbody>";
+    $("calTbl").innerHTML=h+b;
+    $("calCnt").textContent=`앞으로 ${DAYS}일 · 예약 ${rows.length}건`;
+    $("calSec").classList.remove("hide");
+  }catch(e){ if(missing(e)){ $("calSec").classList.add("hide"); } else { $("calSec").classList.remove("hide"); $("calMsg").className="msg bad"; $("calMsg").textContent=rpcErr(e); } }
+}
 
 // ── 오늘·예약 목록 ──
 async function loadRes(){
@@ -272,12 +390,14 @@ async function loadRes(){
     const tb=$("resBody"); tb.innerHTML="";
     rows.forEach(o=>{
       const tr=document.createElement("tr");
+      const kd=o.kind==="dayuse"?"대실":"숙박";
+      const stCls=o.status==="checked_in"?(o.kind==="dayuse"?"dayuse":"stay"):o.status;
       let act="";
       if(o.status==="booked") act=`<button class="btn sm" data-ci="${o.occupancy_id}">체크인</button>`;
       else if(o.status==="checked_in") act=`<button class="btn sm ghost" data-co="${o.occupancy_id}">체크아웃</button>`;
       tr.innerHTML=`<td class="rm">${esc(o.room_no)}</td><td>${esc(o.guest_name)||"-"}</td>
-        <td class="mono">${hhmm(o.start_at)}</td><td class="mono">${hhmm(o.end_at)}</td>
-        <td><span class="tag ${o.status}">${STNAME[o.status]||o.status}</span></td>
+        <td>${kd}</td><td class="mono">${hhmm(o.start_at)}</td><td class="mono">${hhmm(o.end_at)}</td>
+        <td><span class="tag ${stCls}">${STNAME[stCls]||o.status}</span></td>
         <td class="mono">${won(o.amount)}</td><td style="text-align:right">${act}</td>`;
       tb.appendChild(tr);
     });
@@ -295,23 +415,31 @@ function defDates(){
   const out=new Date(now); out.setDate(out.getDate()+1); out.setHours(11,0,0,0);
   $("nbStart").value=f(now); $("nbEnd").value=f(out);
 }
+$("nbKind").addEventListener("change",()=>{ // 대실이면 퇴실 기본값을 몇 시간 뒤로
+  const s=$("nbStart").value; if(!s) return; const d=new Date(s); const pad=n=>String(n).padStart(2,"0");
+  const f=x=>`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`;
+  if($("nbKind").value==="dayuse"){ const e=new Date(d); e.setHours(e.getHours()+4); $("nbEnd").value=f(e); }
+  else { const e=new Date(d); e.setDate(e.getDate()+1); e.setHours(11,0,0,0); $("nbEnd").value=f(e); }
+});
 $("nbBtn").onclick=async()=>{
   const room=$("nbRoom").value, name=$("nbName").value.trim(), phone=$("nbPhone").value.trim();
-  const amt=parseInt($("nbAmt").value||"0",10)||0;
+  const kind=$("nbKind").value, amt=parseInt($("nbAmt").value||"0",10)||0;
   const s=$("nbStart").value, e=$("nbEnd").value;
   if(!room||!name||!s||!e){ $("nbMsg").className="msg bad"; $("nbMsg").textContent="방·이름·입실·퇴실을 채워 주세요."; return; }
-  if(!confirm(`${room}호 · ${name} · ${won(amt)}\n예약을 추가할까요?`)) return;
+  if(!confirm(`${room}호 · ${kind==="dayuse"?"대실":"숙박"} · ${name} · ${won(amt)}\n예약을 추가할까요?`)) return;
   $("nbMsg").className="msg"; $("nbMsg").textContent="등록 중…"; $("nbBtn").disabled=true;
   try{
-    await rpc("admin_create_booking",{p_pin:PIN,p_room_no:room,p_name:name,p_phone:phone,
-      p_start:new Date(s).toISOString(),p_end:new Date(e).toISOString(),p_amount:amt});
-    $("nbMsg").className="msg ok"; $("nbMsg").textContent=`${room}호 예약 추가 완료.`;
+    const base={p_pin:PIN,p_room_no:room,p_name:name,p_phone:phone,
+      p_start:new Date(s).toISOString(),p_end:new Date(e).toISOString(),p_amount:amt};
+    try{ await rpc("admin_create_booking",{...base,p_kind:kind}); }
+    catch(e1){ if(missing(e1)) await rpc("admin_create_booking",base); else throw e1; } // SQL 적용 전 구버전 후퇴
+    $("nbMsg").className="msg ok"; $("nbMsg").textContent=`${room}호 ${kind==="dayuse"?"대실":"숙박"} 예약 추가 완료.`;
     $("nbName").value=""; $("nbPhone").value=""; $("nbAmt").value=""; loadAll();
   }catch(e2){ $("nbMsg").className="msg bad"; $("nbMsg").textContent=rpcErr(e2); }
   finally{ $("nbBtn").disabled=false; }
 };
 
-function loadAll(){ loadRooms(); loadRes(); }
+async function loadAll(){ await loadRooms(); loadSummary(); loadCal(); loadRes(); }
 $("refreshBtn").onclick=loadAll;
 defDates();
 </script>
