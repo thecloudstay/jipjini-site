@@ -1,0 +1,128 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시공 사진 — 공사 전·후 포트폴리오 · 집지니</title>
+<meta name="description" content="집지니가 직접 진행한 아파트·빌라·주택 공사 현장의 공사 전·후 사진. 연도별로 모아 보여 드립니다.">
+<link rel="canonical" href="https://jipjini.com/portfolio/">
+<meta property="og:title" content="시공 사진 — 공사 전·후 포트폴리오 · 집지니">
+<meta property="og:image" content="https://jipjini.com/og-cover.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1C1F1B;--pen:#6B7067;--line:#DCDFD8;--green:#1F5E2E;--paper:#fff;--wash:#F6F7F4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.7;word-break:keep-all}
+a{color:inherit}
+.bar{max-width:1120px;margin:0 auto;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.bar .brand{font-weight:700;font-size:18px;text-decoration:none}
+.bar .go{background:var(--green);color:#fff;text-decoration:none;padding:8px 16px;border-radius:4px;font-size:14px;font-weight:600}
+main{max-width:1120px;margin:0 auto;padding:40px 20px 60px}
+h1{font-size:30px;line-height:1.35;margin:0 0 12px;letter-spacing:-.01em}
+.lead{color:var(--pen);font-size:16px;margin:0 0 28px;max-width:640px}
+.count{display:flex;gap:36px;flex-wrap:wrap;margin:0 0 32px;padding:18px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+.count div{font-size:14px;color:var(--pen)}
+.count b{display:block;font-size:26px;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:var(--paper);padding:12px 0;z-index:5;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tabs button{font:inherit;font-size:15px;padding:7px 16px;border:1px solid var(--line);background:#fff;border-radius:4px;cursor:pointer;color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs button small{color:inherit;opacity:.65;margin-left:4px;font-size:12px}
+.proj{padding:30px 0 10px;border-bottom:1px solid var(--line)}
+.proj h2{font-size:19px;margin:0 0 4px}
+.proj .meta{font-size:13.5px;color:var(--pen);margin:0 0 14px}
+.row{margin:0 0 16px}
+.row h3{font-size:13.5px;font-weight:600;color:var(--pen);margin:0 0 8px}
+.row h3.a{color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.grid button{padding:0;border:0;background:var(--wash);cursor:zoom-in;aspect-ratio:1;border-radius:4px;overflow:hidden}
+.grid img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .15s}
+.grid button:hover img{opacity:.85}
+.grid button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.more{font:inherit;font-size:14px;margin-top:8px;background:none;border:1px solid var(--line);padding:5px 14px;border-radius:4px;cursor:pointer;color:var(--ink)}
+.note{font-size:13.5px;color:var(--pen);margin-top:36px;line-height:1.8}
+.cta{margin-top:36px;padding:26px 24px;border:1px solid var(--line);border-radius:4px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.cta p{margin:0;font-size:16px}
+.cta a{background:var(--green);color:#fff;text-decoration:none;padding:11px 22px;border-radius:4px;font-weight:600}
+/* 확대 보기 */
+.lb{position:fixed;inset:0;background:rgba(18,20,17,.94);display:none;z-index:50;color:#fff}
+.lb.on{display:flex;flex-direction:column}
+.lb .stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:12px 56px}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;user-select:none}
+.lb .cap{text-align:center;font-size:14px;padding:10px 16px 18px;color:#D8DBD4}
+.lb button{position:absolute;background:none;border:0;color:#fff;font:inherit;cursor:pointer;padding:12px}
+.lb .x{top:6px;right:8px;font-size:30px;line-height:1}
+.lb .pv,.lb .nx{top:50%;transform:translateY(-50%);font-size:40px;line-height:1}
+.lb .pv{left:4px}.lb .nx{right:4px}
+@media(max-width:640px){h1{font-size:24px}.grid{grid-template-columns:repeat(4,1fr);gap:4px}.lb .stage{padding:8px}.lb .pv,.lb .nx{font-size:32px;top:auto;bottom:40px;transform:none}}
+@media(prefers-reduced-motion:reduce){.grid img{transition:none}}
+</style></head><body>
+<div class="bar"><a href="../" class="brand">집지니</a><a href="../request.html" class="go">무료 견적</a></div>
+<main>
+<h1>직접 진행한 현장, 공사 전과 후</h1>
+<p class="lead">집지니가 맡았던 아파트·빌라·주택 현장 사진입니다. 연도를 고르고 사진을 누르면 크게 볼 수 있습니다. 개인정보 보호를 위해 지역 이름 일부와 동·호수는 가렸습니다.</p>
+<div class="count"><div><b id="cP">-</b>현장</div><div><b id="cI">-</b>사진</div><div><b id="cY">-</b>기간</div></div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div id="list"></div>
+<p class="note">사진은 현장에서 직접 찍은 그대로이며, 무단 사용을 막기 위해 집지니 표시를 넣었습니다. 단지 이름은 비슷한 구조의 대표 이름으로 적은 곳이 있습니다.</p>
+<div class="cta"><p>우리 집도 이렇게 바뀔 수 있는지, 공사비부터 확인해 보세요.</p><a href="../request.html">무료 견적 받기</a></div>
+</main>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+<div class="stage"><img id="lbImg" alt=""></div><div class="cap" id="lbCap"></div>
+<button class="x" id="lbX" aria-label="닫기">×</button><button class="pv" id="lbP" aria-label="이전 사진">‹</button><button class="nx" id="lbN" aria-label="다음 사진">›</button>
+</div>
+<!--SITENAV--><!--/SITENAV-->
+<script>
+(function(){
+var D=[],cur=[],ci=0,last=null,SHOW=12;
+var tabs=document.getElementById('tabs'),list=document.getElementById('list');
+var lb=document.getElementById('lb'),im=document.getElementById('lbImg'),cap=document.getElementById('lbCap');
+function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e}
+function years(){var o=[];D.forEach(function(p){if(o.indexOf(p.y)<0)o.push(p.y)});return o}
+function lab(y){return y==='이전'?'23년 이전':y.slice(2)+'년'}
+function render(y){
+  [].forEach.call(tabs.children,function(b){b.setAttribute('aria-selected',b.dataset.y===y)});
+  list.innerHTML='';
+  D.filter(function(p){return p.y===y}).forEach(function(p){
+    var s=el('section','proj');s.appendChild(el('h2',null,p.n));
+    s.appendChild(el('p','meta',lab(y)+' · 사진 '+(p.b.length+p.a.length)+'장'));
+    [['b','공사 전',''],['a','공사 후','a']].forEach(function(k){
+      var arr=p[k[0]];if(!arr.length)return;
+      var r=el('div','row');r.appendChild(el('h3',k[2],k[1]+' '+arr.length+'장'));
+      var g=el('div','grid');
+      var seq=arr.map(function(b){return{b:b,t:p.n+' · '+k[1]}});
+      arr.forEach(function(b,i){
+        var bt=el('button');bt.type='button';bt.setAttribute('aria-label',p.n+' '+k[1]+' '+(i+1)+'번째 사진 크게 보기');
+        if(i>=SHOW)bt.hidden=true;
+        var img=el('img');img.loading='lazy';img.decoding='async';img.width=320;img.height=320;img.alt=p.n+' '+k[1];img.src='img/'+b+'-t.webp';
+        bt.appendChild(img);bt.onclick=function(){open(seq,i,bt)};g.appendChild(bt)});
+      r.appendChild(g);
+      if(arr.length>SHOW){var m=el('button','more','나머지 '+(arr.length-SHOW)+'장 더 보기');m.type='button';
+        m.onclick=function(){[].forEach.call(g.children,function(x){x.hidden=false});m.remove()};r.appendChild(m)}
+      s.appendChild(r)});
+    list.appendChild(s)});
+  try{history.replaceState(null,'','#'+encodeURIComponent(lab(y)))}catch(e){}
+}
+function show(){var it=cur[ci];im.src='img/'+it.b+'.webp';im.alt=it.t;cap.textContent=it.t+'   '+(ci+1)+' / '+cur.length;
+  var n=cur[(ci+1)%cur.length];(new Image()).src='img/'+n.b+'.webp'}
+function open(seq,i,from){cur=seq;ci=i;last=from;show();lb.classList.add('on');document.body.style.overflow='hidden';document.getElementById('lbX').focus()}
+function close(){lb.classList.remove('on');document.body.style.overflow='';im.removeAttribute('src');if(last)last.focus()}
+function step(d){ci=(ci+d+cur.length)%cur.length;show()}
+document.getElementById('lbX').onclick=close;
+document.getElementById('lbP').onclick=function(){step(-1)};
+document.getElementById('lbN').onclick=function(){step(1)};
+lb.addEventListener('click',function(e){if(e.target===lb||e.target.className==='stage')close()});
+document.addEventListener('keydown',function(e){if(!lb.classList.contains('on'))return;
+  if(e.key==='Escape')close();else if(e.key==='ArrowLeft')step(-1);else if(e.key==='ArrowRight')step(1)});
+var sx=null;lb.addEventListener('touchstart',function(e){sx=e.touches[0].clientX},{passive:true});
+lb.addEventListener('touchend',function(e){if(sx==null)return;var dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>45)step(dx<0?1:-1);sx=null});
+fetch('data.json?v=20261222').then(function(r){return r.json()}).then(function(d){
+  D=d;var ys=years();
+  document.getElementById('cP').textContent=d.length;
+  document.getElementById('cI').textContent=d.reduce(function(s,p){return s+p.a.length+p.b.length},0);
+  document.getElementById('cY').textContent='2020~2026';
+  ys.forEach(function(y){var b=el('button');b.type='button';b.setAttribute('role','tab');b.dataset.y=y;
+    b.textContent=lab(y);var c=el('small',null,d.filter(function(p){return p.y===y}).length+'곳');b.appendChild(c);
+    b.onclick=function(){render(y)};tabs.appendChild(b)});
+  var h=decodeURIComponent(location.hash.slice(1)),pick=ys[0];ys.forEach(function(y){if(lab(y)===h)pick=y});
+  render(pick)});
+})();
+</script>
+</body></html>
