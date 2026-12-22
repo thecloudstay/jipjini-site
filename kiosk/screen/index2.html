@@ -449,6 +449,9 @@
   }
   function codeMsg(code){
     var c=String(code||"");
+    if(/no_card_fed/.test(c))         return "발급기에 넣을 카드가 없습니다.\n공카드가 떨어졌거나 걸렸을 수 있습니다 — 직원을 호출해 주세요.";
+    if(/no_device_response|port_open_failed/.test(c)) return "발급기가 응답하지 않습니다.\n직원("+TEL+")에게 문의해 주세요.";
+    if(/write_verify_mismatch/.test(c)) return "카드 기록 검증에 실패했습니다.\n다시 시도하거나 직원을 호출해 주세요.";
     if(/issue_mismatch/.test(c))      return "카드 인식에 실패했습니다.\n카드를 빼고 다시 시도하거나 직원을 호출해 주세요.";
     if(/op_fail|dispenser|jam/i.test(c)) return "발급기에서 카드를 처리하지 못했습니다.\n공카드가 없거나 걸렸을 수 있습니다 — 직원을 호출해 주세요.";
     if(/expired|stale/i.test(c))      return "발급이 취소되었습니다. 다시 시도하거나 직원을 호출해 주세요.";
