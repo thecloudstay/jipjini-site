@@ -1,0 +1,107 @@
+# 운휴원 석모점 독립 발급 에이전트 (자가갱신 대상 · 비밀 0줄)
+# muin-os device_command 를 2초마다 폴링 → 로컬 발급기(jjkiosk-issuer.ps1) 모드 실행 → 결과 보고.
+# ★ 비밀(토큰·키·코덱·UID)은 이 파일에 없다. 전부 로컬 설정(agent.conf)·발급기(issuer.ps1)에만 있다.
+# ★ 이 파일만 서버(jipjini.com)에서 자가갱신된다. 런처(jjkiosk-runner.ps1)가 해시검증·되돌림을 맡는다.
+param([string]$mode='run')
+$ErrorActionPreference='SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+
+$AGENT_VERSION='2026.12.23.1'
+$HERE=Split-Path -Parent $PSCommandPath
+$READY=Join-Path $HERE 'agent.ready'
+
+# ── 설정 로드(비밀은 전부 여기서만) ──
+function Load-Conf {
+  $paths=@('C:\jjkiosk\local_config\agent.conf', (Join-Path $HERE '..\local_config\agent.conf'))
+  foreach($p in $paths){ if(Test-Path $p){
+    $h=@{}; foreach($ln in (Get-Content $p)){
+      if($ln -match '^\s*#'){ continue }
+      if($ln -match '^\s*([A-Za-z_]+)\s*=\s*(.+?)\s*$'){ $h[$matches[1]]=$matches[2] }
+    }
+    return $h
+  } }
+  return $null
+}
+$cfg=Load-Conf
+if(-not $cfg){ Write-Host 'CONF=FAIL (no agent.conf)'; if($mode -eq 'selftest'){ exit 1 }; exit 2 }
+$SB_URL=$cfg['SB_URL']; $ANON=$cfg['ANON']; $DEVICE=$cfg['DEVICE']; $TOKEN=$cfg['TOKEN']
+$ISSUER=$cfg['ISSUER']; if(-not $ISSUER){ $ISSUER='C:\jjkiosk\jjkiosk-issuer.ps1' }
+$LOG=Join-Path 'C:\jjkiosk' 'agent.log'
+$ALLOWED=@('101','201','202','203','204','205','206','207','208','301','302','303','304','401','402','403','404','405','406','407','408')
+$OPMODE=@{ status='status'; read_uid='read_uid'; selftest='selftest'; eject='eject'; collect='collect'; find='find'; proto='proto' }
+
+function Log($m){ try{ "$("{0:yyyy-MM-dd HH:mm:ss}" -f (Get-Date))  [v$AGENT_VERSION] $m" | Out-File -Append -Encoding utf8 $LOG }catch{} }
+function Mark-Ready { try{ Set-Content -Path $READY -Value ("$AGENT_VERSION $("{0:yyyy-MM-dd HH:mm:ss}" -f (Get-Date))") -Encoding utf8 }catch{} }
+
+function Run-Issuer([string]$m,[string]$arg){
+  $a="-NoProfile -ExecutionPolicy Bypass -File `"$ISSUER`" $m"; if($arg){ $a="$a $arg" }
+  $psi=New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName='powershell.exe'; $psi.Arguments=$a
+  $psi.RedirectStandardOutput=$true; $psi.RedirectStandardError=$true
+  $psi.UseShellExecute=$false; $psi.CreateNoWindow=$true
+  $psi.StandardOutputEncoding=[Text.Encoding]::UTF8; $psi.StandardErrorEncoding=[Text.Encoding]::UTF8
+  $p=[System.Diagnostics.Process]::Start($psi)
+  $sbO=New-Object System.Text.StringBuilder; $sbE=New-Object System.Text.StringBuilder
+  $act={ if($EventArgs.Data -ne $null){ [void]$Event.MessageData.AppendLine($EventArgs.Data) } }
+  $eO=Register-ObjectEvent -InputObject $p -EventName OutputDataReceived -Action $act -MessageData $sbO
+  $eE=Register-ObjectEvent -InputObject $p -EventName ErrorDataReceived  -Action $act -MessageData $sbE
+  $p.BeginOutputReadLine(); $p.BeginErrorReadLine()
+  $exited=$p.WaitForExit(40000)
+  if(-not $exited){ try{ $p.Kill() }catch{} ; Start-Sleep -Milliseconds 400 }
+  Start-Sleep -Milliseconds 200
+  try{ Unregister-Event -SourceIdentifier $eO.Name }catch{}
+  try{ Unregister-Event -SourceIdentifier $eE.Name }catch{}
+  $txt=$sbO.ToString()+"`n"+$sbE.ToString()
+  if(-not $exited){ $txt=$txt+"`nISSUE_RESULT=FAIL (timeout_killed)" }
+  return $txt
+}
+
+# ── selftest: 오프라인(하드웨어 불필요) 자기점검 — 런처의 되돌림 판정에 쓰임 ──
+if($mode -eq 'selftest'){
+  if(-not (Test-Path $ISSUER)){ Write-Host 'SELFTEST=FAIL (no_issuer)'; exit 1 }
+  $o=Run-Issuer 'proto' $null
+  if($o -match '코덱 왕복' -and $o -notmatch 'FAIL'){ Write-Host 'SELFTEST=OK'; exit 0 }
+  Write-Host 'SELFTEST=FAIL (proto)'; exit 1
+}
+
+# ── 발급 루프 ──
+$H=@{ apikey=$ANON; Authorization="Bearer $ANON"; 'Content-Type'='application/json' }
+function Rpc($name,$obj){ Invoke-RestMethod -Method Post -Uri "$SB_URL/rest/v1/rpc/$name" -Headers $H -Body ($obj|ConvertTo-Json -Compress) -TimeoutSec 20 }
+function Finish($cmd,$ok,$err,$out){
+  $okb=[bool]$ok; $o=''
+  if($out){ $o=($out -replace '[^\u0020-\u007E\uAC00-\uD7A3\u0009]',' '); $o=($o -replace '\s+',' '); if($o.Length -gt 180){ $o=$o.Substring(0,180) } }
+  try{ Rpc 'agent_finish' @{p_device=$DEVICE;p_token=$TOKEN;p_cmd=$cmd;p_ok=$okb;p_result=@{matched=$okb;output=$o};p_error=$err}|Out-Null }
+  catch{ try{ Rpc 'agent_finish' @{p_device=$DEVICE;p_token=$TOKEN;p_cmd=$cmd;p_ok=$okb;p_result=@{matched=$okb};p_error=$err}|Out-Null }catch{ Log "완료보고 실패 cmd=${cmd}: $($_.Exception.Message)" } }
+}
+
+Log "에이전트 시작 device=$DEVICE"; Mark-Ready
+$lastBeat=(Get-Date).AddMinutes(-10)
+while($true){
+  try{
+    if(((Get-Date)-$lastBeat).TotalSeconds -ge 30){ try{ Rpc 'agent_beat' @{p_device=$DEVICE;p_token=$TOKEN}|Out-Null; $lastBeat=Get-Date; Mark-Ready }catch{} }
+    $c=Rpc 'agent_claim' @{p_device=$DEVICE;p_token=$TOKEN}
+    if($c -and $c.Count -ge 1 -and $c[0].command_id){
+      $cmd=$c[0].command_id; $room=[string]$c[0].room_no; $kind=[string]$c[0].kind
+      if(-not $kind){ $kind='issue_key' }
+      Log "명령 집음 cmd=$cmd kind=$kind room=$room"
+      try{
+        if($kind -eq 'issue_key'){
+          if($ALLOWED -notcontains $room){ Finish $cmd $false ("bad_room:"+$room) $null; Log "허용안됨 room=$room" }
+          else{
+            $o=Run-Issuer 'room' $room
+            $ok=($o -match 'ISSUE_RESULT=OK'); $errv=$null
+            if(-not $ok){ if($o -match 'ISSUE_RESULT=FAIL \(([^)]+)\)'){ $errv=$matches[1] } else { $errv='issue_mismatch' } }
+            Finish $cmd $ok $errv $o; Log "발급 cmd=$cmd room=$room ok=$ok"
+          }
+        }
+        elseif($OPMODE.ContainsKey($kind)){
+          $o=Run-Issuer $OPMODE[$kind] $null
+          $fail=($o -match '응답 없음' -or $o -match 'Error' -or $o -match '불일치'); $errv=$null; if($fail){ $errv='op_fail' }
+          Finish $cmd (-not $fail) $errv $o; Log "장치명령 cmd=$cmd kind=$kind ok=$(-not $fail)"
+        }
+        else{ Finish $cmd $false ("bad_kind:"+$kind) $null; Log "알수없는 kind=$kind" }
+      }catch{ Finish $cmd $false ("agent_exc:"+$_.Exception.Message) $null; Log "명령 예외 cmd=${cmd}: $($_.Exception.Message)" }
+    }
+  }catch{ Log "루프 오류: $($_.Exception.Message)" }
+  Start-Sleep -Seconds 2
+}

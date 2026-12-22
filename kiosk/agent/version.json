@@ -1,0 +1,6 @@
+{
+  "version": "2026.12.23.1",
+  "sha256": "8689019334e4ef9b038ef815e51b1220ee194f4b188e46e8129e49b442c43267",
+  "url": "https://jipjini.com/kiosk/agent/jjkiosk-agent.ps1",
+  "note": "muin-os 독립 발급 에이전트. 런처가 sha256 검증·되돌림으로 적용."
+}
