@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>석모점 관제 · 독립 콘솔</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5E2E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="석모 관제">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="stylesheet" href="/assets/jj-tokens.css">
 <style>
   :root{
@@ -146,6 +153,51 @@
   .log td{font-size:13px;padding:8px 6px} .log td.t{white-space:nowrap;color:var(--pencil);font-variant-numeric:tabular-nums}
   .log .bad{color:var(--red)} .log .ok{color:var(--g)}
   @media(max-width:640px){ .grid3{grid-template-columns:1fr 1fr} .kpi{min-width:30%} }
+  /* ── 휴대폰 화면 ── */
+  .grid2>*,.grid3>*{min-width:0}
+  .mnav{display:none}
+  .modal .card{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  @media(max-width:640px){
+    html,body{overflow-x:hidden}
+    .wrap{padding:16px 12px calc(86px + env(safe-area-inset-bottom))}
+    section{padding:16px 13px;scroll-margin-top:10px}
+    .sec-h{flex-wrap:wrap}
+    input,select{font-size:16px}
+    .bar{flex-wrap:wrap} .bar #q{order:5;flex:1 1 100%}
+    .bar button{padding:9px 13px;font-size:13.5px}
+    .rooms{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .room{padding:11px 9px} .room .no{font-size:18px}
+    .grid3>div:has(input[type=datetime-local]){grid-column:span 2}
+    .quick .btn{padding:9px 11px}
+    .btn{padding:11px 14px;font-size:14px} .btn.sm{padding:9px 12px;font-size:13px}
+    .modal{padding:12px;align-items:flex-end} .modal .card{padding:18px 15px calc(16px + env(safe-area-inset-bottom));max-width:none}
+    .memorow{flex-wrap:wrap} .memorow .btn{flex:1 1 100%}
+    .kc{flex-wrap:wrap} .kc .btn{flex:1 1 100%}
+    .dvbtns .btn{flex:1 1 100%}
+    /* 예약 목록: 표 대신 한 건씩 묶어 보여 준다 */
+    #resTbl thead{display:none}
+    #resTbl,#resTbl tbody{display:block}
+    #resTbl tr{display:grid;grid-template-columns:46px 1fr 1fr auto;gap:5px 10px;align-items:center;padding:13px 0;border-bottom:1px solid var(--grid);
+      grid-template-areas:"rm nm nm st" "rm in out kd" "rm ph am ac" "rm rs rs ac"}
+    #resTbl tr:last-child{border-bottom:0}
+    #resTbl td{padding:0;border:0;font-size:13px;min-width:0}
+    #resTbl td:nth-child(1){grid-area:rm;font-size:19px;align-self:start;letter-spacing:-.4px}
+    #resTbl td:nth-child(2){grid-area:nm;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #resTbl td:nth-child(3){grid-area:ph;color:var(--pencil)}
+    #resTbl td:nth-child(4){grid-area:kd;color:var(--pencil);text-align:right}
+    #resTbl td:nth-child(5){grid-area:in} #resTbl td:nth-child(6){grid-area:out}
+    #resTbl td:nth-child(5)::before{content:"입실 ";color:var(--pencil2)} #resTbl td:nth-child(6)::before{content:"퇴실 ";color:var(--pencil2)}
+    #resTbl td:nth-child(7){grid-area:st;text-align:right}
+    #resTbl td:nth-child(8){grid-area:am;color:var(--pencil)}
+    #resTbl td:nth-child(9){grid-area:rs;color:var(--pencil)} #resTbl td:nth-child(9)::before{content:"예약번호 ";color:var(--pencil2)}
+    #resTbl td:nth-child(10){grid-area:ac;align-self:end}
+    /* 아래 고정 메뉴 */
+    .mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--paper);border-top:1px solid var(--rule);
+      padding:0 4px env(safe-area-inset-bottom)}
+    .mnav a{flex:1;text-align:center;padding:14px 0 13px;font-size:13px;color:var(--pencil);text-decoration:none;font-weight:500}
+    .mnav a:active{color:var(--g)}
+    .gate{margin:40px 14px}
+  }
 </style>
 </head>
 <body>
@@ -176,7 +228,7 @@
 
   <div class="kpis" id="kpis"></div>
 
-  <section>
+  <section id="roomSec">
     <div class="sec-h"><h2>객실 현황</h2><span class="cnt" id="roomCnt"></span></div>
     <div class="rooms" id="rooms"></div>
     <div class="msg" id="roomMsg"></div>
@@ -188,7 +240,7 @@
     <div class="msg" style="color:var(--pencil2);font-size:12.5px">빈 칸을 누르면 그 방·그 날짜로 예약 추가가 열리고, 막대를 누르면 예약 상세가 열립니다.</div>
   </section>
 
-  <section>
+  <section id="resSec">
     <div class="sec-h"><h2 id="resTitle">예약·투숙 목록</h2><span class="cnt" id="resCnt"></span></div>
     <div style="overflow-x:auto"><table id="resTbl"><thead><tr>
       <th>방</th><th>손님</th><th>전화</th><th>형태</th><th>입실</th><th>퇴실</th><th>상태</th><th>금액</th><th>예약번호</th><th></th>
@@ -218,7 +270,7 @@
     <div class="msg" style="color:var(--pencil2);font-size:12.5px">「우리 달력 주소 복사」로 받은 주소를 채널의 달력 가져오기에 넣으면, 우리 쪽 예약 날짜가 그 채널에서 막힙니다.</div>
   </section>
 
-  <section>
+  <section id="dvSec">
     <div class="sec-h"><h2>발권기·장치 관리</h2><span class="cnt">키오스크 발급기 직접 점검</span></div>
     <div class="dvbtns">
       <button class="btn ghost" data-op="read_uid">카드 UID 읽기(투입 카드)</button>
@@ -239,6 +291,9 @@
     <div class="msg" id="logMsg"></div>
   </section>
 
+  <nav class="mnav" aria-label="바로 가기">
+    <a href="#roomSec">객실</a><a href="#calSec">캘린더</a><a href="#resSec">예약</a><a href="#nbSec">추가</a><a href="#dvSec">장치</a>
+  </nav>
   <div class="foot">발급 카드키는 이 화면이 아니라 키오스크의 로컬 발급기에만 있습니다.<br>카드 발급은 방번호만 로컬 발급기로 전달합니다.</div>
 </div>
 
