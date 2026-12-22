@@ -374,7 +374,7 @@
         if(Array.isArray(rows)&&rows.length){ logEvent("lookup_ok", tel+" → "+(rows[0].room_no||"?")+"호"); showResv(rows[0]); }
         else { logEvent("lookup_none", tel); $("telMsg").className="msg bad"; $("telMsg").textContent=(tel.length===4?"오늘 입실 예약을 찾지 못했습니다. 예약하신 휴대폰 번호 전체를 눌러 다시 조회해 주세요.":"해당 번호의 오늘 입실 예약을 찾을 수 없습니다. 번호를 확인하시거나 직원에게 문의해 주세요."); }
       })
-      .catch(function(){ busy=false; $("telMsg").className="msg bad"; $("telMsg").textContent="연결이 불안정합니다. 잠시 후 다시 시도하거나 직원에게 문의해 주세요."; });
+      .catch(function(e){ busy=false; $("telMsg").className="msg bad"; if(/too_many/.test((e&&e.message)||"")){ $("telMsg").textContent="조회 시도가 너무 많습니다. 10분 뒤 다시 시도하거나 직원("+TEL+")에게 문의해 주세요."; return; } $("telMsg").textContent="연결이 불안정합니다. 잠시 후 다시 시도하거나 직원에게 문의해 주세요."; });
   }
 
   // ── 예약 확인 ──
@@ -474,6 +474,7 @@
   function enqErr(e){
     var m=(e&&e.message)||"";
     if(/reservation_not_found/.test(m)) return "예약을 찾을 수 없거나 이미 퇴실된 예약입니다.\n직원("+TEL+")에게 문의해 주세요.";
+    if(/issue_limit/.test(m)) return "이 예약으로는 오늘 카드를 더 발급할 수 없습니다.\n직원("+TEL+")에게 문의해 주세요.";
     if(/no_room|invalid_room/.test(m))  return "선택한 객실을 사용할 수 없습니다. 직원("+TEL+")에게 문의해 주세요.";
     if(/duplicate|already/i.test(m))     return "이미 발급이 진행 중입니다. 잠시 후 다시 시도해 주세요.";
     if(/no_command/.test(m))             return "발급 요청을 보내지 못했습니다. 잠시 후 다시 시도하거나 직원("+TEL+")에게 문의해 주세요.";
