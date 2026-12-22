@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.23.1",
-  "sha256": "8689019334e4ef9b038ef815e51b1220ee194f4b188e46e8129e49b442c43267",
+  "version": "2026.12.23.2",
+  "sha256": "b30f9d6cab7772b74abf9692e058b3b7888d737243965ef83200c0560980a7e9",
   "url": "https://jipjini.com/kiosk/agent/jjkiosk-agent.ps1",
-  "note": "muin-os 독립 발급 에이전트. 런처가 sha256 검증·되돌림으로 적용."
+  "note": "UTF-8 BOM 추가 — 윈도우 파워셸5.1 CP949 파싱 깨짐 교정. 런처가 sha256 검증·되돌림."
 }
