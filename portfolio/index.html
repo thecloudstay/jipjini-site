@@ -134,7 +134,7 @@ function draw(){
   chips($('ft'),['전체','아파트','빌라','주택','상가'],function(p){return p.t},setT,function(v){return v==='전체'?'모든 종류':v==='주택'?'주택 신축·수리':v});
   grid();
 }
-fetch('data.json?v=20261222b').then(function(r){return r.json()}).then(function(d){
+fetch('data.json?v=20261222c').then(function(r){return r.json()}).then(function(d){
   D=d;$('cP').textContent=d.length;$('cI').textContent=d.reduce(function(s,p){return s+p.a.length+p.b.length},0);
   hero();draw()});
 })();
