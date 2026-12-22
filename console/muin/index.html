@@ -202,6 +202,19 @@
   </section>
 
   <section>
+    <div class="sec-h"><h2>예약 채널 연동</h2><span class="cnt">15분마다 자동으로 가져옵니다 <button class="btn ghost sm" id="chSync" style="margin-left:8px">지금 가져오기</button></span></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>채널</th><th>방</th><th>연결된 예약</th><th>마지막 확인</th><th>상태</th><th></th></tr></thead><tbody id="chBody"></tbody></table></div>
+    <div class="grid3" style="margin-top:16px">
+      <div><label class="fld">채널</label><select id="chName"><option>에어비앤비</option><option>네이버</option><option>기타</option></select></div>
+      <div><label class="fld">방</label><select id="chRoom"></select></div>
+      <div><label class="fld">달력 주소(https://… .ics)</label><input id="chUrl" placeholder="채널에서 복사한 달력 내보내기 주소"></div>
+    </div>
+    <button class="btn" id="chAdd" style="margin-top:14px">연결 추가</button>
+    <div class="msg" id="chMsg"></div>
+    <div class="msg" style="color:var(--pencil2);font-size:12.5px">「우리 달력 주소 복사」로 받은 주소를 채널의 달력 가져오기에 넣으면, 우리 쪽 예약 날짜가 그 채널에서 막힙니다.</div>
+  </section>
+
+  <section>
     <div class="sec-h"><h2>발권기·장치 관리</h2><span class="cnt">키오스크 발급기 직접 점검</span></div>
     <div class="dvbtns">
       <button class="btn ghost" data-op="read_uid">카드 UID 읽기(투입 카드)</button>
@@ -278,7 +291,7 @@ async function enter(){
   try{
     B=await rpc("admin_board",{p_pin:p});
     PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide");
-    setForm("nb",null); draw(); loadLog();
+    setForm("nb",null); draw(); loadLog(); loadFeeds();
   }catch(e){ $("pinMsg").textContent=rpcErr(e); }
   finally{ $("pinBtn").disabled=false; }
 }
@@ -628,6 +641,41 @@ async function drawSms(b){
   if(ph) $("smsSend").onclick=()=>{ if(confirm(tel(ph)+" 번호로 안내 문자를 보낼까요?")) sendSms(b.id); };
 }
 $("bkClose").onclick=()=>$("bk").classList.add("hide");
+
+// ── 예약 채널 연동 ──
+const CH_FN=SB_URL+"/functions/v1/channel-sync";
+Object.assign(ERR,{bad_url:"https:// 로 시작하는 달력 주소를 넣어 주세요.",feed_dup:"이미 연결된 달력 주소입니다."});
+async function loadFeeds(){
+  try{
+    const rows=await rpc("admin_feed_list",{p_pin:PIN})||[]; const tb=$("chBody"); tb.innerHTML="";
+    rows.forEach(f=>{
+      const tr=document.createElement("tr"); const bad=/실패|못 넣음/.test(f.last_status||"");
+      tr.innerHTML=`<td>${esc(f.channel)}</td><td class="rm">${esc(f.room_no)}호</td><td class="mono">${f.count}건</td>
+        <td class="mono">${f.last_sync_at?hhmm(f.last_sync_at):"-"}</td><td style="${bad?"color:var(--red)":""}">${esc(f.last_status||"아직 확인 전")}</td>
+        <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-x="${f.export_token}">우리 달력 주소 복사</button> <button class="btn red sm" data-d="${f.id}">끊기</button></td>`;
+      tb.appendChild(tr);
+    });
+    if(!rows.length) tb.innerHTML=`<tr><td colspan="6" style="color:var(--pencil2)">연결된 채널이 없습니다.</td></tr>`;
+    tb.querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{ say($("chMsg"),(await copyText(CH_FN+"?export="+b.dataset.x+".ics"))?"ok":"bad","우리 달력 주소를 복사했습니다. 채널의 달력 가져오기에 붙여 넣어 주세요."); });
+    tb.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{ if(!confirm("이 연결을 끊을까요? 이미 들어온 예약은 그대로 남습니다.")) return;
+      try{ await rpc("admin_feed_remove",{p_pin:PIN,p_id:b.dataset.d}); loadFeeds(); }catch(e){ say($("chMsg"),"bad",rpcErr(e)); } });
+    const sel=$("chRoom"), cur=sel.value; sel.innerHTML=B.rooms.map(r=>`<option value="${esc(r.room_no)}">${esc(r.room_no)}호${r.type?" · "+esc(r.type):""}</option>`).join(""); if(cur) sel.value=cur;
+  }catch(e){ say($("chMsg"),"bad",rpcErr(e)); }
+}
+async function syncFeeds(){
+  say($("chMsg"),"","채널 달력을 읽는 중입니다."); $("chSync").disabled=true;
+  try{ const r=await fetch(CH_FN,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}); const j=await r.json();
+    const n=(j.feeds||[]).reduce((a,f)=>a+(f.added||0),0), bad=(j.feeds||[]).filter(f=>f.ok===false).length;
+    say($("chMsg"),bad?"bad":"ok",`가져오기 완료. 새 예약 ${n}건`+(bad?`, 읽지 못한 달력 ${bad}개`:"")); await loadAll(); }
+  catch(e){ say($("chMsg"),"bad","가져오지 못했습니다: "+e.message); }
+  finally{ $("chSync").disabled=false; loadFeeds(); }
+}
+$("chSync").onclick=syncFeeds;
+$("chAdd").onclick=async()=>{
+  try{ await rpc("admin_feed_save",{p_pin:PIN,p_channel:$("chName").value,p_room_no:$("chRoom").value,p_url:$("chUrl").value.trim()});
+    $("chUrl").value=""; await loadFeeds(); syncFeeds(); }
+  catch(e){ say($("chMsg"),"bad",rpcErr(e)); }
+};
 
 // ── 발권기·장치 관리 ──
 const OPLABEL={read_uid:"카드 UID 읽기",eject:"카드 배출",collect:"카드 회수"};
