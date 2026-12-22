@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>석모점 관제 · 독립 콘솔</title>
+<link rel="stylesheet" href="/assets/jj-tokens.css">
+<style>
+  :root{
+    --paper:var(--jj-paper,#fff); --ink:var(--jj-ink,#1C1F1B); --ink2:var(--jj-ink-2,#2E322C);
+    --pencil:var(--jj-pencil,#6B7067); --pencil2:var(--jj-pencil-2,#8E9389);
+    --rule:var(--jj-rule,#DCDFD8); --grid:var(--jj-grid,#EEF0EB); --wash:var(--jj-wash,#F6F7F4);
+    --g:var(--jj-g,#1F5E2E); --gl:var(--jj-gl,#EAF2E6); --gd:var(--jj-gd,#164421);
+    --red:var(--jj-red,#B42318); --amber:var(--jj-amber,#9A5B00); --blue:var(--jj-blue,#2B5A8C);
+    --radius:var(--jj-radius,4px);
+    --ff:var(--jjf,"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
+  body,p,li,td,th,h1,h2,h3{word-break:keep-all;overflow-wrap:break-word}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 18px 80px}
+  header{display:flex;align-items:center;gap:11px;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
+  header .ico{width:24px;height:24px;color:var(--g);flex:none}
+  header h1{font-size:19px;font-weight:700;margin:0;letter-spacing:-.4px;line-height:1.2}
+  header .loc{font-size:12.5px;color:var(--pencil)}
+  .bar{display:flex;align-items:center;gap:9px;padding:10px 13px;margin:0 0 18px;background:var(--paper);
+       border:1px solid var(--rule);border-radius:var(--radius);font-size:13px;color:var(--ink2)}
+  .dot{width:9px;height:9px;border-radius:999px;background:var(--pencil2);flex:none}
+  .dot.on{background:var(--g);box-shadow:0 0 0 3px var(--gl)} .dot.off{background:var(--amber);box-shadow:0 0 0 3px #F3ECDD}
+  .bar .sp{flex:1}
+  .bar button{border:1px solid var(--rule);background:var(--paper);color:var(--pencil);border-radius:var(--radius);
+       padding:6px 11px;font-size:12.5px;cursor:pointer;font-family:var(--ff)}
+  section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:20px 18px;margin-bottom:16px}
+  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px;padding-bottom:11px;border-bottom:1px solid var(--rule)}
+  .sec-h h2{font-size:14px;font-weight:600;margin:0;letter-spacing:-.2px}
+  .sec-h .cnt{font-size:12px;color:var(--pencil2);font-variant-numeric:tabular-nums}
+  /* 객실 격자 */
+  .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+  .room{border:1px solid var(--rule);border-radius:var(--radius);padding:12px 11px;cursor:pointer;background:var(--paper);
+        transition:border-color .12s ease,box-shadow .12s ease}
+  .room:hover{border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
+  .room .no{font-size:19px;font-weight:700;letter-spacing:-.4px}
+  .room .st{font-size:12px;margin-top:5px;display:inline-flex;align-items:center;gap:5px;color:var(--pencil)}
+  .room .st::before{content:"";width:7px;height:7px;border-radius:999px;background:currentColor;flex:none}
+  .room.empty .st{color:var(--pencil2)}
+  .room.booked{border-color:#EFE3CC} .room.booked .st{color:var(--amber)}
+  .room.checked_in{border-color:var(--gl);background:var(--gl)} .room.checked_in .st{color:var(--gd)}
+  .room .gu{font-size:12px;color:var(--pencil);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .room .nokey{font-size:11px;color:var(--red);margin-top:3px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--grid);vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  th{color:var(--pencil);font-weight:500;font-size:12px}
+  td.rm{font-weight:600} .mono{font-variant-numeric:tabular-nums}
+  .tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--pencil)}
+  .tag::before{content:"";width:6px;height:6px;border-radius:999px;background:currentColor;flex:none}
+  .tag.booked{color:var(--amber);border-color:#EFE3CC;background:#FaF4E8}
+  .tag.checked_in{color:var(--gd);border-color:var(--gl);background:var(--gl)}
+  .tag.checked_out{color:var(--pencil)} .tag.cancelled{color:var(--red);border-color:#F0D9D6;background:#FBEEEC}
+  .btn{padding:8px 13px;border:0;border-radius:var(--radius);background:var(--g);color:#fff;font-size:13px;font-weight:600;
+       cursor:pointer;font-family:var(--ff)} .btn:hover{background:var(--gd)} .btn:disabled{opacity:.45;cursor:default}
+  .btn.sm{padding:6px 10px;font-size:12.5px}
+  .btn.ghost{background:transparent;color:var(--pencil);border:1px solid var(--rule);font-weight:500}
+  .btn.ghost:hover{background:var(--grid)}
+  .fld{display:block;font-size:12.5px;color:var(--pencil);margin:0 0 6px}
+  input,select{width:100%;padding:11px 12px;border:1px solid var(--rule);border-radius:var(--radius);font-size:15px;
+       background:var(--paper);color:var(--ink);font-family:var(--ff)}
+  input:focus,select:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .msg{font-size:13.5px;line-height:1.7;margin-top:12px;min-height:18px}
+  .msg.ok{color:var(--g)} .msg.bad{color:var(--red)}
+  /* 게이트 */
+  .gate{max-width:360px;margin:60px auto;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:34px 26px;text-align:center}
+  .gate h2{font-size:16px;margin:0 0 6px} .gate p{font-size:13px;color:var(--pencil);margin:0 0 20px;line-height:1.7}
+  .gate input{text-align:center;font-size:22px;letter-spacing:8px;font-variant-numeric:tabular-nums}
+  .gate .btn{width:100%;margin-top:16px;padding:13px}
+  .hide{display:none!important}
+  .modal{position:fixed;inset:0;background:rgba(20,22,19,.4);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .modal .card{background:var(--paper);border-radius:var(--radius);max-width:420px;width:100%;padding:22px 20px;border:1px solid var(--rule)}
+  .modal h3{font-size:15px;margin:0 0 4px} .modal .who{font-size:13px;color:var(--pencil);margin:0 0 16px}
+  .modal .acts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .modal .acts .btn{width:100%;padding:12px}
+  .foot{font-size:12px;color:var(--pencil2);text-align:center;margin-top:24px;line-height:1.7}
+</style>
+</head>
+<body>
+<!-- 패스코드 게이트 -->
+<div class="gate" id="gate">
+  <svg class="ico" style="width:28px;height:28px;color:var(--pencil2);margin:0 auto 12px;display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+  <h2>석모점 관제</h2>
+  <p>관리자 패스코드를 입력하세요.<br>독립 콘솔 — 벤디트를 거치지 않습니다.</p>
+  <input id="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="····">
+  <button class="btn" id="pinBtn">들어가기</button>
+  <div class="msg bad" id="pinMsg"></div>
+</div>
+
+<!-- 본체 -->
+<div class="wrap hide" id="app">
+  <header>
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg>
+    <div><h1>석모점 관제</h1><div class="loc">운휴원 · 독립 콘솔(벤디트 미경유)</div></div>
+  </header>
+
+  <div class="bar">
+    <span class="dot" id="brDot"></span><span id="brTxt">발급기 연결 확인 중…</span>
+    <span class="sp"></span>
+    <button id="refreshBtn">새로고침</button>
+    <button id="lockBtn">잠금</button>
+  </div>
+
+  <section>
+    <div class="sec-h"><h2>객실 현황</h2><span class="cnt" id="roomCnt"></span></div>
+    <div class="rooms" id="rooms"></div>
+    <div class="msg" id="roomMsg"></div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>오늘·다가오는 예약</h2><span class="cnt" id="resCnt"></span></div>
+    <div style="overflow-x:auto"><table id="resTbl"><thead><tr>
+      <th>방</th><th>손님</th><th>입실</th><th>퇴실</th><th>상태</th><th>금액</th><th></th>
+    </tr></thead><tbody id="resBody"></tbody></table></div>
+    <div class="msg" id="resMsg"></div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>현장 예약 추가</h2></div>
+    <div class="grid2">
+      <div><label class="fld">방</label><select id="nbRoom"></select></div>
+      <div><label class="fld">금액(원)</label><input id="nbAmt" inputmode="numeric" placeholder="80000"></div>
+      <div><label class="fld">손님 이름</label><input id="nbName" placeholder="홍길동"></div>
+      <div><label class="fld">전화</label><input id="nbPhone" inputmode="numeric" placeholder="01012345678"></div>
+      <div><label class="fld">입실</label><input id="nbStart" type="datetime-local"></div>
+      <div><label class="fld">퇴실</label><input id="nbEnd" type="datetime-local"></div>
+    </div>
+    <button class="btn" id="nbBtn" style="margin-top:14px">예약 추가</button>
+    <div class="msg" id="nbMsg"></div>
+  </section>
+
+  <div class="foot">발급 카드키는 이 화면이 아니라 키오스크의 로컬 발급기에만 있습니다.<br>카드 발급은 방번호만 로컬 발급기로 전달합니다.</div>
+</div>
+
+<!-- 객실 동작 모달 -->
+<div class="modal hide" id="modal"><div class="card">
+  <h3 id="mTitle"></h3><div class="who" id="mWho"></div>
+  <div class="acts" id="mActs"></div>
+  <button class="btn ghost" id="mClose" style="width:100%;margin-top:10px">닫기</button>
+  <div class="msg" id="mMsg"></div>
+</div></div>
+
+<script>
+const SB_URL="https://qqjxtdcdwuknzthqveoi.supabase.co";
+const SB_KEY="sb_publishable_vJoGJLJlFZA7STLh9NawoA_SfKgVh3N";
+const BRIDGE="http://127.0.0.1:17320"; // 키오스크 로컬 발급 브리지
+let PIN="";
+
+const $=id=>document.getElementById(id);
+async function rpc(fn,args){
+  const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify(args||{})});
+  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){ const m=(j&&(j.message||j.hint))||t||("HTTP "+r.status); throw new Error(m); }
+  return j;
+}
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function hhmm(iso){ if(!iso) return "-"; const d=new Date(iso);
+  return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function won(n){ return n==null?"-":Number(n).toLocaleString("ko-KR")+"원"; }
+const STNAME={empty:"공실",booked:"예약",checked_in:"투숙",checked_out:"퇴실",cancelled:"취소"};
+
+// ── 게이트 ──
+async function enter(){
+  const p=$("pin").value.trim(); if(!p){return;}
+  $("pinMsg").textContent=""; $("pinBtn").disabled=true;
+  try{
+    await rpc("admin_rooms",{p_pin:p}); // 검증 겸 선조회
+    PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide");
+    checkBridge(); loadAll();
+  }catch(e){
+    $("pinMsg").textContent = /패스코드/.test(e.message) ? "패스코드가 올바르지 않습니다."
+      : (/admin_rooms|does not exist|PGRST202/.test(e.message) ? "서버 함수(admin_rooms)가 아직 설치되지 않았습니다. 관리자에게 문의하세요." : e.message);
+  }finally{ $("pinBtn").disabled=false; }
+}
+$("pinBtn").onclick=enter;
+$("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") enter(); });
+$("lockBtn").onclick=()=>{ PIN=""; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
+
+// ── 로컬 발급 브리지 상태 ──
+async function checkBridge(){
+  try{
+    const r=await fetch(BRIDGE+"/health",{method:"GET"});
+    if(r.ok){ $("brDot").className="dot on"; $("brTxt").textContent="카드 발급기 연결됨 (로컬)"; return; }
+    throw 0;
+  }catch(e){ $("brDot").className="dot off"; $("brTxt").textContent="카드 발급기 미연결 — 발급은 키오스크 PC에서만 됩니다"; }
+}
+
+// ── 객실 격자 ──
+let ROOMS=[];
+async function loadRooms(){
+  $("roomMsg").textContent="";
+  try{
+    ROOMS=await rpc("admin_rooms",{p_pin:PIN})||[];
+    const box=$("rooms"); box.innerHTML="";
+    const sel=$("nbRoom"); sel.innerHTML="";
+    ROOMS.forEach(r=>{
+      const d=document.createElement("div");
+      d.className="room "+r.status;
+      d.innerHTML=`<div class="no">${esc(r.room_no)}</div>
+        <div class="st">${STNAME[r.status]||r.status}</div>
+        ${r.guest_name?`<div class="gu">${esc(r.guest_name)}</div>`:""}
+        ${r.has_key?"":`<div class="nokey">키 미등록</div>`}`;
+      d.onclick=()=>openRoom(r);
+      box.appendChild(d);
+      const o=document.createElement("option"); o.value=r.room_no; o.textContent=r.room_no+"호"; sel.appendChild(o);
+    });
+    $("roomCnt").textContent=`${ROOMS.length}실 · 투숙 ${ROOMS.filter(r=>r.status==="checked_in").length} · 예약 ${ROOMS.filter(r=>r.status==="booked").length}`;
+  }catch(e){ $("roomMsg").className="msg bad"; $("roomMsg").textContent=rpcErr(e); }
+}
+function rpcErr(e){ return /admin_\w+|PGRST202|does not exist/.test(e.message)
+  ? "서버 함수가 아직 설치되지 않았습니다(admin_rpcs.sql 적용 필요)." : e.message; }
+
+// ── 객실 모달(발급·체크인·체크아웃) ──
+let MROOM=null;
+function openRoom(r){
+  MROOM=r; $("mMsg").textContent="";
+  $("mTitle").textContent=r.room_no+"호 · "+(STNAME[r.status]||r.status);
+  $("mWho").textContent=r.guest_name?`${r.guest_name} · ${hhmm(r.start_at)} ~ ${hhmm(r.end_at)}`:"현재 손님 없음";
+  const acts=$("mActs"); acts.innerHTML="";
+  const add=(label,fn,ghost)=>{ const b=document.createElement("button"); b.className="btn"+(ghost?" ghost":""); b.textContent=label; b.onclick=fn; acts.appendChild(b); };
+  add(r.has_key?`카드 발급 (${r.room_no}호)`:"카드 발급(키 미등록)",()=>issueCard(r.room_no));
+  if(r.occupancy_id && r.status==="booked") add("체크인 처리",()=>setStatus(r.occupancy_id,"checked_in"));
+  if(r.occupancy_id && r.status==="checked_in") add("체크아웃(공실 처리)",()=>setStatus(r.occupancy_id,"checked_out"),true);
+  $("modal").classList.remove("hide");
+}
+$("mClose").onclick=()=>$("modal").classList.add("hide");
+
+async function issueCard(room){
+  if(!confirm(room+"호 카드를 발급할까요? (디스펜서에 공카드가 있어야 합니다)")) return;
+  $("mMsg").className="msg"; $("mMsg").textContent="발급 중…";
+  try{
+    const r=await fetch(BRIDGE+"/issue",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({room})});
+    const j=await r.json().catch(()=>({}));
+    if(j&&j.ok&&j.match!==false){ $("mMsg").className="msg ok"; $("mMsg").textContent=room+"호 카드 발급 완료 — 카드를 뽑아 주세요."; }
+    else { $("mMsg").className="msg bad"; $("mMsg").textContent="발급 실패: "+((j&&j.error)||"브리지 응답 오류")+" — 다시 시도하거나 직원 확인."; }
+  }catch(e){ $("mMsg").className="msg bad"; $("mMsg").textContent="발급기 연결 안 됨 — 키오스크 PC에서만 발급됩니다."; }
+}
+async function setStatus(occ,st){
+  const label=st==="checked_in"?"체크인":"체크아웃";
+  if(!confirm(label+" 처리할까요?")) return;
+  $("mMsg").className="msg"; $("mMsg").textContent="처리 중…";
+  try{ await rpc("admin_set_status",{p_pin:PIN,p_occ:occ,p_status:st});
+    $("mMsg").className="msg ok"; $("mMsg").textContent=label+" 완료."; setTimeout(()=>{$("modal").classList.add("hide"); loadAll();},700);
+  }catch(e){ $("mMsg").className="msg bad"; $("mMsg").textContent=rpcErr(e); }
+}
+
+// ── 오늘·예약 목록 ──
+async function loadRes(){
+  $("resMsg").textContent="";
+  try{
+    const rows=await rpc("admin_today",{p_pin:PIN})||[];
+    const tb=$("resBody"); tb.innerHTML="";
+    rows.forEach(o=>{
+      const tr=document.createElement("tr");
+      let act="";
+      if(o.status==="booked") act=`<button class="btn sm" data-ci="${o.occupancy_id}">체크인</button>`;
+      else if(o.status==="checked_in") act=`<button class="btn sm ghost" data-co="${o.occupancy_id}">체크아웃</button>`;
+      tr.innerHTML=`<td class="rm">${esc(o.room_no)}</td><td>${esc(o.guest_name)||"-"}</td>
+        <td class="mono">${hhmm(o.start_at)}</td><td class="mono">${hhmm(o.end_at)}</td>
+        <td><span class="tag ${o.status}">${STNAME[o.status]||o.status}</span></td>
+        <td class="mono">${won(o.amount)}</td><td style="text-align:right">${act}</td>`;
+      tb.appendChild(tr);
+    });
+    tb.querySelectorAll("[data-ci]").forEach(b=>b.onclick=()=>setStatus(b.dataset.ci,"checked_in"));
+    tb.querySelectorAll("[data-co]").forEach(b=>b.onclick=()=>setStatus(b.dataset.co,"checked_out"));
+    $("resCnt").textContent=rows.length+"건";
+    if(!rows.length){ $("resMsg").textContent="표시할 예약이 없습니다."; }
+  }catch(e){ $("resMsg").className="msg bad"; $("resMsg").textContent=rpcErr(e); }
+}
+
+// ── 현장 예약 추가 ──
+function defDates(){
+  const now=new Date(); const pad=n=>String(n).padStart(2,"0");
+  const f=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const out=new Date(now); out.setDate(out.getDate()+1); out.setHours(11,0,0,0);
+  $("nbStart").value=f(now); $("nbEnd").value=f(out);
+}
+$("nbBtn").onclick=async()=>{
+  const room=$("nbRoom").value, name=$("nbName").value.trim(), phone=$("nbPhone").value.trim();
+  const amt=parseInt($("nbAmt").value||"0",10)||0;
+  const s=$("nbStart").value, e=$("nbEnd").value;
+  if(!room||!name||!s||!e){ $("nbMsg").className="msg bad"; $("nbMsg").textContent="방·이름·입실·퇴실을 채워 주세요."; return; }
+  if(!confirm(`${room}호 · ${name} · ${won(amt)}\n예약을 추가할까요?`)) return;
+  $("nbMsg").className="msg"; $("nbMsg").textContent="등록 중…"; $("nbBtn").disabled=true;
+  try{
+    await rpc("admin_create_booking",{p_pin:PIN,p_room_no:room,p_name:name,p_phone:phone,
+      p_start:new Date(s).toISOString(),p_end:new Date(e).toISOString(),p_amount:amt});
+    $("nbMsg").className="msg ok"; $("nbMsg").textContent=`${room}호 예약 추가 완료.`;
+    $("nbName").value=""; $("nbPhone").value=""; $("nbAmt").value=""; loadAll();
+  }catch(e2){ $("nbMsg").className="msg bad"; $("nbMsg").textContent=rpcErr(e2); }
+  finally{ $("nbBtn").disabled=false; }
+};
+
+function loadAll(){ loadRooms(); loadRes(); }
+$("refreshBtn").onclick=loadAll;
+defDates();
+</script>
+</body>
+</html>
