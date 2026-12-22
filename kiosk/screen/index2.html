@@ -267,12 +267,23 @@
   }
   var $=function(id){return document.getElementById(id);};
 
+  // ── 텔레메트리(대표 모니터링용, 불발이어도 흐름엔 영향 없음) ──
+  var SID = Math.random().toString(36).slice(2,8);
+  function logEvent(ev, detail){
+    try{
+      fetch(RPC+"kiosk_log",{method:"POST",headers:H(),
+        body:JSON.stringify({p_sid:SID,p_event:String(ev||""),p_detail:String(detail==null?"":detail).slice(0,300)})})
+        .catch(function(){});
+    }catch(e){}
+  }
+
   // ── 화면 전환 + 유휴 복귀 ──
   var IDLE_MS=60000, idleTimer=null, busy=false, current="idle";
   var SCREENS=["idle","menu","phone","resv","walkRooms","walkConfirm","staff","result","adminGate"];
   function show(name){
     current=name;
     SCREENS.forEach(function(s){ var el=$(s); if(el) el.classList.toggle("on", s===name); });
+    logEvent("screen", name);
     armIdle();
   }
   function armIdle(){
@@ -347,8 +358,8 @@
     rpc("kiosk_lookup",{p_phone:tel})
       .then(function(rows){
         busy=false;
-        if(Array.isArray(rows)&&rows.length){ showResv(rows[0]); }
-        else { $("telMsg").className="msg bad"; $("telMsg").textContent="해당 번호의 예약을 찾을 수 없습니다. 번호를 확인하시거나 직원에게 문의해 주세요."; }
+        if(Array.isArray(rows)&&rows.length){ logEvent("lookup_ok", tel+" → "+(rows[0].room_no||"?")+"호"); showResv(rows[0]); }
+        else { logEvent("lookup_none", tel); $("telMsg").className="msg bad"; $("telMsg").textContent="해당 번호의 예약을 찾을 수 없습니다. 번호를 확인하시거나 직원에게 문의해 주세요."; }
       })
       .catch(function(){ busy=false; $("telMsg").className="msg bad"; $("telMsg").textContent="연결이 불안정합니다. 잠시 후 다시 시도하거나 직원에게 문의해 주세요."; });
   }
@@ -368,7 +379,7 @@
   }
   $("doCheckin").addEventListener("click", function(){
     if(busy||!curOcc) return;
-    busy=true; showIssuing();
+    busy=true; logEvent("issue_start", (curRoom||"")+"호 (예약 체크인)"); showIssuing();
     rpc("kiosk_checkin",{p_occ:curOcc})
       .then(function(){ return rpc("kiosk_issue",{p_occ:curOcc}); })
       .then(function(rows){ var cmd=rows&&rows[0]&&rows[0].command_id; if(!cmd) throw new Error("no_command"); return pollIssue(cmd); })
@@ -414,7 +425,7 @@
   }
   $("doWalkin").addEventListener("click", function(){
     if(busy||!walkRoom) return;
-    busy=true; showIssuing();
+    busy=true; logEvent("issue_start", (walkRoom.room_no||"")+"호 (현장 "+(walkKind==="stay"?"숙박":"대실")+")"); showIssuing();
     rpc("kiosk_walkin",{p_room_no:walkRoom.room_no,p_kind:walkKind})
       .then(function(rows){
         var occ=rows&&rows[0]&&rows[0].occupancy_id; if(!occ) throw new Error("no_occ");
@@ -470,6 +481,7 @@
     show("result");
   }
   function resultDone(room){
+    logEvent("issue_done", (room||"")+"호");
     $("resultPanel").innerHTML =
       '<svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 10h18"/><path d="M8.5 15.5l2 2 4-4.5"/></svg>'+
       (room?'<p class="rm">'+room+'호</p>':'')+
@@ -480,6 +492,7 @@
     setTimeout(function(){ if(current==="result"){ resetAll(); show("idle"); } }, 18000);
   }
   function resultFail(msg){
+    logEvent("issue_fail", msg);
     $("resultPanel").innerHTML =
       '<svg class="mark bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>'+
       '<h2>잠시 문제가 있었습니다</h2>'+
