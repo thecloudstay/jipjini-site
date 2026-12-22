@@ -323,6 +323,9 @@
   }
   setInterval(tick,1000); tick();
 
+  // ── 인터넷이 끊겨도 화면이 뜨도록 저장(받을 수 있으면 항상 새 판을 받는다) ──
+  if("serviceWorker" in navigator){ try{ navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){} }
+
   // ── 관리자 진입: 대기화면 시계 5회 빠른 탭 ──
   var tapN=0, tapT=0;
   $("clock").addEventListener("click", function(e){
@@ -330,6 +333,7 @@
     var now=Date.now(); if(now-tapT>1500) tapN=0; tapT=now; tapN++;
     if(tapN>=5){ tapN=0; $("agPin").value=""; $("agMsg").textContent=""; show("adminGate"); setTimeout(function(){ $("agPin").focus(); },100); }
   });
+  var LOCAL_EMERGENCY="http://127.0.0.1:8765/";
   function adminEnter(){
     var p=$("agPin").value.trim(); if(!p) return;
     $("agMsg").textContent=""; $("agGo").disabled=true;
@@ -338,7 +342,14 @@
         if(Array.isArray(rows)&&rows.length){ location.href="/console/muin/index.html"; }
         else { $("agMsg").textContent="패스코드가 올바르지 않습니다."; }
       })
-      .catch(function(err){ $("agMsg").textContent=/PGRST202|does not exist/.test(err&&err.message||"")?"콘솔 함수 미설치":"패스코드 확인에 실패했습니다."; })
+      .catch(function(err){
+        // 인터넷이 끊겨 서버에 못 닿으면, 이 컴퓨터 안의 긴급 발권 화면으로 넘긴다(패스코드는 거기서 다시 확인)
+        if((err instanceof TypeError)||navigator.onLine===false){
+          $("agMsg").textContent="인터넷이 끊겼습니다. 긴급 발권 화면으로 넘어갑니다.";
+          setTimeout(function(){ location.href=LOCAL_EMERGENCY; },1200); return;
+        }
+        $("agMsg").textContent=/PGRST202|does not exist/.test(err&&err.message||"")?"콘솔 함수 미설치":"패스코드 확인에 실패했습니다.";
+      })
       .finally(function(){ $("agGo").disabled=false; });
   }
   $("agGo").addEventListener("click", adminEnter);
