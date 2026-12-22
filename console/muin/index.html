@@ -61,6 +61,10 @@
   .room.expired{border-color:#F0D9D6;background:#FBEEEC} .room.expired .st{color:var(--red)}
   .room .gu{font-size:12px;color:var(--pencil);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .room .nokey{font-size:11px;color:var(--red);margin-top:3px}
+  .room .memo{font-size:11.5px;line-height:1.45;color:#6A5417;background:#F6EFD9;border-left:2px solid #C9A94A;padding:3px 6px;margin-top:7px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+  .memorow{display:flex;gap:8px;margin:14px 0 4px}
+  .memorow input{flex:1;min-width:0;padding:10px 12px;font:inherit;font-size:14px;border:1px solid var(--rule);border-radius:var(--radius)}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--grid);vertical-align:middle}
   tr:last-child td{border-bottom:0}
@@ -241,7 +245,8 @@
 <!-- 객실 모달 -->
 <div class="modal hide" id="modal"><div class="card">
   <h3 id="mTitle"></h3><div class="who" id="mWho"></div>
-  <div class="acts" id="mActs"></div>
+  <div class="memorow"><input id="mMemo" maxlength="200" placeholder="객실 메모 (예: 에어컨 고장, 배수구 뚫기)" autocomplete="off"><button class="btn ghost" id="mMemoSave">메모 저장</button></div>
+      <div class="acts" id="mActs"></div>
   <button class="btn ghost" id="mClose" style="width:100%;margin-top:10px">닫기</button>
   <div class="msg" id="mMsg"></div>
 </div></div>
@@ -352,7 +357,8 @@ function drawRooms(){
       <div class="st">${STNAME[st]}</div>
       ${a?`<div class="gu">${esc(a.name||"이름 없음")} · ~${hhmm(a.end_at)}</div>`:""}
       ${!a&&nx?`<div class="nx">다음 ${hhmm(nx.start_at)}</div>`:""}
-      ${r.has_key?"":`<div class="nokey">키 미등록</div>`}`;
+      ${r.has_key?"":`<div class="nokey">키 미등록</div>`}
+      ${r.memo?`<div class="memo" title="${esc(r.memo)}">${esc(r.memo)}</div>`:""}`;
     d.onclick=()=>openRoom(r,a,st,nx); box.appendChild(d);
   });
   $("roomCnt").textContent=`${B.rooms.length}실 · 판매 중지 ${c.off}`;
@@ -367,6 +373,8 @@ function openRoom(r,a,st,nx){
   $("mTitle").textContent=`${r.room_no}호 · ${r.type||"타입 미지정"} · ${STNAME[st]}`;
   $("mWho").textContent=a?`${a.name||"이름 없음"} · ${hhmm(a.start_at)} ~ ${hhmm(a.end_at)}`:(nx?`현재 손님 없음 · 다음 예약 ${hhmm(nx.start_at)}`:"현재 손님 없음");
   const acts=$("mActs"); acts.innerHTML="";
+  $("mMemo").value=r.memo||""; $("mMemoSave").onclick=()=>setMemo(r.unit_id,$("mMemo").value);
+  $("mMemo").onkeydown=e=>{ if(e.key==="Enter") setMemo(r.unit_id,$("mMemo").value); };
   const add=(label,fn,cls)=>{ const b=document.createElement("button"); b.className="btn"+(cls?" "+cls:""); b.textContent=label; b.onclick=fn; acts.appendChild(b); };
   const close=()=>$("modal").classList.add("hide");
   if(a) add("예약 상세·수정",()=>{ close(); openBooking(a); });
@@ -414,6 +422,12 @@ async function setHk(unit,state){
   say($("mMsg"),"","처리 중입니다.");
   try{ await rpc("admin_set_housekeeping",{p_pin:PIN,p_unit:unit,p_state:state});
     say($("mMsg"),"ok",(state==="clean"?"청소 완료":"청소 필요")+" 처리했습니다."); setTimeout(()=>{ $("modal").classList.add("hide"); loadAll(); },500);
+  }catch(e){ say($("mMsg"),"bad",rpcErr(e)); }
+}
+async function setMemo(unit,memo){
+  say($("mMsg"),"","저장하는 중입니다.");
+  try{ await rpc("admin_set_room_memo",{p_pin:PIN,p_unit:unit,p_memo:memo});
+    say($("mMsg"),"ok",memo.trim()?"객실 메모를 저장했습니다.":"객실 메모를 지웠습니다."); loadAll();
   }catch(e){ say($("mMsg"),"bad",rpcErr(e)); }
 }
 async function setSale(unit,off){
