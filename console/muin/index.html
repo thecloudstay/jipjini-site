@@ -223,6 +223,8 @@
     </div>
     <div class="kc"><div><b>키 수거</b><span id="kcDesc">손님이 키오스크에서 카드를 반납하면 발급기가 회수합니다.</span></div>
       <button class="btn ghost" id="kcBtn">확인 중</button></div>
+    <div class="kc"><div><b>현장 무인 판매</b><span>켜면 키오스크에서 손님이 빈 방을 골라 결제 없이 바로 카드를 받습니다. 끄면 전화 안내 화면이 나옵니다.</span></div>
+      <button class="btn ghost" id="wkBtn">확인 중</button></div>
     <div class="msg" id="dvMsg"></div>
     <pre class="dvout" id="dvOut" style="display:none"></pre>
   </section>
@@ -711,7 +713,15 @@ async function dispenserOp(op){
 }
 
 // ── 키 수거 ──
-function drawKc(){ const b=$("kcBtn"), on=!!(B&&B.key_collect); b.textContent=on?"켜짐":"꺼짐"; b.className="btn ghost"+(on?" on":""); }
+function drawKc(){ const b=$("kcBtn"), on=!!(B&&B.key_collect); b.textContent=on?"켜짐":"꺼짐"; b.className="btn ghost"+(on?" on":"");
+  const w=$("wkBtn"), won_=!!(B&&B.walkin); w.textContent=won_?"켜짐":"꺼짐"; w.className="btn ghost"+(won_?" on":""); }
+$("wkBtn").onclick=async()=>{
+  if(!B.walkin&&!confirm("현장 무인 판매를 켜면 결제 확인 없이 카드가 발급됩니다. 켤까요?")) return;
+  $("wkBtn").disabled=true;
+  try{ const r=await rpc("admin_set_walkin",{p_pin:PIN,p_on:!B.walkin}); B.walkin=!!(r&&r.walkin); drawKc(); }
+  catch(e){ say($("dvMsg"),"bad",rpcErr(e)); }
+  finally{ $("wkBtn").disabled=false; }
+};
 $("kcBtn").onclick=async()=>{
   $("kcBtn").disabled=true;
   try{ const r=await rpc("admin_set_key_collect",{p_pin:PIN,p_on:!B.key_collect}); B.key_collect=!!(r&&r[0]&&r[0].key_collect); drawKc(); }
