@@ -393,8 +393,8 @@
           rpc("kiosk_issue_status",{p_cmd:cmd})
             .then(function(rows){
               var c=rows&&rows[0]; var st=c&&c.status;
-              if(st==="done"||st==="succeeded") return resolve({ok:true});
-              if(st==="error"||st==="failed") return resolve({ok:false,msg:(c&&c.error_code)||"발급 실패"});
+              if(st==="confirmed"||st==="done"||st==="succeeded") return resolve({ok:true});
+              if(st==="failed"||st==="error"||st==="expired") return resolve({ok:false,msg:(c&&c.error_code)||"발급 실패"});
               if(Date.now()-t0>45000) return resolve({ok:false,msg:"응답 지연 — 직원에게 문의해 주세요."});
               poll();
             })
