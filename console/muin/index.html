@@ -90,7 +90,7 @@
   <svg class="ico" style="width:28px;height:28px;color:var(--pencil2);margin:0 auto 12px;display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
   <h2>석모점 관제</h2>
   <p>관리자 패스코드를 입력하세요.<br>독립 콘솔 — 벤디트를 거치지 않습니다.</p>
-  <input id="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="····">
+  <input id="pin" type="password" maxlength="40" autocomplete="off" placeholder="패스코드">
   <button class="btn" id="pinBtn">들어가기</button>
   <div class="msg bad" id="pinMsg"></div>
 </div>
@@ -173,7 +173,10 @@ async function enter(){
   const p=$("pin").value.trim(); if(!p){return;}
   $("pinMsg").textContent=""; $("pinBtn").disabled=true;
   try{
-    await rpc("admin_rooms",{p_pin:p}); // 검증 겸 선조회
+    const rows=await rpc("admin_rooms",{p_pin:p}); // 검증 겸 선조회
+    if(!Array.isArray(rows)||rows.length===0){ // 패스코드가 틀리면 빈 배열이 온다(등록된 방은 항상 있음)
+      $("pinMsg").textContent="패스코드가 올바르지 않습니다."; return;
+    }
     PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide");
     checkBridge(); loadAll();
   }catch(e){
