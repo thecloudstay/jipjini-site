@@ -1,4 +1,5 @@
 # 클로드가 연 변경 요청(PR)을 깃허브가 스스로 합친다 — 대표가 「합쳐」라고 말하지 않아도 됨 (2026-12-02)
+# 2026-12-23 S-OJT(sojt/·tools/sojt/)와 그 작업 흐름을 건드리는 요청은 「S-OJT 쪽 점검」이 성공한 뒤에만 합친다. 실패·취소·없음이면 합치지 않고 실패로 끝난다. 다른 경로는 전과 같다
 # 조건: 같은 저장소 안의 가지 · 작성자 thecloudstay · 초안 아님 · 제목에 [보류] 없음
 name: claude-auto-merge
 
@@ -9,6 +10,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write      # 점검 결과를 읽고, 합친 뒤 본 가지 점검을 부른다
 
 concurrency:
   group: auto-merge-${{ github.event.pull_request.number }}
@@ -23,14 +25,43 @@ jobs:
       !contains(github.event.pull_request.title, '[보류]')
     runs-on: ubuntu-latest
     steps:
+      - name: S-OJT 를 건드리면 점검을 기다린다
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" -q '.[]|.filename,(.previous_filename//empty)')
+          if ! grep -qE '^(sojt/|tools/sojt/|\.github/workflows/(sojt-check|claude-auto-merge)\.yml$)' <<<"$files"; then echo "S-OJT 와 상관없음"; exit 0; fi
+          echo "sojt=1" >> "$GITHUB_OUTPUT"
+          for i in $(seq 1 120); do      # 40분까지
+            r=$(gh api "repos/$REPO/actions/workflows/sojt-check.yml/runs?event=pull_request&head_sha=$SHA&per_page=1" -q '.workflow_runs[0]|"\(.status) \(.conclusion)"' || echo "조회 실패")
+            case "$r" in
+              "completed success") echo "점검 성공"; exit 0;;
+              completed*) echo "점검이 성공이 아님: $r — 합치지 않는다"; exit 1;;
+            esac
+            if [ "$i" -ge 15 ] && [ "$r" = "null null" ]; then echo "5분이 지나도 점검이 뜨지 않음 — 합치지 않는다"; exit 1; fi
+            sleep 20
+          done
+          echo "40분이 지나도 점검이 끝나지 않음 — 합치지 않는다"; exit 1
       - name: 합치기 (실패하면 3번까지 다시)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          SOJT: ${{ steps.gate.outputs.sojt }}
           REPO: ${{ github.repository }}
         run: |
+          only=(); [ "$SOJT" = 1 ] && only=(--match-head-commit "$SHA")      # 점검한 그 판만 합친다
+          if [ "$SOJT" = 1 ] && gh api "repos/$REPO/pulls/$PR" -q .title | grep -qF '[보류]'; then echo "기다리는 사이 [보류] 가 붙음"; exit 0; fi
           for i in 1 2 3; do
-            if gh pr merge "$PR" --repo "$REPO" --squash --delete-branch; then exit 0; fi
+            if gh pr merge "$PR" --repo "$REPO" --squash --delete-branch "${only[@]}"; then
+              # 실행기가 합치면 본 가지의 점검이 저절로 뜨지 않으므로 부른다
+              [ "$SOJT" = 1 ] && gh workflow run sojt-check.yml --repo "$REPO" --ref main
+              exit 0
+            fi
             sleep 20
           done
           exit 1

@@ -13,6 +13,7 @@ fails = []
 for w in gh(f"repos/{REPO}/actions/workflows?per_page=100").get("workflows", []):
     if w.get("state") != "active" or w["name"] in SKIP: continue
     runs = [r for r in gh(f"repos/{REPO}/actions/workflows/{w['id']}/runs?per_page=30&status=completed").get("workflow_runs", []) if r.get("conclusion") in ("success", "failure", "timed_out")]
+    runs = [r for r in runs if r.get("head_branch") == "main"] or runs      # 작업 가지의 성공이 본 가지의 실패를 가리지 않게(2026-12-23 감사 32번)
     if not runs or runs[0]["conclusion"] == "success": continue
     n = 0
     for r in runs:
