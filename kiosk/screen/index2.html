@@ -519,14 +519,52 @@
   function loadCfg(){ /* 체크아웃(카드 반납)은 항상 표시. 키 수거 여부는 콘솔 설정에서 관리. */ }
   loadCfg(); setInterval(loadCfg,60000);
   // 체크아웃: 전화 조회 화면을 체크아웃 모드로 재사용 → 조회 → 공실 처리(+키 수거 시 회수)
+  // 체크아웃: 기본은 카드 삽입 자동 인식(키 수거), 안 되면 예약번호 조회로
   $("retBtn").addEventListener("click", function(){
-    if(busy) return;
-    resetAll(); coMode=true;
+    if(busy) return; busy=true; coMode=true; logEvent("checkout_card_start","");
+    cardCheckout();
+  });
+  function startTypedCheckout(){
+    busy=false; resetAll(); coMode=true;
     $("phoneLoc").textContent="체크아웃";
     $("phoneLead").textContent="퇴실하실 분은 예약번호 4자리를 눌러 주세요";
     speak("체크아웃하실 분은 예약번호 네 자리, 또는 휴대폰 번호 뒤 네 자리를 눌러 주세요.");
     show("phone");
-  });
+  }
+  function cardCheckout(){
+    speak("체크아웃하실 분은 카드를 넣어 주세요.");
+    $("resultPanel").innerHTML='<div class="spin"></div><h2>카드를 넣어 주세요</h2><p>사용하신 카드를 투입구에 넣어 주세요.<br>자동으로 확인됩니다.</p><button class="bigbtn" id="coTyped" style="margin-top:18px">예약번호로 체크아웃</button>'; show("result");
+    var tb=$("coTyped"); if(tb) tb.addEventListener("click", startTypedCheckout);
+    rpc("kiosk_read_card",{})
+      .then(function(rows){ var cmd=rows&&rows[0]&&rows[0].command_id; if(!cmd) throw new Error("no_command"); return pollRead(cmd); })
+      .then(function(res){
+        var m=(res.out||"").match(/CARD_ROOM=([0-9A-Za-z]+)/); var room=m&&m[1];
+        if(!room || room==="?"){ busy=false; coCardFail(); return; }
+        curRoom=room; coByRoom(room);
+      })
+      .catch(function(e){ busy=false; if(/busy/.test(e&&e.message||"")){ resultFail("발급기가 사용 중입니다. 잠시 후 다시 눌러 주세요."); return; } coCardFail(); });
+  }
+  function coCardFail(){
+    $("resultPanel").innerHTML='<h2>카드를 인식하지 못했어요</h2><p>카드를 다시 넣어 주시거나,<br>예약번호로 체크아웃하세요.</p><button class="bigbtn pri" id="coRetry" style="margin-top:16px">카드 다시 넣기</button><button class="bigbtn" id="coTyped2" style="margin-top:10px">예약번호로 체크아웃</button>'; show("result");
+    var r=$("coRetry"); if(r) r.addEventListener("click", function(){ if(busy)return; busy=true; cardCheckout(); });
+    var t=$("coTyped2"); if(t) t.addEventListener("click", startTypedCheckout);
+  }
+  function coByRoom(room){
+    $("resultPanel").innerHTML='<div class="spin"></div><h2>체크아웃 처리 중입니다</h2><p>'+room+'호 · 잠시만 기다려 주세요.</p>'; show("result");
+    rpc("kiosk_checkout_by_room",{p_room:room})
+      .then(function(rows){ var cmd=rows&&rows[0]&&rows[0].command_id;
+        if(cmd) return pollIssue(cmd).then(function(r){ return r.ok?"collected":"drop"; });
+        return "drop";
+      })
+      .then(function(st){ busy=false; logEvent("checkout_card_done",room+"호 "+st);
+        var line = st==="collected" ? '<p>카드가 회수되었습니다.</p>' : '<p>카드는 반납함에 넣어 주세요.</p>';
+        $("resultPanel").innerHTML='<h2>체크아웃 되었습니다</h2><p>'+room+'호 · 이용해 주셔서 감사합니다.</p>'+line; show("result");
+        setTimeout(function(){ if(current==="result"){ resetAll(); show("idle"); } }, 8000);
+      })
+      .catch(function(e){ busy=false; var m=(e&&e.message)||"";
+        if(/no_checked_in_in_room/.test(m)){ resultFail(room+"호에 체크인 중인 예약이 없습니다.\n이미 체크아웃되었거나 직원("+TEL+")에게 문의해 주세요."); return; }
+        resultFail(enqErr(e)); });
+  }
   function doCheckout(){
     logEvent("checkout_start",(curRoom||"")+"호");
     $("resultPanel").innerHTML='<div class="spin"></div><h2>체크아웃 처리 중입니다</h2><p>잠시만 기다려 주세요.</p>'; show("result");
@@ -570,6 +608,25 @@
   }
 
   // ── 발급 상태 폴링 ──
+  // 카드 읽기 결과 폴링 — 결과 문자열(CARD_ROOM 포함)을 돌려준다
+  function pollRead(cmd){
+    var t0=Date.now();
+    return new Promise(function(resolve){
+      (function poll(){
+        setTimeout(function(){
+          rpc("kiosk_issue_status",{p_cmd:cmd})
+            .then(function(rows){
+              var c=rows&&rows[0]; var st=c&&c.status;
+              var out=(c&&c.result&&(c.result.output||c.result.out))||"";
+              if(st==="confirmed"||st==="done"||st==="succeeded"||st==="failed"||st==="error"){ return resolve({out:String(out)}); }
+              if(Date.now()-t0>30000) return resolve({out:""});
+              poll();
+            })
+            .catch(function(){ if(Date.now()-t0>30000) return resolve({out:""}); poll(); });
+        }, 1500);
+      })();
+    });
+  }
   function pollIssue(cmd){
     var t0=Date.now();
     return new Promise(function(resolve){
