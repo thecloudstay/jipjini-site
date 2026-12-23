@@ -56,8 +56,10 @@
   .sec-h .cnt{font-size:12px;color:var(--pencil2);font-variant-numeric:tabular-nums}
   /* 객실 격자 */
   .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
-  .room{border:1px solid var(--rule);border-radius:var(--radius);padding:12px 11px;cursor:pointer;background:var(--paper);
+  .room{position:relative;overflow:hidden;border:1px solid var(--rule);border-radius:var(--radius);padding:15px 11px 12px;cursor:pointer;background:var(--paper);
         transition:border-color .12s ease,box-shadow .12s ease}
+  .room .rbar{position:absolute;left:0;right:0;top:0;height:4px}
+  .room .sub{font-size:12px;color:var(--pencil2);margin-top:6px}
   .room:hover{border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
   .room .no{font-size:19px;font-weight:700;letter-spacing:-.4px}
   .room .st{font-size:12px;margin-top:5px;display:inline-flex;align-items:center;gap:5px;color:var(--pencil)}
@@ -66,7 +68,7 @@
   .room.booked{border-color:#EFE3CC} .room.booked .st{color:var(--amber)}
   .room.stay{border-color:var(--gl);background:var(--gl)} .room.stay .st{color:var(--gd)}
   .room.dayuse{border-color:#D6E3F0;background:#EEF4FA} .room.dayuse .st{color:var(--blue)}
-  .room.cleaning{border-color:#EFE3CC;background:#FBF6EC} .room.cleaning .st{color:var(--amber)}
+  .room.cleaning{border-color:#CDE6D4;background:#F4FBF6} .room.cleaning .st{color:var(--gd)}
   .room.expired{border-color:#F0D9D6;background:#FBEEEC} .room.expired .st{color:var(--red)}
   .room .gu{font-size:12px;color:var(--pencil);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .room .nokey{font-size:11px;color:var(--red);margin-top:3px}
@@ -237,6 +239,7 @@
     <span class="dot" id="brDot"></span><span id="brTxt">발급 에이전트 확인 중</span>
     <span class="sp"></span>
     <input id="q" type="search" placeholder="이름·전화·방·예약번호·차량 검색" autocomplete="off">
+    <button id="voiceBtn">음성 켜기</button>
     <button id="refreshBtn">새로고침</button>
     <button id="toKioskBtn">키오스크로</button>
     <button id="lockBtn">잠금</button>
@@ -352,8 +355,16 @@ function hhmm(iso){ if(!iso) return "-"; const d=new Date(iso); return (d.getMon
 function fmtLocal(x){ return `${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`; }
 function won(n){ return n==null?"-":Number(n).toLocaleString("ko-KR")+"원"; }
 function tel(p){ p=(p||"").replace(/\D/g,""); return p.length===11?p.slice(0,3)+"-"+p.slice(3,7)+"-"+p.slice(7):(p||"-"); }
-const STNAME={vacant:"공실",booked:"예약",stay:"숙박",dayuse:"대실",cleaning:"청소",expired:"이용만료",off:"판매 중지",
+const STNAME={vacant:"공실",booked:"예약",stay:"숙박",dayuse:"대실",cleaning:"청소지시",expired:"이용만료",off:"판매 중지",
   checked_out:"퇴실",cancelled:"취소",no_show:"노쇼"};
+// 벤디트식 상태 표시 — 상단 색 바 / 하단 상태줄 / 음성 안내 문구
+const BAR={vacant:"#DDE1E6",booked:"var(--amber)",stay:"var(--g)",dayuse:"var(--blue)",cleaning:"var(--g)",expired:"var(--red)",off:"var(--pencil2)"};
+const SUB={vacant:"예약가능",booked:"오늘 예약 대기",cleaning:"청소 대기중",expired:"청소필요",off:"판매 중지"};
+const SAY={cleaning:"청소 지시",vacant:"공실 처리",stay:"숙박 입실",dayuse:"대실 입실",expired:"이용 만료"};
+// 음성 안내
+let VOICE=(localStorage.getItem("muin_voice")==="1");
+function speak(t){ try{ if(!VOICE||!("speechSynthesis" in window)) return; var u=new SpeechSynthesisUtterance(t); u.lang="ko-KR"; u.rate=1.0; window.speechSynthesis.speak(u); }catch(e){} }
+let PREVST=null; // 이전 방 상태 스냅샷(상태 변동 감지)
 const KIND={stay:"숙박",dayuse:"대실",long:"장기"};
 const SRC={console:"수기예약",kiosk:"키오스크 현장",test:"시험"};
 const ERR={pin:"패스코드가 올바르지 않습니다.",overlap:"그 시간에 이미 예약·투숙이 있는 방입니다.",bad_time:"퇴실이 입실보다 뒤여야 합니다.",
@@ -397,6 +408,10 @@ async function loadAll(){
 }
 function draw(){ drawBar(); drawRooms(); drawCal(); drawList(); roomOptions("nb"); drawKc(); }
 $("refreshBtn").onclick=()=>{ loadAll(); loadLog(); };
+function syncVoiceBtn(){ var b=$("voiceBtn"); if(b){ b.textContent=VOICE?"음성 끄기":"음성 켜기"; b.style.color=VOICE?"var(--g)":""; } }
+$("voiceBtn").onclick=()=>{ VOICE=!VOICE; localStorage.setItem("muin_voice",VOICE?"1":"0"); syncVoiceBtn();
+  if(VOICE){ try{ window.speechSynthesis.cancel(); }catch(e){} var u=new SpeechSynthesisUtterance("음성 안내를 켰습니다."); u.lang="ko-KR"; try{ window.speechSynthesis.speak(u); }catch(e){} } };
+syncVoiceBtn();
 setInterval(()=>{ // 30초마다 자동 새로고침(입력 중·창 열림 때는 건너뜀)
   if(!PIN) return;
   if(!$("modal").classList.contains("hide")||!$("bk").classList.contains("hide")) return;
@@ -434,20 +449,27 @@ function kpi(cls,k,v){ return `<div class="kpi ${cls}"><div class="k">${k}</div>
 // ── 객실 격자 + 요약 ──
 function drawRooms(){
   const box=$("rooms"); box.innerHTML=""; const c={vacant:0,stay:0,dayuse:0,booked:0,cleaning:0,expired:0,off:0};
+  const cur={}, changes=[];
   B.rooms.forEach(r=>{
     const a=activeOf(r), st=roomState(r,a), nx=nextOf(r,a); c[st]++;
+    cur[r.unit_id]=st;
+    if(PREVST && PREVST[r.unit_id] && PREVST[r.unit_id]!==st && SAY[st]) changes.push(`${r.room_no}호 ${SAY[st]}`);
     const d=document.createElement("div"); d.className="room "+st;
-    d.innerHTML=`<div class="no">${esc(r.room_no)}</div><div class="ty">${esc(r.type||"타입 미지정")}</div>
+    d.innerHTML=`<div class="rbar" style="background:${BAR[st]||'#DDE1E6'}"></div>
+      <div class="no">${esc(r.room_no)}</div><div class="ty">${esc(r.type||"타입 미지정")}</div>
       <div class="st">${STNAME[st]}</div>
       ${a?`<div class="gu">${esc(a.name||"이름 없음")} · ~${hhmm(a.end_at)}</div>`:""}
       ${!a&&nx?`<div class="nx">다음 ${hhmm(nx.start_at)}</div>`:""}
+      ${!a&&SUB[st]?`<div class="sub">${SUB[st]}</div>`:""}
       ${r.has_key?"":`<div class="nokey">키 미등록</div>`}
       ${r.memo?`<div class="memo" title="${esc(r.memo)}">${esc(r.memo)}</div>`:""}`;
     d.onclick=()=>openRoom(r,a,st,nx); box.appendChild(d);
   });
+  if(PREVST){ changes.slice(0,6).forEach(speak); } // 첫 로드는 안내 안 함
+  PREVST=cur;
   $("roomCnt").textContent=`${B.rooms.length}실 · 판매 중지 ${c.off}`;
   $("kpis").innerHTML=kpi("vacant","공실",c.vacant)+kpi("stay","숙박",c.stay)+kpi("dayuse","대실",c.dayuse)+
-    kpi("clean","오늘 예약",c.booked)+kpi("clean","청소",c.cleaning)+kpi("exp","이용만료",c.expired)+
+    kpi("clean","오늘 예약",c.booked)+kpi("clean","청소지시",c.cleaning)+kpi("exp","이용만료",c.expired)+
     `<div class="kpi rev"><div class="k">오늘 매출</div><div class="v">${won(B.revenue_today)}</div></div>`;
 }
 
