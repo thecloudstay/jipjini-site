@@ -11,6 +11,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: 이름 검사
         run: |
-          bad=$(git ls-files | grep -E '[:\<>|?*"]|(^|/)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|/|$)|[ .](/|$)' || true)
+          bad=$(git -c core.quotepath=false ls-files | grep -E '[:\<>|?*"]|(^|/)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|/|$)|[ .](/|$)' || true)
           if [ -n "$bad" ]; then echo "윈도에서 만들 수 없는 파일 이름:"; echo "$bad"; exit 1; fi
           echo "문제 없음"
