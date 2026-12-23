@@ -32,9 +32,10 @@ section .f1,section.f1{padding-left:0;padding-right:0}
 .f1 .fh p.hb{max-width:none;margin-top:32px}
 .f1 .three{margin-top:20px}
 .nb{white-space:nowrap}
+.top .btag{font-size:14px}
 .src{margin-top:28px;font-size:14px;line-height:1.75;color:var(--pencil)}
 h3.st{font-size:20px;font-weight:600;letter-spacing:-.3px;line-height:1.45}
-.num small{font-size:.42em;font-weight:400;letter-spacing:0;margin-left:3px}
+.num small{font-size:max(14px,.42em);font-weight:400;letter-spacing:0;margin-left:3px}
 
 /* 이 쪽에서 볼 것: 첫 화면 .pipe 의 번호와 가는 선 */
 .pipe.go5{grid-template-columns:repeat(5,1fr);margin-top:88px}
@@ -117,10 +118,10 @@ h3.st{font-size:20px;font-weight:600;letter-spacing:-.3px;line-height:1.45}
 .css{display:grid;grid-template-columns:1fr 1fr;gap:0 56px}
 .css article{padding:32px 0 36px;border-bottom:1px solid var(--rule)}
 .css h4{font-size:19px;font-weight:600;line-height:1.4}
-.css .cd{margin:4px 0 24px;font-size:14.5px;line-height:1.7;color:var(--pencil)}
+.css .cd{margin:4px 0 24px;font-size:15px;line-height:1.7;color:var(--pencil)}
 .css .qd{grid-template-columns:112px 1fr;fill:none}
 .css .qd>span{line-height:1.5}
-.qb i{min-width:max-content;border-radius:2px}
+.qb i{font-size:14px;min-width:max-content;border-radius:2px}
 .qb .n.t{background:var(--gl);color:var(--gd);border:1.5px dashed var(--g)}
 .css .qc small{display:block;font-size:14px;font-weight:400;color:var(--pencil)}
 
@@ -153,7 +154,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
 .fbox textarea{min-height:112px;resize:vertical}
 .fbox .row{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .fbox .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-.fbox label.agree{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;font-weight:400;color:var(--pencil);line-height:1.7}
+.fbox label.agree{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:400;color:var(--pencil);line-height:1.7}
 .fbox .agree input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--g)}
 .fbox button{width:100%;height:56px;border-radius:4px;background:var(--g);color:#fff;font-size:17px;font-weight:600}
 .fbox button:hover{background:var(--gd)}

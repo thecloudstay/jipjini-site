@@ -1,0 +1,42 @@
+# 2026-12-23 S-OJT 쪽(/sojt/) 자가 점검 — 규칙 tools/sojt/기준.json, 검사기 tools/sojt/check.py, 고치는 절차 tools/sojt/루프.md
+#   고칠 때마다, 그리고 매일 아침 — 숫자·접수 폼·계산기·화면 폭을 확인해 data/sojt_check.json 에 적는다.
+#   실패하면 이 작업도 실패로 끝난다 → 07:40 「자동화 실패 점검」이 잡아 아침 텔레그램에 들어간다. 접수 폼은 실제로 보내지 않는다.
+name: S-OJT 쪽 점검
+on:
+  push:
+    branches: [main]
+    paths: ["sojt/**", "tools/sojt/**", "assets/home/*.css", ".github/workflows/sojt-check.yml"]
+  pull_request:
+    paths: ["sojt/**", "tools/sojt/**", "assets/home/*.css", ".github/workflows/sojt-check.yml"]
+  schedule: [{cron: '8 22 * * *'}]   # 한국 07:08
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency:
+  group: sojt-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 플레이라이트 준비
+        run: |
+          pip install -q playwright==1.49.1
+          python3 -m playwright install --with-deps chromium >/dev/null
+      - name: 검사
+        id: c
+        run: python3 tools/sojt/check.py --shots /tmp/shots || echo "fail=1" >> "$GITHUB_OUTPUT"
+      - name: 화면 사진 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: sojt-shots, path: /tmp/shots, retention-days: 14, if-no-files-found: ignore}
+      - name: 결과 기록
+        if: github.event_name == 'push' || github.event_name == 'schedule'
+        run: |
+          git config user.name "jipjini-bot"; git config user.email "thecloudstay@gmail.com"
+          git add data/sojt_check.json; git commit -q -m "S-OJT 쪽 점검 기록" || exit 0
+          for i in 1 2 3; do git push && break; git pull --rebase origin main; sleep 5; done
+      - name: 실패면 실패로 끝내기
+        if: steps.c.outputs.fail == '1'
+        run: exit 1
