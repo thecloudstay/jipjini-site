@@ -26,6 +26,9 @@
   .screen.on{display:flex}
   .inner{width:100%;max-width:620px;margin:0 auto;padding:0 40px}
   .corner{position:fixed;top:0;left:0;width:96px;height:96px;z-index:50}
+  #exitTag{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;
+    font-size:13px;color:var(--pencil2);background:transparent;padding:8px 16px;border-radius:999px;
+    -webkit-user-select:none;user-select:none;cursor:default;letter-spacing:.2px;touch-action:manipulation}
 
   /* 상단바 */
   .top{display:flex;align-items:center;gap:12px;padding:22px 40px;border-bottom:var(--jj-line,1px solid #DCDFD8)}
@@ -115,6 +118,7 @@
 <body>
 <div class="topclock" id="clock"></div>
 <div class="corner" id="corner"></div>
+<div id="exitTag">문의 010-9806-0422</div>
 
 <!-- 대기 -->
 <div class="screen on" id="idle">
@@ -306,7 +310,25 @@
   document.addEventListener("click", armIdle, true);
   document.addEventListener("touchstart", armIdle, true);
 
-  $("idle").addEventListener("click", function(){ resetAll(); show("menu"); });
+  $("idle").addEventListener("click", function(){ goFS(); resetAll(); show("menu"); });
+
+  // ───────── 전체화면(키오스크) · 터치 전용 ─────────
+  // 키오스크엔 키보드가 없다. 첫 터치에 전체화면으로 덮고,
+  // 하단 전화번호를 두 번 탭하면 전체화면을 풀어 X로 윈도우 복귀한다.
+  var fsOff=false;
+  function goFS(){ if(fsOff) return; var el=document.documentElement;
+    if(!document.fullscreenElement && el.requestFullscreen){ el.requestFullscreen().catch(function(){}); } }
+  document.addEventListener("click", function(){ goFS(); }, false);  // 어떤 터치든 전체화면 유지(자가 복구)
+  (function(){ var tag=$("exitTag"), last=0;
+    if(!tag) return;
+    tag.addEventListener("click", function(e){
+      e.stopPropagation();                        // 시작/전체화면 트리거로 번지지 않게
+      var t=Date.now();
+      if(t-last<600){ last=0; fsOff=true;          // 두 번째 탭 → 전체화면 해제
+        if(document.fullscreenElement && document.exitFullscreen){ document.exitFullscreen().catch(function(){}); }
+      } else { last=t; }
+    });
+  })();
   document.addEventListener("click", function(e){
     var b=e.target.closest?e.target.closest("[data-go]"):null;
     if(b){ var g=b.getAttribute("data-go"); if(g==="phone"){ resetAll(); } if(g==="staff"){ $("staffH").textContent="직원에게 연락해 주세요"; $("staffP").textContent="아래 번호로 전화하시면 바로 도와드립니다."; } show(g); return; }
