@@ -310,7 +310,10 @@
   document.addEventListener("click", armIdle, true);
   document.addEventListener("touchstart", armIdle, true);
 
-  $("idle").addEventListener("click", function(){ goFS(); resetAll(); show("menu"); });
+  // 안내음성(키오스크엔 키보드 없음 — 터치 안내). 성우 음성파일 있으면 아래 speak()를 오디오 재생으로 교체.
+  function speak(txt){ try{ if(!("speechSynthesis" in window)) return; var u=new SpeechSynthesisUtterance(txt); u.lang="ko-KR"; u.rate=1.0; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }catch(e){} }
+  var GUIDE="예약하신 분은 안내받은 예약번호 네 자리, 또는 휴대폰 번호 뒤 네 자리를 눌러 주세요.";
+  $("idle").addEventListener("click", function(){ goFS(); speak(GUIDE); resetAll(); show("menu"); });
 
   // ───────── 전체화면(키오스크) · 터치 전용 ─────────
   // 키오스크엔 키보드가 없다. 첫 터치에 전체화면으로 덮고,
@@ -324,8 +327,9 @@
     tag.addEventListener("click", function(e){
       e.stopPropagation();                        // 시작/전체화면 트리거로 번지지 않게
       var t=Date.now();
-      if(t-last<600){ last=0; fsOff=true;          // 두 번째 탭 → 전체화면 해제
-        if(document.fullscreenElement && document.exitFullscreen){ document.exitFullscreen().catch(function(){}); }
+      if(t-last<600){ last=0; fsOff=true;          // 두 번째 탭 → 전체화면 해제 후 창 닫기
+        try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); }catch(_){}
+        setTimeout(function(){ try{ window.close(); }catch(_){} }, 60);
       } else { last=t; }
     });
   })();
@@ -594,7 +598,5 @@
   drawTel();
 })();
 </script>
-
-<script src="../../assets/chatbot.js" defer></script>
 </body>
 </html>
