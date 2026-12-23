@@ -1,0 +1,18 @@
+# 무인 숙소 안내 쪽(/stay/) 자가 점검 — 올릴 때마다, 그리고 매일 한 번 스스로 결함을 찾는다.
+# 결함이 있으면 이 점검이 빨간불로 떠서 사람(클로드)이 고치게 된다. 고치기는 저장소 기록으로 되돌릴 수 있다.
+name: stay-check
+on:
+  push:
+    paths: ["stay/**", "tools/stay/**"]
+  schedule:
+    - cron: "40 20 * * *"   # 매일 한국시간 05:40
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 자가 점검 돌리기
+        run: python3 tools/stay/check.py
