@@ -1,44 +1,82 @@
-# 2026-12-23 S-OJT 쪽(/sojt/) 자가 점검 — 규칙 tools/sojt/기준.json, 검사기 tools/sojt/check.py, 고치는 절차 tools/sojt/루프.md
-#   고칠 때마다, 그리고 매일 아침 — 숫자·접수 폼·계산기·화면 폭을 확인해 data/sojt_check.json 에 적는다.
-#   실패하면 이 작업도 실패로 끝난다 → 07:40 「자동화 실패 점검」이 잡아 아침 텔레그램에 들어간다. 접수 폼은 실제로 보내지 않는다.
+# S-OJT 쪽(/sojt/) 자가 점검 — 규칙 tools/sojt/기준.json, 검사기 check.py, 검사기 시험 깨뜨리기.py, 변경 요청 심사 변경심사.py, 절차 루프.md·감사.md
+#   변경 요청: 본 가지의 검사기·기준으로 본다(읽기 권한만). 검사기·기준이 바뀐 것이면 깨뜨리기 시험까지 통과해야 한다. claude-auto-merge 가 이 결과를 기다린다.
+#   본 가지·매일 07:08: 저장소 파일과 실제 주소를 둘 다 보고 data/sojt_check.json 에 두 칸으로 적는다. 접수 폼은 실제로 보내지 않는다.
+#   실패하면 이 작업도 실패로 끝난다 → 07:40 「자동화 실패 점검」이 잡아 아침 텔레그램에 들어간다.
 name: S-OJT 쪽 점검
 on:
   push:
     branches: [main]
-    paths: ["sojt/**", "tools/sojt/**", "assets/home/*.css", ".github/workflows/sojt-check.yml"]
+    paths: ["sojt/**", "tools/sojt/**", "assets/home/*.css", "privacy.html", "robots.txt", "tools/seo_hygiene.py", ".github/workflows/sojt-check.yml", ".github/workflows/claude-auto-merge.yml"]
   pull_request:
-    paths: ["sojt/**", "tools/sojt/**", "assets/home/*.css", ".github/workflows/sojt-check.yml"]
+    paths: ["sojt/**", "tools/sojt/**", "assets/home/*.css", "privacy.html", "robots.txt", "tools/seo_hygiene.py", ".github/workflows/sojt-check.yml", ".github/workflows/claude-auto-merge.yml"]
   schedule: [{cron: '8 22 * * *'}]   # 한국 07:08
   workflow_dispatch:
-permissions: {contents: write}
+permissions: {contents: read}
 concurrency:
   group: sojt-check-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  check:
+  review:
+    name: 변경 요청 심사
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: 플레이라이트 준비
+        run: |
+          pip install -q playwright==1.63.0
+          python3 -m playwright install --with-deps chromium >/dev/null
+      - name: 심사 (본 가지의 심사기로. 본 가지에 아직 없으면 이번 것으로)
+        run: |
+          git worktree add -q /tmp/before HEAD^1
+          V=/tmp/before/tools/sojt/변경심사.py; [ -f "$V" ] || V=tools/sojt/변경심사.py
+          python3 "$V" --before /tmp/before --after "$PWD" --shots /tmp/shots
+      - name: 화면 사진 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: sojt-shots, path: /tmp/shots, retention-days: 14, if-no-files-found: ignore}
+  daily:
+    name: 저장소·실제 주소 점검
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
       - uses: actions/setup-python@v5   # 실행기의 파이썬이 저절로 올라가면 설치가 깨져서 판을 고정한다
         with: {python-version: '3.13'}
       - name: 플레이라이트 준비
         run: |
           pip install -q playwright==1.63.0
           python3 -m playwright install --with-deps chromium >/dev/null
-      - name: 검사
-        id: c
-        run: python3 tools/sojt/check.py --shots /tmp/shots || echo "fail=1" >> "$GITHUB_OUTPUT"
-      - name: 화면 사진 올리기
+      - name: 저장소 파일 검사
+        id: repo
+        run: python3 tools/sojt/check.py --slot 저장소 --out data/sojt_check.json --shots /tmp/shots/repo || echo "fail=1" >> "$GITHUB_OUTPUT"
+      - name: 실제 주소 검사 (배포가 늦으면 10분까지 기다린다)
+        id: live
+        run: python3 tools/sojt/check.py --base https://jipjini.com/sojt/ --wait 600 --slot '실제 주소' --out data/sojt_check.json --shots /tmp/shots/live || echo "fail=1" >> "$GITHUB_OUTPUT"
+      - name: 검사기 시험 (검사기·기준·쪽이 바뀌었을 때와 월요일)
+        id: brk
+        run: |
+          if [ "$(date +%u)" = 7 ] || [ "${{ github.event_name }}" = workflow_dispatch ] || ! git diff --quiet HEAD^1 HEAD -- tools/sojt/check.py tools/sojt/기준.json tools/sojt/깨뜨리기.py tools/sojt/변경심사.py sojt/index.html; then
+            python3 tools/sojt/깨뜨리기.py || echo "fail=1" >> "$GITHUB_OUTPUT"
+          else echo "바뀐 것이 없어 건너뜀"; fi
+      - name: 화면 사진 올리기 (2주 뒤 대조할 옛 화면)
         if: always()
         uses: actions/upload-artifact@v4
-        with: {name: sojt-shots, path: /tmp/shots, retention-days: 14, if-no-files-found: ignore}
+        with: {name: sojt-shots, path: /tmp/shots, retention-days: 90, if-no-files-found: ignore}
       - name: 결과 기록
-        if: github.event_name == 'push' || github.event_name == 'schedule'
         run: |
           git config user.name "jipjini-bot"; git config user.email "thecloudstay@gmail.com"
-          git add data/sojt_check.json; git commit -q -m "S-OJT 쪽 점검 기록" || exit 0
-          for i in 1 2 3; do git push && break; git pull --rebase origin main; sleep 5; done
+          git add data/sojt_check.json; git diff --cached --quiet && exit 0
+          git commit -q -m "S-OJT 쪽 점검 기록"
+          for i in 1 2 3; do git push && exit 0; git pull --rebase origin main; sleep 5; done
+          echo "점검 기록을 올리지 못했다"; exit 1
       - name: 실패면 실패로 끝내기
-        if: steps.c.outputs.fail == '1'
+        if: always() && (steps.repo.outputs.fail == '1' || steps.live.outputs.fail == '1' || steps.brk.outputs.fail == '1')
         run: exit 1

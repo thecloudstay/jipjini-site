@@ -30,6 +30,7 @@ section .f1,section.f1{padding-left:0;padding-right:0}
 .f1 .btn{color:#fff}.f1 .btn.ghost{color:var(--ink)}.f1 .btn.ghost:hover{color:#fff}
 .f1 .fh p.fk{margin:0 0 14px;font-size:15px}
 .f1 .fh p.hb{max-width:none;margin-top:32px}
+.f1 .fh p.who{max-width:none;margin-top:28px;font-size:15px;line-height:1.75;color:var(--pencil)}
 .f1 .three{margin-top:20px}
 .nb{white-space:nowrap}
 .top .btag{font-size:14px}
@@ -69,6 +70,7 @@ h3.st{font-size:20px;font-weight:600;letter-spacing:-.3px;line-height:1.45}
 .ctl input[type=number]{width:150px;height:48px;padding:0 12px;border:1.5px solid var(--ink);border-radius:4px;font:inherit;font-size:18px;text-align:right;color:var(--ink);background:#fff;font-variant-numeric:tabular-nums}
 .ctl .in{display:flex;align-items:center;gap:8px;flex:none}
 .f1 .cost .rng{font-size:16px}
+.f1 .cost .lim{margin-top:12px;font-size:15px;line-height:1.75;color:var(--ink)}
 
 /* 할 일 */
 .share{margin-top:36px}
@@ -87,6 +89,11 @@ h3.st{font-size:20px;font-weight:600;letter-spacing:-.3px;line-height:1.45}
 .ab td ul{list-style:none;margin:0;padding:0}
 .ab td li+li{margin-top:6px}
 .ab td.due{width:170px;color:var(--ink);font-weight:600}
+
+.gl{margin-top:28px;font-size:15px;line-height:1.75}
+.gl div{display:grid;grid-template-columns:170px 1fr;gap:16px;padding:6px 0}
+.gl dt{font-weight:600}
+.gl dd{margin:0;color:var(--pencil)}
 
 /* 기한 선: .d5 의 큰 숫자 + .srflow 의 초록 선 */
 .tline{list-style:none;display:grid;grid-template-columns:repeat(7,1fr);margin:48px 0 0;padding:0}
@@ -115,6 +122,7 @@ h3.st{font-size:20px;font-weight:600;letter-spacing:-.3px;line-height:1.45}
 .lg i{display:inline-block;width:18px;height:12px;margin-right:7px;border-radius:2px;background:#D3D6CF;vertical-align:-1px}
 .lg i.n{background:var(--g)}
 .lg i.t{background:var(--gl);border:1.5px dashed var(--g)}
+.csn{margin-top:16px;font-size:15px;line-height:1.75;color:var(--pencil)}
 .css{display:grid;grid-template-columns:1fr 1fr;gap:0 56px}
 .css article{padding:32px 0 36px;border-bottom:1px solid var(--rule)}
 .css h4{font-size:19px;font-weight:600;line-height:1.4}
@@ -133,6 +141,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
 
 /* 접수 */
 .app{display:grid;grid-template-columns:5fr 6fr;gap:72px;align-items:start}
+.now1{margin-top:16px;font-size:16px;line-height:1.75}
 .stp{list-style:none;margin:40px 0 0;padding:0;border-top:1.5px solid var(--ink)}
 .stp li{display:grid;grid-template-columns:28px 64px 1fr;gap:4px;padding:18px 0;border-bottom:1px solid var(--rule);font-size:16px}
 .stp i{font-style:normal;font-weight:600;color:var(--g)}
@@ -156,6 +165,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
 .fbox .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .fbox label.agree{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:400;color:var(--pencil);line-height:1.7}
 .fbox .agree input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--g)}
+.agx{margin:-8px 0 24px;padding-left:30px;font-size:15px;line-height:1.75;color:var(--pencil)}
 .fbox button{width:100%;height:56px;border-radius:4px;background:var(--g);color:#fff;font-size:17px;font-weight:600}
 .fbox button:hover{background:var(--gd)}
 .fbox button:disabled{opacity:.6;cursor:default}
@@ -193,6 +203,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
   .ab td::before{content:attr(data-h);font-size:14px;font-weight:400;color:var(--pencil)}
   .ab td.now::before{color:var(--g);font-weight:600}
   .ab td.wait{display:block}.ab td.wait::before{display:none}
+  .gl div{grid-template-columns:1fr;gap:0;padding:8px 0}
   .tline{display:block;margin-top:36px}
   .tline li{display:grid;grid-template-columns:104px 1fr;column-gap:32px;padding:0 0 30px}
   .tline em{grid-row:1/3;height:auto;font-size:34px;line-height:32px;justify-content:flex-end}
@@ -213,7 +224,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
 }
 @media(max-width:520px){.fbox .row{grid-template-columns:1fr}.css .qd{grid-template-columns:1fr;gap:6px}.css .qd>span{grid-row:auto}}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "ko", "mainEntity": [{"@type": "Question", "name": "서류는 누가 만드나요?", "acceptedAnswer": {"@type": "Answer", "text": "운휴원이 만듭니다. 참여 신청서, 훈련시간표, 출석 대장, 결과보고서가 모두 들어갑니다. 회사는 내용을 확인하고 서명합니다."}}, {"@type": "Question", "name": "훈련은 누가 가르치나요?", "acceptedAnswer": {"@type": "Answer", "text": "회사 안의 숙련자가 사내강사를 맡고, 운휴원이 외부강사로 함께 들어갑니다."}}, {"@type": "Question", "name": "일을 멈춰야 하나요?", "acceptedAnswer": {"@type": "Answer", "text": "훈련은 하루 4시간 이상이고, 2025년 사례는 모두 5일이었습니다. 우리 현장의 문제를 과제로 삼기 때문에 일하는 자리에서 진행합니다."}}, {"@type": "Question", "name": "왜 한 해 10곳만 받나요?", "acceptedAnswer": {"@type": "Answer", "text": "과정 개발부터 훈련 강의, 결과보고서까지 직접 하기 때문입니다. 접수 순서대로 받습니다."}}, {"@type": "Question", "name": "접수하면 다음은 무엇인가요?", "acceptedAnswer": {"@type": "Answer", "text": "적어 주신 번호로 직접 전화드려 참여 가능 여부부터 알려 드립니다."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "ko", "mainEntity": [{"@type": "Question", "name": "서류는 누가 만드나요?", "acceptedAnswer": {"@type": "Answer", "text": "운휴원이 만듭니다. 참여 신청서, 훈련시간표, 출석 대장, 결과보고서가 모두 들어갑니다. 회사는 내용을 확인하고 서명합니다."}}, {"@type": "Question", "name": "훈련은 누가 가르치나요?", "acceptedAnswer": {"@type": "Answer", "text": "회사 안의 숙련자가 사내강사를 맡고, 운휴원이 외부강사로 함께 들어갑니다."}}, {"@type": "Question", "name": "일을 멈춰야 하나요?", "acceptedAnswer": {"@type": "Answer", "text": "훈련하는 동안은 맡은 일을 멈춥니다. 하루 4시간 이상이고, 2025년 사례는 모두 5일이었습니다. 우리 현장의 문제를 과제로 삼기 때문에 일하는 자리에서 진행합니다."}}, {"@type": "Question", "name": "왜 한 해 10곳만 받나요?", "acceptedAnswer": {"@type": "Answer", "text": "과정 개발부터 훈련 강의, 결과보고서까지 직접 하기 때문입니다. 접수 순서대로 받습니다."}}, {"@type": "Question", "name": "접수하면 다음은 무엇인가요?", "acceptedAnswer": {"@type": "Answer", "text": "적어 주신 번호로 직접 전화드려 참여 가능 여부부터 알려 드립니다."}}]}</script>
 </head>
 <body>
 <header class="top">
@@ -236,6 +247,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
     <h1>선배 머릿속 노하우,<br>5일 훈련으로 <span class="fnb">회사 문서가 됩니다.</span></h1>
     <p>사람이 나가면 노하우도 같이 사라집니다.<br>그 노하우를 남기는 훈련에 고용노동부가 비용을 대고, <span class="fnb">한국산업인력공단이 운영합니다.</span></p>
     <p class="hb"><a class="btn" href="#check">우리 회사가 되는지 1분 확인</a><a class="btn ghost" href="#apply">바로 접수</a></p>
+    <p class="who">컨설팅은 주식회사 운휴원(대표 박찬영)이 직접 합니다.<br>이 쪽은 같은 대표가 운영하는 집지니 사이트 안에 있습니다.</p>
   </div>
   <div class="three fnum">
     <div><em>5일</em><b>훈련 기간</b><span>2025년 사례 네 곳 기준</span></div>
@@ -283,6 +295,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
       <div class="lab">체계적 현장훈련 훈련비</div>
       <p class="fbig fnum" id="cT">약 292<small>만 원</small></p>
       <p class="rng fnum" id="cF">7,170원 × 34시간 × 4명 × 3배</p>
+      <p class="lim">예시입니다. 실제 지원은 회사가 낸 고용보험료로 정해지는 한도 안에서 받습니다.</p>
       <ul class="bars">
         <li><div class="t"><span>일반 훈련비 (1배)</span><b class="fnum" id="c1">975,120원</b></div><div class="b"><i id="b1" style="width:33.33%"></i></div></li>
         <li class="is-me"><div class="t"><span>체계적 현장훈련 (3배)</span><b class="fnum" id="c3">2,925,360원</b></div><div class="b"><i id="b3" style="width:100%"></i></div></li>
@@ -290,7 +303,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
     </div>
   </div>
   </div>
-  <p class="src">예시입니다. 직종 단가는 2025년 기준이며, 실제 지원은 회사가 낸 고용보험료로 정해지는 한도 안에서 받습니다.<br>과정개발비·강사 수당은 따로 지원됩니다. 조절 눈금의 끝은 계산용 범위이고 지원 기준이 아닙니다.</p>
+  <p class="src">직종 단가는 2025년 기준입니다. 과정개발비·강사 수당은 따로 지원됩니다.<br>조절 눈금의 끝은 계산용 범위이고 지원 기준이 아닙니다.<br>3배는 한국산업인력공단 HRD4U 체계적 현장훈련 안내의 훈련비 계산식에 있는 배수입니다.</p>
 </section>
 
 <!-- ④ 할 일 -->
@@ -314,12 +327,17 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
       <tr><th scope="row"><i>8</i>지원금</th><td data-h="회사"><ul><li>지원금 서류 확인·서명</li></ul></td><td class="now" data-h="운휴원"><ul><li>과정개발비·수당 신청</li></ul></td><td class="due" data-h="기한">결과 보고 뒤</td></tr>
     </tbody>
   </table>
+  <dl class="gl">
+    <div><dt>HRD4U</dt><dd>한국산업인력공단의 기업 훈련 신청 사이트</dd></div>
+    <div><dt>기초진단·이음컨설팅</dt><dd>회사 현황과 훈련 수요를 살펴, 맞는 훈련사업을 공단이 추천하는 단계</dd></div>
+    <div><dt>과정 인정</dt><dd>만든 훈련 과정을 지원 대상으로 인정받는 절차</dd></div>
+  </dl>
 </section>
 
 <!-- ⑤ 기한 -->
 <section id="when">
   <h2>언제까지 무엇을 하나요?</h2>
-  <p class="sub">신청한 날부터 지원금까지, 단계마다 기한이 있습니다.</p>
+  <p class="sub">신청한 날부터 지원금까지, 단계마다 기한이 있습니다.<br>큰 숫자는 그때까지 마쳐야 하는 기한이고, 훈련 5일만 걸리는 기간입니다.</p>
   <ol class="tline">
     <li><em class="w">시작</em><b>참여 신청</b><span>HRD4U에서 냅니다</span></li>
     <li><em>10<small>일 안</small></em><b>선정</b><span>신청한 날부터</span></li>
@@ -336,8 +354,8 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
   <h2>왜 서둘러야 하나요?</h2>
   <p class="sub">차수마다 예산이 정해져 있어, 소진되면 그 차수는 받지 못합니다.<br>그래서 준비를 먼저 끝내 두고 접수가 열리면 바로 냅니다.</p>
   <dl class="irn">
-    <div><dt>2026년 전국 지원 계획</dt><dd class="num">약 600<small>개 기업</small></dd></div>
-    <div><dt>2026년 전국 지원 예산</dt><dd class="num">47<small>억 원</small></dd></div>
+    <div><dt>2026년 전국 지원 계획 (지난 자료 참고)</dt><dd class="num">약 600<small>개 기업</small></dd></div>
+    <div><dt>2026년 전국 지원 예산 계획 (지난 자료 참고)</dt><dd class="num">47<small>억 원</small></dd></div>
   </dl>
   <p class="src">고용노동부·한국산업인력공단 2026-03-30 발표 (헤럴드경제 2026-03-29 보도)</p>
 </section>
@@ -353,13 +371,14 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
       <li><div class="t"><span>기술 문제 해결</span><b class="fnum">1,515건 <small>50.1%</small></b></div><div class="b"><i style="width:50.1%"></i></div></li>
       <li><div class="t"><span>공정 최적화</span><b class="fnum">676건 <small>22.4%</small></b></div><div class="b"><i style="width:22.4%"></i></div></li>
       <li><div class="t"><span>제품 불량률 감소</span><b class="fnum">476건 <small>15.8%</small></b></div><div class="b"><i style="width:15.8%"></i></div></li>
-      <li><div class="t"><span>기술 설명서 개발</span><b class="fnum">154건 <small>5.1%</small></b></div><div class="b"><i style="width:5.1%"></i></div></li>
+      <li><div class="t"><span>기술 매뉴얼 개발</span><b class="fnum">154건 <small>5.1%</small></b></div><div class="b"><i style="width:5.1%"></i></div></li>
     </ul>
   </div>
-  <p class="src">많이 나온 네 유형만 옮겼습니다. 막대 길이는 전체 3,020건에서 차지하는 비율입니다.<br>고용노동부·한국산업인력공단 2026-03-30 발표 (헤럴드경제 2026-03-29 보도)</p>
+  <p class="src">많이 나온 네 유형만 옮겼습니다. 막대 길이는 전체 3,020건에서 차지하는 비율이고, 비율은 발표 자료에 적힌 값입니다.<br>고용노동부·한국산업인력공단 2026-03-30 발표 (헤럴드경제 2026-03-29 보도)</p>
   </div>
 
   <div class="csh"><h3 class="st">운휴원이 맡은 2025년 훈련 네 곳</h3><p class="lg"><span><i></i>훈련 전</span><span><i class="n"></i>훈련 뒤 실제</span><span><i class="t"></i>훈련 뒤 목표</span></p></div>
+  <p class="csn">막대의 뒤쪽 값은 앞의 두 곳이 훈련 뒤 실제, 뒤의 두 곳이 훈련 뒤 목표입니다.</p>
   <div class="css">
     <article>
       <h4>일공일오컴퍼니</h4>
@@ -399,7 +418,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
   <div class="fq">
   <details class="fd"><summary><span class="fd-t">서류는 누가 만드나요?</span><i aria-hidden="true"></i></summary><div class="fd-body"><p>운휴원이 만듭니다. 참여 신청서, 훈련시간표, 출석 대장, 결과보고서가 모두 들어갑니다. 회사는 내용을 확인하고 서명합니다.</p></div></details>
   <details class="fd"><summary><span class="fd-t">훈련은 누가 가르치나요?</span><i aria-hidden="true"></i></summary><div class="fd-body"><p>회사 안의 숙련자가 사내강사를 맡고, 운휴원이 외부강사로 함께 들어갑니다.</p></div></details>
-  <details class="fd"><summary><span class="fd-t">일을 멈춰야 하나요?</span><i aria-hidden="true"></i></summary><div class="fd-body"><p>훈련은 하루 4시간 이상이고, 2025년 사례는 모두 5일이었습니다. 우리 현장의 문제를 과제로 삼기 때문에 일하는 자리에서 진행합니다.</p></div></details>
+  <details class="fd"><summary><span class="fd-t">일을 멈춰야 하나요?</span><i aria-hidden="true"></i></summary><div class="fd-body"><p>훈련하는 동안은 맡은 일을 멈춥니다. 하루 4시간 이상이고, 2025년 사례는 모두 5일이었습니다. 우리 현장의 문제를 과제로 삼기 때문에 일하는 자리에서 진행합니다.</p></div></details>
   <details class="fd"><summary><span class="fd-t">왜 한 해 10곳만 받나요?</span><i aria-hidden="true"></i></summary><div class="fd-body"><p>과정 개발부터 훈련 강의, 결과보고서까지 직접 하기 때문입니다. 접수 순서대로 받습니다.</p></div></details>
   <details class="fd"><summary><span class="fd-t">접수하면 다음은 무엇인가요?</span><i aria-hidden="true"></i></summary><div class="fd-body"><p>적어 주신 번호로 직접 전화드려 참여 가능 여부부터 알려 드립니다.</p></div></details>
   </div>
@@ -410,12 +429,13 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
   <div class="app">
     <div>
       <h2>접수하면 무엇부터 하나요?</h2>
+      <p class="now1">올해 신청 가능 여부와 일정은 접수 뒤 전화로 알려 드립니다.</p>
       <ol class="stp">
         <li><i>1</i><b>접수</b><span>회사명과 연락처를 남깁니다</span></li>
         <li><i>2</i><b>전화</b><span>참여 가능 여부부터 알려 드립니다</span></li>
-        <li><i>3</i><b>진단</b><span>기초진단·이음컨설팅을 준비합니다</span></li>
+        <li><i>3</i><b>진단</b><span>공단의 기초진단·이음컨설팅을 준비합니다</span></li>
       </ol>
-      <div class="seats"><div class="boxes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p><b>한 해 10개 기업까지, 접수 순서대로 받습니다.</b></p></div>
+      <div class="seats"><div class="boxes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p><b>한 해 10개 기업까지, 접수 순서대로 받습니다.</b><br>칸은 한 해에 받는 수이고, 남은 자리 수가 아닙니다.</p></div>
       <p class="tel">전화로 먼저 물어보셔도 됩니다. 박찬영<a href="tel:010-9806-0422">010-9806-0422</a></p>
     </div>
     <div class="fbox">
@@ -432,7 +452,8 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
       <label>메일<input name="email" type="email" maxlength="120" autocomplete="email"></label>
       <label>하고 싶은 말<textarea name="memo" maxlength="1500" placeholder="훈련하고 싶은 직무, 원하는 시기 등"></textarea></label>
       <div class="hp" aria-hidden="true"><label>비워 두세요<input name="hp" tabindex="-1" autocomplete="off"></label></div>
-      <label class="agree"><input type="checkbox" id="ok"> 상담을 위해 회사명·담당자·연락처·메일을 받는 데 동의합니다. 요청하시면 지웁니다.</label>
+      <label class="agree"><input type="checkbox" id="ok"> <span>상담 연락을 위해 회사명·담당자·연락처·업종·근로자 수·메일·하고 싶은 말을 주식회사 운휴원이 받는 데 동의합니다.</span></label>
+      <p class="agx">요청하시면 지웁니다. 동의하지 않으셔도 되지만, 그러면 접수가 되지 않습니다.<br>적으신 내용은 대표에게 텔레그램 알림으로 전달됩니다. 되풀이 접수를 막기 위해 접속 주소를 다른 값으로 바꾸어 함께 저장합니다.</p>
       <button id="go" type="submit">접수하기</button>
       <div class="msg" id="msg" role="status" aria-live="polite"></div>
     </form>
@@ -444,6 +465,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
 <footer class="foot">
   <div class="fl"><a href="../">집지니 홈</a><a href="../about.html">회사소개</a><a href="../faq.html">집지니 자주 묻는 질문</a><a href="../privacy.html">개인정보 처리방침</a></div>
   <p>© 2026 집지니. 서울, 경기, 인천. 대표 박찬영, 사업자등록번호 874-10-00088</p>
+  <p>체계적 현장훈련 컨설팅은 주식회사 운휴원이 합니다.</p>
 </footer>
 <script>
 /* 1분 확인 · 훈련비 계산 — 화면 안에서만 돌고 아무것도 보내지 않는다 */
@@ -460,7 +482,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
         $('chkBar').style.width = n * 25 + '%';
         $('chkRes').classList.toggle('ok', ok);
         $('chkGo').hidden = !(ok || no);
-        $('chkTxt').textContent = ok ? '접수하시면 참여 가능 여부를 전화로 확정해 드립니다.'
+        $('chkTxt').textContent = ok ? '접수하시면 참여 가능 여부를 전화로 알려 드립니다.'
           : no ? "전화로 함께 확인해 드립니다. 접수 때 '하고 싶은 말'에 적어 주세요."
           : '질문이 ' + (4 - n) + '개 남았습니다.';
       });
@@ -501,17 +523,5 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
   });
 })();
 </script>
-<!--SITENAV--><style>.jj-map{max-width:900px;margin:32px auto 0;padding:22px 16px 26px;border-top:1px solid #1C1F1B;font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1C1F1B;word-break:keep-all;line-height:1.7}.jj-map .ttl{font-size:15px;font-weight:700;color:#1C1F1B;margin-bottom:14px}.jj-map .grp{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:8px 0;border-top:1px solid #DCDFD8;font-size:15px}.jj-map .grp b{min-width:84px;color:#6B7067;font-weight:600;font-size:14px}.jj-map .grp a{display:inline-block;padding:2px 0;color:#1C1F1B;text-decoration:underline;text-decoration-color:#C9CDC4;text-underline-offset:3px;font-size:15px;font-weight:400}.jj-map .grp a:hover{color:#1F5E2E;text-decoration-color:#1F5E2E}.jj-map .grp a[aria-current=page]{color:#1F5E2E;font-weight:700;text-decoration:none}.jj-map .grp a[aria-current=page]::after{content:" (지금 보는 쪽)";font-size:13px;font-weight:400;color:#6B7067}.jj-map .ft{font-size:14px;color:#6B7067;margin-top:14px;padding-top:12px;border-top:1px solid #DCDFD8;line-height:1.8}.jj-where{max-width:1200px;margin:0 auto;padding:8px 16px;font-size:14px;color:#2a2a2a;background:#fff;border-bottom:1px solid #DCDFD8;display:flex;gap:6px;align-items:center;flex-wrap:wrap;word-break:keep-all}.jj-where a{color:#1F5E2E;text-decoration:none;font-weight:600}.jj-where .now{color:#1C1F1B;font-weight:700;font-size:14px}.nav-item.is-current>.nav-top{color:#1e4d3a!important;font-weight:800!important;box-shadow:inset 0 -3px 0 #1e4d3a}.nav-dropdown a.is-current{background:#e6efe9!important;color:#1e4d3a!important;font-weight:700!important}@media(max-width:640px){.jj-map .grp b{min-width:100%}}</style><div class="jj-map"><div class="ttl">집지니 사이트 지도</div><div class="grp"><b>시작하기</b><a href="../index.html">홈</a><a href="../self-interior-agency.html">셀인대행이란</a><a href="../request.html">무료 견적 신청</a><a href="../prepare.html">사전 준비</a></div><div class="grp"><b>집지니 CAD</b><a href="../cad.html">집지니 CAD — 무료 공사 계획 도면</a></div><div class="grp"><b>현장 도구</b><a href="../pro/">현장 도구 전체</a><a href="../pro/daily/">작업일보</a><a href="../pro/photo/">사진대지</a><a href="../pro/plan/">공정표 작성기</a><a href="../calc/">물량 계산</a><a href="../pro/terms/">현장 용어</a></div><div class="grp"><b>샘플실</b><a href="../showroom.html">가양동 샘플실 · 상담 예약</a></div><div class="grp"><b>진행 방식</b><a href="../workflow.html">진행 방식 8단계</a><a href="../interior-coordinator.html">코디네이터란</a></div><div class="grp"><b>가격·견적</b><a href="../pricing.html">가격·코디비</a><a href="../interior-price-table.html">실견적 시세표</a><a href="../cases/">견적 사례</a><a href="../portfolio/">시공 사진</a><a href="../py/">평형별 비용</a><a href="../trade/">공종별 비용</a></div><div class="grp"><b>가이드</b><a href="../banself-interior.html">반셀프 코디</a><a href="../jikyoung-interior.html">직영 인테리어</a><a href="../interior-margin-30.html">마진 30%</a><a href="../interior-estimate-compare.html">견적서 비교</a><a href="../apt-olsuri-cost.html">32평 올수리</a><a href="../bathroom-remodel-cost.html">욕실 리모델링</a><a href="../interior-scam-types.html">사기 유형</a></div><div class="grp"><b>회사</b><a href="../about.html">회사소개</a><a href="../faq.html">자주 묻는 질문</a><a href="../ai-answers.html">AI에게 물어볼 때</a><a href="../sitemap.html">사이트 지도</a></div><div class="ft">서울·경기·인천 수도권 전역 · 자재상·기술자 직거래 · 정찰제 코디비 · 부가세 10% 별도<br>샘플실: <a href="../showroom.html" style="color:#1F5E2E;font-weight:600">서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 (가양동)</a> · 상담 예약 010-9806-0422</div></div><script>(function(){try{
-var here=location.pathname.replace(/\/index\.html$/,"/");
-var norm=function(h){var a=document.createElement("a");a.href=h;return a.pathname.replace(/\/index\.html$/,"/");};
-var isCur=function(h){var p=norm(h);return p===here||(p!=="/"&&p.slice(-1)==="/"&&here.indexOf(p)===0);};
-var map=document.querySelector(".jj-map"),curName="",grpName="";
-if(map){map.querySelectorAll(".grp").forEach(function(g){g.querySelectorAll("a").forEach(function(a){if(isCur(a.getAttribute("href"))){a.setAttribute("aria-current","page");if(!curName){curName=a.textContent;var b=g.querySelector("b");grpName=b?b.textContent.replace(/\s*[·:]\s*$/,""):"";}}});});}
-document.querySelectorAll(".nav-item").forEach(function(it){var top=it.querySelector(".nav-top"),hit=false;it.querySelectorAll("a").forEach(function(a){var h=a.getAttribute("href")||"";if(h.indexOf("http")===0)return;if(norm(h)===here){hit=true;if(a!==top)a.classList.add("is-current");}});it.classList.remove("active");if(hit)it.classList.add("is-current");});
-if(here!=="/"&&!document.querySelector(".jj-where")){var ttl=curName||(document.title.split(/[|—–]/)[0]||"").trim();var up=location.pathname.split("/").length>2?"../":"";
-var bar=document.createElement("div");bar.className="jj-where";bar.innerHTML='<a hr'+'ef="'+up+'index.html">홈</a><span>›</span>'+(grpName?'<span>'+grpName+'</span><span>›</span>':'')+'<span class="now">지금 보는 쪽 · '+ttl+'</span>';
-var hdr=document.querySelector("header, .site-header, nav.site-nav, .navbar, .nav");if(hdr)hdr.insertAdjacentElement("afterend",bar);else document.body.insertBefore(bar,document.body.firstChild);}
-}catch(e){}})();</script><!--/SITENAV-->
-<script src="../assets/chatbot.js" defer></script>
 </body>
 </html>
