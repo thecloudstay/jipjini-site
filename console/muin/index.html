@@ -55,7 +55,10 @@
   .sec-h h2{font-size:14px;font-weight:600;margin:0;letter-spacing:-.2px}
   .sec-h .cnt{font-size:12px;color:var(--pencil2);font-variant-numeric:tabular-nums}
   /* 객실 격자 */
-  .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+  .rooms{display:block}
+  .fhead{font-size:12.5px;font-weight:600;color:var(--pencil);margin:16px 2px 8px;padding-bottom:5px;border-bottom:1px solid var(--rule)}
+  .fhead:first-child{margin-top:2px}
+  .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
   .room{position:relative;overflow:hidden;border:1px solid var(--rule);border-radius:var(--radius);padding:15px 11px 12px;cursor:pointer;background:var(--paper);
         transition:border-color .12s ease,box-shadow .12s ease}
   .room .rbar{position:absolute;left:0;right:0;top:0;height:4px}
@@ -174,7 +177,7 @@
     input,select{font-size:16px}
     .bar{flex-wrap:wrap} .bar #q{order:5;flex:1 1 100%}
     .bar button{padding:9px 13px;font-size:13.5px}
-    .rooms{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .fgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
     .room{padding:11px 9px} .room .no{font-size:18px}
     .grid3>div:has(input[type=datetime-local]){grid-column:span 2}
     .quick .btn{padding:9px 11px}
@@ -439,37 +442,47 @@ function nextOf(r,a){
 }
 function roomState(r,a){
   if(a&&a.status==="checked_in"){ if(new Date(a.end_at).getTime()<Date.now()) return "expired"; return a.stay_type==="dayuse"?"dayuse":"stay"; }
-  if(r.housekeeping==="dirty") return "cleaning";   // 체크아웃 후 청소가 예약보다 우선 — 치워야 다음 손님 받음
-  if(a) return "booked";
+  if(r.housekeeping==="dirty") return "cleaning";   // 체크아웃 후 청소가 우선 — 치워야 다음 손님 받음
   if(r.sale_off) return "off";
-  return "vacant";
+  return "vacant";   // 예약만 있고 아직 입실 전이면 공실(예약가능) — 벤디트식
 }
 function kpi(cls,k,v){ return `<div class="kpi ${cls}"><div class="k">${k}</div><div class="v">${v}</div></div>`; }
 
 // ── 객실 격자 + 요약 ──
+function floorOf(rno){ const m=String(rno).match(/^(\d)/); return m?m[1]:"기타"; }
 function drawRooms(){
-  const box=$("rooms"); box.innerHTML=""; const c={vacant:0,stay:0,dayuse:0,booked:0,cleaning:0,expired:0,off:0};
+  const box=$("rooms"); box.innerHTML=""; const c={}; let upc=0;
   const cur={}, changes=[];
-  B.rooms.forEach(r=>{
-    const a=activeOf(r), st=roomState(r,a), nx=nextOf(r,a); c[st]++;
-    cur[r.unit_id]=st;
-    if(PREVST && PREVST[r.unit_id] && PREVST[r.unit_id]!==st && SAY[st]) changes.push(`${r.room_no}호 ${SAY[st]}`);
-    const d=document.createElement("div"); d.className="room "+st;
-    d.innerHTML=`<div class="rbar" style="background:${BAR[st]||'#DDE1E6'}"></div>
-      <div class="no">${esc(r.room_no)}</div><div class="ty">${esc(r.type||"타입 미지정")}</div>
-      <div class="st">${STNAME[st]}</div>
-      ${a?`<div class="gu">${esc(a.name||"이름 없음")} · ~${hhmm(a.end_at)}</div>`:""}
-      ${!a&&nx?`<div class="nx">다음 ${hhmm(nx.start_at)}</div>`:""}
-      ${!a&&SUB[st]?`<div class="sub">${SUB[st]}</div>`:""}
-      ${r.has_key?"":`<div class="nokey">키 미등록</div>`}
-      ${r.memo?`<div class="memo" title="${esc(r.memo)}">${esc(r.memo)}</div>`:""}`;
-    d.onclick=()=>openRoom(r,a,st,nx); box.appendChild(d);
+  const floors={}; B.rooms.forEach(r=>{ const f=floorOf(r.room_no); (floors[f]=floors[f]||[]).push(r); });
+  const order=Object.keys(floors).sort((a,b)=>{ const na=/^\d$/.test(a),nb=/^\d$/.test(b);
+    if(na&&nb) return Number(b)-Number(a); if(na) return -1; if(nb) return 1; return a<b?-1:1; });
+  order.forEach(f=>{
+    const head=document.createElement("div"); head.className="fhead"; head.textContent=(/^\d$/.test(f)?f+"층":f); box.appendChild(head);
+    const grid=document.createElement("div"); grid.className="fgrid"; box.appendChild(grid);
+    floors[f].forEach(r=>{
+      const a=activeOf(r), st=roomState(r,a), nx=nextOf(r,a); c[st]=(c[st]||0)+1;
+      const occ=(a&&a.status==="checked_in")?a:null;
+      const up=occ?nx:a;  // 입실 전이면 a가 곧 다음 예약
+      if(up&&!occ) upc++;
+      cur[r.unit_id]=st;
+      if(PREVST && PREVST[r.unit_id] && PREVST[r.unit_id]!==st && SAY[st]) changes.push(`${r.room_no}호 ${SAY[st]}`);
+      const d=document.createElement("div"); d.className="room "+st;
+      d.innerHTML=`<div class="rbar" style="background:${BAR[st]||'#DDE1E6'}"></div>
+        <div class="no">${esc(r.room_no)}</div><div class="ty">${esc(r.type||"타입 미지정")}</div>
+        <div class="st">${STNAME[st]}</div>
+        ${occ?`<div class="gu">${esc(occ.name||"이름 없음")} · ~${hhmm(occ.end_at)}</div>`:""}
+        ${!occ&&up?`<div class="nx">다음 예약 ${hhmm(up.start_at)}</div>`:""}
+        ${!occ&&SUB[st]?`<div class="sub">${SUB[st]}</div>`:""}
+        ${r.has_key?"":`<div class="nokey">키 미등록</div>`}
+        ${r.memo?`<div class="memo" title="${esc(r.memo)}">${esc(r.memo)}</div>`:""}`;
+      d.onclick=()=>openRoom(r,a,st,nx); grid.appendChild(d);
+    });
   });
   if(PREVST){ changes.slice(0,6).forEach(speak); } // 첫 로드는 안내 안 함
   PREVST=cur;
-  $("roomCnt").textContent=`${B.rooms.length}실 · 판매 중지 ${c.off}`;
-  $("kpis").innerHTML=kpi("vacant","공실",c.vacant)+kpi("stay","숙박",c.stay)+kpi("dayuse","대실",c.dayuse)+
-    kpi("clean","오늘 예약",c.booked)+kpi("clean","청소지시",c.cleaning)+kpi("exp","이용만료",c.expired)+
+  $("roomCnt").textContent=`${B.rooms.length}실 · 판매 중지 ${c.off||0}`;
+  $("kpis").innerHTML=kpi("vacant","공실",c.vacant||0)+kpi("stay","숙박",c.stay||0)+kpi("dayuse","대실",c.dayuse||0)+
+    kpi("clean","오늘 예약",upc)+kpi("clean","청소지시",c.cleaning||0)+kpi("exp","이용만료",c.expired||0)+
     `<div class="kpi rev"><div class="k">오늘 매출</div><div class="v">${won(B.revenue_today)}</div></div>`;
 }
 
