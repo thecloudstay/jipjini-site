@@ -424,9 +424,9 @@ function nextOf(r,a){
 }
 function roomState(r,a){
   if(a&&a.status==="checked_in"){ if(new Date(a.end_at).getTime()<Date.now()) return "expired"; return a.stay_type==="dayuse"?"dayuse":"stay"; }
+  if(r.housekeeping==="dirty") return "cleaning";   // 체크아웃 후 청소가 예약보다 우선 — 치워야 다음 손님 받음
   if(a) return "booked";
   if(r.sale_off) return "off";
-  if(r.housekeeping==="dirty") return "cleaning";
   return "vacant";
 }
 function kpi(cls,k,v){ return `<div class="kpi ${cls}"><div class="k">${k}</div><div class="v">${v}</div></div>`; }
@@ -463,7 +463,7 @@ function openRoom(r,a,st,nx){
   const close=()=>$("modal").classList.add("hide");
   if(a) add("예약 상세·수정",()=>{ close(); openBooking(a); });
   if(a&&a.status==="booked") add("체크인 처리",()=>setStatus(a.id,"checked_in",$("mMsg")));
-  if(a&&a.status==="checked_in") add("체크아웃(공실 처리)",()=>setStatus(a.id,"checked_out",$("mMsg")),"ghost");
+  if(a&&a.status==="checked_in") add("체크아웃 (→ 청소 대기)",()=>setStatus(a.id,"checked_out",$("mMsg")),"ghost");
   add(r.has_key?`카드 발급 (${r.room_no}호)`:"카드 발급(키 미등록)",()=>issueCard(r.room_no,$("mMsg")),a?"ghost":"");
   add("이 방에 예약 추가",()=>{ close(); prefill(r.room_no,null); },"ghost");
   if(!a){
