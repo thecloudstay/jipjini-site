@@ -117,6 +117,11 @@
   .gate h2{font-size:16px;margin:0 0 6px} .gate p{font-size:13px;color:var(--pencil);margin:0 0 20px;line-height:1.7}
   .gate input{text-align:center;font-size:22px;letter-spacing:8px}
   .gate .btn{width:100%;margin-top:16px;padding:13px}
+  .kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .kpad button{font-size:22px;padding:16px 0;border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);color:var(--ink);font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  .kpad button:active{background:var(--wash)}
+  .kpad button.go{background:#1F5E2E;color:#fff;border-color:#1F5E2E;font-size:17px;font-weight:600}
+  .kpad button[data-k=del]{font-size:16px;color:var(--pencil)}
   .hide{display:none!important}
   .modal{position:fixed;inset:0;background:rgba(20,22,19,.4);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
   .modal .card{background:var(--paper);border-radius:var(--radius);max-width:420px;width:100%;padding:22px 20px;border:1px solid var(--rule)}
@@ -206,8 +211,14 @@
   <svg class="ico" style="width:28px;height:28px;color:var(--pencil2);margin:0 auto 12px;display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
   <h2>석모점 관제</h2>
   <p>관리자 패스코드를 입력하세요.<br>독립 콘솔 — 벤디트를 거치지 않습니다.</p>
-  <input id="pin" type="password" maxlength="40" autocomplete="off" placeholder="패스코드">
-  <button class="btn" id="pinBtn">들어가기</button>
+  <input id="pin" type="password" maxlength="40" autocomplete="off" placeholder="패스코드" readonly>
+  <div class="kpad" id="kpad">
+    <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+    <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+    <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+    <button type="button" data-k="del">지움</button><button type="button">0</button>
+    <button type="button" class="go" id="pinBtn" data-k="go">들어가기</button>
+  </div>
   <div class="msg bad" id="pinMsg"></div>
 </div>
 
@@ -359,6 +370,16 @@ async function enter(){
 }
 $("pinBtn").onclick=enter;
 $("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") enter(); });
+// 터치 숫자판(키오스크엔 키보드 없음)
+$("kpad").addEventListener("click",e=>{
+  const b=e.target; if(b.tagName!=="BUTTON") return;
+  const k=b.getAttribute("data-k");
+  if(k==="go") return;                 // id=pinBtn onclick이 처리
+  if(k==="del"){ $("pin").value=$("pin").value.slice(0,-1); return; }
+  if($("pin").value.length<40) $("pin").value+=b.textContent;
+});
+// 키오스크 관리자 화면에서 넘겨준 패스코드로 자동 로그인(두 번 입력 제거)
+(function(){ try{ const hp=sessionStorage.getItem("muin_pin"); if(hp){ sessionStorage.removeItem("muin_pin"); $("pin").value=hp; enter(); } }catch(e){} })();
 $("lockBtn").onclick=()=>{ PIN=""; B=null; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
 
 // ── 데이터 ──

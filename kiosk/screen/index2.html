@@ -368,7 +368,7 @@
     $("agMsg").textContent=""; $("agGo").disabled=true;
     rpc("admin_rooms",{p_pin:p})
       .then(function(rows){
-        if(Array.isArray(rows)&&rows.length){ location.href="/console/muin/index.html"; }
+        if(Array.isArray(rows)&&rows.length){ try{ sessionStorage.setItem("muin_pin", p); }catch(e){} location.href="/console/muin/index.html"; }
         else { $("agMsg").textContent="패스코드가 올바르지 않습니다."; }
       })
       .catch(function(err){
