@@ -238,6 +238,7 @@
     <span class="sp"></span>
     <input id="q" type="search" placeholder="이름·전화·방·예약번호·차량 검색" autocomplete="off">
     <button id="refreshBtn">새로고침</button>
+    <button id="toKioskBtn">키오스크로</button>
     <button id="lockBtn">잠금</button>
   </div>
 
@@ -385,6 +386,7 @@ $("kpad").addEventListener("click",e=>{
 // 키오스크 관리자 화면에서 넘겨준 패스코드로 자동 로그인(두 번 입력 제거)
 (function(){ try{ const hp=sessionStorage.getItem("muin_pin"); if(hp){ sessionStorage.removeItem("muin_pin"); $("pin").value=hp; enter(); } }catch(e){} })();
 $("lockBtn").onclick=()=>{ PIN=""; B=null; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
+$("toKioskBtn").onclick=()=>{ location.href="/kiosk/screen/index2.html"; };
 // 상단 「오늘 고객 추가」 — 예약추가 폼을 오늘·바로 입실로 세팅
 $("quickAddBtn").onclick=()=>{ setForm("nb",null); $("nbNow").checked=true; say($("nbMsg"),"",""); $("nbSec").scrollIntoView({behavior:"smooth",block:"start"}); setTimeout(()=>$("nbName").focus(),400); };
 
