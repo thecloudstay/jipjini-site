@@ -2,3 +2,7 @@ name = "jipjini-kakao"
 main = "worker.js"
 compatibility_date = "2026-09-01"
 workers_dev = true
+
+# 2026-12-23 워커 기록 켜기(클라우드플레어 화면 → jipjini-kakao → Logs). 고객 말은 찍지 않는다.
+[observability]
+enabled = true
