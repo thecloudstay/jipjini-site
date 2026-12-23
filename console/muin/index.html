@@ -31,6 +31,8 @@
   header .ico{width:24px;height:24px;color:var(--g);flex:none}
   header h1{font-size:19px;font-weight:700;margin:0;letter-spacing:-.4px;line-height:1.2}
   header .loc{font-size:12.5px;color:var(--pencil)}
+  .quickadd{display:block;width:100%;margin:0 0 14px;padding:16px;font-size:17px;font-weight:700;background:#1F5E2E;color:#fff;border:none;border-radius:var(--radius);font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
+  .quickadd:active{background:#17481f}
   .bar{display:flex;align-items:center;gap:9px;padding:10px 13px;margin:0 0 16px;background:var(--paper);
        border:1px solid var(--rule);border-radius:var(--radius);font-size:13px;color:var(--ink2)}
   .dot{width:9px;height:9px;border-radius:999px;background:var(--pencil2);flex:none}
@@ -229,6 +231,8 @@
     <div><h1>석모점 관제</h1><div class="loc">운휴원 · 독립 콘솔(벤디트 미경유)</div></div>
   </header>
 
+  <button id="quickAddBtn" class="quickadd">＋ 오늘 고객 추가</button>
+
   <div class="bar">
     <span class="dot" id="brDot"></span><span id="brTxt">발급 에이전트 확인 중</span>
     <span class="sp"></span>
@@ -381,6 +385,8 @@ $("kpad").addEventListener("click",e=>{
 // 키오스크 관리자 화면에서 넘겨준 패스코드로 자동 로그인(두 번 입력 제거)
 (function(){ try{ const hp=sessionStorage.getItem("muin_pin"); if(hp){ sessionStorage.removeItem("muin_pin"); $("pin").value=hp; enter(); } }catch(e){} })();
 $("lockBtn").onclick=()=>{ PIN=""; B=null; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
+// 상단 「오늘 고객 추가」 — 예약추가 폼을 오늘·바로 입실로 세팅
+$("quickAddBtn").onclick=()=>{ setForm("nb",null); $("nbNow").checked=true; say($("nbMsg"),"",""); $("nbSec").scrollIntoView({behavior:"smooth",block:"start"}); setTimeout(()=>$("nbName").focus(),400); };
 
 // ── 데이터 ──
 async function loadAll(){
