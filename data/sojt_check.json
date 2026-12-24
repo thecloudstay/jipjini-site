@@ -1,9 +1,9 @@
 {
  "저장소": {
   "본 곳": "저장소 sojt/index.html",
-  "때": "2026-12-24 17:47",
+  "때": "2026-12-24 17:56",
   "돌린 곳": "깃허브 실행기",
-  "커밋": "a0724ee9fa",
+  "커밋": "ca2bbb42b4",
   "판정": "통과",
   "해야 할 검사": 46,
   "검사": 46,
@@ -153,7 +153,7 @@
    {
     "이름": "단원 9개와 제목",
     "통과": true,
-    "근거": "첫 화면 + check money todo when why cases faq apply",
+    "근거": "첫 화면 + money check todo when why cases faq apply",
     "고칠 자리": "sojt/index.html section h2",
     "묻지않고_고침": false
    },
@@ -336,9 +336,9 @@
  },
  "실제 주소": {
   "본 곳": "https://jipjini.com/sojt/",
-  "때": "2026-12-24 17:47",
+  "때": "2026-12-24 17:56",
   "돌린 곳": "깃허브 실행기",
-  "커밋": "a0724ee9fa",
+  "커밋": "ca2bbb42b4",
   "판정": "통과",
   "해야 할 검사": 48,
   "검사": 48,
@@ -502,7 +502,7 @@
    {
     "이름": "단원 9개와 제목",
     "통과": true,
-    "근거": "첫 화면 + check money todo when why cases faq apply",
+    "근거": "첫 화면 + money check todo when why cases faq apply",
     "고칠 자리": "sojt/index.html section h2",
     "묻지않고_고침": false
    },
