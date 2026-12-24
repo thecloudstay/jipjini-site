@@ -259,8 +259,8 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
 <header class="top">
   <a href="../" class="brand"><span class="mark">집</span>집지니<small class="btag">체계적 현장훈련</small></a>
   <nav class="links" aria-label="이 쪽의 단원">
-    <a href="#check">되는지</a>
     <a href="#money">지원금</a>
+    <a href="#check">되는지</a>
     <a href="#todo">할 일</a>
     <a href="#when">기한</a>
     <a href="#cases">사례</a>
@@ -276,7 +276,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
     <h1>현장의 문제,<br><span class="fnb">저희가 책임집니다.</span></h1>
     <p>불량, 재작업, 사람이 나가면 사라지는 노하우.<br>우리 현장의 문제를 과제로 삼아 함께 푸는 훈련입니다.<br>고용노동부가 비용을 대고, <span class="fnb">한국산업인력공단이 운영합니다.</span></p>
     <p class="free">회사가 저희에게 내는 비용은 없습니다.</p>
-    <p class="hb"><a class="btn" href="#check">우리 회사가 되는지 1분 확인</a><a class="btn ghost" href="#apply">바로 접수</a></p>
+    <p class="hb"><a class="btn" href="#money">우리 회사 훈련비 계산하기</a><a class="btn ghost" href="#check">되는지 1분 확인</a></p>
     <p class="who">과정 개발과 강의는 강사 박찬영이 직접 합니다. <a href="#teacher">강사 소개</a><br>박찬영은 이 사이트를 운영하는 집지니의 대표입니다.</p>
   </div>
   <div class="three fnum">
@@ -285,15 +285,46 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
     <div><em>한 해 15곳</em><b>접수 순서대로</b><span>과정 개발부터 결과 보고까지 직접 돕습니다</span></div>
   </div>
   <ol class="pipe go5" aria-label="이 쪽에서 볼 것">
-    <li><a href="#check"><b>되는지</b><span>질문 네 개</span></a></li>
     <li><a href="#money"><b>얼마</b><span>훈련비 계산</span></a></li>
+    <li><a href="#check"><b>되는지</b><span>질문 네 개</span></a></li>
     <li><a href="#todo"><b>할 일</b><span>회사와 강사 나눔표</span></a></li>
     <li><a href="#when"><b>기한</b><span>신청부터 지원금까지</span></a></li>
     <li><a href="#apply"><b>접수</b><span>회사명과 연락처</span></a></li>
   </ol>
 </div>
 
-<!-- ② 되는지 -->
+<!-- ② 얼마 -->
+<section id="money">
+  <h2>얼마를 받나요?</h2>
+  <p class="sub">우리 회사에 맞게 인원과 단가를 바꿔 보세요. 처음 값은 품질관리 직종 예시입니다.</p>
+  <p class="free">회사가 저희에게 내는 비용은 없습니다.</p>
+  <div class="f1">
+  <div class="fgrid">
+    <div>
+      <div class="ctl"><div class="t"><span class="lb">훈련 시간<small>5일 과정으로 고정</small></span><b id="cHv">34시간</b></div><input type="hidden" id="cH" min="34" max="34" value="34"></div>
+      <div class="ctl"><div class="t"><label for="cN">훈련생 수<small>10명 이내, 상시근로자의 50%까지</small></label><b id="cNv">4명</b></div><input type="range" id="cN" min="1" max="10" value="4"></div>
+      <div class="ctl"><div class="t"><label for="cP">시간당 단가<small>품질관리 예시</small></label><span class="in"><input type="number" id="cP" min="0" max="100000" step="10" value="7170" inputmode="numeric">원</span></div></div>
+    </div>
+    <div class="cost">
+      <div class="lab">체계적 현장훈련 훈련비</div>
+      <p class="fbig fnum" id="cT">약 292<small>만 원</small></p>
+      <p class="rng fnum" id="cF">7,170원 × 34시간 × 4명 × 3배</p>
+      <p class="lim">예시입니다. 실제 지원은 회사가 낸 고용보험료로 정해지는 한도(최소 500만 원) 안에서 받습니다.</p>
+      <ul class="bars">
+        <li><div class="t"><span>일반 훈련비 (1배)</span><b class="fnum" id="c1">975,120원</b></div><div class="b"><i id="b1" style="width:33.33%"></i></div></li>
+        <li class="is-me"><div class="t"><span>체계적 현장훈련 (3배)</span><b class="fnum" id="c3">2,925,360원</b></div><div class="b"><i id="b3" style="width:100%"></i></div></li>
+      </ul>
+    </div>
+  </div>
+  </div>
+  <dl class="irn" style="grid-template-columns:1fr">
+    <div><dt>작은 회사도 한 해 훈련비 한도</dt><dd class="num">최소 500<small>만&nbsp;원</small></dd></div>
+  </dl>
+  <p class="note">실제로 받는 돈은 위에서 계산한 훈련비이고, 한도를 넘을 수는 없습니다.<br>고용보험료를 적게 내는 회사도 한도는 500만 원보다 낮아지지 않습니다. 같은 해 다른 훈련으로 지원받은 금액은 한도에서 빠집니다.</p>
+  <p class="src">단가 7,170원은 한국산업인력공단 직종별 단가표의 품질관리 값이고, 예시입니다. 직종과 연도에 따라 달라집니다.<br>훈련생은 10명 이내, 상시근로자 수의 50%까지입니다. 훈련 시간은 34시간으로 계산합니다. 공고 기준은 4시간 이상입니다.<br>단가 칸의 끝값은 계산용 범위이고 지원 기준이 아닙니다.<br>3배는 2027년 참여기업 모집공고의 훈련비 계산식에 있는 배수입니다.<br>최소 한도 500만 원은 고용노동부 「사업주 직업능력개발훈련 지원규정」 제22조에 있습니다. 지원 제한 처분을 받은 회사는 다를 수 있습니다.</p>
+</section>
+
+<!-- ③ 되는지 -->
 <section id="check">
   <h2>우리 회사도 되나요?</h2>
   <p class="sub">네 가지만 눌러 보세요. 누른 내용은 어디에도 보내지 않습니다.</p>
@@ -320,37 +351,6 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
     </tbody>
   </table>
   <p class="src">단순 반복 직무와, 생산활동과 이어지지 않는 훈련은 지원되지 않습니다. 참여 제한 업종은 사업자등록증의 업종·업태로 봅니다.<br>한국산업인력공단 공고 제2026-221호 붙임 1 「세부 훈련직무」와 참여 제한 대상에서 옮겼습니다.</p>
-</section>
-
-<!-- ③ 얼마 -->
-<section id="money">
-  <h2>얼마를 받나요?</h2>
-  <p class="sub">우리 회사에 맞게 인원과 단가를 바꿔 보세요. 처음 값은 품질관리 직종 예시입니다.</p>
-  <p class="free">회사가 저희에게 내는 비용은 없습니다.</p>
-  <dl class="irn" style="grid-template-columns:1fr">
-    <div><dt>작은 회사도 한 해 훈련비 한도</dt><dd class="num">최소 500<small>만&nbsp;원</small></dd></div>
-  </dl>
-  <p class="note">실제로 받는 돈은 아래에서 계산한 훈련비이고, 한도를 넘을 수는 없습니다.<br>고용보험료를 적게 내는 회사도 한도는 500만 원보다 낮아지지 않습니다. 같은 해 다른 훈련으로 지원받은 금액은 한도에서 빠집니다.</p>
-  <div class="f1">
-  <div class="fgrid">
-    <div>
-      <div class="ctl"><div class="t"><span class="lb">훈련 시간<small>5일 과정으로 고정</small></span><b id="cHv">34시간</b></div><input type="hidden" id="cH" min="34" max="34" value="34"></div>
-      <div class="ctl"><div class="t"><label for="cN">훈련생 수<small>10명 이내, 상시근로자의 50%까지</small></label><b id="cNv">4명</b></div><input type="range" id="cN" min="1" max="10" value="4"></div>
-      <div class="ctl"><div class="t"><label for="cP">시간당 단가<small>품질관리 예시</small></label><span class="in"><input type="number" id="cP" min="0" max="100000" step="10" value="7170" inputmode="numeric">원</span></div></div>
-    </div>
-    <div class="cost">
-      <div class="lab">체계적 현장훈련 훈련비</div>
-      <p class="fbig fnum" id="cT">약 292<small>만 원</small></p>
-      <p class="rng fnum" id="cF">7,170원 × 34시간 × 4명 × 3배</p>
-      <p class="lim">예시입니다. 실제 지원은 회사가 낸 고용보험료로 정해지는 한도(최소 500만 원) 안에서 받습니다.</p>
-      <ul class="bars">
-        <li><div class="t"><span>일반 훈련비 (1배)</span><b class="fnum" id="c1">975,120원</b></div><div class="b"><i id="b1" style="width:33.33%"></i></div></li>
-        <li class="is-me"><div class="t"><span>체계적 현장훈련 (3배)</span><b class="fnum" id="c3">2,925,360원</b></div><div class="b"><i id="b3" style="width:100%"></i></div></li>
-      </ul>
-    </div>
-  </div>
-  </div>
-  <p class="src">단가 7,170원은 한국산업인력공단 직종별 단가표의 품질관리 값이고, 예시입니다. 직종과 연도에 따라 달라집니다.<br>훈련생은 10명 이내, 상시근로자 수의 50%까지입니다. 훈련 시간은 34시간으로 계산합니다. 공고 기준은 4시간 이상입니다.<br>단가 칸의 끝값은 계산용 범위이고 지원 기준이 아닙니다.<br>3배는 2027년 참여기업 모집공고의 훈련비 계산식에 있는 배수입니다.<br>최소 한도 500만 원은 고용노동부 「사업주 직업능력개발훈련 지원규정」 제22조에 있습니다. 지원 제한 처분을 받은 회사는 다를 수 있습니다.</p>
 </section>
 
 <!-- ④ 할 일 -->
