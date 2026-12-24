@@ -75,7 +75,7 @@ jobs:
           git config user.name "jipjini-bot"; git config user.email "thecloudstay@gmail.com"
           git add data/sojt_check.json; git diff --cached --quiet && exit 0
           git commit -q -m "S-OJT 쪽 점검 기록"
-          for i in 1 2 3; do git push && exit 0; git pull --rebase origin main; sleep 5; done
+          for i in 1 2 3; do git push && exit 0; git pull --rebase -X theirs origin main; sleep 5; done
           echo "점검 기록을 올리지 못했다"; exit 1
       - name: 실패면 실패로 끝내기
         if: always() && (steps.repo.outputs.fail == '1' || steps.live.outputs.fail == '1' || steps.brk.outputs.fail == '1')
