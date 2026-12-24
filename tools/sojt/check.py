@@ -323,6 +323,11 @@ def static(src, R, r, root_dir, remote=False):
         flex = [f(i.a["style"]) for s in root.find("div", cls="share") for i in s.find("i")]
         real = [n("회사"), n("강사")]
         bad = [f"{w} {x}, 표의 줄 수 {real}" for w, x in (("막대 위 숫자", said), ("막대 길이", flex)) if x != real]
+        wk = [[int(x) for x in re.findall(r"(\d+)시간", td.text())] for td in root.find("table", cls="wk")[0].find("td")]
+        for k, who in ((0, "강사"), (1, "사내강사")):
+            col = [sum(x) for x in wk[k::2]]
+            if sum(col[:-1]) != col[-1]: bad.append(f"시간표 {who} 합계 {col[-1]}, 날마다 더하면 {sum(col[:-1])}")
+        if sum(sum(x) for x in wk[-2:]) != R["계산기"]["기본"]["시간"]: bad.append("시간표 합계가 계산기의 훈련 시간과 다름")
         b = root.find("div", cls="boxes")
         m = re.search(r"(\d+)곳 중 (\d+)곳이 찼습니다.*?남은 자리는 (\d+)곳", root.find("div", cls="seats")[0].text(), re.S) if len(b) == 1 else None
         if not m: return bad + ["접수 자리 칸이나 「몇 곳 중 몇 곳」 문장이 없음"]
