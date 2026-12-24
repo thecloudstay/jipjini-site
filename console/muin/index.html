@@ -613,9 +613,9 @@ function drawList(){
     tr.className="clk"+(live?"":" dim");
     const stCls=o.status==="checked_in"?(o.stay_type==="dayuse"?"dayuse":"stay"):(o.status==="no_show"?"cancelled":o.status);
     let act="";
-    if(o.status==="booked") act=`<button class="btn sm" data-ci="${o.id}">체크인</button>`;
+    if(o.status==="booked") act=o.room_no?`<button class="btn sm" data-ci="${o.id}">체크인</button>`:`<span style="color:var(--pencil2);font-size:11px">방 배정 필요</span>`;
     else if(o.status==="checked_in") act=`<button class="btn sm ghost" data-co="${o.id}">체크아웃</button>`;
-    tr.innerHTML=`<td class="rm">${esc(o.room_no)}</td><td>${esc(o.name)||"-"}</td><td class="mono">${esc(tel(o.phone))}</td>
+    tr.innerHTML=`<td class="rm">${o.room_no?esc(o.room_no):'<span style="color:var(--pencil2)">미배정</span>'}</td><td>${esc(o.name)||"-"}</td><td class="mono">${esc(tel(o.phone))}</td>
       <td>${KIND[o.stay_type]||"숙박"}</td><td class="mono">${hhmm(o.start_at)}</td><td class="mono">${hhmm(o.end_at)}</td>
       <td><span class="tag ${stCls}">${STNAME[o.status==="checked_in"?stCls:o.status]||o.status}</span></td>
       <td class="mono">${won(o.amount)}</td><td class="mono">${esc(o.resno||"-")}</td><td style="text-align:right">${act}</td>`;
@@ -689,6 +689,7 @@ function roomOptions(p,keep){
   const types=[...new Set(B.rooms.map(r=>r.type).filter(Boolean))];
   ts.innerHTML=`<option value="">전체</option>`+types.map(t=>`<option>${esc(t)}</option>`).join(""); ts.value=types.includes(tv)?tv:"";
   const s=$(p+"Start").value, e=$(p+"End").value, id=FORM[p].id, sel=$(p+"Room"); sel.innerHTML="";
+  { const o=document.createElement("option"); o.value=""; o.textContent="미지정 (나중에 배정)"; sel.appendChild(o); }
   B.rooms.filter(r=>!ts.value||r.type===ts.value||r.room_no===keep).forEach(r=>{
     const busy=!!(s&&e)&&B.bookings.some(b=>b.unit_id===r.unit_id&&b.id!==id&&(b.status==="booked"||b.status==="checked_in")
       &&new Date(b.start_at)<new Date(e)&&new Date(b.end_at)>new Date(s));
@@ -698,15 +699,15 @@ function roomOptions(p,keep){
     o.textContent=r.room_no+"호"+(r.type?" · "+r.type:"")+(busy?" (예약 있음)":notReady?" (청소 전)":r.sale_off?" (판매 중지)":"");
     sel.appendChild(o);
   });
-  const ok=[...sel.options].find(o=>o.value===cur&&!o.disabled)||[...sel.options].find(o=>!o.disabled);
+  const ok=[...sel.options].find(o=>o.value===cur&&!o.disabled)||[...sel.options].find(o=>o.value&&!o.disabled)||sel.options[0];
   if(ok) sel.value=ok.value;
 }
 function setForm(p,b){
   FORM[p]={id:b?b.id:null};
-  const now=new Date(), out=new Date(now); out.setDate(out.getDate()+1); out.setHours(11,0,0,0);
+  const sd=new Date(); sd.setHours(15,0,0,0); const out=new Date(sd); out.setDate(out.getDate()+1); out.setHours(11,0,0,0); // 입실 15시·퇴실 11시 자동
   $(p+"Type").value="";
   $(p+"Kind").value=b?(b.stay_type||"stay"):"stay";
-  $(p+"Start").value=fmtLocal(b?new Date(b.start_at):now); $(p+"End").value=fmtLocal(b?new Date(b.end_at):out);
+  $(p+"Start").value=fmtLocal(b?new Date(b.start_at):sd); $(p+"End").value=fmtLocal(b?new Date(b.end_at):out);
   $(p+"Guests").value=b&&b.guests!=null?b.guests:""; $(p+"Name").value=b&&b.name||""; $(p+"Phone").value=b&&b.phone||"";
   $(p+"Car").value=b&&b.car||""; $(p+"Pay").value=b&&b.pay||""; $(p+"Amt").value=b&&b.amount!=null?b.amount:"";
   const sv=b&&b.source||"console", ss=$(p+"Src");
@@ -716,7 +717,7 @@ function setForm(p,b){
 }
 async function saveForm(p,msg,extra){
   const v=id=>$(p+id).value.trim(), s=v("Start"), e=v("End");
-  if(!v("Room")||!v("Name")||!s||!e){ say(msg,"bad","방·이름·입실·퇴실을 채워 주세요."); return null; }
+  if(!v("Name")||!s||!e){ say(msg,"bad","이름·입실·퇴실을 채워 주세요. (방은 미지정 가능)"); return null; }
   const pl=Object.assign({id:FORM[p].id,room_no:v("Room"),name:v("Name"),phone:v("Phone"),start:new Date(s).toISOString(),end:new Date(e).toISOString(),
     amount:v("Amt"),stay_type:v("Kind"),pay:v("Pay"),memo:v("Memo"),guests:v("Guests"),car:v("Car"),resno:v("Res"),source:v("Src")},extra||{});
   say(msg,"","저장 중입니다.");
@@ -732,11 +733,12 @@ function prefill(room,day){
 }
 $("nbBtn").onclick=async()=>{
   const room=$("nbRoom").value, name=$("nbName").value.trim();
-  if(room&&name&&!confirm(`${room}호 · ${KIND[$("nbKind").value]} · ${name}\n예약을 추가할까요?`)) return;
+  const rlab=room?room+"호":"방 미배정";
+  if(name&&!confirm(`${rlab} · ${KIND[$("nbKind").value]} · ${name}\n예약을 추가할까요?`)) return;
   $("nbBtn").disabled=true;
   const r=await saveForm("nb",$("nbMsg"),{checkin:$("nbNow").checked,sms:$("nbSms").checked});
   $("nbBtn").disabled=false; if(!r) return;
-  say($("nbMsg"),"ok",`${r.room_no}호 예약을 추가했습니다. 예약번호 ${r.resno}`);
+  say($("nbMsg"),"ok",`${r.room_no?r.room_no+"호":"방 미배정"} 예약을 추가했습니다. 예약번호 ${r.resno}`);
   setForm("nb",null); $("nbNow").checked=false; await loadAll(); loadLog();
   const b=B.bookings.find(x=>x.id===r.id); if(!b) return;
   openBooking(b);
@@ -749,8 +751,12 @@ async function copyText(t){ try{ await navigator.clipboard.writeText(t); return 
 function openBooking(b){
   const live=b.status==="booked"||b.status==="checked_in", msg=$("bkMsg"); say(msg,"","");
   const stName=b.status==="checked_in"?(new Date(b.end_at)<new Date()?"이용만료":KIND[b.stay_type]+" 중"):STNAME[b.status];
-  $("bkTitle").textContent=`${b.room_no}호 · ${b.name||"이름 없음"} · ${stName}`;
-  $("bkWho").textContent=`예약처 ${SRC[b.source]||b.source} · 등록 ${hhmm(b.created_at)}`;
+  $("bkTitle").textContent=`${b.room_no?b.room_no+"호":"미배정"} · ${b.name||"이름 없음"} · ${stName}`;
+  const dt=s=>{ const d=new Date(s); return (d.getMonth()+1)+"/"+d.getDate()+" "+hhmm(s); };
+  let whoTxt=`예약처 ${SRC[b.source]||b.source} · 등록 ${hhmm(b.created_at)}`;
+  if(b.checkin_at) whoTxt+=` · 실제 입실 ${dt(b.checkin_at)}`;
+  if(b.checkout_at) whoTxt+=` · 실제 퇴실 ${dt(b.checkout_at)}`;
+  $("bkWho").textContent=whoTxt;
   setForm("eb",b);
   $("ebForm").querySelectorAll("input,select,button").forEach(el=>el.disabled=!live);
   const acts=$("bkActs"); acts.innerHTML="";
@@ -759,9 +765,10 @@ function openBooking(b){
     add("변경 저장",async()=>{ const moved=$("ebRoom").value!==b.room_no; const r=await saveForm("eb",msg); if(!r) return;
       say(msg,"ok","저장했습니다."+(moved&&b.status==="checked_in"?" 방이 바뀌었으니 새 방 카드를 다시 발급해 주세요.":""));
       await loadAll(); const nb=B.bookings.find(x=>x.id===b.id); if(nb){ b=nb; $("bkTitle").textContent=`${b.room_no}호 · ${b.name||"이름 없음"} · ${stName}`; drawSms(b); } });
-    if(b.status==="booked") add("체크인 처리",()=>setStatus(b.id,"checked_in",msg));
+    if(b.status==="booked"&&b.room_no) add("체크인 처리",()=>setStatus(b.id,"checked_in",msg));
+    if(b.status==="booked"&&!b.room_no) say(msg,"","방 미배정 예약입니다 — 위에서 방을 고르고 「변경 저장」을 누르면 배정됩니다.");
     if(b.status==="checked_in") add("체크아웃",()=>setStatus(b.id,"checked_out",msg),"ghost");
-    add("카드 발급",()=>issueCard($("ebRoom").value,msg),"ghost");
+    if(b.room_no) add("카드 발급",()=>issueCard($("ebRoom").value,msg),"ghost");
     if(b.status==="booked"){ add("노쇼 처리",()=>setStatus(b.id,"no_show",msg),"red"); add("예약 취소",()=>setStatus(b.id,"cancelled",msg),"red"); }
   }
   drawSms(b);
