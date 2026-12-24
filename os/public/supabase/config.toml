@@ -1,0 +1,27 @@
+# 공개용 1판 엣지 함수 설정 — JWT 검증 여부(설계 3.2·3.4·5.6)
+#
+# 아래 네 함수는 "슈퍼베이스 사용자 토큰"이 아니라 자체 코드·토큰으로 호출자를 확인한다.
+# 그래서 관문의 JWT 검증을 끈다(verify_jwt=false). 실제 통제는 함수 안의 코드 대조·해시·호출수 제한이다.
+#   · signup / invite-accept : 아직 계정이 없는 사람이 코드로 부른다.
+#   · pair-device            : 숙소 컴퓨터가 짝짓기 코드로 부른다.
+#   · ical-export            : 에어비앤비가 주소 속 토큰으로 부른다(사용자 토큰 없음).
+#
+# org-terminate 는 "주인의 2단계(aal2) 토큰"이 꼭 있어야 하므로 JWT 검증을 켠 채로 둔다(기본값).
+#
+# 비대칭 서명키 전제(설계 ⑤): JWT 검증은 공개키(JWKS)로 한다. 공유 비밀(HS256)은 쓰지 않는다.
+# 배포 전 대시보드에서 Authentication → JWT Keys 를 비대칭(ES256/RS256)으로 바꾼다(README 2절).
+
+[functions.signup]
+verify_jwt = false
+
+[functions.invite-accept]
+verify_jwt = false
+
+[functions.pair-device]
+verify_jwt = false
+
+[functions.ical-export]
+verify_jwt = false
+
+[functions.org-terminate]
+verify_jwt = true
