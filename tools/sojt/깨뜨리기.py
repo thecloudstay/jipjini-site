@@ -192,7 +192,7 @@ def special(check, root, code):
         r = c.inspect("http://127.0.0.1:9/sojt/", R0, root); return code, r["판정"] == "없음", "판정 " + r["판정"]
     if code == "p3":
         with tempfile.TemporaryDirectory() as d:
-            f = d + "/x.html"; open(f, "w", encoding="utf-8").write(open(os.path.join(root, "sojt/index.html"), encoding="utf-8").read().replace("5일 훈련으로", "닷새 훈련으로"))
+            f = d + "/x.html"; open(f, "w", encoding="utf-8").write(open(os.path.join(root, "sojt/index.html"), encoding="utf-8").read().replace("</h1>", " 다른 글</h1>"))
             sv, u = c.serve(f, root); R1["접수_폼"]["전송_주소"] = u; r = c.inspect(u, R1, root, only_static=True); sv.shutdown()
         bad = [x["이름"] for x in r["항목"] if not x["통과"]]; return code, "저장소와 같음" in bad, ", ".join(bad[:4])
     if code == "p4":
