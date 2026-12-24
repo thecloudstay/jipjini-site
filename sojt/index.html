@@ -34,7 +34,7 @@ section .f1,section.f1{padding-left:0;padding-right:0}
 .f1 .three{margin-top:20px}
 .f1 .fh p.free,.free{margin-top:20px;font-size:17px;font-weight:600;line-height:1.7;color:var(--g)}
 .who a{color:var(--g);text-decoration:underline;text-underline-offset:3px}
-.src a{display:inline-block;padding:4px 0;color:var(--g);text-decoration:underline;text-underline-offset:3px}
+.src a,.gl a{display:inline-block;padding:4px 0;color:var(--g);text-decoration:underline;text-underline-offset:3px}
 .jh{margin-top:72px;scroll-margin-top:96px}
 .wk{width:100%;margin-top:24px;border-collapse:collapse;border-top:1px solid var(--ink);table-layout:fixed}
 .wk th,.wk td{padding:18px 16px 18px 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top;line-height:1.7;font-weight:400}
@@ -354,9 +354,9 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
 <section id="todo">
   <h2>우리가 할 일은 무엇인가요?</h2>
   <p class="sub">회사는 사람과 시간을 정하고 서류를 확인합니다.<br>강의와 서류 준비는 강사 박찬영이 맡습니다.</p>
-  <div class="share" role="img" aria-label="회사가 직접 하는 일 8가지, 강사 박찬영이 맡는 일 13가지">
-    <div class="t"><span>회사가 직접 하는 일<b>8가지</b></span><span class="me">강사 박찬영이 맡는 일<b>13가지</b></span></div>
-    <div class="b"><i style="flex:8"></i><i style="flex:13"></i></div>
+  <div class="share" role="img" aria-label="회사가 직접 하는 일 9가지, 강사 박찬영이 맡는 일 13가지">
+    <div class="t"><span>회사가 직접 하는 일<b>9가지</b></span><span class="me">강사 박찬영이 맡는 일<b>13가지</b></span></div>
+    <div class="b"><i style="flex:9"></i><i style="flex:13"></i></div>
   </div>
   <table class="ab">
     <thead><tr><th scope="col">단계</th><th scope="col">회사가 하는 일</th><th scope="col" class="now">강사 박찬영이 하는 일</th><th scope="col">기한</th></tr></thead>
@@ -364,7 +364,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
       <tr><th scope="row"><i>1</i>진단</th><td data-h="회사"><ul><li>회사 계정 만들기와 본인 확인</li></ul></td><td class="now" data-h="강사"><ul><li>HRD4U 가입 돕기</li><li>기초진단·이음컨설팅 준비</li></ul></td><td class="due" data-h="기한">신청하기 전</td></tr>
       <tr><th scope="row"><i>2</i>참여 신청</th><td data-h="회사"><ul><li>신청서 확인·서명</li></ul></td><td class="now" data-h="강사"><ul><li>참여 신청서 작성</li></ul></td><td class="due" data-h="기한">접수가 열리면 바로</td></tr>
       <tr><th scope="row"><i>3</i>선정</th><td colspan="2" class="wait">한국산업인력공단이 심사합니다. 결과를 기다리는 단계입니다.</td><td class="due" data-h="기한">근무일 10일 안</td></tr>
-      <tr><th scope="row"><i>4</i>과정 개발</th><td data-h="회사"><ul><li>훈련생과 사내강사 정하기</li><li>훈련 시간 비워 두기</li></ul></td><td class="now" data-h="강사"><ul><li>직무 분석</li><li>현장 문제를 훈련 과제로 설계</li><li>훈련시간표 작성</li></ul></td><td class="due" data-h="기한">과정 인정 신청 전까지</td></tr>
+      <tr><th scope="row"><i>4</i>과정 개발</th><td data-h="회사"><ul><li>훈련생과 사내강사 정하기</li><li>사내강사 온라인 교육 7시간</li><li>훈련 시간 비워 두기</li></ul></td><td class="now" data-h="강사"><ul><li>직무 분석</li><li>현장 문제를 훈련 과제로 설계</li><li>훈련시간표 작성</li></ul></td><td class="due" data-h="기한">과정 인정 신청 전까지</td></tr>
       <tr><th scope="row"><i>5</i>과정 인정</th><td data-h="회사"><ul><li>과정 서류 확인·서명</li></ul></td><td class="now" data-h="강사"><ul><li>과정 인정 신청</li></ul></td><td class="due" data-h="기한">훈련 5일 전까지</td></tr>
       <tr><th scope="row"><i>6</i>훈련</th><td data-h="회사"><ul><li>훈련 참석</li></ul></td><td class="now" data-h="강사"><ul><li>외부강사로 사내강사와 함께 과제 수행</li><li>과정평가</li><li>동의서·참여서약서·출석 대장 준비와 보관</li></ul></td><td class="due" data-h="기한">5일, 34시간</td></tr>
       <tr><th scope="row"><i>7</i>결과 보고</th><td data-h="회사"><ul><li>결과보고서 작성·서명 (사내강사)</li></ul></td><td class="now" data-h="강사"><ul><li>훈련일지·사진·평가 모으기</li><li>결과보고서 작성 돕기</li></ul></td><td class="due" data-h="기한">끝난 뒤 14일 안</td></tr>
@@ -374,6 +374,7 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
   <dl class="gl">
     <div><dt>HRD4U</dt><dd>한국산업인력공단의 기업 훈련 신청 사이트</dd></div>
     <div><dt>기초진단·이음컨설팅</dt><dd>회사 현황과 훈련 수요를 살펴, 맞는 훈련사업을 공단이 추천하는 단계. 여기서 S-OJT가 추천되어야 신청할 수 있습니다</dd></div>
+    <div><dt>사내강사 온라인 교육</dt><dd>과정 인정 신청 전에 마치고 수료증을 냅니다. 교육비는 없고, 한 번 마치면 기한 없이 쓸 수 있습니다. <a href="https://ojtlms.koreatech.ac.kr/" target="_blank" rel="noopener">교육 누리집</a></dd></div>
     <div><dt>과정 인정</dt><dd>만든 훈련 과정을 지원 대상으로 인정받는 절차</dd></div>
   </dl>
 </section>
