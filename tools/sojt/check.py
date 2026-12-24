@@ -321,10 +321,14 @@ def static(src, R, r, root_dir, remote=False):
         n = lambda who: sum(len(td.find("li")) for td in t.find("td") if td.a.get("data-h") == who)
         said = [f(b.text()) for s in root.find("div", cls="share") for b in s.find("b")]
         flex = [f(i.a["style"]) for s in root.find("div", cls="share") for i in s.find("i")]
-        real = [n("회사"), n("운휴원")]
+        real = [n("회사"), n("강사")]
         bad = [f"{w} {x}, 표의 줄 수 {real}" for w, x in (("막대 위 숫자", said), ("막대 길이", flex)) if x != real]
         b = root.find("div", cls="boxes")
-        return bad + ([] if len(b) == 1 and len(b[0].find("i")) == 10 else ["접수 자리 칸이 10개가 아님"])
+        m = re.search(r"(\d+)곳 중 (\d+)곳이 찼습니다.*?남은 자리는 (\d+)곳", root.find("div", cls="seats")[0].text(), re.S) if len(b) == 1 else None
+        if not m: return bad + ["접수 자리 칸이나 「몇 곳 중 몇 곳」 문장이 없음"]
+        box, want = b[0].find("i"), [int(x) for x in m.groups()]
+        got = [len(box), sum("on" in i.a.get("class", "").split() for i in box)]; got.append(got[0] - got[1])
+        return bad + ([] if got == want else [f"자리 칸(전체·찬 것·남은 것) {got}, 문장 {want}"])
     r.step("센 숫자 = 실제 개수", F + "#todo .share·table.ab, #apply .boxes", counts, "나눔 막대와 자리 칸이 실제 개수와 같음")
 
     def links():
@@ -336,6 +340,10 @@ def static(src, R, r, root_dir, remote=False):
             else:
                 p = os.path.normpath(os.path.join(root_dir, "sojt", urllib.parse.unquote(u.split("?")[0].split("#")[0])))
                 if not os.path.exists(os.path.join(p, "index.html") if u.split("?")[0].endswith("/") else p): bad.append(u)
+        if not remote:
+            want = R["바깥_파일"].get("내려받기", {})
+            now = {u: hashlib.sha256(open(os.path.join(root_dir, "sojt", u), "rb").read()).hexdigest() for u in us if u.startswith("files/") and u not in bad}
+            bad += [f"{u} 내용이 기준과 다름" for u in now if now[u] != want.get(u)] + [f"{u} 내려받기 자리가 없어짐" for u in want if u not in now]
         return bad, len(us)
     r.step("이어진 쪽·파일 있음", F + "href·src", links)
 
@@ -460,7 +468,7 @@ def dynamic(url, src, R, r, shots):
                     v = pg.evaluate("['cP','cH','cN'].map(i=>{const e=document.getElementById(i);return [+e.min,+e.max]})")
                     if v != C["눈금"]: bad.append(f"눈금 {v}, 기준 {C['눈금']}")
                 else:
-                    for i, x in (("cP", P), ("cH", h), ("cN", n)): pg.locator("#" + i).fill(str(x))
+                    for i, x in (("cP", P), ("cN", n)): pg.locator("#" + i).fill(str(x))   # 훈련 시간은 고정(숨은 칸)이라 넣지 않는다
                 one, t = P * h * n, P * h * n * C["배수"]
                 want = {"cT": f"약 {won(t // 10000)}만 원" if t >= 10000 else won(t) + "원", "cF": f"{won(P)}원 × {h}시간 × {n}명 × {C['배수']}배", "c1": won(one) + "원", "c3": won(t) + "원", "cHv": f"{h}시간", "cNv": f"{n}명"}
                 bad += [f"{P}×{h}×{n}: #{i} 화면 「{get(i)}」 식 「{w}」" for i, w in want.items() if flat(get(i)) != flat(w)]
@@ -484,7 +492,7 @@ def dynamic(url, src, R, r, shots):
             for i in range(a.count()):
                 h = a.nth(i).get_attribute("href"); pg.evaluate("scrollTo(0,0)")
                 a.nth(i).click(); pg.wait_for_timeout(80)
-                y = pg.evaluate("h=>{const s=document.querySelector(h),e=s.querySelector('h2'),b=e.getBoundingClientRect();return [b.top,document.querySelector('header').getBoundingClientRect().bottom,innerHeight,b.top-s.getBoundingClientRect().top]}", h)
+                y = pg.evaluate("h=>{const s=document.querySelector(h),e=s.querySelector('h2,h3'),b=e.getBoundingClientRect();return [b.top,document.querySelector('header').getBoundingClientRect().bottom,innerHeight,b.top-s.getBoundingClientRect().top]}", h)
                 if not (y[1] - 1 <= y[0] < y[2] * .6): bad.append(f"{i+1}번째 연결 {h}: 제목이 {round(y[0])}px 에 섬")
                 if y[3] > 300: bad.append(f"{h}: 제목이 단원 위에서 {round(y[3])}px 아래에 있음")
             return bad if a.count() else ["보이는 닻이 없음"]
