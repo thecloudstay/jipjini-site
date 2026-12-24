@@ -62,7 +62,9 @@ def main():
             for x in compare(json.loads(read(A, T + "기준.json")), json.loads(read(B, T + "기준.json")), added): bad.append(x)
             if ready: run("참고: 본 가지의 검사기·기준으로 보면(기준이 바뀌었으면 달라질 수 있음)", chk(A), "--root", B, "--base", os.path.join(B, "sojt/index.html"), soft="기준.json" in changed)
             run("새 검사기로 쪽 검사", chk(B), "--root", B, *shots)
-            run("새 깨뜨리기로 새 검사기 시험", os.path.join(B, T + "깨뜨리기.py"), "--check", chk(B), "--root", B)
+            # 글과 기준만 바뀐 요청은 시험 열두 가지만 돈다. 검사기 코드가 바뀌면 전부 돈다(전부는 일요일에도 돈다)
+            quick = [] if set(changed) - {"기준.json"} else ["--only", "p1,p2,p3,p4,r1,r2,r3,r4,n1,f2,s1,w3b"]
+            run("새 깨뜨리기로 새 검사기 시험" + (" (열두 가지)" if quick else ""), os.path.join(B, T + "깨뜨리기.py"), "--check", chk(B), "--root", B, *quick)
             if ready and "깨뜨리기.py" in changed: run("본 가지의 깨뜨리기로 새 검사기 시험", os.path.join(A, T + "깨뜨리기.py"), "--check", chk(B), "--root", B, "--loose")
     print("\n심사 " + ("막음" if bad else "통과")); [print("  " + x) for x in bad]
     return 1 if bad else 0
