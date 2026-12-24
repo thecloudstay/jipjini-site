@@ -14,7 +14,7 @@ on:
 permissions: {contents: read}
 concurrency:
   group: sojt-check-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}   # 새 변경이 오면 옛 점검을 멈춘다. 안 그러면 이미 바뀐 화면을 기다리다 헛실패한다
 jobs:
   review:
     name: 변경 요청 심사
