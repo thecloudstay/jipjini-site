@@ -327,6 +327,11 @@ def static(src, R, r, root_dir, remote=False):
         for k, who in ((0, "강사"), (1, "사내강사")):
             col = [sum(x) for x in wk[k::2]]
             if sum(col[:-1]) != col[-1]: bad.append(f"시간표 {who} 합계 {col[-1]}, 날마다 더하면 {sum(col[:-1])}")
+        T = root.find("table", cls="wk")[0]
+        if [h.text().strip() for h in T.find("thead")[0].find("th")] != ["요일", "강사 박찬영", "사내강사"]: bad.append("시간표 머리칸이 다름")
+        for td in T.find("td"):
+            h, w = re.search(r"(\d+)시간", td.text()), [f(i.a.get("style", "").replace("--w", "")) for i in td.find("i")]
+            if w and (not h or w != [int(h[1]) * 100 / 8]): bad.append(f"시간표 막대 {w}, 글 {td.text()}")
         if sum(sum(x) for x in wk[-2:]) != R["계산기"]["기본"]["시간"]: bad.append("시간표 합계가 계산기의 훈련 시간과 다름")
         b = root.find("div", cls="boxes")
         m = re.search(r"(\d+)곳 중 (\d+)곳이 찼습니다.*?남은 자리는 (\d+)곳", root.find("div", cls="seats")[0].text(), re.S) if len(b) == 1 else None
