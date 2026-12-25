@@ -169,7 +169,7 @@ kitchen(S['주방'])
 for c in S['욕실']: bath(c)
 for room, x, y in S['조명']:
     x, y = X(x), Y(y); wet = '욕실' in room; z = H-.02 if wet else H; loft('등테', [(z-.003,x,y,.062,.062,2),(z,x,y,.062,.062,2)], n=40); loft('등', [(z-.0045,x,y,.05,.05,2),(z-.003,x,y,.05,.05,2)], n=40)
-    l = bpy.data.lights.new('l', 'AREA'); l.shape = 'DISK'; l.size = .09; l.energy = 9 if wet else 11; l.color = (1,.965,.91); l.spread = math.radians(125); o = bpy.data.objects.new('l', l); o.location = (x, y, z-.012); sc.collection.objects.link(o); LAMPS.append((room, o))
+    l = bpy.data.lights.new('l', 'AREA'); l.shape = 'DISK'; l.size = .09; l.energy = 9 if wet else 11; l.color = (1,.985,.955); l.spread = math.radians(125); o = bpy.data.objects.new('l', l); o.location = (x, y, z-.012); sc.collection.objects.link(o); LAMPS.append((room, o))
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.8,.88,1,1); w.node_tree.nodes['Background'].inputs[1].default_value = .4
 for o in S['개구부']:       # 바깥 창마다 낮 빛
     if o['종류'] == '창' and o['벽'] == 'h' and o['두께'][1] >= max(ys)-1:

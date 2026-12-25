@@ -6,7 +6,7 @@
 import io, json, os, sys, time, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); CODE = os.environ.get('JJ_ART_CODE') or r'D:\art_train\코드'
 KEEP = "Keep the camera, every wall, window, door, cabinet, fixture, ceiling light, tile joint and proportion exactly where they are in <image1>. Do not mirror, widen or enlarge the room. Do not add or remove anything. No furniture, no people, no text, no logo. The floor is even in colour with no stains. The ceiling is clean white."
-HEAD = "<image1> is a lighting study of a real Korean apartment room. Turn it into a genuine photograph taken with a full-frame camera on a tripod by an interior photographer: natural exposure, neutral white balance, soft contact shadows, subtle reflections, fine real surface texture. "
+HEAD = "<image1> is a lighting study of a real Korean apartment room. Turn it into a genuine photograph taken with a full-frame camera on a tripod by an interior photographer: natural exposure, neutral daylight white balance with no orange or yellow cast, soft contact shadows, subtle reflections, fine real surface texture. "
 mm = lambda s: 'x'.join(str(int(round(v*1000))) for v in sorted(s))+' mm'
 def prompt(S, room):
     F = S['마감']; lamps = sum(1 for m in S['조명'] if m[0] == room); f, w = F['바닥']['영문'], F['벽지']['영문']; common = f"Floor: {f}. Walls and ceiling: {w}, perfectly even, no sheen, no glossy patches. "
@@ -33,6 +33,19 @@ def server(wait=240):
             except Exception: pass
         time.sleep(3)
     return None
+def run_graph(comfy, w, timeout=600):
+    """작업도를 넣고 기다린다. 서버가 도중에 꺼지면(지킴이가 다시 켤 때) 15초쯤 만에 알아채고 오류를 낸다 — comfy.run 은 제한 시간까지 기다리므로 쓰지 않음"""
+    import uuid; pid = comfy._req('/prompt', {'prompt': comfy.fill(w), 'client_id': uuid.uuid4().hex}, timeout=120)['prompt_id']; t = time.time(); lost = 0
+    while time.time()-t < timeout:
+        time.sleep(1)
+        try: h = (comfy._req('/history/'+pid, timeout=60) or {}).get(pid); lost = 0
+        except Exception:
+            lost += 1; time.sleep(2)
+            if lost >= 5: raise RuntimeError('그림 서버가 도중에 꺼짐')
+            continue
+        if h and (h.get('status') or {}).get('status_str') == 'error': raise RuntimeError('작업 오류 '+json.dumps(h['status'], ensure_ascii=False)[:250])
+        if h and h.get('outputs'): return h['outputs']
+    raise TimeoutError('제한 시간을 넘음')
 def draw(S, work, rooms, over=None, tag='', swatch=None):
     """방마다 그림 한 장. 서버가 중간에 바뀌면(지킴이가 다시 켬) 살아 있는 쪽으로 한 번 더 한다. 돌려줌: [{방, 파일, 초, 오류}]"""
     C = json.load(open(os.path.join(HERE, 'draw_config.json'), encoding='utf-8')); C.update(over or {}); out = []; sys.path.insert(0, CODE)
@@ -41,12 +54,12 @@ def draw(S, work, rooms, over=None, tag='', swatch=None):
         for turn in range(2):
             p = server()
             if not p: rec['오류'] = '그림 서버 없음'; break
-            import comfy; comfy.URL = f'http://127.0.0.1:{p}'; comfy.OUT2 = r'C:\comfy\출력2' if p == 8189 else ''
+            import comfy; comfy._info.clear(); comfy.URL = f'http://127.0.0.1:{p}'; comfy.OUT2 = r'C:\comfy\출력2' if p == 8189 else ''
             t = time.time()
             try:
-                res = comfy.run(graph(C, r, C.get('글', {}).get(r) or prompt(S, r), b+'_빛계산_블렌더.png', b+'_깊이_블렌더.png', comfy.to_input, swatch), timeout=600); from PIL import Image
+                res = run_graph(comfy, graph(C, r, C.get('글', {}).get(r) or prompt(S, r), b+'_빛계산_블렌더.png', b+'_깊이_블렌더.png', comfy.to_input, swatch)); from PIL import Image
                 f = f'{b}_완성_블렌더+큐원{tag}.png'; Image.open(comfy.out_path(res['9']['images'][0])).convert('RGB').save(f); rec.update(파일=f, 초=round(time.time()-t, 1), 입구=p); rec.pop('오류', None); break
-            except Exception as e: rec['오류'] = str(e)[:300]
+            except Exception as e: rec['오류'] = str(e)[:300]; print('[그림]', r, '다시 해 봄:' if turn == 0 else '그만둠:', rec['오류'], flush=True)
         out.append(rec); print('[그림]', json.dumps(rec, ensure_ascii=False), flush=True)
     return out
 if __name__ == '__main__':
