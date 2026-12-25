@@ -6,7 +6,7 @@ param([string]$mode='run')
 $ErrorActionPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 
-$AGENT_VERSION='2026.12.25.1'
+$AGENT_VERSION='2026.12.25.2'
 $HERE=Split-Path -Parent $PSCommandPath
 $READY=Join-Path $HERE 'agent.ready'
 
@@ -42,7 +42,8 @@ function Run-IssuerAt([string]$path,[string]$m,[string]$arg){
   $psi.FileName='powershell.exe'; $psi.Arguments=$a
   $psi.RedirectStandardOutput=$true; $psi.RedirectStandardError=$true
   $psi.UseShellExecute=$false; $psi.CreateNoWindow=$true
-  $psi.StandardOutputEncoding=[Text.Encoding]::UTF8; $psi.StandardErrorEncoding=[Text.Encoding]::UTF8
+  $__oem=try{[Text.Encoding]::GetEncoding((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Nls\CodePage' -EA Stop).OEMCP)}catch{[Text.Encoding]::GetEncoding(949)}
+  $psi.StandardOutputEncoding=$__oem; $psi.StandardErrorEncoding=$__oem
   $p=[System.Diagnostics.Process]::Start($psi)
   $sbO=New-Object System.Text.StringBuilder; $sbE=New-Object System.Text.StringBuilder
   $act={ if($EventArgs.Data -ne $null){ [void]$Event.MessageData.AppendLine($EventArgs.Data) } }
@@ -166,6 +167,12 @@ while($true){
             if(-not $ok){ if($o -match 'ISSUE_RESULT=FAIL \(([^)]+)\)'){ $errv=$matches[1] } else { $errv='issue_mismatch' } }
             Finish $cmd $ok $errv $o; Log "발급 cmd=$cmd room=$room ok=$ok"
           }
+        }
+        elseif(@('master','clean','multi') -contains $kind){
+          $o=Run-Issuer $OPMODE[$kind] $null
+          $ok=($o -match 'ISSUE_RESULT=OK'); $errv=$null
+          if(-not $ok){ if($o -match 'ISSUE_RESULT=FAIL \(([^)]+)\)'){ $errv=$matches[1] } else { $errv='issue_mismatch' } }
+          Finish $cmd $ok $errv $o; Log "카드명령 cmd=$cmd kind=$kind ok=$ok"
         }
         elseif($OPMODE.ContainsKey($kind)){
           $o=Run-Issuer $OPMODE[$kind] $null
