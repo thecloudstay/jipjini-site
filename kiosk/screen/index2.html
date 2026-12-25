@@ -521,8 +521,8 @@
   // 체크아웃: 전화 조회 화면을 체크아웃 모드로 재사용 → 조회 → 공실 처리(+키 수거 시 회수)
   // 체크아웃: 기본은 카드 삽입 자동 인식(키 수거), 안 되면 예약번호 조회로
   $("retBtn").addEventListener("click", function(){
-    if(busy) return; busy=true; coMode=true; logEvent("checkout_card_start","");
-    cardCheckout();
+    if(busy) return; coMode=true; logEvent("checkout_typed_start","");
+    startTypedCheckout();
   });
   function startTypedCheckout(){
     busy=false; resetAll(); coMode=true;
@@ -567,7 +567,8 @@
   }
   function doCheckout(){
     logEvent("checkout_start",(curRoom||"")+"호");
-    $("resultPanel").innerHTML='<div class="spin"></div><h2>체크아웃 처리 중입니다</h2><p>잠시만 기다려 주세요.</p>'; show("result");
+    $("resultPanel").innerHTML='<div class="spin"></div><h2>카드를 투입구에 넣어 주세요</h2><p>'+(curRoom||"")+'호 체크아웃 중입니다 · 카드를 넣으면 회수됩니다.</p>'; show("result");
+    speak("체크아웃합니다. 사용하신 카드를 투입구에 넣어 주세요.");
     rpc("kiosk_checkout",{p_occ:curOcc})
       .then(function(rows){ var cmd=rows&&rows[0]&&rows[0].command_id;
         if(cmd) return pollIssue(cmd).then(function(res){ return res.ok?"collected":"drop"; });
