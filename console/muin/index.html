@@ -536,8 +536,17 @@ async function enter(){
   const p=$("pin").value.trim(); if(!p) return;
   $("pinMsg").textContent=""; $("pinBtn").disabled=true;
   try{
-    B=await rpc("admin_board",{p_pin:p});
-    PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide");
+    // 세션 토큰 발급: 이후 모든 요청엔 PIN 대신 토큰을 보냄(매 요청 PIN 노출 제거).
+    // 구버전 백엔드/오류 시 PIN 그대로 폴백 → 로그인은 항상 동작.
+    let sess=p;
+    try{
+      let t=await rpc("admin_login",{p_pin:p});
+      if(Array.isArray(t)) t=t[0];
+      if(t&&typeof t==="object") t=Object.values(t)[0];
+      if(typeof t==="string"&&t.length>=32) sess=t;
+    }catch(e){}
+    B=await rpc("admin_board",{p_pin:sess});
+    PIN=sess; $("gate").classList.add("hide"); $("app").classList.remove("hide");
     setForm("nb",null); draw(); loadLog(); loadFeeds(); loadRev(); startClock();
   }catch(e){ $("pinMsg").textContent=rpcErr(e); }
   finally{ $("pinBtn").disabled=false; }
