@@ -1,0 +1,12 @@
+{
+ "설명": "그림 단계 설정 한 곳. 2026-12-25 주방 한 장으로 하나씩만 바꿔 잰 화면 밀림(평균 화소): 4걸음 가속 46.0 · 재질 견본 뺌 49.0 · 깊이 제어 뺌 63.5 · 제 그림에서 출발 47.3 · 가속+고정 학습 40.3 · 가속 빼고 25걸음+고정 학습 0.0 → 4걸음 가속 파일을 쓰지 말 것(빠르지만 화면이 왼쪽으로 밀림)",
+ "본모형": "qwen_image_2.1_int8_convrot.safetensors",
+ "글읽개": "qwen3vl_8b_int8_convrot.safetensors",
+ "그림압축": "qwen_image_2.1_vae_bf16.safetensors",
+ "학습파일": [["qwen-image-2.1-consistency.safetensors", 1.0]],
+ "제어모형": "Qwen-Image-2.1-Fun-Controlnet-Union_w4a8.safetensors",
+ "깊이세기": 0.8,
+ "걸음": 25,
+ "다시그림": 1.0,
+ "씨앗": {"거실": 72001, "주방": 72002, "욕실": 72003}
+}
