@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.23.2",
-  "sha256": "b30f9d6cab7772b74abf9692e058b3b7888d737243965ef83200c0560980a7e9",
+  "version": "2026.12.25.1",
+  "sha256": "eed2309872ec1dca7343036f538651e8f40ec7e210b85f79748cefa86f113606",
   "url": "https://jipjini.com/kiosk/agent/jjkiosk-agent.ps1",
-  "note": "UTF-8 BOM 추가 — 윈도우 파워셸5.1 CP949 파싱 깨짐 교정. 런처가 sha256 검증·되돌림."
+  "note": "발급기 자가갱신 추가 — agent_keymeta 로 열쇠 받아 issuer.enc(AES-256-CBC) 복호·sha검증·proto통과 시에만 교체(실패 시 기존 유지, .bak 백업). master 모드·체크아웃 반영. 런처가 sha256 검증·되돌림."
 }
