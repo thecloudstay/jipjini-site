@@ -1,0 +1,58 @@
+# 2026-12-25 완성 그림의 입체 단계(시험): 평형 세트 파일 → 방별 빛 계산 그림 · 집 전체 모형(.glb 웹용 · .dae 스케치업용)
+#   그래픽 카드가 필요 없는 단계만 돈다. 재질을 입히는 그림 단계는 대표 컴퓨터(tools/render/run.py) 몫. 결과는 내려받기 묶음으로 14일 남긴다(사이트에 올리지 않음)
+name: render-set
+on:
+  workflow_dispatch:
+    inputs:
+      set: { description: "세트 이름(tools/render/sets 의 파일 이름, .json 빼고)", required: true, default: "A42983402_110" }
+      samples: { description: "빛 표본 수(많을수록 깨끗하고 느림)", required: false, default: "96" }
+  push:
+    branches: [main]
+    paths: ["tools/render/sets/**", "tools/render/scene.py", ".github/workflows/render-set.yml"]
+  pull_request:
+    paths: ["tools/render/**", ".github/workflows/render-set.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: render-set-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BL: blender-4.2.0-linux-x64
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - name: 돌릴 세트 고르기
+        env: { IN_SET: "${{ github.event.inputs.set }}", IN_SPP: "${{ github.event.inputs.samples }}", EV: "${{ github.event_name }}" }
+        run: |
+          if [ "$EV" = workflow_dispatch ]; then sets="$IN_SET"; else
+            sets=$(git diff --name-only HEAD~1 HEAD -- 'tools/render/sets/*.json' | xargs -r -n1 basename -s .json | head -5 | tr '\n' ' '); [ -n "$sets" ] || sets=A42983402_110; fi
+          spp=${IN_SPP:-96}; [ "$EV" = pull_request ] && spp=24
+          [[ "$sets" =~ ^[A-Za-z0-9_\ -]+$ && "$spp" =~ ^[0-9]{1,4}$ ]] || { echo "이름이나 숫자가 이상함"; exit 1; }
+          echo "SETS=$sets" >> "$GITHUB_ENV"; echo "SPP=$spp" >> "$GITHUB_ENV"; echo "세트 $sets · 표본 $spp"
+      - uses: actions/cache@v4
+        id: bl
+        with: { path: "~/bl", key: "${{ env.BL }}" }
+      - name: 블렌더 받기
+        if: steps.bl.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/bl && cd ~/bl && u=https://download.blender.org/release/Blender4.2
+          curl -fsSLO "$u/$BL.tar.xz" && curl -fsSL "$u/blender-4.2.0.sha256" | grep "$BL.tar.xz" | sha256sum -c - && tar xf "$BL.tar.xz" && rm "$BL.tar.xz"
+      - name: 필요한 꾸러미
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum libxi6 libxkbcommon0 libsm6 libxxf86vm1 libxfixes3 libgl1 libegl1 >/dev/null
+          pip install -q pillow numpy opencv-python-headless
+      - name: 뼈대 · 빛 계산 · 모형
+        env: { PYTHONUTF8: "1" }
+        run: |
+          for s in $SETS; do python3 tools/render/run.py "$s" --입체만 --모형 --표본 "$SPP" --출력 "out/$s" --블렌더 ~/bl/$BL/blender; done
+          ls -la out/*
+      - name: 산출물 확인
+        run: |
+          for s in $SETS; do for f in 집전체.glb 집전체.dae 결과.json; do test -s "out/$s/$f" || { echo "없음: $s/$f"; exit 1; }; done; done
+          python3 tools/render/test_render.py
+      - uses: actions/upload-artifact@v4
+        with: { name: render-set, path: out/, retention-days: 14 }

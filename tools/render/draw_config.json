@@ -1,0 +1,12 @@
+{
+ "설명": "그림 단계 설정 한 곳. 2026-12-25 밀림 시험으로 정한 값",
+ "본모형": "qwen_image_2.1_int8_convrot.safetensors",
+ "글읽개": "qwen3vl_8b_int8_convrot.safetensors",
+ "그림압축": "qwen_image_2.1_vae_bf16.safetensors",
+ "학습파일": [["qwen21_lightning_4steps_comfy.safetensors", 1.0], ["qwen-image-2.1-consistency.safetensors", 1.0]],
+ "제어모형": "Qwen-Image-2.1-Fun-Controlnet-Union_w4a8.safetensors",
+ "깊이세기": 0.8,
+ "걸음": 4,
+ "다시그림": 1.0,
+ "씨앗": {"거실": 72001, "주방": 72002, "욕실": 72003}
+}
