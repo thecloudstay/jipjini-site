@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.log
+# 운영 자료·백업은 코드가 아니다
+data/
+backup/

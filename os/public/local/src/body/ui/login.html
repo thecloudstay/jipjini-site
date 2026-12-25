@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그인 · 숙소 관리</title><link rel="stylesheet" href="assets/style.css">
+</head><body>
+<main>
+  <div class="center card">
+    <h1>숙소 관리 로그인</h1>
+    <p class="sub">아이디와 비밀번호, 앱 인증기 6자리로 로그인합니다. 인터넷이 끊기면 오프라인 로그인으로 바뀝니다.</p>
+
+    <div id="online">
+      <label>아이디(이메일)</label>
+      <input id="loginId" type="email" autocomplete="username" style="width:100%">
+      <label>비밀번호</label>
+      <input id="pw" type="password" autocomplete="current-password" style="width:100%">
+      <label>앱 인증기 6자리</label>
+      <input id="otp" inputmode="numeric" maxlength="6" style="width:100%">
+      <div class="row" style="margin-top:18px">
+        <button class="primary" id="go" style="flex:1">로그인</button>
+      </div>
+      <p class="sub" id="offlineHint" style="margin-top:14px">인터넷이 끊겼다면 <a href="#" id="toOffline">오프라인 로그인</a>.</p>
+    </div>
+
+    <div id="offline" style="display:none">
+      <p class="alert">오프라인 로그인입니다. 앱 인증기는 확인하지 않습니다. 최근 30일 안에 이 컴퓨터에서 로그인한 계정만 됩니다.</p>
+      <label>아이디</label><input id="offId" style="width:100%">
+      <label>비밀번호</label><input id="offPw" type="password" style="width:100%">
+      <div class="row" style="margin-top:18px"><button class="primary" id="goOff" style="flex:1">오프라인 로그인</button></div>
+      <p class="sub"><a href="#" id="toOnline">온라인 로그인으로</a></p>
+    </div>
+
+    <p class="error" id="err" style="color:var(--warn)"></p>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  const err = document.getElementById("err");
+  document.getElementById("toOffline").onclick = (e) => { e.preventDefault(); online.style.display="none"; offline.style.display="block"; };
+  document.getElementById("toOnline").onclick = (e) => { e.preventDefault(); offline.style.display="none"; online.style.display="block"; };
+
+  // 온라인: 브라우저가 클라우드에 직접 로그인해 토큰을 받아야 한다. 라이브 전에는 클라우드 주소가 없어 오프라인만 된다.
+  // 아래는 접점만 — 실제 클라우드 로그인 위젯은 클라우드 계정 화면(11번)이 띄운다. 라이브 전 확인.
+  document.getElementById("go").onclick = async () => {
+    err.textContent = "";
+    // accessToken 은 클라우드 로그인 결과로 받는다(라이브). 1판 정적 단계에서는 값이 없으면 안내.
+    const token = window.__CLOUD_ACCESS_TOKEN__ || "";
+    if (!token) { err.textContent = "온라인 로그인은 클라우드 계정 연결 뒤에 됩니다. 지금은 오프라인 로그인을 쓰세요."; return; }
+    const r = await JJ.api("/api/login", { method: "POST", body: { access_token: token, password: document.getElementById("pw").value } });
+    if (r.ok) location.href = "today.html"; else err.textContent = msg(r.why);
+  };
+  document.getElementById("goOff").onclick = async () => {
+    err.textContent = "";
+    const r = await JJ.api("/api/login-offline", { method: "POST", body: { login_id: document.getElementById("offId").value, password: document.getElementById("offPw").value } });
+    if (r.ok) location.href = "today.html"; else err.textContent = msg(r.why);
+  };
+  function msg(w) {
+    return ({ bad_password: "비밀번호가 맞지 않습니다.", locked: "실패가 많아 15분 잠겼습니다.", offline_unavailable: "이 컴퓨터에서 온라인 로그인한 적이 없어 오프라인 로그인이 안 됩니다.",
+      offline_expired: "마지막 온라인 로그인이 30일을 넘겼습니다. 인터넷에 연결해 로그인하세요.", need_authenticator: "앱 인증기 통과가 필요합니다.",
+      not_member: "아직 계정 목록에 없습니다. 잠시 뒤 다시 시도하세요." })[w] || "로그인하지 못했습니다.";
+  }
+</script>
+</body></html>

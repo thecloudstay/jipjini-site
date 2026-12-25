@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에어비앤비 연동 · 숙소 관리</title><link rel="stylesheet" href="assets/style.css">
+</head><body>
+<div id="chrome"></div>
+<main>
+  <h1>에어비앤비 연동</h1>
+  <div class="alert">
+    이 연동은 날짜 겹침을 막는 용도입니다. 에어비앤비 예약의 금액과 손님 정보는 들어오지 않습니다.
+    반영까지 최대 몇 시간이 걸릴 수 있어, 같은 날짜를 두 곳에서 동시에 받으면 겹칠 수 있습니다.
+    숙소 컴퓨터가 꺼지거나 인터넷이 끊기면 에어비앤비로 보내는 달력이 멈춥니다.
+  </div>
+
+  <h2>가져올 주소</h2>
+  <div class="row">
+    <div style="flex:1"><label>객실</label><select id="feedUnit"></select></div>
+    <div style="flex:2"><label>에어비앤비 .ics 주소</label><input id="feedUrl" placeholder="https://www.airbnb.co.kr/calendar/ical/..." style="width:100%"></div>
+    <div><button class="primary" id="addFeed" style="margin-top:14px">주소 등록</button></div>
+  </div>
+  <div id="feeds" class="muted" style="margin-top:16px">불러오는 중…</div>
+
+  <h2>내보낼 주소</h2>
+  <p class="sub">객실마다 주소 하나. 주소 끝 토큰이 곧 권한입니다. 서버에는 해시만 저장됩니다.</p>
+  <div class="row">
+    <div style="flex:1"><label>객실</label><select id="expUnit"></select></div>
+    <div><button class="primary" id="makeExp" style="margin-top:14px">내보내기 주소 만들기</button></div>
+  </div>
+  <div id="exports" class="muted" style="margin-top:16px"></div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  let me, units = [];
+  (async () => {
+    me = await JJ.requireSession(); if (!me) return; if (me.role!=="owner"){location.href="today.html";return;}
+    JJ.renderChrome("airbnb.html", me);
+    units = (await JJ.api("/api/units")).rows || [];
+    const opt = units.filter((u)=>u.active).map((u)=>`<option value="${u.id}">${JJ.esc(u.name)}</option>`).join("");
+    feedUnit.innerHTML = opt; expUnit.innerHTML = opt;
+    loadFeeds(); loadExports();
+  })();
+  document.getElementById("addFeed").onclick = async () => {
+    const r = await JJ.api("/api/feed/add", { method:"POST", body:{ unitId: feedUnit.value, url: feedUrl.value } });
+    if (r.ok) { feedUrl.value=""; loadFeeds(); } else alert(({ not_https:"https 주소만 됩니다.", host_not_allowed:"에어비앤비 주소만 됩니다.", too_long:"주소가 너무 깁니다.", unit_feed_cap:"이 객실 주소가 3개를 넘습니다.", site_feed_cap:"숙소 주소가 30개를 넘습니다." })[r.why]||"등록하지 못했습니다.");
+  };
+  async function loadFeeds() {
+    const r = await JJ.api("/api/feeds");
+    const rows = (r.rows||[]).map((f)=>{
+      const unit = (units.find((u)=>u.id===f.unit_id)||{}).name||"";
+      const st = ({ ok:"정상", held:"보류", error:"오류", off:"꺼짐", removed:"지움" })[f.state]||f.state;
+      const hold = f.state==="held" ? `<button data-apply="${f.id}">반영</button> <button data-keep="${f.id}">그대로 막아둠</button> <button data-refetch="${f.id}">다시 가져오기</button>` : `<button data-refetch="${f.id}">지금 가져오기</button>`;
+      return `<tr><td>${JJ.esc(unit)}</td><td>${st}${f.held_reason?` (${f.held_reason})`:""}</td><td>${f.last_nights??"–"}</td><td>${f.last_ok_at?JJ.fmtDate(f.last_ok_at):"–"}</td><td>${hold}</td></tr>`;
+    }).join("");
+    document.getElementById("feeds").innerHTML = rows ? `<table><thead><tr><th>객실</th><th>상태</th><th>막힌 밤</th><th>마지막 성공</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : "등록한 주소가 없습니다.";
+    document.querySelectorAll("[data-refetch]").forEach((b)=> b.onclick = async () => { await JJ.api("/api/feed/import",{method:"POST",body:{id:b.dataset.refetch}}); loadFeeds(); });
+    document.querySelectorAll("[data-apply]").forEach((b)=> b.onclick = async () => { await JJ.api("/api/feed/resolve",{method:"POST",body:{id:b.dataset.apply,how:"apply"}}); loadFeeds(); });
+    document.querySelectorAll("[data-keep]").forEach((b)=> b.onclick = async () => { await JJ.api("/api/feed/resolve",{method:"POST",body:{id:b.dataset.keep,how:"keep"}}); loadFeeds(); });
+  }
+  document.getElementById("makeExp").onclick = async () => {
+    const r = await JJ.api("/api/export/create", { method:"POST", body:{ unitId: expUnit.value } });
+    if (r.ok) { loadExports(); if (r.needs_cloud) alert("주소를 만들었습니다. 클라우드 등록은 계정 연결 뒤에 반영됩니다."); }
+  };
+  async function loadExports() {
+    const r = await JJ.api("/api/exports");
+    const rows = (r.rows||[]).map((e)=>{ const unit=(units.find((u)=>u.id===e.unit_id)||{}).name||""; return `<tr><td>${JJ.esc(unit)}</td><td>${JJ.fmtDate(e.created_at)}</td><td><button data-rev="${e.id}">해지</button></td></tr>`; }).join("");
+    document.getElementById("exports").innerHTML = rows ? `<table><thead><tr><th>객실</th><th>만든 날</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : "만든 내보내기 주소가 없습니다.";
+    document.querySelectorAll("[data-rev]").forEach((b)=> b.onclick = async () => { if(confirm("이 주소를 해지할까요?")){ await JJ.api("/api/export/revoke",{method:"POST",body:{id:b.dataset.rev}}); loadExports(); } });
+  }
+</script>
+</body></html>

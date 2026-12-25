@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>예약 장부 · 숙소 관리</title><link rel="stylesheet" href="assets/style.css">
+</head><body>
+<div id="chrome"></div>
+<main>
+  <h1>예약 장부</h1>
+  <div class="row">
+    <div><label>시작</label><input id="from" type="date"></div>
+    <div><label>끝</label><input id="to" type="date"></div>
+    <div><label>전화 뒤 4자리</label><input id="ph4" maxlength="4" inputmode="numeric" style="width:120px"></div>
+    <div><button id="search" style="margin-top:14px">검색</button></div>
+    <div class="spacer"></div>
+    <div><button class="primary" id="openAdd" style="margin-top:14px">예약 추가</button></div>
+  </div>
+
+  <div id="addDrawer" class="card" style="display:none; margin-top:16px">
+    <h2 id="addTitle">새 예약</h2>
+    <input type="hidden" id="resId">
+    <div class="row">
+      <div><label>유형</label><select id="stay"><option value="night">숙박</option><option value="dayuse">대실(당일)</option></select></div>
+      <div><label>객실</label><select id="unit"><option value="">미지정 — 주인이 나중에 방을 정함</option></select></div>
+    </div>
+    <div class="row" id="nightFields">
+      <div><label>입실일</label><input id="ciDate" type="date"></div>
+      <div><label>퇴실일</label><input id="coDate" type="date"></div>
+    </div>
+    <div class="row" id="dayFields" style="display:none">
+      <div><label>입실(날짜·시각)</label><input id="ciAt" type="datetime-local"></div>
+      <div><label>퇴실(날짜·시각)</label><input id="coAt" type="datetime-local"></div>
+    </div>
+    <div class="row">
+      <div><label>손님 이름</label><input id="gname"></div>
+      <div><label>전화</label><input id="gphone" inputmode="numeric"></div>
+      <div><label>인원</label><input id="head" type="number" style="width:90px"></div>
+      <div id="amtWrap"><label>금액</label><input id="amt" type="number" style="width:140px"></div>
+    </div>
+    <p class="sub">미지정으로 저장하면 겹침 방지를 위해 빈 방 한 곳을 임시로 막아 둡니다. 방은 주인이 나중에 정합니다(강제 배정하지 않습니다).</p>
+    <div class="row" style="margin-top:14px"><button class="primary" id="saveRes">저장</button><button id="cancelAdd">닫기</button></div>
+    <p class="error" id="addErr" style="color:var(--warn)"></p>
+  </div>
+
+  <h2>목록</h2>
+  <div id="list" class="muted">검색을 눌러 불러오세요.</div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  let me, units = [];
+  (async () => {
+    me = await JJ.requireSession(); if (!me) return; JJ.renderChrome("ledger.html", me);
+    const u = await JJ.api("/api/units"); units = u.rows || [];
+    const sel = document.getElementById("unit");
+    units.filter((x)=>x.active).forEach((x)=> sel.insertAdjacentHTML("beforeend", `<option value="${x.id}">${JJ.esc(x.name)}</option>`));
+    if (me.role !== "owner") document.getElementById("amtWrap").style.display = "none"; // 직원은 금액 안 봄
+    search();
+  })();
+  document.getElementById("stay").onchange = (e) => {
+    const night = e.target.value === "night";
+    document.getElementById("nightFields").style.display = night ? "flex" : "none";
+    document.getElementById("dayFields").style.display = night ? "none" : "flex";
+  };
+  document.getElementById("openAdd").onclick = () => { reset(); document.getElementById("addDrawer").style.display = "block"; };
+  document.getElementById("cancelAdd").onclick = () => document.getElementById("addDrawer").style.display = "none";
+  document.getElementById("search").onclick = search;
+
+  function reset() { ["resId","gname","gphone","head","amt"].forEach((i)=>document.getElementById(i).value=""); document.getElementById("unit").value=""; document.getElementById("addTitle").textContent="새 예약"; }
+
+  async function saveGuest() {
+    const name = document.getElementById("gname").value, phone = document.getElementById("gphone").value;
+    if (!name && !phone) return null;
+    const r = await JJ.api("/api/guest/save", { method: "POST", body: { name, phone } });
+    return r.ok ? r.id : null;
+  }
+
+  document.getElementById("saveRes").onclick = async () => {
+    const err = document.getElementById("addErr"); err.textContent = "";
+    const stay = document.getElementById("stay").value;
+    const guestId = await saveGuest();
+    const body = { id: document.getElementById("resId").value || undefined, unitId: document.getElementById("unit").value || null,
+      stayType: stay, guestId, headcount: Number(document.getElementById("head").value)||null, amount: Number(document.getElementById("amt").value)||null };
+    if (stay === "night") { body.checkinDate = document.getElementById("ciDate").value; body.checkoutDate = document.getElementById("coDate").value; }
+    else { body.checkinAt = toIso(document.getElementById("ciAt").value); body.checkoutAt = toIso(document.getElementById("coAt").value); }
+    const r = await JJ.api("/api/reservation/save", { method: "POST", body });
+    if (r.ok) { document.getElementById("addDrawer").style.display="none"; search(); }
+    else err.textContent = ({ overlap: "같은 방에 겹치는 예약이 있습니다.", no_free_room: "그 시간에 빈 방이 없어 미지정 예약을 받을 수 없습니다.",
+      forbidden: "직원 예약 입력이 꺼져 있습니다(주인만).", bad_time: "날짜·시각을 확인하세요." })[r.why] || "저장하지 못했습니다.";
+  };
+  function toIso(local) { return local ? new Date(local).toISOString() : undefined; }
+
+  async function search() {
+    const q = new URLSearchParams();
+    if (from.value) q.set("from", from.value); if (to.value) q.set("to", to.value); if (ph4.value) q.set("phone4", ph4.value);
+    const r = await JJ.api("/api/ledger?"+q.toString());
+    const rows = r.rows || [];
+    if (!rows.length) { list.innerHTML = "예약이 없습니다."; return; }
+    const ownerCols = me.role === "owner";
+    const head = `<tr><th>객실</th><th>유형</th><th>입실</th><th>퇴실</th><th>상태</th><th>손님</th><th>전화</th>${ownerCols?"<th>금액</th>":""}<th></th></tr>`;
+    list.innerHTML = `<table><thead>${head}</thead><tbody>${rows.map(rowHtml).join("")}</tbody></table>`;
+    bindRowButtons();
+  }
+  function rowHtml(r) {
+    const room = r.unassigned ? `<span class="tag off">미지정</span>` : JJ.esc((units.find((u)=>u.id===r.unit_id)||{}).name||"");
+    const assignBtn = (me.role==="owner" && r.unassigned) ? `<button data-assign="${r.id}">방 지정</button>` : "";
+    const ciBtn = r.status==="confirmed" ? `<button data-checkin="${r.id}">입실</button>` : "";
+    const coBtn = r.status==="checked_in" ? `<button data-checkout="${r.id}">퇴실</button>` : "";
+    return `<tr><td>${room}${r.has_conflict?' <span class="tag off">충돌</span>':''}</td><td>${r.stay_type==="night"?"숙박":"대실"}</td>
+      <td>${JJ.fmtDate(r.checkin_at)}</td><td>${JJ.fmtDate(r.checkout_at)}</td><td>${JJ.esc(r.status)}</td>
+      <td>${JJ.esc(r.guest_name||"")}</td><td>${JJ.esc(r.guest_phone||"")}</td>${me.role==="owner"?`<td>${r.amount??""}</td>`:""}
+      <td>${assignBtn} ${ciBtn} ${coBtn}</td></tr>`;
+  }
+  function bindRowButtons() {
+    document.querySelectorAll("[data-assign]").forEach((b)=> b.onclick = async () => {
+      const unitId = prompt("지정할 객실 번호를 고르세요:\n" + units.filter((u)=>u.active).map((u)=>`${u.name} = ${u.id}`).join("\n"));
+      if (!unitId) return; const r = await JJ.api("/api/reservation/assign", { method:"POST", body:{ id: b.dataset.assign, unitId } });
+      if (r.ok) search(); else alert(r.why==="overlap"?"그 방에 겹치는 예약이 있습니다.":"지정하지 못했습니다.");
+    });
+    document.querySelectorAll("[data-checkin]").forEach((b)=> b.onclick = async () => { await JJ.api("/api/reservation/checkin",{method:"POST",body:{id:b.dataset.checkin}}); search(); });
+    document.querySelectorAll("[data-checkout]").forEach((b)=> b.onclick = async () => { await JJ.api("/api/reservation/checkout",{method:"POST",body:{id:b.dataset.checkout}}); search(); });
+  }
+</script>
+</body></html>

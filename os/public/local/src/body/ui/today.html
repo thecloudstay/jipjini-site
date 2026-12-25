@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘 · 숙소 관리</title><link rel="stylesheet" href="assets/style.css">
+</head><body>
+<div id="chrome"></div>
+<main>
+  <h1>오늘 <span class="muted" id="date" style="font-size:14px"></span></h1>
+  <div class="figures" id="figs">
+    <div class="figure"><div class="num" id="f-ci">–</div><div class="lab">오늘 입실</div></div>
+    <div class="figure"><div class="num" id="f-co">–</div><div class="lab">오늘 퇴실</div></div>
+    <div class="figure"><div class="num" id="f-st">–</div><div class="lab">투숙 중</div></div>
+    <div class="figure"><div class="num" id="f-em">–</div><div class="lab">빈 방</div></div>
+  </div>
+
+  <h2>청소 대기</h2>
+  <div id="cleanWait" class="muted">불러오는 중…</div>
+
+  <h2>충돌·보류 알림</h2>
+  <div id="alerts" class="muted">불러오는 중…</div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  (async () => {
+    const me = await JJ.requireSession(); if (!me) return; JJ.renderChrome("today.html", me);
+    const t = await JJ.api("/api/today");
+    if (t.ok) { f_ci.textContent=t.checkin; f_co.textContent=t.checkout; f_st.textContent=t.staying; f_em.textContent=t.empty; date.textContent=t.date; }
+    const c = await JJ.api("/api/cleaning");
+    const dirty = (c.rows||[]).filter((r)=>r.state==="dirty"||r.state==="cleaning");
+    cleanWait.innerHTML = dirty.length ? dirty.map((r)=>`<span class="tag">${JJ.esc(r.name)} · ${JJ.stateLabel? r.state : r.state}</span>`).join(" ") : "청소 대기 방이 없습니다.";
+    // 충돌·보류: 격리 예약과 보류 주소를 모아 보여 준다.
+    const rej = me.role==="owner" ? await JJ.api("/api/rejected") : {rows:[]};
+    const feeds = me.role==="owner" ? await JJ.api("/api/feeds") : {rows:[]};
+    const held = (feeds.rows||[]).filter((f)=>f.state==="held");
+    let html = "";
+    if ((rej.rows||[]).length) html += `<div class="alert warn">올리지 못한 행 ${rej.rows.length}건 — 내보내기·백업·해지 화면에서 확인하세요.</div>`;
+    held.forEach((f)=> html += `<div class="alert">에어비앤비 주소 보류(${f.held_reason||""}) — 에어비앤비 연동 화면에서 확인이 필요합니다.</div>`);
+    alerts.innerHTML = html || "충돌·보류가 없습니다.";
+  })();
+</script>
+</body></html>
