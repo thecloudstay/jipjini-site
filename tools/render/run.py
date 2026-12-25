@@ -2,7 +2,7 @@
 r"""완성 그림 한 줄 실행: 세트 파일(평형) → 견적 마감 채우기 → 뼈대·빛 계산 → 그림 → 자체 검사 → 고객용 띠 → 결과 폴더
   대표 컴퓨터: python tools\render\run.py A42983402_110 [--견적 견적줄.json] [--기다림 30]
   깃허브(그래픽 카드 없음): python tools/render/run.py A42983402_110 --입체만 --모형
-고르는 것: --출력 폴더 · --방 거실,주방 · --표본 110 · --비율 100 · --블렌더 경로 · --모형(웹·스케치업 모형도) · --입체만(그림 단계 없음) · --기다림 분(큐원이 바쁘면 이만큼 기다림, 기본 0)
+고르는 것: --출력 폴더 · --방 거실,주방 · --표본 110 · --비율 100 · --블렌더 경로 · --모형(웹용 .glb·.dae 도) · --스케치업(바로 고칠 수 있는 .skp 도, 스케치업 프로그램 필요 없음) · --입체만(그림 단계 없음) · --기다림 분(큐원이 바쁘면 이만큼 기다림, 기본 0)
 큐원: 빛 계산은 처리 장치만 쓰므로 언제든 돈다. 그림 단계만 큐원이 비었을 때 구간전환.py 로 바꿔 돌리고, 성공·실패·강제 종료 어느 쪽이든 되돌린다
   (끝맺음 처리 + 이 프로그램이 죽어도 남아 되돌리는 지켜보기). 바쁘면 그림을 미루고 까닭을 결과.json 에 남긴다(끝난 번호 3).
 끝난 번호: 0 모두 통과 · 1 오류 · 2 검사 탈락 있음 · 3 그림 미룸
@@ -71,7 +71,12 @@ def main(a):
     T['뼈대·빛계산'] = round(time.time()-t, 1); need = [os.path.join(out, r+'_빛계산_블렌더.png') for r in rooms]+[os.path.join(out, '기준점.json')]+([os.path.join(out, '집전체.glb')] if '--모형' in a else []); miss = [os.path.basename(p) for p in need if not os.path.exists(p)]
     if rc or miss: save(판정='오류', 까닭=f'빛 계산 실패(번호 {rc}) 빠진 것 {miss}'); say(R['까닭']); print(''.join(open(os.path.join(out, '블렌더_기록.txt'), encoding='utf-8', errors='replace').readlines()[-15:])); return 1
     say('빛 계산 끝', T['뼈대·빛계산'], '초'); import stamp
-    if '--입체만' in a: R['고객용'] = [os.path.basename(stamp.stamp(p)) for p in need[:len(rooms)]]; save(판정='입체만'); say('끝', T['모두'], '초'); return 0
+    if '--스케치업' in a:
+        t = time.time(); pc = os.path.join(out, '스케치업_조각'); os.makedirs(pc, exist_ok=True); skp = os.path.join(out, (S.get('파일이름') or S['세트'])+'_집지니시안.skp'); lib = os.path.join(ART, '도구_꾸러미', 'skp'); env = {**os.environ, 'PYTHONUTF8': '1'}
+        if os.path.isdir(lib): env.setdefault('JJ_SKP_LIB', lib)
+        with open(os.path.join(out, '스케치업_기록.txt'), 'w', encoding='utf-8') as lf: rc = subprocess.run([bl, '-b', '--factory-startup', '-P', os.path.join(HERE, 'scene.py'), '--', sp, pc, '--조각'], stdout=lf, stderr=subprocess.STDOUT, creationflags=NOWIN).returncode or subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'skp.py'), sp, pc, skp]+(['--작은그림', need[0]] if rooms else []), stdout=lf, stderr=subprocess.STDOUT, creationflags=NOWIN, env=env).returncode
+        T['스케치업'] = round(time.time()-t, 1); R['스케치업'] = {'파일': os.path.basename(skp) if os.path.exists(skp) else None, '판정': '통과' if rc == 0 else f'실패(번호 {rc}) — 스케치업_기록.txt 볼 것'}; say('스케치업 파일', R['스케치업'], T['스케치업'], '초'); shutil.rmtree(pc, ignore_errors=True)
+    if '--입체만' in a: R['고객용'] = [os.path.basename(stamp.stamp(p)) for p in need[:len(rooms)]]; bad = R.get('스케치업', {}).get('판정', '통과') != '통과'; save(판정='오류' if bad else '입체만'); say('끝', T['모두'], '초'); return int(bad)
     until = time.time()+60*float(opt('--기다림', '0')); why = busy()
     while why and time.time() < until: time.sleep(20); why = busy()
     if why: save(판정='미룸', 까닭=why); say('그림을 미룸 —', why, '· 빛 계산은 남아 있음'); return 3
