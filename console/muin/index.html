@@ -246,6 +246,7 @@
     <button id="refreshBtn">새로고침</button>
     <button id="toKioskBtn">키오스크로</button>
     <button id="lockBtn">잠금</button>
+    <button id="masterBtn">마스터키</button>
   </div>
 
   <div class="kpis" id="kpis"></div>
@@ -401,6 +402,16 @@ $("kpad").addEventListener("click",e=>{
 (function(){ try{ const hp=sessionStorage.getItem("muin_pin"); if(hp){ sessionStorage.removeItem("muin_pin"); $("pin").value=hp; enter(); } }catch(e){} })();
 $("lockBtn").onclick=()=>{ PIN=""; B=null; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
 $("toKioskBtn").onclick=()=>{ location.href="/kiosk/screen/index2.html"; };
+$("masterBtn").onclick=async()=>{
+  if(!PIN){ return; }
+  $("masterBtn").disabled=true;
+  try{
+    const k=await rpc("admin_master_key",{p_pin:PIN});
+    let copied=false; try{ await navigator.clipboard.writeText(k); copied=true; }catch(e){}
+    window.prompt("마스터키"+(copied?" (자동 복사됨)":"")+" — 길게 눌러 복사하세요", k);
+  }catch(e){ alert(rpcErr(e)); }
+  finally{ $("masterBtn").disabled=false; }
+};
 // 상단 「오늘 고객 추가」 — 예약추가 폼을 오늘·바로 입실로 세팅
 $("quickAddBtn").onclick=()=>{ setForm("nb",null); $("nbNow").checked=true; say($("nbMsg"),"",""); $("nbSec").scrollIntoView({behavior:"smooth",block:"start"}); setTimeout(()=>$("nbName").focus(),400); };
 
