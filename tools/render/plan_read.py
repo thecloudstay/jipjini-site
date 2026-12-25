@@ -64,7 +64,7 @@ def hobs(v, s_, m, S, bad=None):
     if not len(ys): return []
     y0, x0 = max(0, ys.min()-6), max(0, xs.min()-6); Z = (slice(y0, ys.max()+7), slice(x0, xs.max()+7)); M = cv2.dilate(m[Z].astype(np.uint8), el(5)) > 0; I = np.where(M, v[Z], 255).astype(np.uint8); tot = lambda q: cv2.integral(q.astype(np.float32)); sm = lambda Q, y, x, h, w: Q[y+h, x+w]-Q[y, x+w]-Q[y+h, x]+Q[y, x]; WH, DK = tot((v[Z] > 222) & (s_[Z] < 18) & M), tot((v[Z] < 150) & M); best = []
     for sq, asp in ((0, 1.), (1, 1.), (0, .78), (0, 1.28)):
-        for d in range(max(7, int(5.3*S)), int(16*S)+2):
+        for d in range(max(7, int(4.3*S)), int(16*S)+2):
             w, h = int(round(d*asp**.5)), int(round(d/asp**.5)); w4, h4 = w+4, h+4
             if I.shape[0] <= h4+1 or I.shape[1] <= w4+1: continue
             r = cv2.matchTemplate(I, _burner(w, h, sq), cv2.TM_CCOEFF_NORMED); pk = [(y, x) for y, x in np.argwhere((r > .45) & (r == cv2.dilate(r, el(5)))).tolist() if sm(WH, y, x, h4, w4) > .25*w4*h4 and .1*w4*h4 < sm(DK, y, x, h4, w4) < .6*w4*h4]; pk = sorted(pk, key=lambda q: -r[q])[:40]
@@ -277,11 +277,32 @@ def poly(m, eps=1.1, up=4):
     from shapely.affinity import affine_transform
     return affine_transform(q, [1/up, 0, 0, 1/up, -2+.5/up, -2+.5/up])
 def rings(g): return [{'밖': [[round(a, 2), round(b, 2)] for a, b in p.exterior.coords[:-1]], '구멍': [[[round(a, 2), round(b, 2)] for a, b in r.coords[:-1]] for r in p.interiors]} for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > 1]
+def flood(lab, free, n=400):
+    """이름표를 막힌 곳을 넘지 않고 한 화소씩 번지게 함"""
+    g = lab.astype(np.float32)
+    for k in range(n):
+        z = (g == 0) & free; d = cv2.dilate(g, el(3) if k % 2 else cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3)))
+        if not (d[z] > 0).any(): break
+        g[z] = d[z]
+    return g.astype(np.int32)
+# ── 이름 글자
+WORDS = ('침실', '안방', '거실', '주방', '식당', '주방및', '욕실', '화장실', '현관', '발코니', '드레스룸', '드레', '스룸', '레스', '다용도실', '다용', '도실', '파우더룸', '파우', '더룸', '서재', '알파룸', '가족실', '보일러실', '실외기실', '실외', '기실', '창고', '팬트리', '전실', '복도', '테라스', '계단실', '세탁실', '작업실', '취미실', '신발장', '대피소', '화단')
+def jamo(t): return [q for ch in t for q in ((ord(ch)-44032)//588, 100+(ord(ch)-44032)%588//28, 200+(ord(ch)-44032)%28) if q != 200]
+def fixword(t):      # 「닫용」→다용, 「듯렐」→드레: 자모 하나 차이(글자마다)까지 이름표 낱말로 바로잡음
+    if not 2 <= len(t) <= 4 or t in WORDS or not all('가' <= ch <= '힣' for ch in t): return t
+    c = [(sum(len(set(jamo(a)) ^ set(jamo(b))) for a, b in zip(t, w)), w) for w in WORDS if len(w) == len(t)]; c = [z for z in c if z[0] <= len(t) and all(len(set(jamo(a)) ^ set(jamo(b))) <= 2 for a, b in zip(t, z[1]))]
+    return min(c)[1] if c else t
+def moretext(b, T):
+    """처음에 놓친 한글 이름표를 다른 배율로 한 번 더 찾음(숫자는 건드리지 않음)"""
+    import plan_ocr; out = list(T)
+    for t in plan_ocr.read(b, 3):
+        if re.search('[가-힣]{2}', t[0]) and not any(abs(t[2]-u[2]) < (t[4]+u[4])/2 and abs(t[3]-u[3]) < (t[5]+u[5])/2 for u in T): out.append(t)
+    return out
 # ── 읽기
 def read(b, name='', py='', area=None, texts=None):
     import plan_ocr
     c, h, s, v = colours(b); W, green, shade = walls(b, h, s, v); W |= cv2.morphologyEx((((cv2.morphologyEx(W.astype(np.uint8), cv2.MORPH_CLOSE, el(15, 1)) | cv2.morphologyEx(W.astype(np.uint8), cv2.MORPH_CLOSE, el(1, 15))) > 0) & (v < 120) & ~green | W).astype(np.uint8), cv2.MORPH_OPEN, el(3)) > 0;      # 물자국 줄이 가로질러 끊긴 벽(검은 화소가 남은 곳만)
-    T = texts if texts is not None else plan_ocr.read(b); th = thick(W & ~shade); H_, W_ = v.shape; R = {'단지': name, '평형': py, '전용': area, '그림': [W_, H_], '벽두께_화소': round(th, 1), '미확인': [], '없음': []}; un = R['미확인'].append
+    T = texts if texts is not None else moretext(b, plan_ocr.read(b)); th = thick(W & ~shade); H_, W_ = v.shape; R = {'단지': name, '평형': py, '전용': area, '그림': [W_, H_], '벽두께_화소': round(th, 1), '미확인': [], '없음': []}; un = R['미확인'].append
     free = (s < 15) & (v >= 208) & ~W; n, lab, st, _ = cc(free)      # 무채색 밝은 화소끼리(옅게 번진 문틀 선에서도 갈라짐)
     area_ = st[:, 4]; mode = np.zeros(n, int)
     cnt = np.zeros((n, 9), int); np.add.at(cnt, (lab.ravel(), c.ravel()), 1); mode = cnt.argmax(1); tint = cnt[:, 1]+cnt[:, 2]+cnt[:, 3]+cnt[:, 4]; white = (cnt[:, 8]+cnt[:, 7]*.4+cnt[:, 0]*.5) > .75*np.maximum(area_, 1)
@@ -323,7 +344,9 @@ def read(b, name='', py='', area=None, texts=None):
         hc = (e+2) % 4; cand = [('h', x, y-t_-1, x+w, y-1) if hc in (0, 1) else ('h', x, y+hh+1, x+w, y+hh+t_+1), ('v', x-t_-1, y, x-1, y+hh) if hc in (0, 3) else ('v', x+w+1, y, x+w+t_+1, y+hh)]; best = None; solid_ = []; dup = False
         for q in cand:
             k, x0, y0, x1, y1 = q
-            if covered(*q): best = None; dup = True; break
+            if covered(*q):
+                if any(o[0] == q[0] and (min(q[3], o[3])-max(q[1], o[1]) > .8*w if q[0] == 'h' else min(q[4], o[4])-max(q[2], o[2]) > .8*hh) for o in O): best = None; dup = True; break
+                continue      # 옆 창과 조금 겹칠 뿐이면 다른 변을 봄
             z = v[max(0, y0):y1, max(0, x0):x1]; sz = s[max(0, y0):y1, max(0, x0):x1]
             if not z.size: continue
             f = ((z > 200) & (sz < 20)).mean(); g = [k, x0, y0, x1, y1, 1]; far = {('h', True): W[max(0, y0-4):max(1, y0-1), x0:x1], ('h', False): W[y1+1:y1+4, x0:x1], ('v', True): W[y0:y1, max(0, x0-4):max(1, x0-1)], ('v', False): W[y0:y1, x1+1:x1+4]}[k, (y0 < y) if k == 'h' else (x0 < x)]
@@ -485,6 +508,7 @@ def read(b, name='', py='', area=None, texts=None):
         if i in used or area_[i] < minA: continue
         x, y, w, hh, a = st[i]; m = lab[y:y+hh, x:x+w] == i; sp = sl[y:y+hh, x:x+w][m][0]
         if sp in outer or not spc.get(sp) or (seed[y:y+hh, x:x+w][m] > 0).mean() > .25: continue
+        if sq[y:y+hh, x:x+w].mean() > .18 and min(w, hh) > 24: z = seed[y:y+hh, x:x+w]; z[~block[y:y+hh, x:x+w] & (z == 0)] = 5; continue      # 흰 네모끼리 이어진 바둑판은 장이 아니라 현관 바닥
         if mode[i] in (7, 8) or white[i]: obj.append({'무엇': '회색 칸' if mode[i] == 7 else '흰 칸', '자리': [int(x), int(y), int(x+w), int(y+hh)], 'ids': [i]}); z = hold[y:y+hh, x:x+w]; z[m & (z == 0)] = len(obj)
     label = np.zeros(v.shape, np.int32); rooms = []; ins = np.isin(sl, [i for i, k in spc.items() if k])
     sd = np.zeros(v.shape, np.int32)
@@ -497,7 +521,7 @@ def read(b, name='', py='', area=None, texts=None):
     if not rooms: return {**R, '오류': '색 있는 바닥을 찾지 못함(양식이 다름)'}
     # 같은 둘러싸인 곳 안에서만 퍼뜨림
     dist, idx = cv2.distanceTransformWithLabels((sd == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.where(sd > 0); lut = np.zeros(idx.max()+1, np.int32); lut[idx[ys, xs]] = sd[ys, xs]; near = lut[idx]
-    todo = ins & (hold == 0); label[todo] = near[todo]
+    todo = ins & (hold == 0); geo = flood(sd, ins & ~block); near = np.where(geo > 0, geo, near); label[todo] = near[todo]
     for i, k in spc.items():      # 벽 너머 색으로 잘못 퍼진 곳은 그 칸의 색으로
         if not k: continue
         m = (sl == i); own = np.unique(sd[m]); own = own[own > 0]; bad = m & (label > 0) & ~np.isin(label, own)
@@ -506,7 +530,7 @@ def read(b, name='', py='', area=None, texts=None):
     mm, why, used_n = scale(T, v); inside = label > 0
     for k, o in enumerate(obj, 1): o['화소'] = int((hold == k).sum())
     num = [(float(t), x, y) for t, q, x, y, w, hh, u in T if re.fullmatch(r'\d{1,2}\.\d{1,2}', t)]
-    R['_'] = dict(W=W, green=green, shade=shade, ops=ops, arcs=arcs, label=label, rooms=rooms, obj=obj, hold=hold, sl=sl, spc=spc, outer=outer, block=block, T=T, num=num, th=th, v=v, c=c, lab=lab, st=st, seed=seed, mm=(mm, why, used_n), n=n, white=white, mode=mode, sym=sym, 추정문=len(GAP)); return R
+    R['_'] = dict(W=W, green=green, shade=shade, ops=ops, arcs=arcs, label=label, rooms=rooms, obj=obj, hold=hold, sl=sl, spc=spc, outer=outer, block=block, T=T, num=num, th=th, v=v, c=c, lab=lab, st=st, seed=seed, mm=(mm, why, used_n), n=n, white=white, mode=mode, sym=sym, 추정문=len(GAP), 글자다시=texts is None or len(texts) > 6); return R
 # ── 정리: 세대 경계, 방 이름, 문·창 종류, 기구, 넓이 대조
 def finish(R, t=None):
     import copy
@@ -523,7 +547,7 @@ def finish_(R, tk):
     from shapely.affinity import affine_transform
     q = R.pop('_'); W, block, sl, label, hold, v, c, T, th, green = [q[k] for k in ('W', 'block', 'sl', 'label', 'hold', 'v', 'c', 'T', 'th', 'green')]; ops, rooms, obj, spc, outer, st, lab = [q[k] for k in ('ops', 'rooms', 'obj', 'spc', 'outer', 'st', 'lab')]; H, X = v.shape; un, no = R['미확인'], R['없음']
     mm, why, info = q['mm']; b0 = R.pop('색') ; h_, s_ = b0[..., 0], b0[..., 1]
-    names = [(re.sub(r"[^가-힣]", '', t), x, y) for t, p, x, y, w, h, u in T if re.search('[가-힣]', t)]; at = lambda m, x, y: m[min(H-1, max(0, int(y))), min(X-1, max(0, int(x)))]
+    names = [(fixword(re.sub(r"[^가-힣]", '', t)), x, y) for t, p, x, y, w, h, u in T if re.search('[가-힣]', t)]; at = lambda m, x, y: m[min(H-1, max(0, int(y))), min(X-1, max(0, int(x)))]
     # 같은 둘러싸인 곳의 같은 색은 한 방
     lead, par = {}, list(range(len(rooms)+1)); sp = [0]*(len(rooms)+1)
     for i, r in enumerate(rooms, 1):
@@ -548,7 +572,9 @@ def finish_(R, tk):
         if a >= 700: obj.append({'무엇': '갈색 조리대', '자리': [int(x), int(y), int(x+w), int(y+h)], 'ids': []}); hold[l == i] = len(obj)
     # 칸(hold)의 화소를 둘레에서 가장 가까운 방에 붙여 방 바닥을 채움
     rm = label.copy(); d, ix = cv2.distanceTransformWithLabels((label == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.where(label > 0); lut = np.zeros(ix.max()+1, np.int32); lut[ix[ys, xs]] = label[ys, xs]; near = lut[ix]
-    for i in ids: own = np.isin(near, [j for j in ids if sp[j] == sp[i]]); m = (sl == sp[i]) & (label == 0); rm[m & own] = near[m & own]; rm[m & ~own] = i
+    for i in ids: m = (sl == sp[i]) & (label == 0); rm[m] = 0
+    fr_ = np.isin(sl, [sp[i] for i in ids]) & ~block; rm = np.where(fr_, flood(rm, fr_), rm)      # 벽 너머 방이 더 가까워도 넘어가지 않게
+    for i in ids: rm[(sl == sp[i]) & (rm == 0)] = i
     m0 = mm or math.sqrt((R['전용'] or 85)*1e6/max(1, np.isin(rm, [i for i in ids if rooms[i-1]['색'] != '발코니']).sum()*1.06))
     for i in [i for i in ids if rooms[i-1]['색'] == '침실']:
         m = rm == i; k_ = el(int(round(1200/m0))); core = cv2.erode(np.pad(m, 2).astype(np.uint8), k_)[2:-2, 2:-2]; n_, l_, z_, _ = cc(core, 8)
@@ -574,6 +600,9 @@ def finish_(R, tk):
                 a_, b_ = sorted(k3_, key=lambda q: z3[q][4]); 
                 if z3[a_][4] > .5*m.sum() or z3[a_][4]*m0*m0/1e6 > 10 or any('침실' in n2 and l3[min(H-1, int(y2)), min(X-1, int(x2))] == a_ for n2, x2, y2 in names): continue
                 split(i, l3 == a_); done = True
+    sym = q['sym']; mar_ = np.isin(sl, [sp[i] for i in ids if rooms[i-1]['색'] in ('마루', '현관')]); no_ent = ~np.isin(rm, [i for i in ids if rooms[i-1]['색'] == '현관']); inr = lambda z: no_ent[(z[1]+z[3])//2, (z[0]+z[2])//2]
+    HOB = [z for z in hobs(v, s_, mar_, sym, q['seed'] == 5) if inr(z)]; SNK = [z for z in sinks(v, s_, W, mar_ & (q['seed'] != 4), sym, HOB) if inr(z)] or [z for z in sinks(v, s_, W, mar_ & (q['seed'] != 4), sym*1.6, HOB) if inr(z)]
+    KP = [((z[0]+z[2])//2, (z[1]+z[3])//2) for z in HOB+SNK]
     for i in [i for i in ids if rooms[i-1]['색'] == '마루']:
         kt = [(x, y) for n_, x, y in names if ('주방' in n_ or '식당' in n_) and at(rm, x, y) == i]; lv = [(x, y) for n_, x, y in names if '거실' in n_ and at(rm, x, y) == i]
         if not kt or not lv: continue
@@ -596,7 +625,8 @@ def finish_(R, tk):
             c2 = np.zeros(M_.shape, bool); c2[y0_:y1_+1, s0[0]-3:s0[1]+4] = True; c2 &= M_; c2 = c2.T if tr else c2; a2 = c2.sum()*m0*m0/1e6; inl = any(c2[int(y), int(x)] for x, y in lv)
             z1 = [span(int(x if tr else y)) if (M_[int(x if tr else y)][cx]) else None for x, y in lv]; same_ = any(z is not None and abs(z[0]-s0[0]) <= 6 and abs(z[1]-s0[1]) <= 6 for z in z1)
             rest_ = cc(m & ~c2)[2][1:, 4]; whole = (rest_*m0*m0/1e6 > .8).sum() == 1      # 나누고 난 거실이 두 토막이 나면 안 됨
-            if whole and not inl and not same_ and 5 < a2 < .75*m.sum()*m0*m0/1e6 and (got is None or a2 > got[1]): got = (c2, a2)
+            kin2 = [c2[y, x] for x, y in KP if m[y, x]]      # 주방 기구가 거실 쪽에 남으면 그 경계는 틀린 것
+            if whole and not inl and not same_ and (not kin2 or all(kin2)) and 5 < a2 < .68*(rm == i).sum()*m0*m0/1e6 and (got is None or a2 > got[1]): got = (c2, a2)
         if got is None: rooms[i-1]['못나눔'] = True; continue
         c2 = got[0] & (rm == i); rooms.append({'색': '마루', '주방': True}); sp.append(sp[i]); q_ = len(rooms); ids.append(q_); rm[c2] = q_; label[c2 & (label == i)] = q_; rooms[i-1]['거실'] = True
     floor = [i for i in ids if rooms[i-1]['색'] == '마루']
@@ -611,7 +641,7 @@ def finish_(R, tk):
         if f(block[y1:y1+g, x0:x1]): y1 += g
         if f(block[y0:y1, max(0, x0-g):x0].T): x0 -= g
         if f(block[y0:y1, x1:x1+g].T): x1 += g
-        z = np.zeros(m.shape, bool); z[max(0, y0):y1, max(0, x0):x1] = True; z &= sl == sp[i]; own = [j for j in ids if sp[j] == sp[i] and j != i]
+        z = np.zeros(m.shape, bool); z[max(0, y0):y1, max(0, x0):x1] = True; z &= sl == sp[i]; lz = cc(z)[1]; z = np.isin(lz, [q_ for q_ in np.unique(lz[m]) if q_]); own = [j for j in ids if sp[j] == sp[i] and j != i]
         lost_ = (rm == i) & ~z; rm[z] = i
         if own and lost_.any(): m2 = np.isin(label, own); d2, ix2 = cv2.distanceTransformWithLabels((~m2).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.where(m2); lut = np.zeros(ix2.max()+1, np.int32); lut[ix2[ys, xs]] = label[ys, xs]; rm[lost_] = lut[ix2][lost_]
     # 개구부 양쪽
@@ -629,8 +659,8 @@ def finish_(R, tk):
         hx, hy = [(x, y), (x+w, y), (x+w, y+h), (x, y+h)][(e+2) % 4]; g = 6; C_ = []
         for n_, o in enumerate(ops):
             x0, y0, x1, y1 = o['자리']; L_ = x1-x0 if o['벽'] == 'h' else y1-y0; r_ = w if o['벽'] == 'h' else h
-            if o['벽'] == 'h' and min(x+w, x1)-max(x, x0) > .6*w and (abs(y-y1) <= g or abs(y+h-y0) <= g): d_ = min(abs(y-y1), abs(y+h-y0)); z = (0 if y+h <= (y0+y1)/2+g else 1, 'L' if abs(hx-x0) < abs(hx-x1) else 'R', w)
-            elif o['벽'] == 'v' and min(y+h, y1)-max(y, y0) > .6*h and (abs(x-x1) <= g or abs(x+w-x0) <= g): d_ = min(abs(x-x1), abs(x+w-x0)); z = (0 if x+w <= (x0+x1)/2+g else 1, 'L' if abs(hy-y0) < abs(hy-y1) else 'R', h)
+            if o['벽'] == 'h' and min(x+w, x1)-max(x, x0) > .78*w and (abs(y-y1) <= g or abs(y+h-y0) <= g): d_ = min(abs(y-y1), abs(y+h-y0)); z = (0 if y+h <= (y0+y1)/2+g else 1, 'L' if abs(hx-x0) < abs(hx-x1) else 'R', w)
+            elif o['벽'] == 'v' and min(y+h, y1)-max(y, y0) > .78*h and (abs(x-x1) <= g or abs(x+w-x0) <= g): d_ = min(abs(x-x1), abs(x+w-x0)); z = (0 if x+w <= (x0+x1)/2+g else 1, 'L' if abs(hy-y0) < abs(hy-y1) else 'R', h)
             else: continue
             # 창(짝이 둘 이상이고 부채꼴보다 훨씬 긴 것)은 문이 아님
             if L_ > 2.5*r_ or o['창짝'] >= 2 and L_ > 1.5*r_ and not any(k_[1] == n_ for k_ in ARC): C_.append((9+d_, n_, z)); continue
@@ -679,14 +709,30 @@ def finish_(R, tk):
     if cand: front = ops[-max(cand)[2]]; front['현관문'] = True
     else: un.append('현관문 자리(그림에서 찾지 못함)')
     # 세대 안: 마루에서 개구부로 이어진 곳(현관문은 넘지 않음)
-    seen, go = {ms}, [ms]; via = {}
-    while go:
-        a = go.pop()
-        for o in ops:
-            if o is front: continue
-            for p, r in (o['옆'], o['옆'][::-1]):
-                if p[0] == a and r[0] and r[0] not in seen and r[0] not in outer and (r[0] in unit0 or not hall(r[0])) and (a in unit0 or r[0] in unit0 or o['호'] or gray_(r[0])): seen.add(r[0]); via[r[0]] = o; go.append(r[0])
-    lost = [i for i in ids if sp[i] not in seen]; SHW = set()
+    # 미닫이 문과 창은 기호가 같음 → 드나드는 길로 가름: 여닫이와 방 사이 개구부로 닿는 곳을 먼저 잇고, 그래도 못 간 칸은 처음 닿는 미닫이가 그 칸의 문. 나머지는 창
+    seen = {ms}; via = {}; A0 = lambda a: cpx[a]*m0*m0/1e6
+    def reach(ok):
+        go = list(seen)
+        while go:
+            a = go.pop()
+            for o in ops:
+                if o is front: continue
+                for p, r in (o['옆'], o['옆'][::-1]):
+                    if p[0] == a and r[0] and r[0] not in seen and r[0] not in outer and (r[0] in unit0 or not hall(r[0])) and ok(a, r[0], o): seen.add(r[0]); via[r[0]] = o; go.append(r[0])
+    reach(lambda a, r, o: o['호'] or a in unit0 and r in unit0)
+    for turn in (0, 1):
+        while True:
+            n0 = len(seen); reach(lambda a, r, o: len(seen) == n0 and (a in unit0 or r in unit0 or gray_(r) or r not in unit0 and A0(r) < 8))
+            if len(seen) == n0: break
+            reach(lambda a, r, o: o['호'] or a in unit0 and r in unit0)
+        if not turn: LOST = [i for i in ids if sp[i] not in seen]; seen |= {sp[i] for i in LOST}      # 원본에 드나드는 문이 없는 방에서도 이어 감
+    for a, o in via.items():
+        if not o['호'] and not all(p[0] in unit0 for p in o['옆']): o['칸문'] = True
+    for o in ops:      # 같은 방과 같은 칸 사이에 나란한 미닫이는 모두 문
+        if not o['호'] and o is not front and any(k is not o and k.get('칸문') and {k['옆'][0][0], k['옆'][1][0]} == {o['옆'][0][0], o['옆'][1][0]} for k in ops): o['칸문'] = True
+    for o in ops:      # 거실·주방·현관에서 회색 칸(다용도실·창고)으로 바로 난 미닫이는 다른 문이 있어도 문
+        if not o['호'] and o is not front and any(p[1] and rooms[p[1]-1]['색'] in ('마루', '현관') and r[0] in seen and r[0] not in unit0 for p, r in (o['옆'], o['옆'][::-1])): o['칸문'] = True
+    lost = LOST; SHW = set()
     for i in lost: un.append(f"{rooms[i-1]['색']} 한 곳: 세대와 이어진 문을 그림에서 찾지 못함"); seen.add(sp[i])
     inn = {i: rooms[i-1]['색'] for i in ids}; body = np.isin(sl, [sp[i] for i in ids]); nb = cv2.dilate(body.astype(np.uint8), el(int(th*2+3))) > 0
     for i in list(ids):      # 문 표시 없이 욕실 곁에 붙은 하늘색 칸은 또 다른 욕실이 아니라 샤워 칸
@@ -729,6 +775,15 @@ def finish_(R, tk):
     def hallside(m, i):      # 벽 너머가 계단실 쪽이 더 많은 흰 칸
         d_ = (cv2.dilate(m.astype(np.uint8), el(int(th*2+3))) > 0) & ~m; return (d_ & hm_).sum() > .3*max(1, (d_ & body).sum()+(d_ & hm_).sum())
     # 나머지 둘러싸인 칸
+    if q.get('글자다시'):      # 글자 획 같은 검은 점이 있는데 이름을 못 읽은 칸: 그 칸만 잘라 크게 다시 읽음
+        import plan_ocr
+        for i in range(1, sl.max()+1):
+            m = sl == i
+            if i in outer or i in unit0 or i in nm_of or A(m.sum()) < .8 or hall(i): continue
+            ys_, xs_ = np.where(m); y0, y1, x0, x1 = ys_.min(), ys_.max()+1, xs_.min(), xs_.max()+1; e_ = cv2.erode(np.pad(m[y0:y1, x0:x1], 1).astype(np.uint8), el(5))[1:-1, 1:-1] > 0
+            if (v[y0:y1, x0:x1][e_] < 100).sum() < 40: continue
+            cr = np.full((y1-y0+40, x1-x0+40), 235, np.uint8); cr[20:-20, 20:-20] = np.where(e_, v[y0:y1, x0:x1], 235); tx_ = ''.join(fixword(re.sub('[^가-힣]', '', t[0])) for t in sorted(plan_ocr.read(cv2.cvtColor(cr, cv2.COLOR_GRAY2BGR), 4), key=lambda t: t[3]))
+            if re.search('다용|도실|드레|스룸|파우|더룸|창고|실외|기실|보일|팬트|세탁|서재|알파|대피', tx_): names.append((tx_, (xs_ if m[(y0+y1)//2, (x0+x1)//2] else xs_[len(xs_)//2:len(xs_)//2+1]).mean(), (ys_ if m[(y0+y1)//2, (x0+x1)//2] else ys_[len(ys_)//2:len(ys_)//2+1]).mean()))
     cells = []; cross = {}
     for k, o in enumerate(obj, 1):
         if o['무엇'] == '가위표': x0, y0, x1, y1 = o['자리']; z = sl[y0:y1, x0:x1].ravel(); z = z[z > 0]; o['칸'] = int(np.bincount(z).argmax()) if z.size else 0; cross[o['칸']] = cross.get(o['칸'], 0)+(x1-x0)*(y1-y0)
@@ -740,10 +795,9 @@ def finish_(R, tk):
         if i in SHW: kind, use = '세대안', '샤워 칸(문 표시 없음)'
         elif i in seen and i in via:
             fr = via[i]['옆']; f = next((p[1] for p in fr if p[0] != i), 0); fk = inn.get(f)
-            door_ = bool(via[i]['호']) or fk in ('침실', '마루') and gray
+            wout = any(i in (o['옆'][0][0], o['옆'][1][0]) and {o['옆'][0][0], o['옆'][1][0]} & (outer | {0}) for o in ops if not o['호']); arc_ = bool(via[i]['호'])
             if t and t[0] not in ('전실', '계단실', '복도'): kind, use = '세대안', t[0]
-            elif door_: kind, use = '세대안', ('다용도실(추정)' if fk == '마루' else '부속 칸(용도 미확인)') if via[i]['호'] and A(a) > 1.2 else '수납 칸' if fk in ('침실', '마루') else '부속 칸(용도 미확인)'
-            else: kind, use = '딸린칸', '창으로만 이어진 칸(용도 미확인)'
+            else: kind, use = '세대안', '지나가는 칸(용도 미확인)' if sum(1 for o in ops if o['호'] and i in (o['옆'][0][0], o['옆'][1][0]) and {o['옆'][0][0], o['옆'][1][0]} & unit0) > 1 else '다용도실(추정)' if fk == '마루' and (arc_ or wout) and A(a) > 1.2 else '발코니에 딸린 칸(용도 미확인)' if fk == '발코니' else '바깥 창 있는 칸(용도 미확인)' if wout else '수납 칸' if A(a) < 4 else '부속 칸(용도 미확인)'
         elif X_ and (near_ or (cv2.dilate(m.astype(np.uint8), el(int(th*2+3))) > 0)[np.isin(sl, [z['곳'] for z in cells if z['갈래'] == '막힌칸'])].any()): kind, use = '막힌칸', '가위표(설비 통로)'
         elif t: use = t[0]
         elif near_ and A(a) < 3 and front and i in [p[0] for p in front['옆']]: use = '현관문 바깥(전실·복도)'
@@ -767,8 +821,13 @@ def finish_(R, tk):
     outside = lambda i: any(p[1] == i and (r[0] in outer or r[0] == 0 or inn.get(r[1]) == '발코니') for o in ops if not o.get('현관문') for p, r in (o['옆'], o['옆'][::-1]))
     for i in sorted(ids, key=lambda i: (order[inn[i]], -(rm == i).sum())):
         a = A((rm == i).sum()); N = ''.join(named(i)); k = inn[i]
-        if k == '마루': has = ('거실' in N or not N and i == main, '주방' in N or '식당' in N); nm = '주방·식당' if rooms[i-1].get('주방') else '거실' if rooms[i-1].get('거실') else '거실·주방' if all(has) or i == main and has[0] and not any('주방' in n_ or '식당' in n_ for n_, _, _ in names) else '주방·식당' if has[1] else '거실'
-        elif k == '침실': nm = '드레스룸' if rooms[i-1].get('드레스룸') or ('드레' in N or '스룸' in N) and '침실' not in N or '침실' not in N and not outside(i) and (a < 4.2 or a < 6 and any('침실' in n_ for n_, _, _ in names)) else '침실'
+        if k == '마루':
+            kit = any(rm[y, x] == i for x, y in KP); kother = any(rm[y, x] != i for x, y in KP); has = ('거실' in N or '가족' in N or not N and i == main and not (kit and any('거실' in n_ for n_, _, _ in names)), '주방' in N or '식당' in N or kit)
+            nm = '주방·식당' if rooms[i-1].get('주방') else '거실' if rooms[i-1].get('거실') else '거실·주방' if all(has) or i == main and has[0] and not kother and not any('주방' in n_ or '식당' in n_ for n_, _, _ in names) else '주방·식당' if has[1] else '거실'
+        elif k == '침실':
+            wd_ = next((w_ for k_, w_ in (('침실|안방', None), ('서재', '서재'), ('알파', '알파룸'), ('가족', '가족실'), ('파우|더룸', '파우더룸'), ('드레|스룸|레스', '드레스룸')) if re.search(k_, N)), '') if N else ''
+            nm = '드레스룸' if rooms[i-1].get('드레스룸') and not wd_ else wd_ if wd_ else '드레스룸' if '침실' not in N and '안방' not in N and not outside(i) and (a < 4.2 or a < 8 and any('침실' in n_ for n_, _, _ in names)) else '침실'
+        elif k == '발코니': nm = next((w_ for k_, w_ in (('다용|도실', '다용도실'), ('실외|기실', '실외기실'), ('세탁', '세탁실'), ('테라', '테라스')) if re.search(k_, N)), k) if '발코' not in N else k
         else: nm = k
         cnt[nm] = cnt.get(nm, 0)+1; RS.append([i, nm, cnt[nm]])
     idk = {}
@@ -779,7 +838,7 @@ def finish_(R, tk):
     x_, y_ = np.where(body.any(0))[0][0]-th, np.where(body.any(1))[0][-1]+1+th; w0 = th*mm; dl = max(0., (w0-tk)/2) if tk else 0.; ox, oy = float(fx_(x_)), float(fy_(y_)); from shapely import transform as tq_
     V = lambda g: tq_(g, lambda c_: np.c_[fx_(c_[:, 0])-ox, oy-fy_(c_[:, 1])]); r10 = lambda a: round(a/10)*10
     P = V(poly(block)).buffer(-dl, join_style=2); keep = body | np.isin(sl, [z['곳'] for z in cells if z['갈래'] != '세대밖' and z['곳'] > 0]) ; zone = cv2.dilate(keep.astype(np.uint8), el(int(round(th*2.2))|1)) > 0; frame = box(0, -H*mm, 0, 0)
-    OPS = []; cut = []; ends = []; shut = {z['곳'] for z in cells if z['갈래'] in ('막힌칸', '딸린칸')}
+    incell = {z['곳'] for z in cells if z['갈래'] == '세대안'}; OPS = []; cut = []; ends = []; shut = {z['곳'] for z in cells if z['갈래'] in ('막힌칸', '딸린칸')}
     for o in ops:
         s = [p[0] for p in o['옆']]; r = [p[1] for p in o['옆']]
         if not any(z in seen or z in shut for z in s): continue
@@ -794,20 +853,20 @@ def finish_(R, tk):
             same = (inside == 1) if hz else (inside == 0); hinge = {'L': '왼', 'R': '오른'}[e] if same else {'L': '오른', 'R': '왼'}[e]
         else:
             fold = 0
-            if '수납 칸' in nm:
+            if o.get('칸문') or '수납 칸' in nm:
                 for q_ in range(1, len(st)):
                     x, y, w, h, a = st[q_]
                     if 14 <= a <= 420 and min(w, h) >= 3 and max(w, h) <= 45 and .3 < a/(w*h) < .72 and x <= x1+12 and x+w >= x0-12 and y <= y1+12 and y+h >= y0-12 and not (x >= x0-1 and x+w <= x1+1 and y >= y0-1 and y+h <= y1+1): fold += 1
             if fold >= 2: typ, way = '문', '접이'
-            elif '수납 칸' in nm and any(a in outer or a == 0 for a in s): typ, way = '창', '미닫이' if o['창짝'] > 1 else '방식미확인'
-            elif '수납 칸' in nm: typ, way = '문', '미닫이' if o['창짝'] > 1 else '방식미확인'
+            elif o.get('칸문'): typ, way = '문', '미닫이' if o['창짝'] > 1 or L2 > 900 else '방식미확인'; o['창짝'] = max(o['창짝'], 2 if way == '미닫이' else 1); un.append(f'{nm[0]}–{nm[1]} 미닫이(기호가 창과 같아 드나드는 길로 보고 문으로 둠)')
+            elif any(a in incell for a in s): typ, way = '창', '미닫이' if o['창짝'] > 1 else '방식미확인'
             elif all(kin) and '발코니' not in kin: typ, way = '문', '미닫이' if o['창짝'] > 1 else '방식미확인'
             elif '발코니' in kin and any(k and k != '발코니' for k in kin): typ, way = ('분합문', '미닫이') if o['창짝'] > 1 and L2 >= 1500 else ('창', '미닫이') if o['창짝'] > 1 else ('창', '방식미확인')
             else: typ, way = '창', '미닫이' if o['창짝'] > 1 else '방식미확인'
             inside = inside if inside is not None else (0 if kin[1] is None else 1)
         if o.get('현관문'): typ = '현관문'
         elif typ == '문' and '욕실' in kin: typ = '욕실문'
-        elif typ == '문' and '수납 칸' in nm: typ = '수납문'
+        elif typ == '문' and (o.get('칸문') and any(a in incell for a in s) or '수납 칸' in nm): typ = '수납문'
         elif typ == '문' and '발코니' in kin: typ = '발코니문'
         elif typ == '문' and any(green[sl == a].mean() > .3 for a in s if a and a not in unit0): typ = '외부문'
         elif typ == '문': typ = '방문'
@@ -880,7 +939,6 @@ def finish_(R, tk):
             x0, y0, x1, y1 = best[1]; m[y0:y1, x0:x1] = 0
             if min(x1-x0, y1-y0)*mm >= lo*.8: got.append(best[1])
         return got
-    sym = q['sym']; mar_ = np.isin(sl, [sp[i] for i in ids if inn[i] in ('마루', '현관')]); HOB = hobs(v, s_, mar_, sym, q['seed'] == 5); SNK = sinks(v, s_, W, mar_ & (q['seed'] != 4), sym, HOB)
     groups = {}
     for k, o in enumerate(obj, 1):
         m = hold == k; a = m.sum()
@@ -936,6 +994,7 @@ def finish_(R, tk):
     for f in ct:
         if any(f is z for z in ok_): f['종류'] = '하부장'
         elif f['종류'] == '하부장': f['종류'] = '수납장'; un.append(f"{f['방']} 붙박이 장의 종류(싱크대와 떨어져 있어 수납장으로 둠)")
+    ODD = []
     # 욕실 기구: 흰 칸 조각의 크기·모양(문 부채꼴로 잰 기호 배율로 나눈 값)
     sym = q['sym']
     for i in [j for j in ids if inn[j] == '욕실']:
@@ -945,27 +1004,43 @@ def finish_(R, tk):
             x, y, w, h, a = sw[k]; lo, hi = sorted((w*mm, h*mm)); f = a/(w*h)
             if any(min(x+w, X0+W0)-max(x, X0) > .8*w and min(y+h, Y0+H0)-max(y, Y0) > .8*h for X0, Y0, W0, H0 in arcb): continue
             L.append((x, y, w, h, a, lo, hi, f, k))
-        px = lambda z: (min(z[2], z[3])/sym, max(z[2], z[3])/sym); ar_ = lambda z: z[4]/sym/sym; tubs = [z for z in L if 12 <= px(z)[0] <= 30 and 42 <= px(z)[1] <= 85 and px(z)[1]/px(z)[0] > 1.9 and z[7] > .87]; tub = None
-        for z in tubs:      # 안쪽 물통 → 그것을 품은 바깥 테두리
-            o = [w for w in L if w is not z and w[0] <= z[0] and w[1] <= z[1] and w[0]+w[2] >= z[0]+z[2] and w[1]+w[3] >= z[1]+z[3] and px(w)[0] < 2.3*px(z)[0]]; bx = min(o, key=lambda w: w[2]*w[3]) if o else z; tub = bx; put('욕조', idn[i], (bx[0], bx[1], bx[0]+bx[2], bx[1]+bx[3])); break
+        inb = lambda a, b: b[0] <= a[0] and b[1] <= a[1] and b[0]+b[2] >= a[0]+a[2] and b[1]+b[3] >= a[1]+a[3]; ys_, xs_ = np.where(m); rw, rh = np.ptp(xs_)+1, np.ptp(ys_)+1; tub = None; g_ = int(th*.8)+2
+        for z in sorted(L, key=lambda z: -z[4]):      # 욕조: 벽에 두 면 넘게 닿은 흰 테두리와 그 안의 긴 물통. 크기는 방과 기호 배율에 견줌
+            lo_, hi_ = sorted(z[2:4])
+            if tub or not (z[7] > .78 and hi_ >= 22 and (1.08 < hi_/lo_ < 4.6 or hi_ >= 50*sym and hi_/lo_ < 4.6) and (hi_ >= 36*sym or hi_ >= .5*min(rw, rh)) and lo_ >= .14*min(rw, rh)): continue
+            for w in L:
+                if w is z or not inb(z, w) or w[2]*w[3] < 1.12*z[2]*z[3] or max(w[2]/z[2], w[3]/z[3]) > 2.6: continue
+                x, y, a_, b_ = w[:4]; f = lambda q_: q_.size and q_.mean() > .45; sd = [f(block[y:y+b_, max(0, x-g_):x].any(1)), f(block[y:y+b_, x+a_:x+a_+g_].any(1)), f(block[max(0, y-g_):y, x:x+a_].any(0)), f(block[y+b_:y+b_+g_, x:x+a_].any(0))]
+                if sum(map(bool, sd)) >= 2: tub = w; put('욕조', idn[i], (x, y, x+a_, y+b_)); break
         L = [z for z in L if not tub or not (z[0] >= tub[0]-1 and z[1] >= tub[1]-1 and z[0]+z[2] <= tub[0]+tub[2]+1 and z[1]+z[3] <= tub[1]+tub[3]+1)]
         # 변기·세면대: 크기가 아니라 생김새로 가름. 변기(가) = 흰 몸통 안에 작은 네모(물내림), 세면대 = 둥근 칸 안에 배수구 점·꼭지, 변기(나) = 속이 빈 타원 + 벽 쪽 물통
-        inb = lambda a, b: b[0] <= a[0] and b[1] <= a[1] and b[0]+b[2] >= a[0]+a[2] and b[1]+b[3] >= a[1]+a[3]
-        btn = [z for z in L if 1.9 <= px(z)[0] <= 10 and 4.5 <= px(z)[1] <= 19 and 1.2 < px(z)[1]/px(z)[0] < 4.2 and z[7] >= .74 and ar_(z) >= 9 and min(z[2], z[3]) >= 2 and any(w is not z and w[0] < z[0] and w[1] < z[1] and w[0]+w[2] > z[0]+z[2] and w[1]+w[3] > z[1]+z[3] for w in L)]
-        round_ = []
-        for z in L:
-            if not (8 <= px(z)[0] and 11 <= px(z)[1] <= 34 and px(z)[1]/px(z)[0] < 1.9 and z[7] > .45): continue
-            hm = np.zeros((z[3], z[2]), np.uint8); cs = max(cv2.findContours((lw[z[1]:z[1]+z[3], z[0]:z[0]+z[2]] == z[8]).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea); cv2.drawContours(hm, [cv2.convexHull(cs)], -1, 1, -1); hf = hm.sum()/(z[2]*z[3]); e_ = cv2.erode(np.pad(hm, 1), el(3 if min(z[2], z[3]) < 14 else 5))[1:-1, 1:-1] > 0; dk_ = float((v[z[1]:z[1]+z[3], z[0]:z[0]+z[2]][e_] < 170).mean()) if e_.any() else 0
-            if .66 < hf < .95: round_.append((*z, hf, dk_))
-        B = Tn = None; has = [z for z in btn if not any(inb(z, r) and px(r)[1] > 36 and r[7] > .8 for r in L)]; bowl_ = [z for z in round_ if any(inb(b_, z) and .03*z[4] < b_[4] for b_ in has)]
-        rs_ = [z for z in round_ if z not in bowl_]; dot = [z for z in rs_ if z[10] >= .013 and .7 < z[9]]; clean = [z for z in rs_ if z[10] < .013 and z[7] > .7 and z[9] > .72]; oval = [z for z in clean if px(z)[1] >= 1.12*px(z)[0]]
-        if dot: B = max(dot, key=lambda z: z[4])
-        if oval and B: Tn = max(oval, key=lambda z: z[4]); hz_ = Tn[2] > Tn[3]      # 속이 빈 타원이 따로 있으면 변기(나). 세면대 꼭지 조각을 물내림으로 보지 않음
-        else:
-            has = [z for z in has if not any(min(z[0]+z[2], r[0]+r[2]) > max(z[0], r[0])-1 and min(z[1]+z[3], r[1]+r[3]) > max(z[1], r[1])-1 for r in dot)]
-            if has: Tn = max(has, key=lambda z: z[4]); hz_ = Tn[2] < Tn[3]
-            elif oval: Tn = max(oval, key=lambda z: z[4]); hz_ = Tn[2] > Tn[3]
-            if not B: c_ = [z for z in clean if z is not Tn]; B = max(c_, key=lambda z: z[4]) if c_ else None
+        def basin(sy):
+            px = lambda z: (min(z[2], z[3])/sy, max(z[2], z[3])/sy); ar_ = lambda z: z[4]/sy/sy; hz_ = False
+            btn = [z for z in L if 1.9 <= px(z)[0] <= 10 and 4.5 <= px(z)[1] <= 19 and 1.2 < px(z)[1]/px(z)[0] < 4.2 and z[7] >= .74 and ar_(z) >= 9 and min(z[2], z[3]) >= 2 and any(w is not z and w[0] < z[0] and w[1] < z[1] and w[0]+w[2] > z[0]+z[2] and w[1]+w[3] > z[1]+z[3] for w in L)]
+            round_ = []
+            for z in L:
+                if not (8 <= px(z)[0] and 11 <= px(z)[1] <= 34 and px(z)[1]/px(z)[0] < 1.9 and z[7] > .45): continue
+                hm = np.zeros((z[3], z[2]), np.uint8); cs = max(cv2.findContours((lw[z[1]:z[1]+z[3], z[0]:z[0]+z[2]] == z[8]).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea); cv2.drawContours(hm, [cv2.convexHull(cs)], -1, 1, -1); hf = hm.sum()/(z[2]*z[3]); e_ = cv2.erode(np.pad(hm, 1), el(3 if min(z[2], z[3]) < 14 else 5))[1:-1, 1:-1] > 0; dk_ = float((v[z[1]:z[1]+z[3], z[0]:z[0]+z[2]][e_] < 170).mean()) if e_.any() else 0
+                if .66 < hf < .95: round_.append((*z, hf, dk_))
+            B = Tn = None; has = [z for z in btn if not any(inb(z, r) and px(r)[1] > 36 and r[7] > .8 for r in L)]; bowl_ = [z for z in round_ if any(inb(b_, z) and .03*z[4] < b_[4] for b_ in has)]
+            rs_ = [z for z in round_ if z not in bowl_]; dot = [z for z in rs_ if z[10] >= .013 and .7 < z[9]]; clean = [z for z in rs_ if z[10] < .013 and z[7] > .7 and z[9] > .72]; oval = [z for z in clean if px(z)[1] >= 1.12*px(z)[0]]
+            if dot: B = max(dot, key=lambda z: z[4])
+            if oval and B: Tn = max(oval, key=lambda z: z[4]); hz_ = Tn[2] > Tn[3]      # 속이 빈 타원이 따로 있으면 변기(나). 세면대 꼭지 조각을 물내림으로 보지 않음
+            else:
+                has = [z for z in has if not any(min(z[0]+z[2], r[0]+r[2]) > max(z[0], r[0])-1 and min(z[1]+z[3], r[1]+r[3]) > max(z[1], r[1])-1 for r in dot)]
+                if has: Tn = max(has, key=lambda z: z[4]); hz_ = Tn[2] < Tn[3]
+                elif oval: Tn = max(oval, key=lambda z: z[4]); hz_ = Tn[2] > Tn[3]
+                if not B: c_ = [z for z in clean if z is not Tn]; B = max(c_, key=lambda z: z[4]) if c_ else None
+            return B, Tn, hz_
+        B, Tn, hz_ = basin(sym); ovl = lambda a, b: a is not None and b is not None and min(a[0]+a[2], b[0]+b[2]) > max(a[0], b[0]) and min(a[1]+a[3], b[1]+b[3]) > max(a[1], b[1])
+        for f_ in (1.5, .72):      # 하나라도 못 찾으면 한 단계 크거나 작은 기호로 다시 봄
+            if B is not None and Tn is not None: break
+            B2, T2, h2_ = basin(sym*f_)
+            if B is None and Tn is None: B, Tn, hz_ = B2, T2, h2_
+            elif B is None and B2 is not None and T2 is not None and not ovl(B2, Tn): B = B2
+            elif Tn is None and T2 is not None and B2 is not None and not ovl(T2, B): Tn, hz_ = T2, h2_
+        near4 = lambda z, k: k is not None and min(z[0]+z[2], k[0]+k[2])-max(z[0], k[0]) > -4 and min(z[1]+z[3], k[1]+k[3])-max(z[1], k[1]) > -4
+        if any(z[4] > .05*m.sum() and not near4(z, B) and not near4(z, Tn) for z in L): ODD.append(idn[i])
         if B: put('세면대', idn[i], (B[0], B[1], B[0]+B[2], B[1]+B[3]), 원래=[int(a) for a in (B[0], B[1], B[0]+B[2], B[1]+B[3])])
         if Tn: put('변기', idn[i], (Tn[0], Tn[1], Tn[0]+Tn[2], Tn[1]+Tn[3]), 축='가로' if hz_ else '세로', 원래=[int(a) for a in (Tn[0], Tn[1], Tn[0]+Tn[2], Tn[1]+Tn[3])])
         ys_, xs_ = np.where(m); X0, X1, Y0, Y1 = xs_.min(), xs_.max(), ys_.min(), ys_.max(); got_ = False
@@ -1011,7 +1086,14 @@ def finish_(R, tk):
         else:
             xb = (lim[2]-(dep-D_)/2 if k == '오른' else lim[0]+(dep-D_)/2) if lim else (x1+gap if k == '오른' else x0-gap); cy = min(max(cy, lim[1]+20+W_/2), lim[3]-20-W_/2) if lim else cy; f['자리'] = [xb-D_, cy-W_/2, xb, cy+W_/2] if k == '오른' else [xb, cy-W_/2, xb+D_, cy+W_/2]
         f['자리'] = [round(z, 1) for z in f['자리']]; f['크기'] = '표준'
-    R['기구'] = fx
+    keep_f = []      # 같은 기구가 겹쳐 두 번 놓인 것은 하나로. 기구의 「방」은 실제 놓인 자리에서 다시 정함
+    for f in fx:
+        g = box(*f['자리'])
+        if f['종류'] in STD and any(k['종류'] == f['종류'] and box(*k['자리']).intersection(g).area > .3*g.area for k in keep_f): continue
+        in_ = max(G, key=lambda n_: G[n_].intersection(g).area) if G else None
+        if in_ and G[in_].intersection(g).area > .3*g.area and G[in_].intersection(g).area > 1.5*(G[f['방']].intersection(g).area if f['방'] in G else 0): f['방'] = in_
+        keep_f.append(f)
+    fx = keep_f; R['기구'] = fx
     for k in ('개수대', '가열대'):
         if not any(f['종류'] == k for f in fx): no.append(f'{k}(그림에서 알아보지 못함)')
     if not any(f['종류'] == '하부장' for f in fx): no.append('싱크대(그림에서 알아보지 못함)')
@@ -1058,7 +1140,7 @@ def finish_(R, tk):
     NOWIN, NODOOR = [], []; jn = {r['이름'] for r in out if rooms[idk[r['이름']]-1].get('드레스룸') or rooms[idk[r['이름']]-1].get('주방') or rooms[idk[r['이름']]-1].get('거실')}
     for r in out:
         mine = [o for o in OPS if r['이름'] in o['잇는곳']]
-        if r['갈래'] in ('침실', '마루') and '드레스룸' not in r['이름'] and not any(o['종류'] in ('창', '분합문') for o in mine): NOWIN.append(r['이름'])
+        if r['갈래'] in ('침실', '마루') and not re.match('드레스룸|파우더룸', r['이름']) and not any(o['종류'] in ('창', '분합문') for o in mine): NOWIN.append(r['이름'])
         if r['갈래'] == '발코니' and not any(o['종류'] == '창' and '바깥' in o['잇는곳'] for o in mine): NOWIN.append(r['이름'])
         if r['갈래'] not in ('마루', '현관') and r['이름'] not in jn and not any(o['종류'] not in ('창',) for o in mine): NODOOR.append(r['이름'])
     un.extend(f'{n_} 창(원본에 그려져 있지 않음)' for n_ in NOWIN); DW = [o for o in OPS if o['방식'] == '여닫이']; badw = [f"{o['종류']} {o['잇는곳'][0]}–{o['잇는곳'][1]}: 읽은 값 {o['읽은폭']}, 적용 값 {o['폭']}, {o['적용근거']}" for o in DW]; gs = sorted({o['틈_화소'] for o in DW})
@@ -1086,9 +1168,9 @@ def finish_(R, tk):
         t_ = f'세대 안 넓이가 전용면적과 {pc(ex)}% 다름(벽 안쪽 기준)'; (F_ if abs(pc(ex)) > 8 else C_ if abs(pc(ex)) > 5 else (lambda z: 0))(t_)
     else: C_('전용면적을 몰라 전체 넓이를 대조하지 못함')
     if NODOOR: SF.append('문이 없는 방: '+', '.join(NODOOR))
-    if NOWIN: SC.append('창 미확인: '+', '.join(NOWIN))
-    big_c = [f"{z['용도']} {z['넓이']}㎡" for z in CE if z['갈래'] in ('딸린칸', '막힌칸') and z['넓이'] >= 1]
-    if big_c: SC.append('1㎡ 넘는 용도 미확인 칸: '+', '.join(big_c))
+    SN = ['원본에 창이 그려져 있지 않은 방: '+', '.join(NOWIN)] if NOWIN else []
+    big_c = [f"{z['용도']} {z['넓이']}㎡" for z in CE if z['갈래'] in ('딸린칸', '막힌칸') and z['넓이'] >= .5 and '가위표' not in z['용도']]
+    if big_c: SC.append('드나드는 문을 찾지 못한 칸: '+', '.join(big_c))
     # 구조 검사: 원본의 글자·바닥색·문 기호를 세어 결과와 견줌(변환이 스스로 만든 값끼리 견주지 않음)
     byk = lambda k_: [r for r in out if r['갈래'] == k_]; has_ = lambda r: {f['종류'] for f in fx if f['방'] == r['이름']}
     for r in byk('욕실'):
@@ -1100,6 +1182,30 @@ def finish_(R, tk):
     elif len(kk & {'개수대', '가열대'}) < 2: SC.append('기구: '+('개수대' if '개수대' not in kk else '가열대')+'를 찾지 못함')
     if not byk('현관'): SF.append('현관 바닥을 찾지 못함')
     if not byk('마루'): SF.append('거실·주방 바닥을 찾지 못함')
+    kr = {r['이름']: r['갈래'] for r in out}
+    for f in fx:      # 기구가 제 방에 놓였는지
+        k_ = kr.get(f['방'])
+        if f['종류'] in ('개수대', '가열대') and k_ not in ('마루', None) or f['종류'] in ('변기', '세면대', '욕조') and k_ not in ('욕실', None): SF.append(f"기구: {f['종류']}가 {f['방']}에 놓임")
+    for k_ in ('개수대', '가열대'):
+        if sum(f['종류'] == k_ for f in fx) > 1: SC.append(f'기구: {k_}가 둘 이상(원본에도 둘인지 확인 필요)')
+    if ODD: SC.append('기구: 알아보지 못한 그림이 있는 욕실: '+', '.join(ODD))
+    for o in OPS:
+        if o['방식'] == '여닫이' and o['종류'] not in ('현관문', '외부문') and any(n_ == '바깥' for n_ in o['잇는곳']): SF.append(f"{next(n_ for n_ in o['잇는곳'] if n_ != '바깥') if set(o['잇는곳']) != {'바깥'} else '바깥'}에서 집 밖으로 나가는 문이 섬(현관문 아님)")
+        if o['방식'] == '여닫이' and o['폭']:      # 문이 쓸고 가는 자리에 놓인 장
+            x0, y0, x1, y1 = o['자리']; nx, ny = o['안쪽'] if o['열림'] == '안쪽' else [-a for a in o['안쪽']]; w_ = o['폭']*.75; sw_ = box(x0+min(0, nx)*w_, y0+min(0, ny)*w_, x1+max(0, nx)*w_, y1+max(0, ny)*w_)
+            hit_ = [f['종류'] for f in fx if f['종류'] in ('하부장', '주방장', '수납장', '신발장', '붙박이장') and box(*f['자리']).intersection(sw_).area > .12*sw_.area]
+            if hit_: SC.append(f"{o['종류']}({'–'.join(o['잇는곳'])}) 여는 자리에 {hit_[0]}이 놓임")
+        if o['종류'] == '수납문' and o['방식'] != '여닫이' and o['방식'] != '접이' and any(kr.get(n_) == '발코니' for n_ in o['잇는곳']): SC.append(f"{'–'.join(o['잇는곳'])} 미닫이가 문인지 창인지 확실하지 않음")
+    for r in byk('발코니'):      # 회색 칸이 벽 없이 발코니에 합쳐짐
+        gm = cv2.morphologyEx(((c == 7) & (rm == idk[r['이름']])).astype(np.uint8), cv2.MORPH_OPEN, el(9)); n_, _, zz, _ = cc(gm); a_ = [A(zz[i][4]) for i in range(1, n_) if A(zz[i][4]) > .35]
+        if a_: SF.append(f"{r['이름']}에 회색 칸 {max(a_):.1f}㎡가 벽 없이 합쳐짐")
+    if R.get('가는선테두리'): SC.append('가는 선으로만 둘린 발코니·테라스가 있어 그 바깥 창 자리는 알 수 없음')
+    tl = ol = 0.
+    for w in R['벽']:
+        for r_ in [w['밖'], *w['구멍']]:
+            for a, b in zip(r_, r_[1:]+r_[:1]):
+                l_ = math.hypot(a[0]-b[0], a[1]-b[1]); an = math.degrees(math.atan2(abs(a[1]-b[1]), abs(a[0]-b[0]))); tl += l_; ol += l_ if l_ > 250 and 4 < an < 86 else 0
+    if tl and ol/tl > .12: SF.append(f'비스듬한 평면: 벽 길이의 {ol/tl*100:.0f}%가 사선이라 자동 변환 대상이 아님')
     if sum(o['종류'] == '현관문' for o in OPS) > 1: SF.append('현관문이 둘 이상')
     if front is not None and not any(hall(p_[0]) or not gray_(p_[0]) for p_ in front['옆'] if p_[0] not in unit0): SC.append('현관문 바깥이 계단실·복도인지 확실하지 않음')
     WORD = (('발코니', '발코|베란|테라'), ('침실', '침실|안방'), ('욕실', '욕실|화장'), ('마루', '거실|주방|식당'), ('현관', '현관')); lab_ = {}
@@ -1131,7 +1237,7 @@ def finish_(R, tk):
     SF[:] = list(dict.fromkeys(SF)); SC[:] = list(dict.fromkeys(SC)); dimF, dimC = list(V_['탈락']), list(V_['주의'])
     g1 = '탈락' if SF else '주의' if SC else '통과'; g2 = '사용 불가' if not info or dimF else '주의' if dimC else '통과'
     V_['탈락'][:] = SF+dimF; V_['주의'][:] = SC+dimC
-    R['판정'] = {'결과': '탈락' if SF else '형태 참고용(치수 사용 불가)' if g2 == '사용 불가' else '주의' if V_['주의'] else '통과', '구조 등급': g1, '치수 등급': g2, '구조 탈락 사유': SF, '치수 탈락 사유': dimF, '공통 미확인': ['문 폭', '문·창·천장 높이', '벽 두께', '기구 크기'], **V_}
+    R['판정'] = {'결과': '탈락' if SF else '형태 참고용(치수 사용 불가)' if g2 == '사용 불가' else '주의' if V_['주의'] else '통과', '구조 등급': g1, '치수 등급': g2, '납품 구조': {'통과': '구조 확인', '주의': '구조 주의', '탈락': '자동 변환 대상 아님'}[g1], '납품 치수': {'통과': '치수 확인', '주의': '치수 확인(일부 대조 안 됨)', '사용 불가': '치수 사용 불가'}[g2], '참고': SN, '구조 탈락 사유': SF, '치수 탈락 사유': dimF, '공통 미확인': ['문 폭', '문·창·천장 높이', '벽 두께', '기구 크기'], **V_}
     if not info: t_ = '축척 근거 없음: '+('치수선 숫자가 넓이와 맞지 않아 버리고 ' if q.get('치수버림') else '치수선이 없어 ')+why+'로 정함'; V_['탈락'].insert(len(SF), t_); R['판정']['치수 탈락 사유'].insert(0, t_)
     R['검사'] = {'방수': len(out), '세대안_바닥_㎡': round(dry_.area/1e6, 2), '세대안_벽포함_㎡': round(ex, 2), '전용대비%_안목': pc(ex), '전용대비%_중심선': pc(exc), '표기_기준': '벽 안쪽(접이문 붙박이장 포함, 따로 문이 난 수납 칸 제외)' if lb else '표기 없음', '방별': EV, '방별오차%': {k_: e['오차%'] for k_, e in EV.items()}, '치수대조': dm, '치수_잰개수': [len(dv), len(dm)], '치수_가장큰오차mm': max(dv, default=None), '치수_가운데오차mm': float(np.median(dv)) if dv else None, '빼고잰_가운데오차mm': float(np.median(hv)) if hv else None, '빼고잰_가장큰오차mm': max(hv, default=None), '못읽은치수': lost_, '문폭_읽은값과_적용값': badw, '창없는방': NOWIN, '문없는방': NODOOR, '개구부': {k: sum(1 for o in OPS if o['종류'] == k) for k in sorted({o['종류'] for o in OPS})}}
     for r in out: r.pop('_g')
