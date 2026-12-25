@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.25.1",
-  "sha256": "eed2309872ec1dca7343036f538651e8f40ec7e210b85f79748cefa86f113606",
+  "version": "2026.12.25.2",
+  "sha256": "0ec54fb19b781b7e99723f3d6f4b4dc5bb946698c88d6ad8625e560b701c8326",
   "url": "https://jipjini.com/kiosk/agent/jjkiosk-agent.ps1",
-  "note": "발급기 자가갱신 추가 — agent_keymeta 로 열쇠 받아 issuer.enc(AES-256-CBC) 복호·sha검증·proto통과 시에만 교체(실패 시 기존 유지, .bak 백업). master 모드·체크아웃 반영. 런처가 sha256 검증·되돌림."
+  "note": "발급기 출력 코드페이지(OEMCP) 정독→proto 자가점검 한글매칭 정상화(발급기 자가갱신 복구). master/clean/multi 성공판정을 ISSUE_RESULT 기준으로 교정."
 }
