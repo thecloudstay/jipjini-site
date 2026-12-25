@@ -799,6 +799,7 @@ def finish_(R, tk):
                     x, y, w, h, a = st[q_]
                     if 14 <= a <= 420 and min(w, h) >= 3 and max(w, h) <= 45 and .3 < a/(w*h) < .72 and x <= x1+12 and x+w >= x0-12 and y <= y1+12 and y+h >= y0-12 and not (x >= x0-1 and x+w <= x1+1 and y >= y0-1 and y+h <= y1+1): fold += 1
             if fold >= 2: typ, way = '문', '접이'
+            elif '수납 칸' in nm and any(a in outer or a == 0 for a in s): typ, way = '창', '미닫이' if o['창짝'] > 1 else '방식미확인'
             elif '수납 칸' in nm: typ, way = '문', '미닫이' if o['창짝'] > 1 else '방식미확인'
             elif all(kin) and '발코니' not in kin: typ, way = '문', '미닫이' if o['창짝'] > 1 else '방식미확인'
             elif '발코니' in kin and any(k and k != '발코니' for k in kin): typ, way = ('분합문', '미닫이') if o['창짝'] > 1 and L2 >= 1500 else ('창', '미닫이') if o['창짝'] > 1 else ('창', '방식미확인')
