@@ -567,6 +567,14 @@ async function setStatus(occ,st,msg){
     say(msg,"ok",label+" 완료."); setTimeout(()=>{ $("modal").classList.add("hide"); $("bk").classList.add("hide"); loadAll(); },600);
   }catch(e){ say(msg,"bad",rpcErr(e)); }
 }
+async function unassign(occ,msg){
+  if(!confirm("이 예약의 방 배정을 풀고 대기(미지정)로 되돌립니다. 취소가 아니라, 다른 방으로 다시 배정할 수 있는 상태가 됩니다. 진행할까요?")) return;
+  say(msg,"","처리 중입니다.");
+  try{ await rpc("admin_unassign",{p_pin:PIN,p_occ:occ});
+    say(msg,"ok","대기(미지정)로 되돌렸습니다. 방을 다시 골라 배정하세요.");
+    setTimeout(()=>{ $("modal").classList.add("hide"); $("bk").classList.add("hide"); loadAll(); },600);
+  }catch(e){ say(msg,"bad",rpcErr(e)); }
+}
 async function setHk(unit,state){
   say($("mMsg"),"","처리 중입니다.");
   try{ await rpc("admin_set_housekeeping",{p_pin:PIN,p_unit:unit,p_state:state});
@@ -800,6 +808,8 @@ function openBooking(b){
     if(b.status==="checked_in") add("체크아웃",()=>setStatus(b.id,"checked_out",msg),"ghost");
     if(b.room_no) add("카드 발급",()=>issueCard($("ebRoom").value,msg),"ghost");
     if(b.status==="booked"){ add("노쇼 처리",()=>setStatus(b.id,"no_show",msg),"red"); add("예약 취소",()=>setStatus(b.id,"cancelled",msg),"red"); }
+    if(b.room_no&&(b.status==="booked"||b.status==="checked_in")) add("대기로 비우기(방 바꾸기)",()=>unassign(b.id,msg),"ghost");
+    if(b.status==="cancelled"||b.status==="no_show") add("대기로 되살리기",()=>unassign(b.id,msg),"ghost");
   }
   drawSms(b);
   $("bk").classList.remove("hide");
