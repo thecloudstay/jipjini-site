@@ -41,4 +41,26 @@ if skp:
             nrm = lambda r: np.sum([np.cross(a, b) for a, b in zip(r, r[1:]+r[:1])], 0); n = nrm(o); t += np.dot(o[0], n)/6 - sum(np.dot(h[0], nrm(h)*np.sign(np.dot(nrm(h), n)))/6 for h in hs)
         return round(float(t), 6)
     eq(vol(skp.union([[0, 0, 0, 1, 2, 3]])), 6.0, '상자 부피'); eq(vol(skp.union([[0, 0, 0, 1, .1, 2], [2, 0, 0, 3, .1, 2], [1, 0, 1.5, 2, .1, 2], [1, 0, 0, 2, .1, .5]])), .5, '창 뚫린 벽 부피'); eq(len(skp.union([[0, 0, 0, 1, 1, 1], [1, 0, 0, 2, 1, 1]])), 6, '이어 붙인 벽은 면 여섯')
+# 평면도 읽기 → 스케치업: 네이버 양식 색으로 그린 가짜 평면도(그림은 저장소에 두지 않으므로)
+if skp:
+    import check_set, plan_read, plan_skp
+    eq(check_set.check(S)['판정'], '통과', '세대 안팎 검사')
+    b = np.full((620, 900, 3), 255, np.uint8); wood, bed, bath, bal, K = (90, 160, 225), (165, 215, 240), (246, 240, 226), (226, 240, 252), (0, 0, 0)      # BGR
+    def room(x0, y0, x1, y1, c): cv2.rectangle(b, (x0, y0), (x1-1, y1-1), c, -1)
+    def wall(x0, y0, x1, y1): cv2.rectangle(b, (x0, y0), (x1-1, y1-1), K, -1)
+    def gap(x0, y0, x1, y1, n):      # 벽을 비우고 문틀·창짝 선
+        cv2.rectangle(b, (x0, y0), (x1-1, y1-1), (255,)*3, -1); cv2.rectangle(b, (x0, y0), (x1-1, y1-1), K, 1); h = x1-x0 > y1-y0
+        for i in range(1, n): q = (x0+(x1-x0)*i//n) if h else (y0+(y1-y0)*i//n); cv2.line(b, (q, y0) if h else (x0, q), (q, y1-1) if h else (x1-1, q), K, 1)
+    def leaf(cx, cy, sx, sy, r_=30): cv2.ellipse(b, (cx, cy), (r_, r_), 0, *{(1, 1): (0, 90), (-1, 1): (90, 180), (-1, -1): (180, 270), (1, -1): (270, 360)}[(sx, sy)], (255,)*3, -1); cv2.ellipse(b, (cx, cy), (r_, r_), 0, *{(1, 1): (0, 90), (-1, 1): (90, 180), (-1, -1): (180, 270), (1, -1): (270, 360)}[(sx, sy)], K, 1); cv2.line(b, (cx, cy), (cx+sx*r_, cy), K, 1); cv2.line(b, (cx, cy), (cx, cy+sy*r_), K, 1)
+    room(200, 100, 500, 400, wood); room(508, 100, 700, 300, bed); room(508, 308, 620, 400, bath); room(200, 408, 700, 470, bal); room(100, 200, 192, 300, (255,)*3)
+    for q in ((192, 92, 708, 100), (192, 92, 200, 478), (500, 92, 508, 408), (700, 92, 708, 478), (508, 300, 708, 308), (620, 300, 628, 408), (192, 400, 708, 408), (192, 470, 708, 478), (92, 192, 200, 200), (92, 192, 100, 308), (92, 300, 200, 308)): wall(*q)
+    for y in range(215, 285, 10):
+        for x in range(202, 260, 10): cv2.rectangle(b, (x, y), (x+9, y+9), (222,)*3 if (x//10+y//10) % 2 else (255,)*3, -1)
+    for y, x in ((308, 628), (400, 700)): cv2.line(b, (628, 308), (699, 399), K, 1); cv2.line(b, (699, 308), (628, 399), K, 1)      # 막힌 칸 가위표
+    gap(192, 230, 200, 262, 1); leaf(191, 262, -1, -1); gap(500, 150, 508, 182, 1); leaf(508, 150, 1, 1); gap(500, 330, 508, 362, 1); leaf(508, 330, 1, 1); gap(250, 400, 430, 408, 2); gap(300, 470, 600, 478, 2)
+    P = plan_read.finish(plan_read.read(b, '시험', '60', None, [('3000', 1., 350., 60., 40., 20., False)]+[('8.70', 1., 604., 200., 40., 20., False)])); eq(sorted(r['갈래'] for r in P['방']), ['마루', '발코니', '욕실', '침실', '현관'], '가짜 평면도의 방'); k = P['검사']['개구부']; eq((k.get('현관문'), k.get('방문'), k.get('욕실문'), k.get('분합문'), k.get('창')), (1, 1, 1, 1, 1), '문·창'); eq([z['갈래'] for z in P['칸'] if '가위표' in z['용도']], ['막힌칸'], '가위표 칸'); eq([z['갈래'] for z in P['칸'] if '현관문 바깥' in z['용도']], ['세대밖'], '전실'); assert all(abs(v) < 5 for v in P['검사']['방별오차%'].values()), P['검사']
+    try: import openskp
+    except ImportError: openskp = None
+    if openskp:
+        with tempfile.TemporaryDirectory() as d: j = os.path.join(d, 'a.json'); json.dump(P, open(j, 'w', encoding='utf-8'), ensure_ascii=False); eq(plan_skp.main([j, os.path.join(d, 'a.skp')]), 0, '스케치업 컴포넌트·빈집')
 print('점검 통과')
