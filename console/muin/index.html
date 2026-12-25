@@ -256,6 +256,53 @@
     .mcell{min-height:58px;padding:5px 5px}
     .mcell .mb,.mcell .mo{font-size:10.5px}
   }
+  /* ── 관제 요약 위젯(상단 보강) ── */
+  .opsgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .opscard{border:1px solid var(--rule);border-radius:var(--radius);padding:15px 15px;background:var(--paper)}
+  .opsk{font-size:12px;color:var(--pencil);margin:0 0 11px;letter-spacing:-.2px}
+  .opshd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+  .opshd .opsk{margin:0}
+  .clock{font-size:34px;font-weight:700;letter-spacing:-1.2px;font-variant-numeric:tabular-nums;line-height:1;color:var(--ink);margin:0 0 16px}
+  .opsrows{display:flex;flex-direction:column;gap:10px}
+  .opsrow{display:flex;align-items:center;gap:9px;font-size:13px}
+  .opsdot{width:8px;height:8px;border-radius:999px;background:var(--pencil2);flex:none}
+  .opsdot.on{background:var(--g)} .opsdot.off{background:var(--amber)}
+  .opsrow .opslab{color:var(--pencil)} .opsrow .opsval{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+  .segtabs{display:inline-flex;border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden}
+  .segtabs .seg{padding:5px 12px;font-size:12px;border:0;border-right:1px solid var(--rule);background:var(--paper);
+    color:var(--pencil);cursor:pointer;font-family:var(--ff)}
+  .segtabs .seg:last-child{border-right:0}
+  .segtabs .seg.on{background:var(--g);color:#fff}
+  .revtot{font-size:26px;font-weight:700;letter-spacing:-.6px;font-variant-numeric:tabular-nums;color:var(--g);margin:0 0 14px;line-height:1}
+  .revbars{display:flex;flex-direction:column;gap:10px}
+  .revrow{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:10px;font-size:12.5px}
+  .revlab{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .revlab .revc{color:var(--pencil2);font-size:11px;margin-left:5px}
+  .revbarwrap{height:8px;background:var(--grid);border-radius:999px;overflow:hidden}
+  .revbar{height:100%;background:var(--g);border-radius:999px;min-width:2px}
+  .revamt{color:var(--ink);font-weight:600}
+  .revempty,.upempty,.actempty{font-size:12.5px;color:var(--pencil2);padding:6px 0}
+  .uplist{display:flex;flex-direction:column}
+  .uprow{display:flex;align-items:center;gap:11px;padding:10px 6px;margin:0 -6px;border-bottom:1px solid var(--grid);cursor:pointer;border-radius:3px}
+  .uprow:last-child{border-bottom:0}
+  .uprow:hover{background:var(--wash)}
+  .uprm{font-size:14px;font-weight:700;min-width:52px;letter-spacing:-.3px}
+  .upmid{flex:1;min-width:0}
+  .upnm{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .upwhen{font-size:11.5px;color:var(--pencil);margin-top:2px;font-variant-numeric:tabular-nums}
+  .uprow.noassign{background:#FBEEEC}
+  .uprow.noassign:hover{background:#F7E3E0}
+  .uprow.noassign .uprm{color:var(--red)}
+  .upflag{font-size:11px;color:var(--red);font-weight:600;white-space:nowrap}
+  .upmore{font-size:11.5px;color:var(--pencil2);padding-top:9px}
+  .actmini{display:flex;flex-direction:column}
+  .actrow{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--grid);font-size:12.5px}
+  .actrow:last-child{border-bottom:0}
+  .actt{color:var(--pencil);white-space:nowrap;font-size:11.5px}
+  .actw{color:var(--pencil2);min-width:40px;flex:none}
+  .actx{color:var(--ink2);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .actx.ok{color:var(--g)} .actx.bad{color:var(--red)}
+  @media(max-width:640px){ .opsgrid{grid-template-columns:1fr} .clock{font-size:30px} }
 </style>
 </head>
 <body>
@@ -285,12 +332,15 @@
   <nav class="topnav" id="topnav" aria-label="구역 이동">
     <a href="#roomSec" data-sec="roomSec">관제</a>
     <a href="#calSec" data-sec="calSec">예약</a>
+    <a href="/console/muin/calendar/">예약달력</a>
     <a href="/console/muin/pay/">결제·내역</a>
     <a href="/console/muin/stats/">통계·손익</a>
     <a href="/console/muin/crm/">고객</a>
     <a href="/console/muin/rates/">요금·재고</a>
     <a href="#chSec" data-sec="chSec">채널</a>
     <a href="#dvSec" data-sec="dvSec">장치</a>
+    <a href="/console/muin/activity/">활동내역</a>
+    <a href="/console/muin/settings/">설정</a>
   </nav>
 
   <button id="quickAddBtn" class="quickadd">＋ 오늘 고객 추가</button>
@@ -307,6 +357,34 @@
   </div>
 
   <div class="kpis" id="kpis"></div>
+
+  <section id="opsSec">
+    <div class="sec-h"><h2>관제 요약</h2><span class="cnt" id="opsClockDate"></span></div>
+    <div class="opsgrid">
+      <div class="opscard">
+        <div class="opsk">현재 시각 · 서울</div>
+        <div class="clock" id="opsClock">--:--:--</div>
+        <div class="opsrows" id="opsKioskRows"></div>
+      </div>
+      <div class="opscard">
+        <div class="opshd"><div class="opsk">오늘 매출</div>
+          <div class="segtabs" id="revTabs">
+            <button type="button" class="seg on" data-rv="origin">경로별</button>
+            <button type="button" class="seg" data-rv="stay">형태별</button>
+          </div></div>
+        <div class="revtot" id="revTot">-</div>
+        <div class="revbars" id="revBars"></div>
+      </div>
+      <div class="opscard">
+        <div class="opshd"><div class="opsk">다가오는 입실 · 오늘·내일</div><span class="cnt" id="upCnt"></span></div>
+        <div class="uplist" id="upList"></div>
+      </div>
+      <div class="opscard">
+        <div class="opsk">최근 활동</div>
+        <div class="actmini" id="actMini"></div>
+      </div>
+    </div>
+  </section>
 
   <section id="roomSec">
     <div class="sec-h"><h2>객실 현황</h2><span class="cnt" id="roomCnt"></span></div>
@@ -460,7 +538,7 @@ async function enter(){
   try{
     B=await rpc("admin_board",{p_pin:p});
     PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide");
-    setForm("nb",null); draw(); loadLog(); loadFeeds();
+    setForm("nb",null); draw(); loadLog(); loadFeeds(); loadRev(); startClock();
   }catch(e){ $("pinMsg").textContent=rpcErr(e); }
   finally{ $("pinBtn").disabled=false; }
 }
@@ -505,10 +583,10 @@ $("quickAddBtn").onclick=()=>{ setForm("nb",null); $("nbNow").checked=true; say(
 
 // ── 데이터 ──
 async function loadAll(){
-  try{ B=await rpc("admin_board",{p_pin:PIN}); draw(); }
+  try{ B=await rpc("admin_board",{p_pin:PIN}); draw(); loadRev(); }
   catch(e){ say($("roomMsg"),"bad",rpcErr(e)); }
 }
-function draw(){ drawBar(); drawRooms(); drawCal(); drawInv(); drawList(); roomOptions("nb"); drawKc(); }
+function draw(){ drawBar(); drawRooms(); drawCal(); drawInv(); drawList(); roomOptions("nb"); drawKc(); drawOps(); }
 $("refreshBtn").onclick=()=>{ loadAll(); loadLog(); };
 function syncVoiceBtn(){ var b=$("voiceBtn"); if(b){ b.textContent=VOICE?"음성 끄기":"음성 켜기"; b.style.color=VOICE?"var(--g)":""; } }
 $("voiceBtn").onclick=()=>{ VOICE=!VOICE; localStorage.setItem("muin_voice",VOICE?"1":"0"); syncVoiceBtn();
@@ -1074,23 +1152,114 @@ $("kcBtn").onclick=async()=>{
   finally{ $("kcBtn").disabled=false; }
 };
 
+// ── 관제 요약 위젯(상단 보강) ──
+// 실시간 시계(서울)
+let CLOCKT=null;
+function tickClock(){
+  const c=$("opsClock"); if(!c) return;
+  const now=new Date();
+  const opt={timeZone:"Asia/Seoul",hour12:false};
+  c.textContent=now.toLocaleTimeString("ko-KR",Object.assign({hour:"2-digit",minute:"2-digit",second:"2-digit"},opt));
+  const dd=$("opsClockDate"); if(dd) dd.textContent=now.toLocaleDateString("ko-KR",Object.assign({month:"long",day:"numeric",weekday:"short"},opt));
+}
+function startClock(){ tickClock(); if(!CLOCKT) CLOCKT=setInterval(tickClock,1000); }
+// 키오스크 동작상태 카드
+function drawKiosk(){
+  const box=$("opsKioskRows"); if(!box||!B) return;
+  const seen=B.agent_seen?new Date(B.agent_seen).getTime():0, ago=Math.round((Date.now()-seen)/1000);
+  const online=seen&&ago<120;
+  const agentTxt=online?("연결됨 · "+Math.max(ago,0)+"초 전"):(seen?("응답 없음 · 마지막 "+hhmm(B.agent_seen)):"응답 없음");
+  box.innerHTML=
+    `<div class="opsrow"><span class="opsdot ${online?'on':'off'}"></span><span class="opslab">발급 에이전트</span><span class="opsval">${esc(agentTxt)}</span></div>`+
+    `<div class="opsrow"><span class="opsdot ${B.walkin?'on':''}"></span><span class="opslab">현장 무인 판매</span><span class="opsval">${B.walkin?'켜짐':'꺼짐'}</span></div>`+
+    `<div class="opsrow"><span class="opsdot ${B.key_collect?'on':''}"></span><span class="opslab">키 자동 수거</span><span class="opsval">${B.key_collect?'켜짐':'꺼짐'}</span></div>`;
+}
+// 오늘 매출 경로/형태별
+let REV=null, REVVIEW="origin";
+const ORIGIN_LABEL={console:"프런트·수기",auto:"플랫폼 자동",kiosk:"키오스크",walkin:"현장 무인",channel:"채널 연동","기타":"기타"};
+async function loadRev(){
+  if(!PIN) return;
+  try{ REV=await rpc("admin_revenue_routes",{p_pin:PIN}); }
+  catch(e){ REV=missing(e)?{_missing:true}:null; }
+  drawRev();
+}
+function drawRev(){
+  const tot=$("revTot"), bars=$("revBars"); if(!tot||!bars) return;
+  const total=(REV&&!REV._missing&&REV.total!=null)?REV.total:(B?B.revenue_today:null);
+  tot.textContent=won(total||0);
+  if(!REV||REV._missing){ bars.innerHTML=`<div class="revempty">경로별 내역은 준비 중입니다.</div>`; return; }
+  const list=(REVVIEW==="stay")?(REV.by_stay||[]):(REV.by_origin||[]);
+  if(!list.length){ bars.innerHTML=`<div class="revempty">오늘 결제 완료 내역이 아직 없습니다.</div>`; return; }
+  const max=Math.max.apply(null,list.map(x=>Number(x.amount)||0).concat([1]));
+  bars.innerHTML=list.map(x=>{
+    const label=(REVVIEW==="stay")?(KIND[x.stay_type]||x.stay_type||"-"):(ORIGIN_LABEL[x.origin]||x.origin||"-");
+    const pct=Math.round((Number(x.amount)||0)/max*100);
+    return `<div class="revrow"><div class="revlab">${esc(label)}<span class="revc">${esc(x.count)}건</span></div>
+      <div class="revbarwrap"><div class="revbar" style="width:${pct}%"></div></div>
+      <div class="revamt mono">${won(x.amount)}</div></div>`;
+  }).join("");
+}
+$("revTabs").addEventListener("click",e=>{
+  const b=e.target.closest("[data-rv]"); if(!b) return;
+  REVVIEW=b.dataset.rv;
+  $("revTabs").querySelectorAll(".seg").forEach(x=>x.classList.toggle("on",x===b));
+  drawRev();
+});
+// 다가오는 입실(오늘·내일) — 미배정 강조
+function drawUpcoming(){
+  const box=$("upList"); if(!box||!B) return;
+  const startToday=new Date(); startToday.setHours(0,0,0,0);
+  const end=new Date(startToday); end.setDate(end.getDate()+2);   // 내일 23:59까지
+  const list=B.bookings.filter(b=>b.status==="booked"&&new Date(b.start_at)>=startToday&&new Date(b.start_at)<end)
+    .sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
+  $("upCnt").textContent=list.length+"건";
+  if(!list.length){ box.innerHTML=`<div class="upempty">오늘·내일 입실 예정이 없습니다.</div>`; return; }
+  const todayMid=startToday.getTime();
+  box.innerHTML=list.slice(0,8).map(b=>{
+    const d=new Date(b.start_at), dm=new Date(d); dm.setHours(0,0,0,0);
+    const when=(dm.getTime()===todayMid?"오늘":"내일")+" "+pad(d.getHours())+":"+pad(d.getMinutes());
+    const na=!b.room_no;
+    return `<div class="uprow${na?' noassign':''}" data-b="${b.id}">
+      <div class="uprm">${na?"미배정":esc(b.room_no)+"호"}</div>
+      <div class="upmid"><div class="upnm">${esc(b.name||"이름 없음")}</div>
+        <div class="upwhen">${when} · ${KIND[b.stay_type]||"숙박"}</div></div>
+      ${na?'<div class="upflag">방 배정 필요</div>':""}</div>`;
+  }).join("")+(list.length>8?`<div class="upmore">외 ${list.length-8}건</div>`:"");
+  box.querySelectorAll("[data-b]").forEach(el=>el.onclick=()=>{ const b=B.bookings.find(x=>x.id===el.dataset.b); if(b) openBooking(b); });
+}
+// 최근 활동 미니 피드(사용 기록과 같은 자료)
+function drawActivityMini(rows){
+  const box=$("actMini"); if(!box) return;
+  if(!rows||!rows.length){ box.innerHTML=`<div class="actempty">최근 활동이 없습니다.</div>`; return; }
+  box.innerHTML=rows.slice(0,7).map(x=>{ const r=logRow(x);
+    return `<div class="actrow"><span class="actt mono">${hhmm(x.at)}</span><span class="actw">${esc(r.who)}</span><span class="actx ${r.cls}">${esc(r.what)}</span></div>`;
+  }).join("");
+}
+function drawOps(){ drawKiosk(); drawRev(); drawUpcoming(); if(LOGROWS) drawActivityMini(LOGROWS); }
+
 // ── 사용 기록 ──
 const EV={lookup_ok:"예약 조회 성공",lookup_none:"예약 조회 실패",issue_start:"카드 발급 시작",issue_done:"카드 발급 완료",issue_fail:"카드 발급 실패",
   return_start:"카드 반납 시작",return_done:"카드 반납 완료"};
 const DK={issue_key:"카드 발급",read_uid:"UID 읽기",eject:"카드 배출",collect:"카드 회수",status:"상태 확인",selftest:"자가 점검",find:"포트 찾기",proto:"통신 점검",master:"마스터 카드 발급"};
 const DS={queued:"대기",claimed:"처리 중",sent:"전송",confirmed:"완료",failed:"실패",expired:"시간 초과"};
+let LOGROWS=null;
+function logRow(x){
+  let who="키오스크", what=EV[x.ev]||x.ev, cls="";
+  if(x.src==="device"){ const a=x.ev.split(":"); who="발급기"; what=(DK[a[0]]||a[0])+" "+(DS[a[1]]||a[1]); cls=a[1]==="confirmed"?"ok":(a[1]==="failed"||a[1]==="expired"?"bad":""); }
+  else if(x.src==="booking"){ const a=x.ev.split(":"); who="예약"; what="예약 등록 ("+(SRC[a[1]]||a[1])+")"; }
+  else if(/fail|none/.test(x.ev)) cls="bad"; else if(/done|ok/.test(x.ev)) cls="ok";
+  return {who,what,cls};
+}
 async function loadLog(){
   try{
-    const rows=await rpc("admin_log",{p_pin:PIN,p_limit:80})||[]; const tb=$("logBody"); tb.innerHTML="";
+    const rows=await rpc("admin_log",{p_pin:PIN,p_limit:80})||[]; LOGROWS=rows; const tb=$("logBody"); tb.innerHTML="";
     rows.forEach(x=>{
-      let who="키오스크", what=EV[x.ev]||x.ev, cls="";
-      if(x.src==="device"){ const a=x.ev.split(":"); who="발급기"; what=(DK[a[0]]||a[0])+" "+(DS[a[1]]||a[1]); cls=a[1]==="confirmed"?"ok":(a[1]==="failed"||a[1]==="expired"?"bad":""); }
-      else if(x.src==="booking"){ const a=x.ev.split(":"); who="예약"; what="예약 등록 ("+(SRC[a[1]]||a[1])+")"; }
-      else if(/fail|none/.test(x.ev)) cls="bad"; else if(/done|ok/.test(x.ev)) cls="ok";
+      const r=logRow(x);
       const tr=document.createElement("tr");
-      tr.innerHTML=`<td class="t">${hhmm(x.at)}</td><td>${who}</td><td class="${cls}">${esc(what)}</td><td>${esc(x.txt||"")}</td>`;
+      tr.innerHTML=`<td class="t">${hhmm(x.at)}</td><td>${r.who}</td><td class="${r.cls}">${esc(r.what)}</td><td>${esc(x.txt||"")}</td>`;
       tb.appendChild(tr);
     });
+    drawActivityMini(rows);
     say($("logMsg"),"",rows.length?"":"기록이 없습니다.");
   }catch(e){ say($("logMsg"),"bad",rpcErr(e)); }
 }
