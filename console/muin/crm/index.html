@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>석모점 고객 관리 · 독립 콘솔</title>
+<title>석모점 고객·직원 관리 · 독립 콘솔</title>
 <meta name="theme-color" content="#1F5E2E">
 <link rel="stylesheet" href="/assets/jj-tokens.css">
 <style>
@@ -21,26 +21,35 @@
   html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
   body,p,li,td,th,h1,h2,h3{word-break:keep-all;overflow-wrap:break-word}
   .wrap{max-width:980px;margin:0 auto;padding:24px 18px 80px}
-  header{display:flex;align-items:center;gap:11px;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
+  header{display:flex;align-items:center;gap:11px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--rule)}
   header .ico{width:24px;height:24px;color:var(--g);flex:none}
   header h1{font-size:19px;font-weight:700;margin:0;letter-spacing:-.4px;line-height:1.2}
-  header .loc{font-size:12.5px;color:var(--pencil)}
+  header .loc{font-size:12.5px;color:var(--pencil);margin-top:3px}
   .bar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:10px 13px;margin:0 0 16px;background:var(--paper);
        border:1px solid var(--rule);border-radius:var(--radius);font-size:13px;color:var(--ink2)}
   .bar .sp{flex:1}
   .bar input{flex:1 1 240px;max-width:380px;padding:8px 11px;font-size:14px;border:1px solid var(--rule);border-radius:var(--radius);
        background:var(--paper);color:var(--ink);font-family:var(--ff)}
   .bar input:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
-  .bar button{border:1px solid var(--rule);background:var(--paper);color:var(--pencil);border-radius:var(--radius);
-       padding:8px 13px;font-size:13px;cursor:pointer;font-family:var(--ff)}
+  .bar button,.bar a.lk{border:1px solid var(--rule);background:var(--paper);color:var(--pencil);border-radius:var(--radius);
+       padding:8px 13px;font-size:13px;cursor:pointer;font-family:var(--ff);text-decoration:none;display:inline-block}
+  .bar button:hover,.bar a.lk:hover{background:var(--grid)}
+  /* 탭 */
+  .tabs{display:flex;gap:2px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--rule)}
+  .tabs button{appearance:none;border:0;background:transparent;font-family:var(--ff);font-size:14px;color:var(--pencil);
+       padding:11px 15px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;letter-spacing:-.2px}
+  .tabs button:hover{color:var(--ink2)}
+  .tabs button.on{color:var(--g);font-weight:700;border-bottom-color:var(--g)}
   .kpis{display:flex;flex-wrap:wrap;gap:0;margin:0 0 16px;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius)}
   .kpi{flex:1 1 0;min-width:120px;padding:14px 16px;border-right:1px solid var(--grid)}
   .kpi:last-child{border-right:0}
   .kpi .k{font-size:12px;color:var(--pencil)}
   .kpi .v{font-size:24px;font-weight:700;letter-spacing:-.6px;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1}
+  .kpi .v.sm{font-size:16px;font-weight:600}
   section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:20px 18px;margin-bottom:16px}
   .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px;padding-bottom:11px;border-bottom:1px solid var(--rule)}
   .sec-h h2{font-size:14px;font-weight:600;margin:0;letter-spacing:-.2px}
+  .sec-h .right{display:flex;align-items:center;gap:10px}
   .sec-h .cnt{font-size:12px;color:var(--pencil2);font-variant-numeric:tabular-nums}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--grid);vertical-align:middle}
@@ -51,8 +60,11 @@
   tr.clk{cursor:pointer} tr.clk:hover td{background:var(--wash)}
   .nm{font-weight:600}
   .mi{color:var(--g);font-weight:600} .mi.zero{color:var(--pencil2);font-weight:400}
-  .cpn{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--pencil)}
+  .cpn{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--pencil);white-space:nowrap}
   .cpn.on{color:var(--gd);border-color:var(--gl);background:var(--gl)}
+  .tag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--rule);color:var(--pencil);white-space:nowrap}
+  .tag.g{color:var(--gd);border-color:var(--gl);background:var(--gl)}
+  .tag.gray{color:var(--pencil2)}
   .memocell{color:var(--pencil);font-size:12.5px;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .btn{padding:9px 14px;border:0;border-radius:var(--radius);background:var(--g);color:#fff;font-size:13px;font-weight:600;
        cursor:pointer;font-family:var(--ff)} .btn:hover{background:var(--gd)} .btn:disabled{opacity:.45;cursor:default}
@@ -60,6 +72,9 @@
   .btn.ghost{background:transparent;color:var(--pencil);border:1px solid var(--rule);font-weight:500}
   .btn.ghost:hover{background:var(--grid)}
   .btn.red{background:transparent;color:var(--red);border:1px solid #F0D9D6;font-weight:500} .btn.red:hover{background:#FBEEEC}
+  .csv{border:1px solid var(--rule);background:var(--paper);color:var(--pencil);border-radius:var(--radius);
+       padding:7px 12px;font-size:12.5px;cursor:pointer;font-family:var(--ff);display:inline-flex;align-items:center;gap:6px}
+  .csv:hover{background:var(--grid)} .csv svg{width:14px;height:14px}
   input,select{width:100%;padding:11px 12px;border:1px solid var(--rule);border-radius:var(--radius);font-size:15px;
        background:var(--paper);color:var(--ink);font-family:var(--ff)}
   input:focus,select:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
@@ -87,19 +102,24 @@
   .ledger td{font-size:13px;padding:8px 6px} .ledger .t{white-space:nowrap;color:var(--pencil);font-variant-numeric:tabular-nums}
   .plus{color:var(--g);font-weight:600} .minus{color:var(--red);font-weight:600}
   .foot{font-size:12px;color:var(--pencil2);text-align:center;margin-top:24px;line-height:1.7}
+  .co-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--grid);border:1px solid var(--grid);border-radius:var(--radius);overflow:hidden}
+  .co-grid .c{background:var(--paper);padding:13px 15px}
+  .co-grid .c .k{font-size:12px;color:var(--pencil)} .co-grid .c .v{font-size:15px;font-weight:600;margin-top:4px}
   @media(max-width:640px){
     html,body{overflow-x:hidden}
     .wrap{padding:16px 12px 60px}
     section{padding:16px 13px}
     input,select{font-size:16px}
+    .tabs{overflow-x:auto;flex-wrap:nowrap}
+    .tabs button{white-space:nowrap}
     .modal{padding:12px;align-items:flex-end} .modal .card{padding:18px 15px}
-    /* 고객 목록: 표 대신 한 건씩 */
-    #listTbl thead{display:none}
-    #listTbl,#listTbl tbody{display:block}
-    #listTbl tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:13px 0;border-bottom:1px solid var(--grid);
-      grid-template-areas:"nm mi" "ph lv" "me me"}
-    #listTbl tr:last-child{border-bottom:0}
-    #listTbl td{padding:0;border:0;font-size:13px}
+    .listcards thead{display:none}
+    .listcards,.listcards tbody{display:block}
+    .listcards tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:13px 0;border-bottom:1px solid var(--grid)}
+    .listcards tr:last-child{border-bottom:0}
+    .listcards td{padding:0;border:0;font-size:13px}
+    .listcards td.hcol{display:none}
+    #listTbl tr{grid-template-areas:"nm mi" "ph lv" "me me"}
     #listTbl td:nth-child(1){grid-area:nm;font-size:15px;font-weight:600}
     #listTbl td:nth-child(2){grid-area:ph;color:var(--pencil)}
     #listTbl td:nth-child(3){display:none}
@@ -113,7 +133,7 @@
 <!-- 패스코드 게이트 -->
 <div class="gate" id="gate">
   <svg class="ico" style="width:28px;height:28px;color:var(--pencil2);margin:0 auto 12px;display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-  <h2>석모점 고객 관리</h2>
+  <h2>석모점 고객·직원 관리</h2>
   <p>관리자 패스코드를 입력하세요.<br>독립 콘솔 — 벤디트를 거치지 않습니다.</p>
   <input id="pin" type="password" maxlength="40" autocomplete="off" placeholder="패스코드" readonly>
   <div class="kpad" id="kpad">
@@ -130,7 +150,7 @@
 <div class="wrap hide" id="app">
   <header>
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-    <div><h1>석모점 고객 관리</h1><div class="loc">운휴원 · 독립 콘솔(벤디트 미경유) · 고객·마일리지·쿠폰</div></div>
+    <div><h1>석모점 고객·직원 관리</h1><div class="loc">운휴원 · 독립 콘솔(벤디트 미경유) · 고객 · 마일리지 · 쿠폰 · 직원</div></div>
   </header>
 
   <div class="bar">
@@ -138,21 +158,95 @@
     <button id="searchBtn">검색</button>
     <button id="clearBtn">전체</button>
     <span class="sp"></span>
+    <a class="lk" href="/console/muin/activity/">활동내역</a>
     <button id="toBoardBtn">관제 화면</button>
     <button id="lockBtn">잠금</button>
   </div>
 
-  <div class="kpis" id="kpis"></div>
+  <div class="tabs" id="tabs">
+    <button data-tab="cust" class="on">고객</button>
+    <button data-tab="mi">마일리지 내역</button>
+    <button data-tab="cp">쿠폰 내역</button>
+    <button data-tab="staff">직원 · 회사</button>
+  </div>
 
-  <section>
-    <div class="sec-h"><h2>고객 목록</h2><span class="cnt" id="listCnt"></span></div>
-    <div style="overflow-x:auto"><table id="listTbl"><thead><tr>
-      <th>이름</th><th>전화</th><th class="num">방문</th><th class="num">마일리지</th><th class="num">최근 방문</th><th>메모</th>
-    </tr></thead><tbody id="listBody"></tbody></table></div>
-    <div class="msg" id="listMsg"></div>
-  </section>
+  <!-- 고객 -->
+  <div id="tab-cust">
+    <div class="kpis" id="kpis"></div>
+    <section>
+      <div class="sec-h"><h2>고객 목록</h2>
+        <div class="right"><span class="cnt" id="listCnt"></span>
+          <button class="csv" id="custCsv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>엑셀(CSV)</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto"><table id="listTbl" class="listcards"><thead><tr>
+        <th>이름</th><th>전화</th><th class="num">방문</th><th class="num">마일리지</th><th class="num">최근 방문</th><th>메모</th>
+      </tr></thead><tbody id="listBody"></tbody></table></div>
+      <div class="msg" id="listMsg"></div>
+    </section>
+  </div>
 
-  <div class="foot">마일리지·쿠폰은 이 콘솔에서만 관리합니다. 모든 변경은 확인 후 적용됩니다.</div>
+  <!-- 마일리지 내역 -->
+  <div id="tab-mi" class="hide">
+    <section>
+      <div class="sec-h"><h2>마일리지 적립 · 차감 내역</h2>
+        <div class="right">
+          <select id="miDays" style="width:auto;padding:7px 10px;font-size:13px">
+            <option value="30">최근 30일</option><option value="90">최근 90일</option>
+            <option value="180" selected>최근 180일</option><option value="3650">전체</option>
+          </select>
+          <button class="csv" id="miCsv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>엑셀(CSV)</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto"><table class="ledger"><thead><tr>
+        <th>일시</th><th>고객</th><th class="num">증감</th><th>사유</th>
+      </tr></thead><tbody id="miBody"></tbody></table></div>
+      <div class="msg" id="miMsg"></div>
+    </section>
+  </div>
+
+  <!-- 쿠폰 내역 -->
+  <div id="tab-cp" class="hide">
+    <section>
+      <div class="sec-h"><h2>쿠폰 발급 · 사용 · 만료 내역</h2>
+        <div class="right">
+          <select id="cpDays" style="width:auto;padding:7px 10px;font-size:13px">
+            <option value="90">최근 90일</option><option value="180">최근 180일</option>
+            <option value="365" selected>최근 1년</option><option value="3650">전체</option>
+          </select>
+          <button class="csv" id="cpCsv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>엑셀(CSV)</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto"><table class="ledger"><thead><tr>
+        <th>발급일</th><th>고객</th><th>코드</th><th class="num">금액</th><th>상태</th><th>만료</th><th></th>
+      </tr></thead><tbody id="cpBody"></tbody></table></div>
+      <div class="msg" id="cpMsg"></div>
+    </section>
+  </div>
+
+  <!-- 직원 · 회사 -->
+  <div id="tab-staff" class="hide">
+    <section>
+      <div class="sec-h"><h2>컴퍼니 정보</h2></div>
+      <div class="co-grid" id="coBox"></div>
+      <div class="msg" id="coMsg"></div>
+    </section>
+    <section>
+      <div class="sec-h"><h2>직원 목록</h2>
+        <div class="right">
+          <span class="cnt" id="staffCnt"></span>
+          <button class="btn sm" id="staffAddBtn">직원 추가</button>
+          <button class="csv" id="staffCsv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>엑셀(CSV)</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto"><table class="ledger"><thead><tr>
+        <th>이름</th><th>역할</th><th>구분</th><th>전화 / 계정</th><th>상태</th><th></th>
+      </tr></thead><tbody id="staffBody"></tbody></table></div>
+      <div class="msg" id="staffMsg"></div>
+    </section>
+  </div>
+
+  <div class="foot">마일리지·쿠폰·직원은 이 콘솔에서만 관리합니다. 모든 변경은 확인 후 적용됩니다.</div>
 </div>
 
 <!-- 고객 상세 모달 -->
@@ -194,6 +288,11 @@
   </div>
 
   <div class="blk">
+    <h4>결제 이력</h4>
+    <div id="dtPays"></div>
+  </div>
+
+  <div class="blk">
     <h4>마일리지 원장</h4>
     <div id="dtLedger"></div>
   </div>
@@ -202,10 +301,37 @@
   <button class="btn ghost" id="dtClose" style="width:100%;margin-top:14px">닫기</button>
 </div></div>
 
+<!-- 직원 추가/수정 모달 -->
+<div class="modal hide" id="st"><div class="card" style="max-width:460px">
+  <h3 id="stTitle">직원 추가</h3>
+  <div class="who" id="stHint">현장 직원(비 계정)을 등록합니다. 계정 구성원은 수정되지 않습니다.</div>
+  <div class="blk" style="border-top:0;padding-top:4px">
+    <label class="fld">이름</label><input id="stName" maxlength="40" placeholder="예: 김청소" autocomplete="off">
+    <label class="fld" style="margin-top:12px">역할</label>
+    <select id="stRole">
+      <option value="staff">직원</option>
+      <option value="manager">관리자</option>
+      <option value="housekeeper">객실 관리(청소)</option>
+      <option value="front">프런트</option>
+      <option value="parttime">아르바이트</option>
+    </select>
+    <label class="fld" style="margin-top:12px">전화</label><input id="stPhone" maxlength="20" inputmode="tel" placeholder="예: 010-0000-0000" autocomplete="off">
+    <label class="fld" style="margin-top:12px">메모</label><input id="stMemo" maxlength="200" placeholder="예: 주말 근무" autocomplete="off">
+    <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13.5px;color:var(--ink2)">
+      <input type="checkbox" id="stActive" checked style="width:auto"> 재직 중
+    </label>
+  </div>
+  <div class="msg" id="stMsg"></div>
+  <div class="row" style="margin-top:14px">
+    <button class="btn" id="stSaveBtn" style="flex:1">저장</button>
+    <button class="btn ghost" id="stCloseBtn" style="flex:1">취소</button>
+  </div>
+</div></div>
+
 <script>
 const SB_URL="https://qqjxtdcdwuknzthqveoi.supabase.co";
 const SB_KEY="sb_publishable_vJoGJLJlFZA7STLh9NawoA_SfKgVh3N";
-let PIN="", CUR=null;
+let PIN="", CUR=null, STID=null;
 
 const $=id=>document.getElementById(id);
 async function rpc(fn,args){
@@ -220,15 +346,30 @@ function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;'
 function pad(n){return String(n).padStart(2,"0");}
 function won(n){ return n==null?"-":Number(n).toLocaleString("ko-KR")+"원"; }
 function pts(n){ return Number(n||0).toLocaleString("ko-KR"); }
-function tel(p){ p=(p||"").replace(/\D/g,""); return p.length===11?p.slice(0,3)+"-"+p.slice(3,7)+"-"+p.slice(7):(p||"-"); }
+function tel(p){ p=(p||"").replace(/\D/g,""); return p.length===11?p.slice(0,3)+"-"+p.slice(3,7)+"-"+p.slice(7):(p.length===10?p.slice(0,3)+"-"+p.slice(3,6)+"-"+p.slice(6):(p||"-")); }
 function dateOnly(iso){ if(!iso) return "-"; const d=new Date(iso); return (d.getFullYear()+"").slice(2)+"."+pad(d.getMonth()+1)+"."+pad(d.getDate()); }
 function dtfull(iso){ if(!iso) return "-"; const d=new Date(iso); return (d.getFullYear()+"").slice(2)+"."+pad(d.getMonth()+1)+"."+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()); }
 const KIND={stay:"숙박",dayuse:"대실",long:"장기"};
 const STNAME={booked:"예약",checked_in:"투숙",checked_out:"퇴실",cancelled:"취소",no_show:"노쇼"};
-const ERR={pin:"패스코드가 올바르지 않습니다.",not_found:"대상을 찾을 수 없습니다.",bad_delta:"0이 아닌 점수를 입력해 주세요.",bad_amount:"금액을 올바르게 입력해 주세요."};
+const PM={card:"카드",cash:"현금",transfer:"계좌이체",account:"계좌이체",point:"포인트",coupon:"쿠폰",mixed:"복합",etc:"기타"};
+const PST={paid:"완료",done:"완료",void:"취소",cancelled:"취소",refunded:"환불",pending:"대기"};
+const PURP={stay:"숙박",room:"객실",dayuse:"대실",deposit:"보증금",extra:"추가",refund:"환불"};
+const ROLE={owner:"대표",manager:"관리자",staff:"직원",housekeeper:"객실 관리",front:"프런트",parttime:"아르바이트"};
+const ERR={pin:"패스코드가 올바르지 않습니다.",not_found:"대상을 찾을 수 없습니다.",bad_delta:"0이 아닌 점수를 입력해 주세요.",bad_amount:"금액을 올바르게 입력해 주세요.",bad_name:"이름을 입력해 주세요.",bad_kind:"잘못된 요청입니다."};
 function missing(e){ return e && (e.status===404 || /PGRST202|does not exist|could not find|schema cache/i.test(e.message||"")); }
 function rpcErr(e){ const m=(e&&e.message)||""; if(ERR[m]) return ERR[m]; return missing(e)?"서버 함수가 아직 설치되지 않았습니다. (권한 부여 필요)":m; }
 function say(el,cls,txt){ el.className="msg"+(cls?" "+cls:""); el.textContent=txt; }
+function roleName(r){ return ROLE[r]||r||"직원"; }
+
+// CSV 내보내기 (엑셀 호환: BOM + CRLF)
+function csv(filename, header, rows){
+  const q=v=>{ v=(v==null?"":String(v)); return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const lines=[header.map(q).join(",")].concat(rows.map(r=>r.map(q).join(",")));
+  const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8;"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  const d=new Date(); a.download=filename+"_"+(d.getFullYear()+"")+pad(d.getMonth()+1)+pad(d.getDate())+".csv";
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},300);
+}
 
 // ── 게이트 ──
 async function enter(){
@@ -236,7 +377,8 @@ async function enter(){
   $("pinMsg").textContent=""; $("pinBtn").disabled=true;
   try{
     await rpc("admin_customers",{p_pin:p,p_q:null});
-    PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide");
+    PIN=p; try{sessionStorage.setItem("muin_pin",p);}catch(e){}
+    $("gate").classList.add("hide"); $("app").classList.remove("hide");
     loadList("");
   }catch(e){ $("pinMsg").textContent=rpcErr(e); }
   finally{ $("pinBtn").disabled=false; }
@@ -251,14 +393,27 @@ $("kpad").addEventListener("click",e=>{
   if($("pin").value.length<40) $("pin").value+=b.textContent;
 });
 (function(){ try{ const hp=sessionStorage.getItem("muin_pin"); if(hp){ $("pin").value=hp; enter(); } }catch(e){} })();
-$("lockBtn").onclick=()=>{ PIN=""; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
+$("lockBtn").onclick=()=>{ PIN=""; try{sessionStorage.removeItem("muin_pin");}catch(e){} $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
 $("toBoardBtn").onclick=()=>{ location.href="/console/muin/index.html"; };
 
+// ── 탭 ──
+const loaded={mi:false,cp:false,staff:false};
+$("tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-tab]"); if(!b) return;
+  const tab=b.getAttribute("data-tab");
+  [...$("tabs").children].forEach(x=>x.classList.toggle("on",x===b));
+  ["cust","mi","cp","staff"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==tab));
+  if(tab==="mi"&&!loaded.mi) loadMileage();
+  if(tab==="cp"&&!loaded.cp) loadCoupons();
+  if(tab==="staff"&&!loaded.staff){ loadStaff(); loadCompany(); }
+});
+
 // ── 고객 목록 ──
+let LIST=[];
 async function loadList(q){
   say($("listMsg"),"","불러오는 중입니다.");
   try{
-    const rows=await rpc("admin_customers",{p_pin:PIN,p_q:q||null});
+    const rows=await rpc("admin_customers",{p_pin:PIN,p_q:q||null}); LIST=rows||[];
     const body=$("listBody"); body.innerHTML="";
     if(!rows||!rows.length){ $("listMsg").textContent=""; $("listCnt").textContent="0명"; body.innerHTML=`<tr><td colspan="6"><div class="empty">${q?"검색 결과가 없습니다.":"등록된 고객이 없습니다."}</div></td></tr>`; drawKpis([]); return; }
     rows.forEach(c=>{
@@ -290,6 +445,11 @@ function drawKpis(rows){
 $("searchBtn").onclick=()=>loadList($("q").value.trim());
 $("clearBtn").onclick=()=>{ $("q").value=""; loadList(""); };
 $("q").addEventListener("keydown",e=>{ if(e.key==="Enter") loadList($("q").value.trim()); });
+$("custCsv").onclick=()=>{
+  if(!LIST.length){ return; }
+  csv("석모점_고객목록",["이름","전화","방문횟수","마일리지","유효쿠폰","최근방문","메모"],
+    LIST.map(c=>[c.name||"",tel(c.phone),c.visit_count||0,c.mileage||0,c.coupons||0,c.last_visit?dtfull(c.last_visit):"",c.memo||""]));
+};
 
 // ── 고객 상세 ──
 async function openDetail(id){
@@ -297,14 +457,19 @@ async function openDetail(id){
   try{
     const d=await rpc("admin_customer_detail",{p_pin:PIN,p_customer:id});
     CUR=d.customer; CUR.id=id;
+    const visits=d.visits||[];
     $("dtName").textContent=d.customer.name||"이름 없음";
+    const first=visits.length?visits[visits.length-1].start_at:null;
+    const last=visits.length?visits[0].start_at:null;
     $("dtWho").textContent=tel(d.customer.phone)+" · 등록 "+dateOnly(d.customer.created_at);
-    const vcnt=(d.visits||[]).length;
-    $("dtSum").innerHTML=`방문 <b>${vcnt}</b>회 · 마일리지 <b class="mi">${pts(d.customer.mileage)}</b> · 유효 쿠폰 <b>${(d.coupons||[]).filter(isActive).length}</b>장`;
+    $("dtSum").innerHTML=`방문 <b>${visits.length}</b>회 · 첫 방문 <b>${dateOnly(first)}</b> · 최근 <b>${dateOnly(last)}</b> · 마일리지 <b class="mi">${pts(d.customer.mileage)}</b> · 유효 쿠폰 <b>${(d.coupons||[]).filter(isActive).length}</b>장`;
     $("dtMemo").value=d.customer.memo||"";
     $("dtMi").value=""; $("dtMiReason").value=""; $("dtCpAmt").value=""; $("dtCpDays").value="";
-    drawVisits(d.visits||[]); drawLedger(d.mileage_ledger||[]); drawCoupons(d.coupons||[]);
+    drawVisits(visits); drawLedger(d.mileage_ledger||[]); drawCoupons(d.coupons||[]);
+    $("dtPays").innerHTML=`<div class="empty">불러오는 중입니다.</div>`;
     $("dt").classList.remove("hide");
+    try{ const pays=await rpc("admin_customer_pays",{p_pin:PIN,p_customer:id}); drawPays(pays||[]); }
+    catch(e){ $("dtPays").innerHTML=`<div class="empty">${esc(rpcErr(e))}</div>`; }
   }catch(e){ alert(rpcErr(e)); }
 }
 function isActive(c){ return c.status==="active" && (!c.expires_at || new Date(c.expires_at)>new Date()); }
@@ -315,6 +480,18 @@ function drawVisits(v){
   v.forEach(o=>{ h+=`<tr><td class="t">${dtfull(o.start_at)}</td><td class="t">${dtfull(o.end_at)}</td>
     <td>${esc(o.room_no||"-")}</td><td>${KIND[o.kind]||esc(o.kind||"-")}</td><td>${STNAME[o.status]||esc(o.status||"-")}</td>
     <td class="num mono">${won(o.amount)}</td></tr>`; });
+  box.innerHTML=h+"</tbody></table>";
+}
+function drawPays(p){
+  const box=$("dtPays");
+  if(!p.length){ box.innerHTML=`<div class="empty">결제 이력이 없습니다.</div>`; return; }
+  let sum=0; let h=`<table class="ledger"><thead><tr><th>일시</th><th>방</th><th>용도</th><th>수단</th><th>상태</th><th class="num">금액</th></tr></thead><tbody>`;
+  p.forEach(x=>{ const ok=!/void|cancel|refund/i.test(x.status||""); if(ok) sum+=Number(x.amount)||0;
+    h+=`<tr><td class="t">${dtfull(x.ts)}</td><td>${esc(x.room_no||"-")}</td>
+      <td>${PURP[x.purpose]||esc(x.purpose||"-")}</td><td>${PM[x.method]||esc(x.method||"-")}</td>
+      <td><span class="tag ${ok?"g":"gray"}">${PST[x.status]||esc(x.status||"-")}</span></td>
+      <td class="num mono ${ok?"":"minus"}">${won(x.amount)}</td></tr>`; });
+  h+=`<tr><td colspan="5" style="color:var(--pencil);font-weight:600">결제 합계(유효)</td><td class="num mono" style="font-weight:700">${won(sum)}</td></tr>`;
   box.innerHTML=h+"</tbody></table>";
 }
 function drawLedger(m){
@@ -354,7 +531,7 @@ $("dtMiBtn").onclick=async()=>{
   if(!confirm(`마일리지 ${delta>0?"+"+pts(delta):pts(delta)}점을 반영할까요?`)) return;
   say($("dtMsg"),"","반영하는 중입니다.");
   try{ const r=await rpc("admin_mileage_add",{p_pin:PIN,p_customer:CUR.id,p_delta:delta,p_reason:reason});
-    say($("dtMsg"),"ok",`반영 완료. 현재 마일리지 ${pts(r.mileage)}점.`); openDetail(CUR.id); loadList($("q").value.trim());
+    say($("dtMsg"),"ok",`반영 완료. 현재 마일리지 ${pts(r.mileage)}점.`); openDetail(CUR.id); loadList($("q").value.trim()); loaded.mi=false;
   }catch(e){ say($("dtMsg"),"bad",rpcErr(e)); }
 };
 $("dtCpBtn").onclick=async()=>{
@@ -364,18 +541,134 @@ $("dtCpBtn").onclick=async()=>{
   if(!confirm(`${won(amt)} 쿠폰을 발급할까요?${days>0?`\n유효기간 ${days}일`:"\n유효기간 무기한"}`)) return;
   say($("dtMsg"),"","발급하는 중입니다.");
   try{ const r=await rpc("admin_coupon_issue",{p_pin:PIN,p_customer:CUR.id,p_amount:amt,p_days:days});
-    say($("dtMsg"),"ok",`쿠폰 발급 완료. 코드 ${r.code}`); openDetail(CUR.id); loadList($("q").value.trim());
+    say($("dtMsg"),"ok",`쿠폰 발급 완료. 코드 ${r.code}`); openDetail(CUR.id); loadList($("q").value.trim()); loaded.cp=false;
   }catch(e){ say($("dtMsg"),"bad",rpcErr(e)); }
 };
 async function couponExpire(id){
   if(!confirm("이 쿠폰을 만료 처리할까요?")) return;
   say($("dtMsg"),"","처리하는 중입니다.");
   try{ await rpc("admin_coupon_expire",{p_pin:PIN,p_coupon:id});
-    say($("dtMsg"),"ok","쿠폰을 만료 처리했습니다."); openDetail(CUR.id); loadList($("q").value.trim());
+    say($("dtMsg"),"ok","쿠폰을 만료 처리했습니다."); openDetail(CUR.id); loaded.cp=false;
   }catch(e){ say($("dtMsg"),"bad",rpcErr(e)); }
 }
 $("dtClose").onclick=()=>$("dt").classList.add("hide");
 $("dt").addEventListener("click",e=>{ if(e.target===$("dt")) $("dt").classList.add("hide"); });
+
+// ── 마일리지 내역 ──
+let MIROWS=[];
+async function loadMileage(){
+  loaded.mi=true; say($("miMsg"),"","불러오는 중입니다.");
+  try{
+    const rows=await rpc("admin_ledger",{p_pin:PIN,p_kind:"mileage",p_days:parseInt($("miDays").value,10)||180,p_limit:500}); MIROWS=rows||[];
+    const b=$("miBody"); b.innerHTML="";
+    if(!rows||!rows.length){ b.innerHTML=`<tr><td colspan="4"><div class="empty">내역이 없습니다.</div></td></tr>`; say($("miMsg"),"",""); return; }
+    rows.forEach(x=>{ const p=Number(x.delta)>=0;
+      b.innerHTML+=`<tr><td class="t">${dtfull(x.created_at)}</td>
+        <td>${esc(x.name||"-")}<span style="color:var(--pencil2)"> · ${tel(x.phone)}</span></td>
+        <td class="num mono ${p?"plus":"minus"}">${p?"+":""}${pts(x.delta)}</td>
+        <td>${esc(x.reason||"")}</td></tr>`; });
+    say($("miMsg"),"",`${rows.length}건`);
+  }catch(e){ say($("miMsg"),"bad",rpcErr(e)); }
+}
+$("miDays").onchange=loadMileage;
+$("miCsv").onclick=()=>{ if(!MIROWS.length) return;
+  csv("석모점_마일리지내역",["일시","고객","전화","증감","사유"],
+    MIROWS.map(x=>[dtfull(x.created_at),x.name||"",tel(x.phone),x.delta,x.reason||""])); };
+
+// ── 쿠폰 내역 ──
+let CPROWS=[];
+async function loadCoupons(){
+  loaded.cp=true; say($("cpMsg"),"","불러오는 중입니다.");
+  try{
+    const rows=await rpc("admin_ledger",{p_pin:PIN,p_kind:"coupon",p_days:parseInt($("cpDays").value,10)||365,p_limit:500}); CPROWS=rows||[];
+    const b=$("cpBody"); b.innerHTML="";
+    if(!rows||!rows.length){ b.innerHTML=`<tr><td colspan="7"><div class="empty">내역이 없습니다.</div></td></tr>`; say($("cpMsg"),"",""); return; }
+    rows.forEach(x=>{
+      const st=x.live?"유효":(x.status==="used"?"사용됨":x.status==="expired"?"만료처리":"기간만료");
+      b.innerHTML+=`<tr><td class="t">${dtfull(x.created_at)}</td>
+        <td>${esc(x.name||"-")}<span style="color:var(--pencil2)"> · ${tel(x.phone)}</span></td>
+        <td class="mono">${esc(x.code)}</td><td class="num mono">${won(x.amount)}</td>
+        <td><span class="tag ${x.live?"g":"gray"}">${st}</span></td>
+        <td class="t">${x.expires_at?dateOnly(x.expires_at):"무기한"}</td>
+        <td class="num">${x.status==="active"?`<button class="btn red sm" data-cpx="${x.id}">만료</button>`:""}</td></tr>`; });
+    b.querySelectorAll("button[data-cpx]").forEach(bt=>bt.onclick=async()=>{
+      if(!confirm("이 쿠폰을 만료 처리할까요?")) return;
+      try{ await rpc("admin_coupon_expire",{p_pin:PIN,p_coupon:bt.getAttribute("data-cpx")}); loadCoupons(); }
+      catch(e){ say($("cpMsg"),"bad",rpcErr(e)); }
+    });
+    say($("cpMsg"),"",`${rows.length}건`);
+  }catch(e){ say($("cpMsg"),"bad",rpcErr(e)); }
+}
+$("cpDays").onchange=loadCoupons;
+$("cpCsv").onclick=()=>{ if(!CPROWS.length) return;
+  csv("석모점_쿠폰내역",["발급일","고객","전화","코드","금액","상태","만료"],
+    CPROWS.map(x=>[dtfull(x.created_at),x.name||"",tel(x.phone),x.code,x.amount,
+      x.live?"유효":(x.status==="used"?"사용됨":x.status==="expired"?"만료처리":"기간만료"),
+      x.expires_at?dateOnly(x.expires_at):"무기한"])); };
+
+// ── 직원 · 회사 ──
+let STAFF=[];
+async function loadCompany(){
+  try{
+    const c=await rpc("admin_company",{p_pin:PIN});
+    const sites=(c.sites||[]).map(s=>esc(s.name)).join(", ")||"-";
+    $("coBox").innerHTML=
+      `<div class="c"><div class="k">상호(법인)</div><div class="v">${esc(c.org&&c.org.name||"-")}</div></div>`+
+      `<div class="c"><div class="k">운영 지점</div><div class="v">${sites}</div></div>`+
+      `<div class="c"><div class="k">객실 수</div><div class="v">${c.rooms||0}실</div></div>`+
+      `<div class="c"><div class="k">구성원 · 직원</div><div class="v">${c.members||0}명 · ${c.staff||0}명</div></div>`+
+      `<div class="c"><div class="k">등록 고객</div><div class="v">${c.customers||0}명</div></div>`;
+    say($("coMsg"),"","");
+  }catch(e){ say($("coMsg"),"bad",rpcErr(e)); }
+}
+async function loadStaff(){
+  loaded.staff=true; say($("staffMsg"),"","불러오는 중입니다.");
+  try{
+    const rows=await rpc("admin_staff_list",{p_pin:PIN}); STAFF=rows||[];
+    const b=$("staffBody"); b.innerHTML="";
+    if(!rows||!rows.length){ b.innerHTML=`<tr><td colspan="6"><div class="empty">직원이 없습니다.</div></td></tr>`; }
+    else rows.forEach(s=>{
+      const isMember=s.src==="member";
+      b.innerHTML+=`<tr><td class="nm">${esc(s.name||"-")}</td>
+        <td>${esc(roleName(s.role))}</td>
+        <td><span class="tag ${isMember?"g":"gray"}">${isMember?"계정":"현장"}</span></td>
+        <td class="mono">${isMember?esc(s.email||"-"):tel(s.phone)}</td>
+        <td>${s.active?'<span class="tag g">재직</span>':'<span class="tag gray">퇴사</span>'}</td>
+        <td class="num">${isMember?'<span style="color:var(--pencil2);font-size:12px">—</span>':`<button class="btn ghost sm" data-ed="${s.id}">수정</button>`}</td></tr>`; });
+    b.querySelectorAll("button[data-ed]").forEach(bt=>bt.onclick=()=>openStaff(bt.getAttribute("data-ed")));
+    $("staffCnt").textContent=rows.length+"명";
+    say($("staffMsg"),"","");
+  }catch(e){ say($("staffMsg"),"bad",rpcErr(e)); }
+}
+$("staffCsv").onclick=()=>{ if(!STAFF.length) return;
+  csv("석모점_직원목록",["이름","역할","구분","전화/계정","상태","메모"],
+    STAFF.map(s=>[s.name||"",roleName(s.role),s.src==="member"?"계정":"현장",s.src==="member"?(s.email||""):tel(s.phone),s.active?"재직":"퇴사",s.memo||""])); };
+function openStaff(id){
+  STID=id||null;
+  const s=id?STAFF.find(x=>x.id===id):null;
+  $("stTitle").textContent=id?"직원 수정":"직원 추가";
+  $("stName").value=s?(s.name||""):"";
+  $("stRole").value=s&&["staff","manager","housekeeper","front","parttime"].includes(s.role)?s.role:"staff";
+  $("stPhone").value=s?(s.phone||""):"";
+  $("stMemo").value=s?(s.memo||""):"";
+  $("stActive").checked=s?!!s.active:true;
+  say($("stMsg"),"","");
+  $("st").classList.remove("hide");
+}
+$("staffAddBtn").onclick=()=>openStaff(null);
+$("stCloseBtn").onclick=()=>$("st").classList.add("hide");
+$("st").addEventListener("click",e=>{ if(e.target===$("st")) $("st").classList.add("hide"); });
+$("stSaveBtn").onclick=async()=>{
+  const name=$("stName").value.trim();
+  if(!name){ say($("stMsg"),"bad","이름을 입력해 주세요."); return; }
+  $("stSaveBtn").disabled=true; say($("stMsg"),"","저장하는 중입니다.");
+  try{
+    await rpc("admin_staff_save",{p_pin:PIN,p_id:STID,p_name:name,p_role:$("stRole").value,
+      p_phone:$("stPhone").value.trim(),p_memo:$("stMemo").value.trim(),p_active:$("stActive").checked});
+    $("st").classList.add("hide"); loadStaff(); loadCompany();
+  }catch(e){ say($("stMsg"),"bad",rpcErr(e)); }
+  finally{ $("stSaveBtn").disabled=false; }
+};
 </script>
 </body>
 </html>

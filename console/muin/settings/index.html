@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>석모점 설정 · 독립 콘솔</title>
+<meta name="theme-color" content="#1F5E2E">
+<link rel="stylesheet" href="/assets/jj-tokens.css">
+<style>
+  :root{
+    --paper:var(--jj-paper,#fff); --ink:var(--jj-ink,#1C1F1B); --ink2:var(--jj-ink-2,#2E322C);
+    --pencil:var(--jj-pencil,#6B7067); --pencil2:var(--jj-pencil-2,#8E9389);
+    --rule:var(--jj-rule,#DCDFD8); --grid:var(--jj-grid,#EEF0EB); --wash:var(--jj-wash,#F6F7F4);
+    --g:var(--jj-g,#1F5E2E); --gl:var(--jj-gl,#EAF2E6); --gd:var(--jj-gd,#164421);
+    --red:var(--jj-red,#B42318); --amber:var(--jj-amber,#9A5B00); --blue:var(--jj-blue,#2B5A8C);
+    --radius:var(--jj-radius,4px);
+    --ff:var(--jjf,"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
+  body,p,li,td,th,h1,h2,h3,label{word-break:keep-all;overflow-wrap:break-word}
+  .wrap{max-width:1020px;margin:0 auto;padding:24px 18px 90px}
+  header{display:flex;align-items:center;gap:11px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--rule)}
+  header .ico{width:24px;height:24px;color:var(--g);flex:none}
+  header h1{font-size:19px;font-weight:700;margin:0;letter-spacing:-.4px;line-height:1.25}
+  header .loc{font-size:12.5px;color:var(--pencil);margin-top:3px}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:11px 14px;margin:0 0 16px;background:var(--paper);
+       border:1px solid var(--rule);border-radius:var(--radius);font-size:13px;color:var(--ink2)}
+  .bar .sp{flex:1}
+  .btn{padding:9px 14px;border:0;border-radius:var(--radius);background:var(--g);color:#fff;font-size:13px;font-weight:600;
+       cursor:pointer;font-family:var(--ff)} .btn:hover{background:var(--gd)} .btn:disabled{opacity:.45;cursor:default}
+  .btn.ghost{background:transparent;color:var(--pencil);border:1px solid var(--rule);font-weight:500}
+  .btn.ghost:hover{background:var(--grid)}
+  .btn.sm{padding:7px 11px;font-size:12.5px}
+  input,select,textarea{padding:11px 12px;border:1px solid var(--rule);border-radius:var(--radius);font-size:15px;
+       background:var(--paper);color:var(--ink);font-family:var(--ff)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
+  textarea{width:100%;min-height:118px;line-height:1.75;resize:vertical}
+
+  /* 탭 */
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:5px;background:var(--paper);
+        border:1px solid var(--rule);border-radius:var(--radius)}
+  .tabs button{padding:9px 14px;border:0;background:transparent;color:var(--pencil);font-size:13px;font-weight:600;
+        border-radius:var(--radius);cursor:pointer;font-family:var(--ff);letter-spacing:-.2px}
+  .tabs button:hover{background:var(--grid);color:var(--ink2)}
+  .tabs button.on{background:var(--g);color:#fff}
+
+  .pane{display:none}
+  .pane.on{display:block}
+  section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:22px 20px;margin-bottom:16px}
+  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+  .sec-h h2{font-size:15px;font-weight:700;margin:0;letter-spacing:-.3px}
+  .sec-h .cnt{font-size:12px;color:var(--pencil2);font-variant-numeric:tabular-nums}
+  .lead{font-size:13.5px;color:var(--pencil);line-height:1.85;margin:14px 0 20px}
+
+  .field{margin:0 0 18px}
+  .field > label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 7px;letter-spacing:-.2px}
+  .field .desc{font-size:12.5px;color:var(--pencil);line-height:1.75;margin:5px 0 0}
+  .row{display:flex;flex-wrap:wrap;gap:14px}
+  .row .field{flex:1;min-width:180px}
+  .inp-w{width:100%}
+  .inp-sm{width:160px;max-width:100%}
+  .suffix{display:inline-flex;align-items:center;gap:8px}
+  .suffix .u{font-size:13px;color:var(--pencil)}
+
+  /* 토글 스위치 */
+  .sw{display:inline-flex;align-items:center;gap:11px;cursor:pointer;user-select:none}
+  .sw input{position:absolute;opacity:0;width:0;height:0}
+  .sw .track{width:44px;height:25px;border-radius:999px;background:var(--rule);position:relative;transition:background .15s;flex:none}
+  .sw .track::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;
+       box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+  .sw input:checked + .track{background:var(--g)}
+  .sw input:checked + .track::after{transform:translateX(19px)}
+  .sw .lb{font-size:13.5px;color:var(--ink2)}
+
+  /* 객실 타입 카드 */
+  .rt-list{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+  .rt{border:1px solid var(--rule);border-radius:var(--radius);padding:16px 16px 14px;background:var(--paper)}
+  .rt.off{background:var(--wash);opacity:.78}
+  .rt .rt-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+  .rt .rt-top .nm{flex:1;min-width:150px}
+  .rt .rt-top .nm label,.rt .pr label{display:block;font-size:11.5px;color:var(--pencil);margin:0 0 5px}
+  .rt .pr{width:118px}
+  .rt .pr input,.rt .nm input{width:100%;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;padding:9px 10px}
+  .rt .nm input{text-align:left;font-size:15px;font-weight:600}
+  .rt .rt-foot{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:13px;padding-top:12px;border-top:1px solid var(--grid)}
+  .rt .assign{flex:1;min-width:200px;font-size:12.5px;color:var(--pencil);line-height:1.7}
+  .rt .assign b{color:var(--ink2);font-weight:600}
+  .rt .assign .rooms{color:var(--pencil2);font-variant-numeric:tabular-nums}
+
+  /* 자동문자 템플릿 */
+  .tpl{border:1px solid var(--rule);border-radius:var(--radius);padding:16px;margin-top:14px}
+  .tpl .tpl-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
+  .tpl .tpl-h .k{font-size:11px;color:var(--pencil2);background:var(--wash);border:1px solid var(--rule);
+        border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}
+  .tpl .tpl-h input.tt{flex:1;min-width:160px;font-size:14px;font-weight:600;padding:9px 11px}
+  .vars{display:flex;flex-wrap:wrap;gap:7px;margin:11px 0 2px}
+  .vars .chip{font-size:12px;color:var(--gd);background:var(--gl);border:1px solid #CFE3D2;border-radius:999px;
+        padding:4px 10px;cursor:pointer;font-family:var(--ff)}
+  .vars .chip:hover{background:#DCEBDD}
+  .vars-note{font-size:12px;color:var(--pencil);margin-top:9px;line-height:1.7}
+
+  .save-row{display:flex;align-items:center;gap:12px;margin-top:8px}
+  .save-row .btn{min-width:92px}
+  .msg{font-size:13px;line-height:1.7;min-height:17px}
+  .msg.ok{color:var(--g)} .msg.bad{color:var(--red)}
+  .note{font-size:12.5px;color:var(--pencil);line-height:1.85;background:var(--wash);border:1px solid var(--grid);
+        border-radius:var(--radius);padding:13px 15px;margin-top:4px}
+  .note b{color:var(--ink2);font-weight:600}
+  a.link{color:var(--g);text-decoration:none;font-weight:600;border-bottom:1px solid var(--gl)}
+  a.link:hover{border-color:var(--g)}
+
+  /* 게이트 */
+  .gate{max-width:360px;margin:60px auto;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:34px 26px;text-align:center}
+  .gate h2{font-size:16px;margin:0 0 6px} .gate p{font-size:13px;color:var(--pencil);margin:0 0 20px;line-height:1.7}
+  .gate input{width:100%;text-align:center;font-size:22px;letter-spacing:8px}
+  .gate .btn{width:100%;margin-top:16px;padding:13px}
+  .kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .kpad button{font-size:22px;padding:16px 0;border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);color:var(--ink);font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  .kpad button:active{background:var(--wash)}
+  .kpad button.go{background:#1F5E2E;color:#fff;border-color:#1F5E2E;font-size:17px;font-weight:600}
+  .kpad button[data-k=del]{font-size:16px;color:var(--pencil)}
+  .hide{display:none!important}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;
+       padding:11px 18px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+  .toast.show{opacity:.95}
+  .foot{font-size:12px;color:var(--pencil2);text-align:center;margin-top:24px;line-height:1.8}
+  @media(max-width:640px){
+    html,body{overflow-x:hidden}
+    .wrap{padding:16px 12px 70px}
+    input,select,textarea{font-size:16px}
+    .gate{margin:40px 14px}
+    .rt .pr{width:calc(50% - 6px)}
+  }
+</style>
+</head>
+<body>
+<!-- 패스코드 게이트 -->
+<div class="gate" id="gate">
+  <svg class="ico" style="width:28px;height:28px;color:var(--pencil2);margin:0 auto 12px;display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+  <h2>석모점 설정</h2>
+  <p>관리자 패스코드를 입력하세요.<br>독립 콘솔 — 벤디트를 거치지 않습니다.</p>
+  <input id="pin" type="password" maxlength="40" autocomplete="off" placeholder="패스코드" readonly>
+  <div class="kpad" id="kpad">
+    <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+    <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+    <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+    <button type="button" data-k="del">지움</button><button type="button">0</button>
+    <button type="button" class="go" id="pinBtn" data-k="go">들어가기</button>
+  </div>
+  <div class="msg bad" id="pinMsg"></div>
+</div>
+
+<!-- 본체 -->
+<div class="wrap hide" id="app">
+  <header>
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <div><h1>석모점 설정</h1><div class="loc">운휴원 · 독립 콘솔(벤디트 미경유)</div></div>
+  </header>
+
+  <div class="bar">
+    <span id="orgLine" style="color:var(--pencil)">운휴원 · 석모점</span>
+    <span class="sp"></span>
+    <button class="btn ghost sm" id="refreshBtn">새로고침</button>
+    <button class="btn ghost sm" id="toBoardBtn">관제로</button>
+    <button class="btn ghost sm" id="lockBtn">잠금</button>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-t="t1" class="on">객실·타입</button>
+    <button data-t="t2">요금</button>
+    <button data-t="t3">예약</button>
+    <button data-t="t4">키오스크</button>
+    <button data-t="t5">자동문자</button>
+    <button data-t="t6">판매·마일리지</button>
+    <button data-t="t7">플랫폼·계정</button>
+  </div>
+
+  <!-- 1. 객실/타입 -->
+  <div class="pane on" id="t1">
+    <section>
+      <div class="sec-h"><h2>객실 타입 설정</h2><span class="cnt" id="rtCnt"></span></div>
+      <p class="lead">타입별 이름과 요금(평일·주말·대실)을 고치고 저장합니다. 날짜별 요금은 <a class="link" href="/console/muin/rates/">요금·재고</a>에서 따로 정하며, 여기서 정한 값은 날짜별로 따로 정하지 않은 모든 날의 기본값이 됩니다. 아래 「배정된 객실」은 각 타입에 속한 방을 보여 줍니다.</p>
+      <div class="rt-list" id="rtList"></div>
+      <div class="save-row" style="margin-top:18px">
+        <button class="btn ghost sm" id="rtAddBtn">＋ 타입 추가</button>
+        <span class="msg" id="rtMsg"></span>
+      </div>
+    </section>
+  </div>
+
+  <!-- 2. 요금 -->
+  <div class="pane" id="t2">
+    <section>
+      <div class="sec-h"><h2>요금 설정</h2></div>
+      <p class="lead">날짜별 요금·주말 요금·판매 중지는 전용 화면에서 한눈에 관리합니다. 타입별 기본 요금(평일·주말·대실)은 「객실·타입」 탭에서 정합니다.</p>
+      <div class="note">
+        요금·재고표는 객실 × 날짜 격자에서 칸을 눌러 그 자리에서 요금을 고치고, 특정 날짜만 판매를 막을 수 있습니다.<br><br>
+        <a class="link" href="/console/muin/rates/">요금·재고 화면 열기 →</a>
+      </div>
+    </section>
+  </div>
+
+  <!-- 3. 예약 -->
+  <div class="pane" id="t3">
+    <section>
+      <div class="sec-h"><h2>예약 설정</h2></div>
+      <p class="lead">기본 입·퇴실 시각과 예약번호 규칙입니다. 저장하면 새 예약·안내에 바로 적용됩니다.</p>
+      <div class="row">
+        <div class="field"><label>기본 입실 시각 (숙박)</label><input id="rv_cin" type="time" class="inp-w"></div>
+        <div class="field"><label>기본 퇴실 시각 (숙박)</label><input id="rv_cout" type="time" class="inp-w"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>대실 입실 시각 <span style="color:var(--pencil2);font-weight:400">(비우면 수시)</span></label><input id="rv_dcin" type="time" class="inp-w"></div>
+        <div class="field"><label>대실 퇴실 시각 <span style="color:var(--pencil2);font-weight:400">(비우면 수시)</span></label><input id="rv_dcout" type="time" class="inp-w"></div>
+      </div>
+      <div class="field">
+        <label>예약번호 자리수</label>
+        <div class="suffix"><input id="rv_dig" type="number" min="4" max="12" class="inp-sm"><span class="u">자리</span></div>
+        <p class="desc">현장·수기 예약에 매길 예약번호의 길이입니다. (4~12자리)</p>
+      </div>
+      <div class="field">
+        <label>같은 방 겹침 예약 허용</label>
+        <label class="sw"><input id="rv_ovl" type="checkbox"><span class="track"></span><span class="lb">한 방에 기간이 겹치는 예약을 허용합니다(기본: 끔)</span></label>
+      </div>
+      <div class="save-row"><button class="btn" id="rvSave">저장</button><span class="msg" id="rvMsg"></span></div>
+    </section>
+  </div>
+
+  <!-- 4. 키오스크 -->
+  <div class="pane" id="t4">
+    <section>
+      <div class="sec-h"><h2>키오스크 설정</h2></div>
+      <p class="lead">현장 키오스크의 동작과 안내 문구입니다. 키 회수·현장 판매 설정은 발급 에이전트·키오스크 화면에 바로 반영됩니다.</p>
+      <div class="field">
+        <label>퇴실 시 카드키 회수</label>
+        <label class="sw"><input id="ks_key" type="checkbox"><span class="track"></span><span class="lb">퇴실할 때 카드키를 회수(반납구로 넣기)하도록 안내합니다</span></label>
+        <p class="desc">끄면 카드키를 가져가도 되는 방식(일회용·폐기)으로 안내합니다.</p>
+      </div>
+      <div class="field">
+        <label>현장 판매(워크인) 허용</label>
+        <label class="sw"><input id="ks_walk" type="checkbox"><span class="track"></span><span class="lb">예약 없이 방문한 손님의 현장 결제·입실을 키오스크에서 허용합니다</span></label>
+      </div>
+      <div class="field">
+        <label>현장 판매 안내 문구</label>
+        <textarea id="ks_walkmsg" placeholder="예) 현재 현장 판매 가능한 객실이 있습니다. 화면의 안내에 따라 결제 후 입실하세요."></textarea>
+        <p class="desc">현장 판매가 켜졌을 때 키오스크 첫 화면에 보일 문구입니다.</p>
+      </div>
+      <div class="field">
+        <label>키오스크 공지 문구</label>
+        <textarea id="ks_notice" placeholder="예) 문의 032-932-9801 · 퇴실 11시 · 조식 없음"></textarea>
+        <p class="desc">키오스크 화면 하단에 상시 표시할 짧은 공지입니다.</p>
+      </div>
+      <div class="save-row"><button class="btn" id="ksSave">저장</button><span class="msg" id="ksMsg"></span></div>
+    </section>
+  </div>
+
+  <!-- 5. 자동문자 -->
+  <div class="pane" id="t5">
+    <section>
+      <div class="sec-h"><h2>자동문자 템플릿</h2><span class="cnt" id="smsCnt"></span></div>
+      <p class="lead">예약 확정·입실 안내·퇴실·셀프 체크인 링크 등 상황별 문자의 제목과 본문을 정합니다. 본문에 아래 치환 변수를 넣으면 보낼 때 실제 값으로 바뀝니다.</p>
+      <div class="vars-note">치환 변수 — 클릭하면 본문 끝에 넣습니다.
+        <div class="vars" id="varChips">
+          <span class="chip" data-v="{이름}">{이름}</span>
+          <span class="chip" data-v="{방}">{방}</span>
+          <span class="chip" data-v="{예약번호}">{예약번호}</span>
+          <span class="chip" data-v="{입실}">{입실}</span>
+          <span class="chip" data-v="{퇴실}">{퇴실}</span>
+          <span class="chip" data-v="{링크}">{링크}</span>
+        </div>
+      </div>
+      <div id="smsList"></div>
+    </section>
+  </div>
+
+  <!-- 6. 판매·마일리지 -->
+  <div class="pane" id="t6">
+    <section>
+      <div class="sec-h"><h2>판매·마일리지 설정</h2></div>
+      <p class="lead">적립금(마일리지) 적립률과 쿠폰 기본값입니다.</p>
+      <div class="field">
+        <label>마일리지 사용</label>
+        <label class="sw"><input id="ml_on" type="checkbox"><span class="track"></span><span class="lb">결제 시 마일리지를 적립·사용합니다</span></label>
+      </div>
+      <div class="field">
+        <label>적립률</label>
+        <div class="suffix"><input id="ml_rate" type="number" min="0" max="100" step="0.5" class="inp-sm"><span class="u">% (결제 금액 대비)</span></div>
+        <p class="desc">예) 3 이면 10,000원 결제 시 300원 적립.</p>
+      </div>
+      <div class="field">
+        <label>쿠폰 기본 금액</label>
+        <div class="suffix"><input id="ml_coupon" type="number" min="0" step="1000" class="inp-sm"><span class="u">원</span></div>
+        <p class="desc">고객 화면에서 쿠폰을 발급할 때 미리 채워 둘 기본 금액입니다.</p>
+      </div>
+      <div class="save-row"><button class="btn" id="mlSave">저장</button><span class="msg" id="mlMsg"></span></div>
+    </section>
+  </div>
+
+  <!-- 7. 플랫폼·계정 -->
+  <div class="pane" id="t7">
+    <section>
+      <div class="sec-h"><h2>플랫폼(OTA)·서비스 연동</h2></div>
+      <p class="lead">예약 채널의 달력(iCal) 주소를 넣어 두면, 채널에 들어온 예약으로 해당 날짜의 판매를 자동으로 막아 중복 예약(오버부킹)을 방지합니다. 실제 수집·동기화는 주소 저장 뒤 단계적으로 연결합니다.</p>
+      <div class="field">
+        <label>네이버 예약 iCal 주소</label>
+        <input id="ot_naver" type="url" class="inp-w" placeholder="네이버는 iCal 미제공 — 채널 매니저(온다) 경유 예정" autocomplete="off">
+        <p class="desc">네이버 예약은 iCal을 공식 제공하지 않아 채널 매니저(온다)를 통해 연결합니다. 참고용 주소가 있으면 저장해 두세요.</p>
+      </div>
+      <div class="field">
+        <label>에어비앤비 iCal 주소</label>
+        <input id="ot_airbnb" type="url" class="inp-w" placeholder="https://www.airbnb.com/calendar/ical/....ics" autocomplete="off">
+        <p class="desc">에어비앤비는 캘린더 내보내기(.ics) 주소를 넣으면 가용성 겹침 방지가 가능합니다.</p>
+      </div>
+      <div class="save-row"><button class="btn" id="otSave">저장</button><span class="msg" id="otMsg"></span></div>
+    </section>
+
+    <section>
+      <div class="sec-h"><h2>계정·일반</h2></div>
+      <p class="lead">사업장 정보와 서류·안내에 쓰는 대표 연락처입니다.</p>
+      <div class="row">
+        <div class="field"><label>조직</label><input id="ac_org" class="inp-w" disabled></div>
+        <div class="field"><label>사업장(지점)</label><input id="ac_site" class="inp-w" disabled></div>
+      </div>
+      <div class="field"><label>담당자 이름</label><input id="ac_name" class="inp-w" autocomplete="off"></div>
+      <div class="row">
+        <div class="field"><label>연락처</label><input id="ac_phone" class="inp-w" autocomplete="off" placeholder="010-0000-0000"></div>
+        <div class="field"><label>이메일</label><input id="ac_email" type="email" class="inp-w" autocomplete="off"></div>
+      </div>
+      <div class="save-row"><button class="btn" id="acSave">저장</button><span class="msg" id="acMsg"></span></div>
+    </section>
+  </div>
+
+  <div class="foot">설정은 독립 콘솔·키오스크·발급 에이전트에 반영됩니다. 벤디트를 거치지 않습니다.</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SB_URL="https://qqjxtdcdwuknzthqveoi.supabase.co";
+const SB_KEY="sb_publishable_vJoGJLJlFZA7STLh9NawoA_SfKgVh3N";
+const KIOSK_DEV="00000000-0000-4000-8000-000000000003";
+let PIN="", D=null, EDIT_SMS_BODY={};
+
+const $=id=>document.getElementById(id);
+async function rpc(fn,args){
+  const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify(args||{})});
+  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){ const m=(j&&(j.message||j.hint))||t||("HTTP "+r.status); const e=new Error(m); e.status=r.status; throw e; }
+  return j;
+}
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function comma(n){ return n==null||n===""?"":Number(n).toLocaleString("ko-KR"); }
+function say(el,cls,txt){ el.className="msg"+(cls?" "+cls:""); el.textContent=txt; }
+const ERR={pin:"패스코드가 올바르지 않습니다.",name:"타입 이름을 입력하세요.",key:"저장 키가 없습니다.",kind:"템플릿 종류가 없습니다.",notfound:"대상을 찾을 수 없습니다."};
+function missing(e){ return e && (e.status===404 || /PGRST202|does not exist|could not find|schema cache|permission denied/i.test(e.message||"")); }
+function rpcErr(e){ const m=(e&&e.message)||""; if(ERR[m]) return ERR[m];
+  if(/permission denied/i.test(m)) return "서버 함수 실행 권한이 아직 열리지 않았습니다(GRANT 필요).";
+  return missing(e)?"서버 함수가 아직 설치되지 않았습니다.":m; }
+let TMR=null;
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(TMR); TMR=setTimeout(()=>el.classList.remove("show"),1600); }
+function num(v){ v=(v==null?"":String(v)).replace(/[^\d.-]/g,""); return v===""?null:Number(v); }
+function toInt(v){ const n=num(v); return n==null?null:Math.round(n); }
+
+// ── 게이트 ──
+async function enter(){
+  const p=$("pin").value.trim(); if(!p) return;
+  $("pinMsg").textContent=""; $("pinBtn").disabled=true;
+  try{ await load(p); PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide"); }
+  catch(e){ $("pinMsg").textContent=rpcErr(e); }
+  finally{ $("pinBtn").disabled=false; }
+}
+$("pinBtn").onclick=enter;
+$("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") enter(); });
+$("kpad").addEventListener("click",e=>{
+  const b=e.target; if(b.tagName!=="BUTTON") return;
+  const k=b.getAttribute("data-k");
+  if(k==="go") return;
+  if(k==="del"){ $("pin").value=$("pin").value.slice(0,-1); return; }
+  if($("pin").value.length<40) $("pin").value+=b.textContent;
+});
+(function(){ try{ const hp=sessionStorage.getItem("muin_pin"); if(hp){ sessionStorage.removeItem("muin_pin"); $("pin").value=hp; enter(); } }catch(e){} })();
+$("lockBtn").onclick=()=>{ PIN=""; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
+$("toBoardBtn").onclick=()=>{ location.href="/console/muin/index.html"; };
+$("refreshBtn").onclick=()=>{ if(PIN) load(PIN); };
+
+// ── 탭 ──
+$("tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-t]"); if(!b) return;
+  $("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+  const t=b.dataset.t;
+  document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id===t));
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+// ── 로드 ──
+async function load(pin){
+  D=await rpc("admin_settings_get",{p_pin:pin});
+  fillRoomTypes(); fillReservation(); fillKiosk(); fillSms(); fillMileage(); fillOtaAccount();
+}
+
+// 1. 객실 타입
+function rtCardHtml(rt){
+  const id=rt.id||"";
+  const rooms=(rt.units||[]).join(", ");
+  return `<div class="rt${rt.active===false?' off':''}" data-id="${esc(id)}">
+    <div class="rt-top">
+      <div class="nm"><label>타입 이름</label><input class="f-name" value="${esc(rt.name||"")}" placeholder="예) 일반실" autocomplete="off"></div>
+      <div class="pr"><label>평일 요금</label><input class="f-base" inputmode="numeric" value="${rt.base_price!=null?comma(rt.base_price):""}" placeholder="원"></div>
+      <div class="pr"><label>주말 요금</label><input class="f-week" inputmode="numeric" value="${rt.weekend_price!=null?comma(rt.weekend_price):""}" placeholder="원"></div>
+      <div class="pr"><label>대실 요금</label><input class="f-day" inputmode="numeric" value="${rt.dayuse_price!=null?comma(rt.dayuse_price):""}" placeholder="미사용"></div>
+    </div>
+    <div class="rt-foot">
+      <label class="sw"><input type="checkbox" class="f-active" ${rt.active!==false?"checked":""}><span class="track"></span><span class="lb">판매 활성</span></label>
+      <div class="assign"><b>배정된 객실 ${rt.unit_count!=null?rt.unit_count:(rt.units?rt.units.length:0)}실</b>${rooms?` · <span class="rooms">${esc(rooms)}</span>`:' · <span class="rooms" style="color:var(--pencil2)">배정 없음</span>'}</div>
+      <button class="btn sm f-save" type="button">저장</button>
+    </div>
+  </div>`;
+}
+function fillRoomTypes(){
+  const rts=(D&&D.room_types)||[];
+  $("rtList").innerHTML=rts.map(rtCardHtml).join("");
+  $("rtCnt").textContent=`타입 ${rts.length}개`;
+  bindRtCommas();
+}
+function bindRtCommas(){
+  $("rtList").querySelectorAll(".f-base,.f-week,.f-day").forEach(inp=>{
+    inp.oninput=()=>{ const n=toInt(inp.value); inp.value=n==null?"":comma(n); };
+  });
+  $("rtList").querySelectorAll(".f-save").forEach(btn=>{ btn.onclick=()=>saveRt(btn.closest(".rt")); });
+}
+$("rtAddBtn").onclick=()=>{
+  const card=document.createElement("div"); card.innerHTML=rtCardHtml({id:"",name:"",active:true,units:[],unit_count:0});
+  const el=card.firstElementChild; $("rtList").appendChild(el); bindRtCommas();
+  el.scrollIntoView({behavior:"smooth",block:"center"}); el.querySelector(".f-name").focus();
+};
+async function saveRt(card){
+  const id=card.dataset.id||null;
+  const name=card.querySelector(".f-name").value.trim();
+  const base=toInt(card.querySelector(".f-base").value);
+  const week=toInt(card.querySelector(".f-week").value);
+  const day=toInt(card.querySelector(".f-day").value);
+  const active=card.querySelector(".f-active").checked;
+  if(!name){ say($("rtMsg"),"bad","타입 이름을 입력하세요."); card.querySelector(".f-name").focus(); return; }
+  const btn=card.querySelector(".f-save"); btn.disabled=true; say($("rtMsg"),"","저장 중…");
+  try{
+    const res=await rpc("admin_roomtype_save",{p_pin:PIN,p_id:id||null,p_name:name,p_base:base,p_weekend:week,p_dayuse:day,p_active:active});
+    if(res&&res.id) card.dataset.id=res.id;
+    card.classList.toggle("off",!active);
+    toast("저장했습니다"); say($("rtMsg"),"ok",`“${name}” 저장 완료.`);
+    await load(PIN);
+  }catch(e){ say($("rtMsg"),"bad",rpcErr(e)); }
+  finally{ btn.disabled=false; }
+}
+
+// 3. 예약
+function fillReservation(){
+  const s=(D&&D.settings&&D.settings.reservation)||{};
+  $("rv_cin").value=s.checkin_time||""; $("rv_cout").value=s.checkout_time||"";
+  $("rv_dcin").value=s.dayuse_checkin||""; $("rv_dcout").value=s.dayuse_checkout||"";
+  $("rv_dig").value=s.resno_digits!=null?s.resno_digits:8;
+  $("rv_ovl").checked=!!s.allow_overlap;
+}
+$("rvSave").onclick=async()=>{
+  const v={checkin_time:$("rv_cin").value||"",checkout_time:$("rv_cout").value||"",
+    dayuse_checkin:$("rv_dcin").value||"",dayuse_checkout:$("rv_dcout").value||"",
+    resno_digits:Math.min(12,Math.max(4,toInt($("rv_dig").value)||8)),allow_overlap:$("rv_ovl").checked};
+  await saveKv("reservation",v,$("rvMsg"),$("rvSave"));
+};
+
+// 4. 키오스크
+function fillKiosk(){
+  const k=(D&&D.kiosk_device)||{}; const s=(D&&D.settings&&D.settings.kiosk)||{};
+  $("ks_key").checked=!!k.key_collect; $("ks_walk").checked=!!k.walkin;
+  $("ks_walkmsg").value=s.walkin_msg||""; $("ks_notice").value=s.notice||"";
+}
+$("ksSave").onclick=async()=>{
+  const btn=$("ksSave"); btn.disabled=true; say($("ksMsg"),"","저장 중…");
+  try{
+    await rpc("admin_set_key_collect",{p_pin:PIN,p_on:$("ks_key").checked});
+    await rpc("admin_set_walkin",{p_pin:PIN,p_on:$("ks_walk").checked});
+    await rpc("admin_settings_save",{p_pin:PIN,p_key:"kiosk",p_value:{notice:$("ks_notice").value||"",walkin_msg:$("ks_walkmsg").value||""}});
+    if(D&&D.settings) D.settings.kiosk={notice:$("ks_notice").value||"",walkin_msg:$("ks_walkmsg").value||""};
+    if(D) D.kiosk_device={key_collect:$("ks_key").checked,walkin:$("ks_walk").checked};
+    toast("저장했습니다"); say($("ksMsg"),"ok","키오스크 설정을 저장했습니다.");
+  }catch(e){ say($("ksMsg"),"bad",rpcErr(e)); }
+  finally{ btn.disabled=false; }
+};
+
+// 5. 자동문자
+function smsItemHtml(t){
+  return `<div class="tpl" data-kind="${esc(t.kind)}">
+    <div class="tpl-h"><span class="k">${esc(t.kind)}</span>
+      <input class="tt" value="${esc(t.title||"")}" placeholder="제목" autocomplete="off"></div>
+    <textarea class="tb" placeholder="본문">${esc(t.body||"")}</textarea>
+    <div class="save-row" style="margin-top:12px"><button class="btn sm tsave" type="button">저장</button><span class="msg tmsg"></span></div>
+  </div>`;
+}
+function fillSms(){
+  const list=(D&&D.sms)||[];
+  $("smsList").innerHTML=list.map(smsItemHtml).join("");
+  $("smsCnt").textContent=`${list.length}종`;
+  $("smsList").querySelectorAll(".tsave").forEach(btn=>{ btn.onclick=()=>saveSms(btn.closest(".tpl")); });
+}
+let LAST_TB=null;
+$("smsList").addEventListener("focusin",e=>{ if(e.target.classList.contains("tb")) LAST_TB=e.target; });
+$("varChips").addEventListener("click",e=>{
+  const c=e.target.closest(".chip"); if(!c) return;
+  const tb=LAST_TB||$("smsList").querySelector(".tb"); if(!tb) return;
+  const v=c.dataset.v, s=tb.selectionStart||tb.value.length;
+  tb.value=tb.value.slice(0,s)+v+tb.value.slice(tb.selectionEnd||s); tb.focus();
+  const np=s+v.length; tb.setSelectionRange(np,np);
+});
+async function saveSms(card){
+  const kind=card.dataset.kind, title=card.querySelector(".tt").value, body=card.querySelector(".tb").value;
+  const btn=card.querySelector(".tsave"), msg=card.querySelector(".tmsg"); btn.disabled=true; say(msg,"","저장 중…");
+  try{ await rpc("admin_sms_tpl_save",{p_pin:PIN,p_kind:kind,p_title:title,p_body:body});
+    toast("저장했습니다"); say(msg,"ok","저장 완료."); }
+  catch(e){ say(msg,"bad",rpcErr(e)); }
+  finally{ btn.disabled=false; }
+}
+
+// 6. 판매·마일리지
+function fillMileage(){
+  const m=(D&&D.settings&&D.settings.mileage)||{};
+  $("ml_on").checked=!!m.enabled; $("ml_rate").value=m.rate!=null?m.rate:0; $("ml_coupon").value=m.coupon_default!=null?m.coupon_default:0;
+}
+$("mlSave").onclick=async()=>{
+  const v={enabled:$("ml_on").checked,rate:num($("ml_rate").value)||0,coupon_default:toInt($("ml_coupon").value)||0};
+  await saveKv("mileage",v,$("mlMsg"),$("mlSave"));
+};
+
+// 7. 플랫폼·계정
+function fillOtaAccount(){
+  const o=(D&&D.settings&&D.settings.ota)||{}; const a=(D&&D.settings&&D.settings.account)||{};
+  $("ot_naver").value=o.ical_naver||""; $("ot_airbnb").value=o.ical_airbnb||"";
+  $("ac_org").value=(D&&D.org&&D.org.name)||"운휴원";
+  $("ac_site").value=(D&&D.site&&D.site.name)||"석모점";
+  $("orgLine").textContent=`${$("ac_org").value} · ${$("ac_site").value}`;
+  $("ac_name").value=a.contact_name||""; $("ac_phone").value=a.contact_phone||""; $("ac_email").value=a.contact_email||"";
+}
+$("otSave").onclick=async()=>{
+  const v={ical_naver:$("ot_naver").value.trim(),ical_airbnb:$("ot_airbnb").value.trim()};
+  await saveKv("ota",v,$("otMsg"),$("otSave"));
+};
+$("acSave").onclick=async()=>{
+  const v={contact_name:$("ac_name").value.trim(),contact_phone:$("ac_phone").value.trim(),contact_email:$("ac_email").value.trim()};
+  await saveKv("account",v,$("acMsg"),$("acSave"));
+};
+
+// 공통 kv 저장
+async function saveKv(key,value,msgEl,btn){
+  btn.disabled=true; say(msgEl,"","저장 중…");
+  try{ await rpc("admin_settings_save",{p_pin:PIN,p_key:key,p_value:value});
+    if(D&&D.settings) D.settings[key]=value;
+    toast("저장했습니다"); say(msgEl,"ok","저장 완료."); }
+  catch(e){ say(msgEl,"bad",rpcErr(e)); }
+  finally{ btn.disabled=false; }
+}
+</script>
+</body>
+</html>
