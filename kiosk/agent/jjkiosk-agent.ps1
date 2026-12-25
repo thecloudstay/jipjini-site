@@ -6,7 +6,7 @@ param([string]$mode='run')
 $ErrorActionPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 
-$AGENT_VERSION='2026.12.23.1'
+$AGENT_VERSION='2026.12.25.1'
 $HERE=Split-Path -Parent $PSCommandPath
 $READY=Join-Path $HERE 'agent.ready'
 
@@ -28,13 +28,16 @@ $SB_URL=$cfg['SB_URL']; $ANON=$cfg['ANON']; $DEVICE=$cfg['DEVICE']; $TOKEN=$cfg[
 $ISSUER=$cfg['ISSUER']; if(-not $ISSUER){ $ISSUER='C:\jjkiosk\jjkiosk-issuer.ps1' }
 $LOG=Join-Path 'C:\jjkiosk' 'agent.log'
 $ALLOWED=@('101','201','202','203','204','205','206','207','208','301','302','303','304','401','402','403','404','405','406','407','408')
-$OPMODE=@{ status='status'; read_uid='read_uid'; selftest='selftest'; eject='eject'; collect='collect'; find='find'; proto='proto' }
+$OPMODE=@{ status='status'; read_uid='read_uid'; selftest='selftest'; eject='eject'; collect='collect'; find='find'; proto='proto'; master='master' }
+# 발급기 암호문(.enc) 공개 경로 — 열쇠(key/iv)는 서버 함수 agent_keymeta 로만 받는다(이 파일에 비밀 없음).
+$ENC_URL='https://jipjini.com/kiosk/agent/issuer.enc'
+$script:IssuerNote=''
 
 function Log($m){ try{ "$("{0:yyyy-MM-dd HH:mm:ss}" -f (Get-Date))  [v$AGENT_VERSION] $m" | Out-File -Append -Encoding utf8 $LOG }catch{} }
-function Mark-Ready { try{ Set-Content -Path $READY -Value ("$AGENT_VERSION $("{0:yyyy-MM-dd HH:mm:ss}" -f (Get-Date))") -Encoding utf8 }catch{} }
+function Mark-Ready { try{ Set-Content -Path $READY -Value ("$AGENT_VERSION $("{0:yyyy-MM-dd HH:mm:ss}" -f (Get-Date)) $script:IssuerNote") -Encoding utf8 }catch{} }
 
-function Run-Issuer([string]$m,[string]$arg){
-  $a="-NoProfile -ExecutionPolicy Bypass -File `"$ISSUER`" $m"; if($arg){ $a="$a $arg" }
+function Run-IssuerAt([string]$path,[string]$m,[string]$arg){
+  $a="-NoProfile -ExecutionPolicy Bypass -File `"$path`" $m"; if($arg){ $a="$a $arg" }
   $psi=New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName='powershell.exe'; $psi.Arguments=$a
   $psi.RedirectStandardOutput=$true; $psi.RedirectStandardError=$true
@@ -54,6 +57,73 @@ function Run-Issuer([string]$m,[string]$arg){
   $txt=$sbO.ToString()+"`n"+$sbE.ToString()
   if(-not $exited){ $txt=$txt+"`nISSUE_RESULT=FAIL (timeout_killed)" }
   return $txt
+}
+function Run-Issuer([string]$m,[string]$arg){ return (Run-IssuerAt $ISSUER $m $arg) }
+
+# ── 발급기 자가갱신(암호문은 git, 열쇠는 DB) ──
+# 비밀(key/iv)은 런타임에 agent_keymeta 로만 받는다. 실패하면 기존 발급기 유지(회귀 없음).
+function Hex2Bytes([string]$hex){
+  $n=[int]($hex.Length/2); $b=New-Object byte[] $n
+  for($i=0;$i -lt $n;$i++){ $b[$i]=[Convert]::ToByte($hex.Substring($i*2,2),16) }
+  return ,$b
+}
+function Sha256Hex-File([string]$path){
+  if(-not (Test-Path $path)){ return $null }
+  try{
+    $sha=[System.Security.Cryptography.SHA256]::Create()
+    $fs=[System.IO.File]::OpenRead($path)
+    try{ $h=$sha.ComputeHash($fs) } finally { $fs.Close() }
+    return (([BitConverter]::ToString($h)) -replace '-','').ToLower()
+  }catch{ return $null }
+}
+function Sha256Hex-Bytes([byte[]]$bytes){
+  $sha=[System.Security.Cryptography.SHA256]::Create()
+  return (([BitConverter]::ToString($sha.ComputeHash($bytes))) -replace '-','').ToLower()
+}
+function Aes-DecryptCbcPkcs7([byte[]]$cipher,[string]$keyHex,[string]$ivHex){
+  $aes=[System.Security.Cryptography.Aes]::Create()
+  $aes.Mode=[System.Security.Cryptography.CipherMode]::CBC
+  $aes.Padding=[System.Security.Cryptography.PaddingMode]::PKCS7
+  $aes.Key=(Hex2Bytes $keyHex); $aes.IV=(Hex2Bytes $ivHex)
+  $dec=$aes.CreateDecryptor()
+  try{ $plain=$dec.TransformFinalBlock($cipher,0,$cipher.Length) }
+  finally{ $dec.Dispose(); $aes.Dispose() }
+  return ,$plain
+}
+function Update-Issuer {
+  try{
+    $r=Rpc 'agent_keymeta' @{p_device=$DEVICE;p_token=$TOKEN}
+    $m=$null
+    if($r -is [array]){ if($r.Count -ge 1){ $m=$r[0].meta } } elseif($r){ $m=$r.meta }
+    if(-not $m){ return }
+    $wantSha=[string]$m.sha; if(-not $wantSha){ return }
+    $localSha=Sha256Hex-File $ISSUER
+    if($localSha -eq $wantSha){ return }  # 이미 최신
+    Log "발급기 갱신 감지 ver=$($m.ver) want=$wantSha local=$localSha"
+    $tmpEnc=Join-Path $env:TEMP ("jjk_{0}.enc" -f ([guid]::NewGuid().ToString('N')))
+    $tmpPs =Join-Path $env:TEMP ("jjk_{0}.ps1" -f ([guid]::NewGuid().ToString('N')))
+    try{
+      Invoke-WebRequest -Uri $ENC_URL -OutFile $tmpEnc -TimeoutSec 30 -UseBasicParsing
+      $cipher=[System.IO.File]::ReadAllBytes($tmpEnc)
+      $plain=Aes-DecryptCbcPkcs7 $cipher ([string]$m.key) ([string]$m.iv)
+      $gotSha=Sha256Hex-Bytes $plain
+      if($gotSha -ne $wantSha){ $script:IssuerNote="issuer_update=FAIL(sha)"; Log "복호 sha 불일치 got=$gotSha want=$wantSha — 교체 안함"; Mark-Ready; return }
+      [System.IO.File]::WriteAllBytes($tmpPs,$plain)
+      $o=Run-IssuerAt $tmpPs 'proto' $null
+      if($o -match '코덱 왕복' -and $o -notmatch 'FAIL'){
+        if(Test-Path $ISSUER){ Copy-Item $ISSUER ($ISSUER+'.bak') -Force -ErrorAction SilentlyContinue }
+        [System.IO.File]::WriteAllBytes($ISSUER,$plain)
+        $script:IssuerNote="issuer=$($m.ver)"
+        Log "발급기 교체 완료 ver=$($m.ver) sha=$wantSha (.bak 백업)"; Mark-Ready
+      } else {
+        $script:IssuerNote="issuer_update=FAIL(proto)"
+        $snip=if($o){ $o.Substring(0,[Math]::Min(120,$o.Length)) } else { '' }
+        Log "proto 자기점검 실패 — 기존 발급기 유지. out=$snip"; Mark-Ready
+      }
+    } finally {
+      Remove-Item $tmpEnc,$tmpPs -Force -ErrorAction SilentlyContinue
+    }
+  }catch{ Log "발급기 갱신 오류(기존 유지): $($_.Exception.Message)" }
 }
 
 # ── selftest: 오프라인(하드웨어 불필요) 자기점검 — 런처의 되돌림 판정에 쓰임 ──
@@ -75,10 +145,13 @@ function Finish($cmd,$ok,$err,$out){
 }
 
 Log "에이전트 시작 device=$DEVICE"; Mark-Ready
+try{ Update-Issuer }catch{}
 $lastBeat=(Get-Date).AddMinutes(-10)
+$lastIssuer=Get-Date
 while($true){
   try{
     if(((Get-Date)-$lastBeat).TotalSeconds -ge 30){ try{ Rpc 'agent_beat' @{p_device=$DEVICE;p_token=$TOKEN}|Out-Null; $lastBeat=Get-Date; Mark-Ready }catch{} }
+    if(((Get-Date)-$lastIssuer).TotalMinutes -ge 5){ $lastIssuer=Get-Date; Update-Issuer }
     $c=Rpc 'agent_claim' @{p_device=$DEVICE;p_token=$TOKEN}
     if($c -and $c.Count -ge 1 -and $c[0].command_id){
       $cmd=$c[0].command_id; $room=[string]$c[0].room_no; $kind=[string]$c[0].kind
