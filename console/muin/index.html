@@ -630,7 +630,8 @@ async function issueCard(room,msg){
 const STLABEL={checked_in:"체크인",checked_out:"체크아웃",cancelled:"예약 취소",no_show:"노쇼 처리"};
 async function setStatus(occ,st,msg){
   const label=STLABEL[st]||st;
-  if(!confirm(label+" 할까요?")) return;
+  const extra=st==="cancelled"?"\n방만 바꾸려면 '대기로 비우기'를 쓰세요.":"";
+  if(!confirm(label+" 할까요?"+extra)) return;
   say(msg,"","처리 중입니다.");
   try{ await rpc("admin_set_status",{p_pin:PIN,p_occ:occ,p_status:st});
     say(msg,"ok",label+" 완료."); setTimeout(()=>{ $("modal").classList.add("hide"); $("bk").classList.add("hide"); loadAll(); },600);
@@ -947,8 +948,9 @@ function openBooking(b){
     if(b.room_no) add("카드 발급",()=>issueCard($("ebRoom").value,msg),"ghost");
     if(b.status==="booked"){ add("노쇼 처리",()=>setStatus(b.id,"no_show",msg),"red"); add("예약 취소",()=>setStatus(b.id,"cancelled",msg),"red"); }
     if(b.room_no&&(b.status==="booked"||b.status==="checked_in")) add("대기로 비우기(방 바꾸기)",()=>unassign(b.id,msg),"ghost");
-    if(b.status==="cancelled"||b.status==="no_show") add("대기로 되살리기",()=>unassign(b.id,msg),"ghost");
   }
+  // 취소·노쇼 예약 복구 — live 블록 밖에 두어야 뜬다(폼이 잠겨도 이 버튼은 눌러 대기로 되살림)
+  if(b.status==="cancelled"||b.status==="no_show") add("대기로 되살리기",()=>unassign(b.id,msg),"ghost");
   drawSms(b);
   $("bk").classList.remove("hide");
 }
