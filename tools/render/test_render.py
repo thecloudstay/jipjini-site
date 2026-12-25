@@ -59,6 +59,11 @@ if skp:
     for y, x in ((308, 628), (400, 700)): cv2.line(b, (628, 308), (699, 399), K, 1); cv2.line(b, (699, 308), (628, 399), K, 1)      # 막힌 칸 가위표
     gap(192, 230, 200, 262, 1); leaf(191, 262, -1, -1); gap(500, 150, 508, 182, 1); leaf(508, 150, 1, 1); gap(500, 330, 508, 362, 1); leaf(508, 330, 1, 1); gap(250, 400, 430, 408, 2); gap(300, 470, 600, 478, 2)
     P = plan_read.finish(plan_read.read(b, '시험', '60', None, [('3000', 1., 350., 60., 40., 20., False)]+[('8.70', 1., 604., 200., 40., 20., False)])); eq(sorted(r['갈래'] for r in P['방']), ['마루', '발코니', '욕실', '침실', '현관'], '가짜 평면도의 방'); k = P['검사']['개구부']; eq((k.get('현관문'), k.get('방문'), k.get('욕실문'), k.get('분합문'), k.get('창')), (1, 1, 1, 1, 1), '문·창'); eq([z['갈래'] for z in P['칸'] if '가위표' in z['용도']], ['막힌칸'], '가위표 칸'); eq([z['갈래'] for z in P['칸'] if '현관문 바깥' in z['용도']], ['세대밖'], '전실'); assert all(abs(v) < 5 for v in P['검사']['방별오차%'].values()), P['검사']
+    J = P['판정']; eq(J['결과'], '탈락', '문 기호 폭만 있는 평면도의 판정'); assert any('문 폭 미확인' in x for x in J['탈락']) and any('축척 미검증' in x for x in J['탈락']), J; assert all('읽은 값' in x and '적용 값' in x for x in P['검사']['문폭_읽은값과_적용값']), P['검사']['문폭_읽은값과_적용값']
+    # 치수선 맞춤: 구간마다 다른 축척, 다른 줄 일부의 합인 숫자, 같은 두 벽을 다르게 적은 모순
+    f, X = plan_read.axis([(1000, 0., 50., False, 5), (3000, 50., 150., False, 5), (2000, 150., 250., False, 5)], False, 25., [0., 50., 150., 250.]); assert all(abs(b-a-N) < 25 for N, a, b, *_ in X), X
+    f, X = plan_read.axis([(1500, 0., 60., False, 5), (3800, 60., 212., False, 5), (6050, 212., 454., False, 5), (9850, 0., 454., False, 20)], False, 25., [0., 60., 212., 454.]); assert abs(X[3][2]-X[3][1]-9850) < 60, X
+    f, X = plan_read.axis([(2000, 0., 80., False, 5), (2000, 80., 160., False, 5), (4200, 0., 160., False, 20)], False, 25., [0., 80., 160.]); assert X[2][4] and set(X[2][4]) == {4200, 4000}, X
     try: import openskp
     except ImportError: openskp = None
     if openskp:
