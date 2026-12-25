@@ -71,6 +71,12 @@ if skp:
     TX = [('8.70', 1., 604., 200., 40., 20., False)]; b2 = b.copy(); cv2.rectangle(b2, (401, 107), (497, 129), (255,)*3, -1); J2 = plan_read.finish(plan_read.read(b2, '시험', '60', None, TX))['판정']; assert J2['결과'] == '탈락' and any('개수대와 가열대가 모두 없음' in x for x in J2['구조 탈락 사유']), J2
     J2 = plan_read.finish(plan_read.read(b, '시험', '60', None, TX+[('2F', 1., 60., 40., 20., 14., False)]))['판정']; assert any('복층' in x for x in J2['구조 탈락 사유']), J2
     b2 = b.copy(); cv2.rectangle(b2, (201, 470), (699, 480), (255,)*3, -1); cv2.rectangle(b2, (199, 471), (700, 473), (120,)*3, 1); P2 = plan_read.finish(plan_read.read(b2, '시험', '60', None, TX)); eq(sum(r['갈래'] == '발코니' for r in P2['방']), 1, '가는 선 발코니')
+    eq([plan_read.fixword(t) for t in ('닫용', '듯렐', '칭실', '침실', '거실')], ['다용', '드레', '침실', '침실', '거실'], '이름표 바로잡기'); assert J['납품 구조'] in ('구조 확인', '구조 주의') and J['납품 치수'] == '치수 사용 불가', J
+    # 주방에서 미닫이로만 닿는 회색 칸: 기호가 창과 같아도 드나드는 길이라 문. 바깥벽 미닫이는 그대로 창
+    b2 = b.copy(); cv2.rectangle(b2, (630, 310), (699, 399), (228,)*3, -1); cv2.rectangle(b2, (508, 300), (700, 307), K, -1); cv2.rectangle(b2, (600, 300), (660, 307), K, -1); X2 = (640, 300, 690, 308); cv2.rectangle(b2, (X2[0], X2[1]), (X2[2]-1, X2[3]-1), (255,)*3, -1); cv2.rectangle(b2, (X2[0], X2[1]), (X2[2]-1, X2[3]-1), K, 1); cv2.line(b2, (665, 300), (665, 307), K, 1)
+    P2 = plan_read.finish(plan_read.read(b2, '시험', '60', None, TX)); k2 = [o['종류'] for o in P2['개구부']]; assert '수납문' in k2 and k2.count('창') == 1 and any(z['갈래'] == '세대안' and '수납' in z['용도'] for z in P2['칸']), (k2, P2['칸'])
+    # 비스듬한 평면은 대상 아님
+    M2 = cv2.getRotationMatrix2D((400, 280), 30, .8); b2 = cv2.warpAffine(b, M2, (900, 620), flags=cv2.INTER_NEAREST, borderValue=(255,)*3); P2 = plan_read.finish(plan_read.read(b2, '시험', '60', 60., None if False else [])); assert '오류' in P2 or P2['판정']['납품 구조'] == '자동 변환 대상 아님', P2['판정']
     # 치수선 맞춤: 구간마다 다른 축척, 다른 줄 일부의 합인 숫자, 같은 두 벽을 다르게 적은 모순
     f, X = plan_read.axis([(1000, 0., 50., False, 5), (3000, 50., 150., False, 5), (2000, 150., 250., False, 5)], False, 25., [0., 50., 150., 250.]); assert all(abs(b-a-N) < 25 for N, a, b, *_ in X), X
     f, X = plan_read.axis([(1500, 0., 60., False, 5), (3800, 60., 212., False, 5), (6050, 212., 454., False, 5), (9850, 0., 454., False, 20)], False, 25., [0., 60., 212., 454.]); assert abs(X[3][2]-X[3][1]-9850) < 60, X
