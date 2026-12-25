@@ -1,0 +1,23 @@
+<!-- WinSW 설정 — 본체(StayLocal). 창 없이 백그라운드로 돈다(설계 6.1: 명령창이 한 번도 뜨지 않는다).
+     WinSW 는 콘솔 없는 윈도우 서비스 래퍼다(작업 스케줄러·시작 프로그램을 쓰지 않는다).
+     node.exe 와 dist 는 설치 묶음에 함께 들어간다(install.ps1 참고). -->
+<service>
+  <id>StayLocal</id>
+  <name>StayLocal 본체</name>
+  <description>무인 숙박 공개용 1판 — 화면 서버(127.0.0.1) + 에스큐라이트 + 일꾼</description>
+  <!-- current 정션이 가리키는 판 폴더의 node.exe 로 dist/body/index.js 를 돈다 -->
+  <executable>%BASE%\runtime\node.exe</executable>
+  <arguments>"%BASE%\dist\body\index.js"</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <!-- 자료·화면 경로. 창은 뜨지 않는다 -->
+  <env name="STAYLOCAL_DATA" value="C:\ProgramData\StayLocal" />
+  <env name="STAYLOCAL_UI" value="%BASE%\dist\body\ui" />
+  <env name="STAYLOCAL_PORT" value="7325" />
+  <onfailure action="restart" delay="60 sec" />  <!-- 실패 시 1분 뒤 재시작 -->
+  <startmode>Automatic</startmode>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>7</keepFiles>
+  </log>
+  <!-- 가상 서비스 계정(최소 권한)으로 돈다. install.ps1 에서 지정 -->
+</service>

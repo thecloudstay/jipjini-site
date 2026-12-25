@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>청소 · 숙소 관리</title><link rel="stylesheet" href="assets/style.css">
+</head><body>
+<div id="chrome"></div>
+<main>
+  <h1>청소 상태</h1>
+  <p class="sub">칸을 한 번 누르면 다음 상태로 바뀝니다: 청소 필요 → 청소 중 → 청소 완료 → 점검. 퇴실 처리하면 자동으로 「청소 필요」가 됩니다.</p>
+  <div id="grid" class="clean-grid" style="margin-top:18px">불러오는 중…</div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  const LAB = { dirty: "청소 필요", cleaning: "청소 중", clean: "청소 완료", inspect: "점검", blocked: "사용 중지" };
+  (async () => { const me = await JJ.requireSession(); if (!me) return; JJ.renderChrome("cleaning.html", me); load(); })();
+  async function load() {
+    const r = await JJ.api("/api/cleaning");
+    document.getElementById("grid").innerHTML = (r.rows||[]).map((c)=>
+      `<div class="clean-cell" data-u="${c.unit_id}"><div>${JJ.esc(c.name)}</div><div class="st st-${c.state}">${LAB[c.state]||c.state}</div></div>`).join("");
+    document.querySelectorAll(".clean-cell").forEach((el)=> el.onclick = async () => {
+      await JJ.api("/api/cleaning/advance", { method: "POST", body: { unitId: el.dataset.u } }); load();
+    });
+  }
+</script>
+</body></html>

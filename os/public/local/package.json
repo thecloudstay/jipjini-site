@@ -1,0 +1,28 @@
+{
+  "name": "staylocal-body",
+  "version": "1.0.0",
+  "private": true,
+  "description": "무인 숙박 공개용 1판 — 숙소 컴퓨터 로컬 본체(윈도우 서비스 2개 + 에스큐라이트 + 화면 10개). 라이브 슈퍼베이스 연결은 대표 계정을 받은 뒤(README 참고).",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint \"src/**/*.ts\"",
+    "test": "node --test test/*.test.mjs",
+    "body": "node dist/body/index.js",
+    "updater": "node dist/updater/index.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.3.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.11",
+    "@types/node": "^22.7.0",
+    "typescript": "^5.6.0",
+    "eslint": "^9.12.0",
+    "typescript-eslint": "^8.8.0"
+  }
+}

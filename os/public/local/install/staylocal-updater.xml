@@ -1,0 +1,24 @@
+<!-- WinSW 설정 — 갱신기(StayLocalUpdater). 로컬 시스템 계정으로 돈다(폴더 전환·서비스 재시작 권한 필요).
+     창 없이 6시간마다 판 정보를 확인한다(설계 6.3). 서명·해시 검증 뒤 새벽 3~5시에 교체·되돌림. -->
+<service>
+  <id>StayLocalUpdater</id>
+  <name>StayLocal 갱신기</name>
+  <description>무인 숙박 공개용 1판 — 자동 갱신(판 정보 확인·검증·교체·되돌림)</description>
+  <executable>%BASE%\runtime\node.exe</executable>
+  <arguments>"%BASE%\dist\updater\index.js"</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <env name="STAYLOCAL_DATA" value="C:\ProgramData\StayLocal" />
+  <env name="STAYLOCAL_PROGRAM" value="C:\Program Files\StayLocal" />
+  <env name="STAYLOCAL_PORT" value="7325" />
+  <!-- 배포 때 version.json 주소를 넣는다. 비우면 갱신기는 아무 것도 내려받지 않는다(라이브 전) -->
+  <env name="STAYLOCAL_UPDATE_FEED" value="" />
+  <onfailure action="restart" delay="60 sec" />
+  <startmode>Automatic</startmode>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>7</keepFiles>
+  </log>
+  <serviceaccount>
+    <username>LocalSystem</username>
+  </serviceaccount>
+</service>

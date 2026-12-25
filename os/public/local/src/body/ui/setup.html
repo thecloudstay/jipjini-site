@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>처음 설정 · 숙소 관리</title><link rel="stylesheet" href="assets/style.css">
+</head><body>
+<div id="chrome"></div>
+<main>
+  <h1>처음 설정</h1>
+  <p class="sub">숙소 이름 → 객실 → 입퇴실 시각 → 도어락 → 확인(복구 문구) 순서입니다.</p>
+
+  <div class="card" style="margin-top:20px">
+    <label>숙소 이름</label><input id="name" style="width:100%">
+    <label>입실 시각 / 퇴실 시각</label>
+    <div class="row"><input id="ci" value="15:00" style="width:120px"><input id="co" value="11:00" style="width:120px"></div>
+    <label>도어락 유형</label>
+    <select id="door"><option value="display">표시형(사람이 문을 연다)</option><option value="card_kiosk">카드 키오스크(2판)</option><option value="remote_lock">원격 도어락(2판)</option></select>
+
+    <h2>객실 여러 개</h2>
+    <div id="rooms"></div>
+    <button id="addRoom" style="margin-top:10px">객실 한 줄 더</button>
+
+    <div class="alert warn" style="margin-top:22px">
+      이 컴퓨터가 꺼지면 새 예약·수정·청소 상태 입력을 할 수 없습니다. 조회는 폰에서 계속됩니다.
+      <label style="margin-top:10px"><input type="checkbox" id="ack"> 위 내용을 확인했습니다</label>
+    </div>
+
+    <div class="row" style="margin-top:18px"><button class="primary" id="save">설정 마치기</button></div>
+    <p class="error" id="err" style="color:var(--warn)"></p>
+  </div>
+
+  <div class="card" id="phraseBox" style="display:none; margin-top:20px; border-color:var(--green)">
+    <h2>복구 문구 24단어 — 종이에 적어 두세요</h2>
+    <p class="sub">이 문구와 외장 백업이 함께 있어야 다른 컴퓨터에서 손님 정보를 되살릴 수 있습니다. 화면을 닫으면 다시 보여 주지 않습니다.</p>
+    <p id="phrase" style="font-size:17px; line-height:2; letter-spacing:.02em"></p>
+    <button class="primary" onclick="location.href='today.html'">적어 뒀습니다 — 오늘 화면으로</button>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  let me;
+  (async () => { me = await JJ.requireSession(); if (!me) return; if (me.role !== "owner") { location.href="today.html"; return; } JJ.renderChrome("", me); addRoomRow(); addRoomRow(); })();
+  const rooms = document.getElementById("rooms");
+  function addRoomRow() {
+    const d = document.createElement("div"); d.className = "row"; d.style.marginTop = "8px";
+    d.innerHTML = `<input placeholder="객실 이름" class="rn" style="flex:1"><input placeholder="정원" class="rc" type="number" value="2" style="width:90px">`;
+    rooms.appendChild(d);
+  }
+  document.getElementById("addRoom").onclick = addRoomRow;
+  document.getElementById("save").onclick = async () => {
+    const err = document.getElementById("err"); err.textContent = "";
+    if (!document.getElementById("ack").checked) { err.textContent = "안내 확인에 표시해 주세요."; return; }
+    const rs = [...rooms.querySelectorAll(".row")].map((r) => ({ name: r.querySelector(".rn").value, capacity: Number(r.querySelector(".rc").value) })).filter((r) => r.name);
+    const r = await JJ.api("/api/setup/wizard", { method: "POST", body: {
+      name: document.getElementById("name").value, checkin_time: document.getElementById("ci").value,
+      checkout_time: document.getElementById("co").value, door_type: document.getElementById("door").value, rooms: rs } });
+    if (!r.ok) { err.textContent = r.why === "already_set" ? "이미 설정이 끝난 숙소입니다." : "저장하지 못했습니다."; return; }
+    document.getElementById("phrase").textContent = r.recovery_phrase;
+    document.getElementById("phraseBox").style.display = "block";
+    document.getElementById("phraseBox").scrollIntoView();
+  };
+</script>
+</body></html>

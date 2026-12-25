@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>달력 · 숙소 관리</title><link rel="stylesheet" href="assets/style.css">
+</head><body>
+<div id="chrome"></div>
+<main>
+  <h1>달력</h1>
+  <div class="row"><button id="d14" class="primary">14일</button><button id="d30">30일</button></div>
+  <p class="sub">가로 날짜 × 세로 객실. 맨 아래는 「미지정」 줄입니다. 외부 차단은 빗금, 충돌은 빨간 테두리입니다.</p>
+  <div class="cal" id="cal" style="margin-top:16px">불러오는 중…</div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  let me, days = 14;
+  (async () => { me = await JJ.requireSession(); if (!me) return; JJ.renderChrome("calendar.html", me); load(); })();
+  document.getElementById("d14").onclick = () => { days=14; load(); };
+  document.getElementById("d30").onclick = () => { days=30; load(); };
+  async function load() {
+    const c = await JJ.api("/api/calendar?days="+days);
+    if (!c.ok) return;
+    const map = {}; // unitKey -> date -> cell
+    for (const cell of c.cells) { const u = cell.unit_id || "__none__"; (map[u]=map[u]||{})[cell.date]=cell; }
+    const rows = c.units.map((u)=>row(u.id, u.name, c.dates, map)).join("");
+    const none = row("__none__", "미지정", c.dates, map);
+    const head = "<tr><th class='roomname'>객실</th>"+c.dates.map((d)=>`<th>${d.slice(5)}</th>`).join("")+"</tr>";
+    document.getElementById("cal").innerHTML = `<table><thead>${head}</thead><tbody>${rows}${none}</tbody></table>`;
+  }
+  function row(uid, name, dates, map) {
+    const tds = dates.map((d)=>{ const c=(map[uid]||{})[d]; if(!c) return "<td></td>";
+      const cls = "cell "+(c.source==="airbnb_block"?"block":"manual")+(c.has_conflict?" conflict":"");
+      return `<td><div class="${cls}" title="${JJ.esc(c.status)}"></div></td>`; }).join("");
+    return `<tr><td class="roomname">${JJ.esc(name)}</td>${tds}</tr>`;
+  }
+</script>
+</body></html>
