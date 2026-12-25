@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>석모점 통계·손익 · 독립 콘솔</title>
+<meta name="theme-color" content="#1F5E2E">
+<link rel="stylesheet" href="/assets/jj-tokens.css">
+<style>
+  :root{
+    --paper:var(--jj-paper,#fff); --ink:var(--jj-ink,#1C1F1B); --ink2:var(--jj-ink-2,#2E322C);
+    --pencil:var(--jj-pencil,#6B7067); --pencil2:var(--jj-pencil-2,#8E9389);
+    --rule:var(--jj-rule,#DCDFD8); --grid:var(--jj-grid,#EEF0EB); --wash:var(--jj-wash,#F6F7F4);
+    --g:var(--jj-g,#1F5E2E); --gl:var(--jj-gl,#EAF2E6); --gd:var(--jj-gd,#164421);
+    --red:var(--jj-red,#B42318); --amber:var(--jj-amber,#9A5B00); --blue:var(--jj-blue,#2B5A8C);
+    --radius:var(--jj-radius,4px);
+    --ff:var(--jjf,"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
+  body,p,li,td,th,h1,h2,h3{word-break:keep-all;overflow-wrap:break-word}
+  .wrap{max-width:980px;margin:0 auto;padding:24px 18px 80px}
+  header{display:flex;align-items:center;gap:11px;padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid var(--rule)}
+  header .ico{width:24px;height:24px;color:var(--g);flex:none}
+  header h1{font-size:19px;font-weight:700;margin:0;letter-spacing:-.4px;line-height:1.2}
+  header .loc{font-size:12.5px;color:var(--pencil);margin-top:3px}
+  header .sp{flex:1}
+  .top a,.top button{border:1px solid var(--rule);background:var(--paper);color:var(--pencil);border-radius:var(--radius);
+    padding:8px 12px;font-size:12.5px;cursor:pointer;font-family:var(--ff);text-decoration:none;display:inline-block}
+  .top a:hover,.top button:hover{border-color:var(--g);color:var(--g)}
+  .top{display:flex;gap:8px;flex-wrap:wrap}
+
+  /* 기간 토글 */
+  .range{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 18px}
+  .seg{display:inline-flex;border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden;background:var(--paper)}
+  .seg button{border:0;background:transparent;color:var(--pencil);padding:10px 16px;font-size:13.5px;cursor:pointer;font-family:var(--ff);
+    border-right:1px solid var(--grid)}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--g);color:#fff;font-weight:600}
+  .range .dates{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--pencil)}
+  .range input[type=date]{padding:9px 10px;border:1px solid var(--rule);border-radius:var(--radius);font-size:14px;
+    background:var(--paper);color:var(--ink);font-family:var(--ff)}
+  .range input[type=date]:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
+  .range .go{background:var(--g);color:#fff;border:0;padding:10px 15px;border-radius:var(--radius);font-size:13.5px;font-weight:600;
+    cursor:pointer;font-family:var(--ff)} .range .go:hover{background:var(--gd)}
+  .asof{font-size:12px;color:var(--pencil2);margin:-8px 0 18px;line-height:1.7}
+
+  /* KPI */
+  .kpis{display:flex;flex-wrap:wrap;gap:0;margin:0 0 18px;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius)}
+  .kpi{flex:1 1 0;min-width:150px;padding:18px 18px;border-right:1px solid var(--grid)}
+  .kpi:last-child{border-right:0}
+  .kpi .k{font-size:12.5px;color:var(--pencil)}
+  .kpi .v{font-size:34px;font-weight:700;letter-spacing:-.8px;margin-top:8px;font-variant-numeric:tabular-nums;line-height:1}
+  .kpi .u{font-size:16px;font-weight:600;color:var(--pencil);margin-left:2px}
+  .kpi.rev .v{color:var(--g)}
+  @media(max-width:640px){ .kpi{min-width:50%} .kpi .v{font-size:28px} }
+
+  section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:22px 20px;margin-bottom:16px}
+  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+  .sec-h h2{font-size:14px;font-weight:600;margin:0;letter-spacing:-.2px}
+  .sec-h .cnt{font-size:12px;color:var(--pencil2);font-variant-numeric:tabular-nums}
+
+  /* 일자별 막대 — 순수 CSS */
+  .chart{display:flex;align-items:flex-end;gap:3px;height:200px;overflow-x:auto;padding:4px 0 0}
+  .col{flex:0 0 auto;min-width:16px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .col .bar{width:68%;max-width:34px;min-height:2px;background:var(--g);border-radius:2px 2px 0 0;transition:height .18s ease}
+  .col .bar.z{background:var(--grid)}
+  .col .lab{font-size:10px;color:var(--pencil2);margin-top:6px;white-space:nowrap;line-height:1.3;text-align:center;font-variant-numeric:tabular-nums}
+  .col.we .lab{color:var(--red)}
+  .chart-note{font-size:12px;color:var(--pencil2);margin-top:12px;line-height:1.7}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  th{color:var(--pencil);font-weight:500;font-size:12px}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tfoot td{border-top:1px solid var(--rule);border-bottom:0;font-weight:700;color:var(--ink);padding-top:12px}
+  .barrow{position:relative}
+  .barrow .fill{position:absolute;left:0;top:0;bottom:0;background:var(--gl);z-index:0}
+  .barrow>span{position:relative;z-index:1}
+  td .mut{color:var(--pencil2)}
+
+  .msg{font-size:13.5px;line-height:1.7;margin-top:12px;min-height:18px}
+  .msg.ok{color:var(--g)} .msg.bad{color:var(--red)}
+  .empty{font-size:13.5px;color:var(--pencil2);padding:20px 2px;text-align:center}
+
+  /* 게이트 */
+  .gate{max-width:360px;margin:60px auto;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:34px 26px;text-align:center}
+  .gate h2{font-size:16px;margin:0 0 6px} .gate p{font-size:13px;color:var(--pencil);margin:0 0 20px;line-height:1.7}
+  .gate input{width:100%;text-align:center;font-size:22px;letter-spacing:8px;padding:11px 12px;border:1px solid var(--rule);border-radius:var(--radius);
+    background:var(--paper);color:var(--ink);font-family:var(--ff)}
+  .gate input:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
+  .kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .kpad button{font-size:22px;padding:16px 0;border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);color:var(--ink);font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  .kpad button:active{background:var(--wash)}
+  .kpad button.go{background:#1F5E2E;color:#fff;border-color:#1F5E2E;font-size:17px;font-weight:600}
+  .kpad button[data-k=del]{font-size:16px;color:var(--pencil)}
+  .hide{display:none!important}
+  .foot{font-size:12px;color:var(--pencil2);text-align:center;margin-top:24px;line-height:1.7}
+  @media(max-width:640px){
+    .wrap{padding:16px 12px 60px}
+    section{padding:18px 14px}
+    .gate{margin:40px 14px}
+    .range{gap:10px} .seg{flex:1 1 100%} .seg button{flex:1}
+    input[type=date]{font-size:16px}
+  }
+</style>
+</head>
+<body>
+<!-- 패스코드 게이트 -->
+<div class="gate" id="gate">
+  <svg class="ico" style="width:28px;height:28px;color:var(--pencil2);margin:0 auto 12px;display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+  <h2>석모점 통계·손익</h2>
+  <p>관리자 패스코드를 입력하세요.<br>독립 콘솔 — 벤디트를 거치지 않습니다.</p>
+  <input id="pin" type="password" maxlength="40" autocomplete="off" placeholder="패스코드" readonly>
+  <div class="kpad" id="kpad">
+    <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+    <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+    <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+    <button type="button" data-k="del">지움</button><button type="button">0</button>
+    <button type="button" class="go" id="pinBtn" data-k="go">들어가기</button>
+  </div>
+  <div class="msg bad" id="pinMsg"></div>
+</div>
+
+<!-- 본체 -->
+<div class="wrap hide" id="app">
+  <header>
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+    <div><h1>석모점 통계·손익</h1><div class="loc">운휴원 · 독립 콘솔(벤디트 미경유)</div></div>
+    <span class="sp"></span>
+    <div class="top">
+      <a href="../index.html">관제로</a>
+      <button id="lockBtn">잠금</button>
+    </div>
+  </header>
+
+  <div class="range">
+    <div class="seg" id="seg">
+      <button data-d="7">최근 7일</button>
+      <button data-d="30" class="on">최근 30일</button>
+      <button data-d="90">최근 90일</button>
+    </div>
+    <span class="dates">
+      <input type="date" id="dFrom"> ~ <input type="date" id="dTo">
+      <button class="go" id="applyBtn">적용</button>
+    </span>
+  </div>
+  <div class="asof" id="asof"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section>
+    <div class="sec-h"><h2>일자별 매출</h2><span class="cnt" id="chartCnt"></span></div>
+    <div class="chart" id="chart"></div>
+    <div class="chart-note" id="chartNote"></div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>채널별</h2><span class="cnt">예약 경로별 건수·매출</span></div>
+    <div style="overflow-x:auto"><table id="chTbl"></table></div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>투숙형태별</h2><span class="cnt">숙박 · 대실</span></div>
+    <div style="overflow-x:auto"><table id="tyTbl"></table></div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>요일별</h2><span class="cnt">기간 내 요일 합계</span></div>
+    <div style="overflow-x:auto"><table id="dwTbl"></table></div>
+  </section>
+
+  <div class="msg bad" id="err"></div>
+  <div class="foot" id="basisFoot"></div>
+</div>
+
+<script>
+const SB_URL="https://qqjxtdcdwuknzthqveoi.supabase.co";
+const SB_KEY="sb_publishable_vJoGJLJlFZA7STLh9NawoA_SfKgVh3N";
+let PIN="", CUR=null;
+
+const $=id=>document.getElementById(id);
+async function rpc(fn,args){
+  const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify(args||{})});
+  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){ const m=(j&&(j.message||j.hint))||t||("HTTP "+r.status); const e=new Error(m); e.status=r.status; throw e; }
+  return j;
+}
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function pad(n){return String(n).padStart(2,"0");}
+function comma(n){ return Number(n||0).toLocaleString("ko-KR"); }
+function won(n){ return comma(n)+"원"; }
+function ymd(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+const ERR={pin:"패스코드가 올바르지 않습니다."};
+function missing(e){ return e && (e.status===404 || /PGRST202|does not exist|could not find|schema cache/i.test(e.message||"")); }
+function rpcErr(e){ const m=(e&&e.message)||""; if(ERR[m]) return ERR[m];
+  return missing(e)?"통계 함수가 아직 설치되지 않았거나 권한이 없습니다. (admin_stats 실행 권한 확인 필요)":m; }
+const WK=["일","월","화","수","목","금","토"];
+
+// ── 게이트 ──
+async function enter(){
+  const p=$("pin").value.trim(); if(!p) return;
+  $("pinMsg").textContent=""; $("pinBtn").disabled=true;
+  try{
+    setDefaultRange(30);
+    await load(p);
+    PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide");
+  }catch(e){ $("pinMsg").textContent=rpcErr(e); }
+  finally{ $("pinBtn").disabled=false; }
+}
+$("pinBtn").onclick=enter;
+$("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") enter(); });
+$("kpad").addEventListener("click",e=>{
+  const b=e.target; if(b.tagName!=="BUTTON") return;
+  const k=b.getAttribute("data-k");
+  if(k==="go") return;
+  if(k==="del"){ $("pin").value=$("pin").value.slice(0,-1); return; }
+  if($("pin").value.length<40) $("pin").value+=b.textContent;
+});
+// 관제 화면에서 넘겨준 패스코드로 자동 로그인
+(function(){ try{ const hp=sessionStorage.getItem("muin_pin"); if(hp){ $("pin").value=hp; enter(); } }catch(e){} })();
+$("lockBtn").onclick=()=>{ PIN=""; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
+
+// ── 기간 ──
+function setDefaultRange(days){
+  const to=new Date(); to.setHours(0,0,0,0);
+  const from=new Date(to); from.setDate(from.getDate()-(days-1));
+  $("dFrom").value=ymd(from); $("dTo").value=ymd(to);
+}
+$("seg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  [...$("seg").children].forEach(x=>x.classList.remove("on")); b.classList.add("on");
+  setDefaultRange(Number(b.getAttribute("data-d")));
+  if(PIN) load(PIN);
+});
+$("applyBtn").onclick=()=>{ [...$("seg").children].forEach(x=>x.classList.remove("on")); if(PIN) load(PIN); };
+
+// ── 불러오기 ──
+async function load(pin){
+  const from=$("dFrom").value, to=$("dTo").value;
+  if(!from||!to) return;
+  $("err").textContent="";
+  const d=await rpc("admin_stats",{p_pin:pin,p_start:from,p_end:to});
+  CUR=d; draw(d);
+}
+function draw(d){
+  const basisTxt = d.rev_basis==="occupancy"
+    ? "매출 기준: 예약 금액(occupancy.amount) — 결제 기록(payment)이 아직 없어 예약에 적힌 금액으로 집계합니다."
+    : "매출 기준: 결제 기록(payment) 우선, 없으면 예약 금액(occupancy.amount).";
+  $("asof").textContent=`${d.range.start} ~ ${d.range.end} (${d.range.days}일) · 집계 기준: 입실일(한국 시각) · 취소·노쇼·시험(test) 제외 · ${basisTxt}`;
+
+  // KPI
+  $("kpis").innerHTML=
+    `<div class="kpi rev"><div class="k">총매출</div><div class="v">${comma(d.revenue_total)}<span class="u">원</span></div></div>`+
+    `<div class="kpi"><div class="k">예약수</div><div class="v">${comma(d.count_total)}<span class="u">건</span></div></div>`+
+    `<div class="kpi"><div class="k">평균단가</div><div class="v">${comma(d.avg_price)}<span class="u">원</span></div></div>`+
+    `<div class="kpi"><div class="k">숙박 / 대실</div><div class="v">${comma(d.count_stay)}<span class="u"> · ${comma(d.count_dayuse)}건</span></div></div>`;
+
+  drawChart(d.by_day||[]);
+  drawChannel(d.by_channel||[], d.revenue_total, d.count_total);
+  drawStaytype(d.by_staytype||[], d.revenue_total, d.count_total);
+  drawDow(d.by_dow||[]);
+
+  $("basisFoot").textContent=basisTxt;
+}
+
+// 일자별 막대 (순수 CSS). 매출이 전부 0이면 건수 기준으로 그린다.
+function drawChart(rows){
+  const box=$("chart"); box.innerHTML="";
+  if(!rows.length){ box.innerHTML='<div class="empty">기간 내 집계할 예약이 없습니다.</div>'; $("chartNote").textContent=""; $("chartCnt").textContent=""; return; }
+  const revMax=Math.max(0,...rows.map(r=>r.revenue));
+  const useRev=revMax>0;
+  const metric=r=>useRev?r.revenue:r.cnt;
+  const max=Math.max(1,...rows.map(metric));
+  const n=rows.length; const minw=n<=14?34:(n<=31?20:14);
+  const totCnt=rows.reduce((a,r)=>a+r.cnt,0);
+  rows.forEach(r=>{
+    const dt=new Date(r.date+"T00:00:00"); const w=dt.getDay();
+    const val=metric(r); const h=Math.round((val/max)*100);
+    const col=document.createElement("div"); col.className="col"+(w===0||w===6?" we":"");
+    col.style.minWidth=minw+"px";
+    const show = n<=31 || dt.getDate()===1 || (dt.getDate()%5===0);
+    col.title=`${r.date} · ${r.cnt}건 · ${won(r.revenue)}`;
+    col.innerHTML=`<div class="bar${val?'':' z'}" style="height:${val?Math.max(h,2):2}%"></div>`+
+      `<div class="lab">${show?(dt.getMonth()+1)+"/"+dt.getDate():""}</div>`;
+    box.appendChild(col);
+  });
+  $("chartCnt").textContent=`${n}일 · 총 ${comma(totCnt)}건`;
+  $("chartNote").textContent=useRev
+    ? "막대 높이는 그 날짜(입실일 기준)의 매출입니다. 막대에 손을 올리면 건수·매출이 보입니다."
+    : "이 기간은 집계된 매출이 0원이라(플랫폼 선결제 등으로 금액 미기재), 막대 높이를 건수로 표시했습니다.";
+}
+
+function rowsTable(el, cols, rows, foot){
+  let h="<thead><tr>"+cols.map(c=>`<th class="${c.num?'num':''}">${c.h}</th>`).join("")+"</tr></thead><tbody>";
+  if(!rows.length){ h+=`<tr><td colspan="${cols.length}"><div class="empty">집계할 자료가 없습니다.</div></td></tr>`; }
+  rows.forEach(r=>{ h+="<tr>"+cols.map(c=>c.cell(r)).join("")+"</tr>"; });
+  h+="</tbody>";
+  if(foot&&rows.length){ h+="<tfoot><tr>"+foot.map(c=>`<td class="${c.num?'num':''}">${c.v}</td>`).join("")+"</tr></tfoot>"; }
+  el.innerHTML=h;
+}
+function pct(part,whole){ whole=Number(whole)||0; return whole>0?Math.round((Number(part)/whole)*100):0; }
+
+function drawChannel(rows,totRev,totCnt){
+  const maxRev=Math.max(1,...rows.map(r=>r.revenue));
+  rowsTable($("chTbl"),[
+    {h:"채널",cell:r=>`<td class="barrow"><div class="fill" style="width:${pct(r.revenue,maxRev)}%"></div><span>${esc(r.channel||"(미지정)")}</span></td>`},
+    {h:"건수",num:true,cell:r=>`<td class="num">${comma(r.cnt)}</td>`},
+    {h:"매출",num:true,cell:r=>`<td class="num">${won(r.revenue)}</td>`},
+    {h:"매출 비중",num:true,cell:r=>`<td class="num"><span class="mut">${pct(r.revenue,totRev)}%</span></td>`},
+  ],rows,[{v:"합계"},{v:comma(totCnt),num:true},{v:won(totRev),num:true},{v:"100%",num:true}]);
+}
+function drawStaytype(rows,totRev,totCnt){
+  rowsTable($("tyTbl"),[
+    {h:"형태",cell:r=>`<td>${esc(r.label)}</td>`},
+    {h:"건수",num:true,cell:r=>`<td class="num">${comma(r.cnt)}</td>`},
+    {h:"매출",num:true,cell:r=>`<td class="num">${won(r.revenue)}</td>`},
+    {h:"건수 비중",num:true,cell:r=>`<td class="num"><span class="mut">${pct(r.cnt,totCnt)}%</span></td>`},
+  ],rows,[{v:"합계"},{v:comma(totCnt),num:true},{v:won(totRev),num:true},{v:"100%",num:true}]);
+}
+function drawDow(rows){
+  // 일~토 7칸을 항상 채운다
+  const m={}; rows.forEach(r=>m[r.dow]=r);
+  const full=[0,1,2,3,4,5,6].map(i=>m[i]||{dow:i,cnt:0,revenue:0});
+  const totCnt=full.reduce((a,r)=>a+r.cnt,0), totRev=full.reduce((a,r)=>a+r.revenue,0);
+  const maxRev=Math.max(1,...full.map(r=>r.revenue));
+  rowsTable($("dwTbl"),[
+    {h:"요일",cell:r=>`<td class="barrow"><div class="fill" style="width:${pct(r.revenue,maxRev)}%"></div><span style="${r.dow===0?'color:var(--red)':(r.dow===6?'color:var(--blue)':'')}">${WK[r.dow]}</span></td>`},
+    {h:"건수",num:true,cell:r=>`<td class="num">${comma(r.cnt)}</td>`},
+    {h:"매출",num:true,cell:r=>`<td class="num">${won(r.revenue)}</td>`},
+  ],full,[{v:"합계"},{v:comma(totCnt),num:true},{v:won(totRev),num:true}]);
+}
+</script>
+</body>
+</html>

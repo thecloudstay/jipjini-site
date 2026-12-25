@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>석모점 요금·재고 · 독립 콘솔</title>
+<meta name="theme-color" content="#1F5E2E">
+<link rel="stylesheet" href="/assets/jj-tokens.css">
+<style>
+  :root{
+    --paper:var(--jj-paper,#fff); --ink:var(--jj-ink,#1C1F1B); --ink2:var(--jj-ink-2,#2E322C);
+    --pencil:var(--jj-pencil,#6B7067); --pencil2:var(--jj-pencil-2,#8E9389);
+    --rule:var(--jj-rule,#DCDFD8); --grid:var(--jj-grid,#EEF0EB); --wash:var(--jj-wash,#F6F7F4);
+    --g:var(--jj-g,#1F5E2E); --gl:var(--jj-gl,#EAF2E6); --gd:var(--jj-gd,#164421);
+    --red:var(--jj-red,#B42318); --amber:var(--jj-amber,#9A5B00); --blue:var(--jj-blue,#2B5A8C);
+    --radius:var(--jj-radius,4px);
+    --ff:var(--jjf,"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
+  body,p,li,td,th,h1,h2,h3{word-break:keep-all;overflow-wrap:break-word}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 18px 80px}
+  header{display:flex;align-items:center;gap:11px;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
+  header .ico{width:24px;height:24px;color:var(--g);flex:none}
+  header h1{font-size:19px;font-weight:700;margin:0;letter-spacing:-.4px;line-height:1.25}
+  header .loc{font-size:12.5px;color:var(--pencil);margin-top:3px}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;margin:0 0 18px;background:var(--paper);
+       border:1px solid var(--rule);border-radius:var(--radius);font-size:13px;color:var(--ink2)}
+  .bar .sp{flex:1}
+  .bar label{font-size:12.5px;color:var(--pencil)}
+  .bar input[type=date]{width:auto;padding:8px 11px;font-size:14px}
+  .btn{padding:9px 14px;border:0;border-radius:var(--radius);background:var(--g);color:#fff;font-size:13px;font-weight:600;
+       cursor:pointer;font-family:var(--ff)} .btn:hover{background:var(--gd)} .btn:disabled{opacity:.45;cursor:default}
+  .btn.ghost{background:transparent;color:var(--pencil);border:1px solid var(--rule);font-weight:500}
+  .btn.ghost:hover{background:var(--grid)}
+  .btn.sm{padding:7px 11px;font-size:12.5px}
+  input,select{padding:11px 12px;border:1px solid var(--rule);border-radius:var(--radius);font-size:15px;
+       background:var(--paper);color:var(--ink);font-family:var(--ff)}
+  input:focus,select:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
+  section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:20px 18px;margin-bottom:16px}
+  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px;padding-bottom:11px;border-bottom:1px solid var(--rule)}
+  .sec-h h2{font-size:14px;font-weight:600;margin:0;letter-spacing:-.2px}
+  .sec-h .cnt{font-size:12px;color:var(--pencil2);font-variant-numeric:tabular-nums}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 14px;font-size:12.5px;color:var(--pencil)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .legend i{width:16px;height:12px;border-radius:2px;border:1px solid var(--rule);flex:none}
+  .legend i.occ{background:var(--gl);border-color:#CFE3D2}
+  .legend i.off{background:#FBEEEC;border-color:#F0D9D6}
+  .legend i.base{background:var(--paper)}
+  /* 요금 격자 */
+  .gridwrap{overflow-x:auto;border:1px solid var(--grid);border-radius:var(--radius)}
+  table.rate{border-collapse:separate;border-spacing:0;font-size:13px;min-width:860px;width:100%}
+  table.rate th,table.rate td{padding:0;border:0;text-align:center}
+  table.rate thead th{position:sticky;top:0;z-index:2;background:var(--wash);color:var(--pencil);font-weight:500;
+       padding:8px 4px;border-bottom:1px solid var(--rule);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:62px}
+  table.rate thead th .dd{font-size:12.5px;color:var(--ink);font-weight:600}
+  table.rate thead th.wk .dd{color:var(--red)}
+  table.rate thead th.rh,table.rate tbody td.rh{position:sticky;left:0;z-index:1;background:var(--paper);
+       text-align:left;border-right:1px solid var(--rule);min-width:150px;width:150px}
+  table.rate thead th.rh{z-index:3;background:var(--wash)}
+  table.rate tbody td.rh{padding:9px 12px 10px}
+  .rh .rno{font-size:15px;font-weight:700;letter-spacing:-.3px}
+  .rh .rty{font-size:11.5px;color:var(--pencil2);margin-top:1px}
+  .rh .rbase{display:flex;align-items:center;gap:6px;margin-top:7px}
+  .rh .rbase .lb{font-size:11px;color:var(--pencil)}
+  .rh .rbase .bv{font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums;cursor:pointer;
+       border-bottom:1px dashed var(--pencil2);padding-bottom:1px}
+  .rh .rbase .bv:hover{color:var(--g);border-color:var(--g)}
+  .rh .rbase input{width:84px;padding:4px 7px;font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+  table.rate tbody td.cell{height:48px;border-bottom:1px solid var(--grid);border-right:1px solid var(--grid);
+       position:relative;cursor:pointer;background:var(--paper);vertical-align:middle}
+  table.rate tbody tr:nth-child(even) td.rh{background:var(--wash)}
+  table.rate tbody tr:last-child td{border-bottom:0}
+  .cell .pv{font-size:13.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+  .cell .pv.none{color:var(--pencil2);font-weight:400}
+  .cell:hover{background:var(--gl)}
+  .cell.occ{background:var(--gl)} .cell.occ:hover{background:#DCEBDD}
+  .cell.off{background:#FBEEEC}
+  .cell.off .pv{color:var(--red);text-decoration:line-through}
+  .cell .tagoff{display:block;font-size:10.5px;color:var(--red);margin-top:2px}
+  .cell .tagocc{position:absolute;top:3px;right:4px;font-size:9.5px;color:var(--gd);letter-spacing:-.2px}
+  .cell.edit{cursor:default;background:var(--paper);box-shadow:inset 0 0 0 2px var(--g)}
+  .cell .ed{display:flex;flex-direction:column;gap:4px;padding:5px 5px}
+  .cell .ed input{width:100%;padding:5px 6px;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+  .cell .ed .eb{display:flex;gap:4px}
+  .cell .ed .eb button{flex:1;padding:4px 0;font-size:11px;border:1px solid var(--rule);border-radius:3px;
+       background:var(--paper);color:var(--pencil);font-family:var(--ff);cursor:pointer}
+  .cell .ed .eb button.on{background:var(--red);color:#fff;border-color:var(--red)}
+  .cell .ed .eb button.save{background:var(--g);color:#fff;border-color:var(--g);font-weight:600}
+  .msg{font-size:13.5px;line-height:1.7;margin-top:14px;min-height:18px}
+  .msg.ok{color:var(--g)} .msg.bad{color:var(--red)}
+  .hint{font-size:12.5px;color:var(--pencil);line-height:1.8;margin-top:12px}
+  /* 게이트 */
+  .gate{max-width:360px;margin:60px auto;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:34px 26px;text-align:center}
+  .gate h2{font-size:16px;margin:0 0 6px} .gate p{font-size:13px;color:var(--pencil);margin:0 0 20px;line-height:1.7}
+  .gate input{width:100%;text-align:center;font-size:22px;letter-spacing:8px}
+  .gate .btn{width:100%;margin-top:16px;padding:13px}
+  .kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .kpad button{font-size:22px;padding:16px 0;border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);color:var(--ink);font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  .kpad button:active{background:var(--wash)}
+  .kpad button.go{background:#1F5E2E;color:#fff;border-color:#1F5E2E;font-size:17px;font-weight:600}
+  .kpad button[data-k=del]{font-size:16px;color:var(--pencil)}
+  .hide{display:none!important}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;
+       padding:11px 18px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+  .toast.show{opacity:.95}
+  .foot{font-size:12px;color:var(--pencil2);text-align:center;margin-top:24px;line-height:1.8}
+  @media(max-width:640px){
+    html,body{overflow-x:hidden}
+    .wrap{padding:16px 12px 60px}
+    input,select{font-size:16px}
+    table.rate thead th.rh,table.rate tbody td.rh{min-width:116px;width:116px}
+    .gate{margin:40px 14px}
+  }
+</style>
+</head>
+<body>
+<!-- 패스코드 게이트 -->
+<div class="gate" id="gate">
+  <svg class="ico" style="width:28px;height:28px;color:var(--pencil2);margin:0 auto 12px;display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+  <h2>석모점 요금·재고</h2>
+  <p>관리자 패스코드를 입력하세요.<br>독립 콘솔 — 벤디트를 거치지 않습니다.</p>
+  <input id="pin" type="password" maxlength="40" autocomplete="off" placeholder="패스코드" readonly>
+  <div class="kpad" id="kpad">
+    <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+    <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+    <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+    <button type="button" data-k="del">지움</button><button type="button">0</button>
+    <button type="button" class="go" id="pinBtn" data-k="go">들어가기</button>
+  </div>
+  <div class="msg bad" id="pinMsg"></div>
+</div>
+
+<!-- 본체 -->
+<div class="wrap hide" id="app">
+  <header>
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg>
+    <div><h1>석모점 요금·재고</h1><div class="loc">운휴원 · 독립 콘솔(벤디트 미경유)</div></div>
+  </header>
+
+  <div class="bar">
+    <label for="start">시작일</label>
+    <input id="start" type="date">
+    <button class="btn ghost sm" id="prevBtn">◂ 이전 2주</button>
+    <button class="btn ghost sm" id="todayBtn">오늘부터</button>
+    <button class="btn ghost sm" id="nextBtn">다음 2주 ▸</button>
+    <span class="sp"></span>
+    <button class="btn ghost sm" id="refreshBtn">새로고침</button>
+    <button class="btn ghost sm" id="toBoardBtn">관제로</button>
+    <button class="btn ghost sm" id="lockBtn">잠금</button>
+  </div>
+
+  <section>
+    <div class="sec-h"><h2>요금·재고표</h2><span class="cnt" id="gridCnt"></span></div>
+    <div class="legend">
+      <span><i class="base"></i>판매중 · 칸을 눌러 요금 입력</span>
+      <span><i class="occ"></i>예약 들어온 날(점유)</span>
+      <span><i class="off"></i>판매 중지</span>
+    </div>
+    <div class="gridwrap"><table class="rate" id="gridTbl"></table></div>
+    <div class="msg" id="gridMsg"></div>
+    <div class="hint">칸을 누르면 그 자리에서 요금을 고치고 저장합니다. 「중지」를 누르면 그 날짜만 판매를 막습니다(토글).<br>
+      방 이름 아래 「기본요금」을 누르면 날짜별로 따로 정하지 않은 모든 날에 적용되는 기본값을 바꿉니다. 모든 변경은 누르는 즉시 반영됩니다.</div>
+  </section>
+
+  <div class="foot">요금·재고는 키오스크 현장 판매와 예약 화면에 바로 반영됩니다.<br>날짜별로 따로 정하지 않은 칸은 방의 기본요금을 따릅니다.</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SB_URL="https://qqjxtdcdwuknzthqveoi.supabase.co";
+const SB_KEY="sb_publishable_vJoGJLJlFZA7STLh9NawoA_SfKgVh3N";
+const DAYS=14;
+let PIN="", CELLS={}, ROOMS=[], DAYLIST=[], START=null, EDITING=null;
+
+const $=id=>document.getElementById(id);
+async function rpc(fn,args){
+  const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify(args||{})});
+  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){ const m=(j&&(j.message||j.hint))||t||("HTTP "+r.status); const e=new Error(m); e.status=r.status; throw e; }
+  return j;
+}
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function pad(n){return String(n).padStart(2,"0");}
+function comma(n){ return n==null?"":Number(n).toLocaleString("ko-KR"); }
+function ymd(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function say(el,cls,txt){ el.className="msg"+(cls?" "+cls:""); el.textContent=txt; }
+const ERR={pin:"패스코드가 올바르지 않습니다.",room:"방을 찾을 수 없습니다."};
+function missing(e){ return e && (e.status===404 || /PGRST202|does not exist|could not find|schema cache|permission denied/i.test(e.message||"")); }
+function rpcErr(e){ const m=(e&&e.message)||""; if(ERR[m]) return ERR[m];
+  if(/permission denied/i.test(m)) return "서버 함수 실행 권한이 아직 열리지 않았습니다(GRANT 필요).";
+  return missing(e)?"서버 함수가 아직 설치되지 않았습니다.":m; }
+let TMR=null;
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(TMR); TMR=setTimeout(()=>el.classList.remove("show"),1600); }
+
+// ── 게이트 ──
+async function enter(){
+  const p=$("pin").value.trim(); if(!p) return;
+  $("pinMsg").textContent=""; $("pinBtn").disabled=true;
+  try{
+    await load(p);                       // 핀 검증 겸 첫 로드
+    PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide");
+  }catch(e){ $("pinMsg").textContent=rpcErr(e); }
+  finally{ $("pinBtn").disabled=false; }
+}
+$("pinBtn").onclick=enter;
+$("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") enter(); });
+$("kpad").addEventListener("click",e=>{
+  const b=e.target; if(b.tagName!=="BUTTON") return;
+  const k=b.getAttribute("data-k");
+  if(k==="go") return;
+  if(k==="del"){ $("pin").value=$("pin").value.slice(0,-1); return; }
+  if($("pin").value.length<40) $("pin").value+=b.textContent;
+});
+(function(){ try{ const hp=sessionStorage.getItem("muin_pin"); if(hp){ sessionStorage.removeItem("muin_pin"); $("pin").value=hp; enter(); } }catch(e){} })();
+$("lockBtn").onclick=()=>{ PIN=""; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
+$("toBoardBtn").onclick=()=>{ location.href="/console/muin/index.html"; };
+
+// ── 날짜 ──
+function initStart(){ const d=new Date(); d.setHours(0,0,0,0); START=d; $("start").value=ymd(d); }
+$("start").addEventListener("change",()=>{ const v=$("start").value; if(!v) return; const p=v.split("-"); START=new Date(+p[0],+p[1]-1,+p[2]); if(PIN) load(PIN); });
+$("todayBtn").onclick=()=>{ initStart(); if(PIN) load(PIN); };
+$("prevBtn").onclick=()=>{ START.setDate(START.getDate()-DAYS); $("start").value=ymd(START); if(PIN) load(PIN); };
+$("nextBtn").onclick=()=>{ START.setDate(START.getDate()+DAYS); $("start").value=ymd(START); if(PIN) load(PIN); };
+$("refreshBtn").onclick=()=>{ if(PIN) load(PIN); };
+
+// ── 로드 ──
+async function load(pin){
+  if(!START) initStart();
+  say($("gridMsg"),"","불러오는 중입니다.");
+  const cells=await rpc("admin_rates",{p_pin:pin,p_start:ymd(START),p_days:DAYS});
+  CELLS={}; ROOMS=[]; DAYLIST=[]; const seenR={}, seenD={}; const base={};
+  (cells||[]).forEach(c=>{
+    CELLS[c.unit_id+"|"+c.day]=c;
+    if(!seenR[c.unit_id]){ seenR[c.unit_id]=1; ROOMS.push({unit_id:c.unit_id,room_no:c.room_no,room_type:c.room_type}); }
+    if(!seenD[c.day]){ seenD[c.day]=1; DAYLIST.push(c.day); }
+    // 기본요금 참고값: 당일 오버라이드가 없을 법한 날들의 가장 흔한 가격을 쓰지 않고, 서버가 coalesce한 값 그대로를 모아 최빈값으로 표시
+    (base[c.unit_id]=base[c.unit_id]||[]).push(c.price);
+  });
+  DAYLIST.sort();
+  BASEHINT={};
+  Object.keys(base).forEach(u=>{ const m={}; let best=null,bn=0;
+    base[u].forEach(v=>{ if(v==null) return; m[v]=(m[v]||0)+1; if(m[v]>bn){bn=m[v];best=v;} }); BASEHINT[u]=best; });
+  render();
+  say($("gridMsg"),"","");
+}
+let BASEHINT={};
+
+function render(){
+  const wk=["일","월","화","수","목","금","토"];
+  let h="<thead><tr><th class='rh'>방</th>";
+  DAYLIST.forEach(ds=>{ const p=ds.split("-"); const d=new Date(+p[0],+p[1]-1,+p[2]); const w=d.getDay();
+    h+=`<th class="${w===0||w===6?'wk':''}"><div class="dd">${+p[1]}/${+p[2]}</div><div>${wk[w]}</div></th>`; });
+  h+="</tr></thead><tbody>";
+  ROOMS.forEach(r=>{
+    const bh=BASEHINT[r.unit_id];
+    h+=`<tr><td class="rh">
+        <div class="rno">${esc(r.room_no)}</div>
+        <div class="rty">${esc(r.room_type||"타입 미지정")}</div>
+        <div class="rbase"><span class="lb">기본요금</span>
+          <span class="bv" data-base="${r.unit_id}">${bh!=null?comma(bh):"설정"}</span></div>
+      </td>`;
+    DAYLIST.forEach(ds=>{
+      const c=CELLS[r.unit_id+"|"+ds]||{};
+      h+=cellHtml(r.unit_id,ds,c);
+    });
+    h+="</tr>";
+  });
+  h+="</tbody>";
+  $("gridTbl").innerHTML=h;
+  $("gridCnt").textContent=`객실 ${ROOMS.length}실 · ${DAYLIST.length}일`;
+  bindGrid();
+}
+function cellHtml(unit,day,c){
+  const cls=["cell"]; if(c.closed) cls.push("off"); else if(c.booked) cls.push("occ");
+  const pv=c.price!=null?`<span class="pv">${comma(c.price)}</span>`:`<span class="pv none">–</span>`;
+  const occ=(c.booked&&!c.closed)?`<span class="tagocc">예약</span>`:"";
+  const off=c.closed?`<span class="tagoff">중지</span>`:"";
+  return `<td class="${cls.join(' ')}" data-u="${unit}" data-d="${day}">${occ}${pv}${off}</td>`;
+}
+
+// ── 격자 상호작용 ──
+function bindGrid(){
+  $("gridTbl").querySelectorAll("td.cell").forEach(td=>{
+    td.onclick=()=>{ if(td.classList.contains("edit")) return; openEdit(td); };
+  });
+  $("gridTbl").querySelectorAll(".bv[data-base]").forEach(b=>{
+    b.onclick=()=>openBase(b);
+  });
+}
+function closeEdit(){
+  if(!EDITING) return; const td=EDITING; EDITING=null;
+  const c=CELLS[td.dataset.u+"|"+td.dataset.d]||{};
+  td.classList.remove("edit");
+  td.className="cell"+(c.closed?" off":(c.booked?" occ":""));
+  td.innerHTML=cellInner(c);
+}
+function cellInner(c){
+  const pv=c.price!=null?`<span class="pv">${comma(c.price)}</span>`:`<span class="pv none">–</span>`;
+  const occ=(c.booked&&!c.closed)?`<span class="tagocc">예약</span>`:"";
+  const off=c.closed?`<span class="tagoff">중지</span>`:"";
+  return occ+pv+off;
+}
+function openEdit(td){
+  if(EDITING&&EDITING!==td) closeEdit();
+  EDITING=td; const key=td.dataset.u+"|"+td.dataset.d; const c=CELLS[key]||{};
+  let closed=!!c.closed;
+  td.className="cell edit";
+  td.innerHTML=`<div class="ed">
+      <input class="pe" type="text" inputmode="numeric" value="${c.price!=null?c.price:""}" placeholder="요금" autocomplete="off">
+      <div class="eb"><button class="tg" type="button">${closed?"판매 재개":"중지"}</button><button class="save" type="button">저장</button></div>
+    </div>`;
+  const inp=td.querySelector(".pe"), tg=td.querySelector(".tg"), sv=td.querySelector(".save");
+  setTimeout(()=>{ inp.focus(); inp.select(); },0);
+  tg.onclick=(e)=>{ e.stopPropagation(); closed=!closed; tg.textContent=closed?"판매 재개":"중지"; tg.classList.toggle("on",closed); };
+  tg.classList.toggle("on",closed);
+  const doSave=()=>{ const raw=inp.value.replace(/[^\d]/g,""); const price=raw===""?null:parseInt(raw,10); saveCell(td,price,closed); };
+  sv.onclick=(e)=>{ e.stopPropagation(); doSave(); };
+  inp.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); doSave(); } else if(e.key==="Escape"){ e.preventDefault(); closeEdit(); } };
+  td.querySelector(".ed").onclick=(e)=>e.stopPropagation();
+}
+async function saveCell(td,price,closed){
+  const u=td.dataset.u, d=td.dataset.d, key=u+"|"+d; const c=CELLS[key]||{};
+  td.querySelector(".ed").style.opacity=".5";
+  try{
+    const res=await rpc("admin_rate_save",{p_pin:PIN,p_unit:u,p_day:d,p_price:price,p_closed:closed});
+    c.price=(res&&res.price!=null)?res.price:price; c.closed=(res&&typeof res.closed==="boolean")?res.closed:closed;
+    CELLS[key]=c; EDITING=null;
+    td.className="cell"+(c.closed?" off":(c.booked?" occ":"")); td.innerHTML=cellInner(c);
+    bindGrid(); toast(td.closest("tr")?"저장했습니다":"저장");
+  }catch(e){ const ed=td.querySelector(".ed"); if(ed) ed.style.opacity="1"; say($("gridMsg"),"bad",rpcErr(e)); }
+}
+
+// ── 기본요금 ──
+function openBase(span){
+  const u=span.dataset.base; const cur=BASEHINT[u];
+  if(span.querySelector("input")) return;
+  span.innerHTML=`<input type="text" inputmode="numeric" value="${cur!=null?cur:""}" placeholder="기본요금" autocomplete="off">`;
+  const inp=span.querySelector("input"); setTimeout(()=>{ inp.focus(); inp.select(); },0);
+  const done=(save)=>{
+    if(save){ const raw=inp.value.replace(/[^\d]/g,""); if(raw!==""){ saveBase(u,parseInt(raw,10),span); return; } }
+    span.textContent=cur!=null?comma(cur):"설정";
+  };
+  inp.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); done(true); } else if(e.key==="Escape"){ e.preventDefault(); done(false); } };
+  inp.onblur=()=>done(true);
+  inp.onclick=(e)=>e.stopPropagation();
+}
+async function saveBase(u,price,span){
+  span.textContent="저장 중";
+  try{
+    await rpc("admin_room_setprice",{p_pin:PIN,p_unit:u,p_price:price});
+    toast("기본요금을 저장했습니다");
+    await load(PIN);                 // 기본요금은 오버라이드 없는 모든 날에 영향 → 전체 다시 그림
+  }catch(e){ span.textContent=comma(price); say($("gridMsg"),"bad",rpcErr(e)); }
+}
+
+document.addEventListener("click",(e)=>{ // 바깥 클릭 시 편집 닫기
+  if(EDITING && !EDITING.contains(e.target)) closeEdit();
+},true);
+initStart();
+</script>
+</body>
+</html>

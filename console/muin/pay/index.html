@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>석모점 결제·정산 · 독립 콘솔</title>
+<meta name="theme-color" content="#1F5E2E">
+<link rel="stylesheet" href="/assets/jj-tokens.css">
+<style>
+  :root{
+    --paper:var(--jj-paper,#fff); --ink:var(--jj-ink,#1C1F1B); --ink2:var(--jj-ink-2,#2E322C);
+    --pencil:var(--jj-pencil,#6B7067); --pencil2:var(--jj-pencil-2,#8E9389);
+    --rule:var(--jj-rule,#DCDFD8); --grid:var(--jj-grid,#EEF0EB); --wash:var(--jj-wash,#F6F7F4);
+    --g:var(--jj-g,#1F5E2E); --gl:var(--jj-gl,#EAF2E6); --gd:var(--jj-gd,#164421);
+    --red:var(--jj-red,#B42318); --amber:var(--jj-amber,#9A5B00); --blue:var(--jj-blue,#2B5A8C);
+    --radius:var(--jj-radius,4px);
+    --ff:var(--jjf,"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
+  body,p,li,td,th,h1,h2,h3{word-break:keep-all;overflow-wrap:break-word}
+  .wrap{max-width:980px;margin:0 auto;padding:24px 18px 80px}
+  header{display:flex;align-items:center;gap:11px;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
+  header .ico{width:24px;height:24px;color:var(--g);flex:none}
+  header h1{font-size:19px;font-weight:700;margin:0;letter-spacing:-.4px;line-height:1.2}
+  header .loc{font-size:12.5px;color:var(--pencil);margin-top:3px}
+  .bar{display:flex;align-items:center;gap:9px;padding:10px 13px;margin:0 0 16px;background:var(--paper);
+       border:1px solid var(--rule);border-radius:var(--radius);font-size:13px;color:var(--ink2);flex-wrap:wrap}
+  .bar .sp{flex:1}
+  .bar a,.bar button{border:1px solid var(--rule);background:var(--paper);color:var(--pencil);border-radius:var(--radius);
+       padding:7px 12px;font-size:12.5px;cursor:pointer;font-family:var(--ff);text-decoration:none}
+  .bar a:hover,.bar button:hover{background:var(--grid)}
+  .seg{display:inline-flex;border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden}
+  .seg button{border:0;border-right:1px solid var(--rule);border-radius:0;padding:7px 14px;background:var(--paper);color:var(--pencil);cursor:pointer;font-family:var(--ff);font-size:13px}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--g);color:#fff}
+  .kpis{display:flex;flex-wrap:wrap;gap:0;margin:0 0 16px;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius)}
+  .kpi{flex:1 1 0;min-width:120px;padding:16px 16px;border-right:1px solid var(--grid)}
+  .kpi:last-child{border-right:0}
+  .kpi .k{font-size:12px;color:var(--pencil);display:flex;align-items:center;gap:6px}
+  .kpi .k::before{content:"";width:8px;height:8px;border-radius:999px;background:currentColor;flex:none}
+  .kpi .v{font-size:25px;font-weight:700;letter-spacing:-.6px;margin-top:8px;font-variant-numeric:tabular-nums;line-height:1}
+  .kpi.paid .k{color:var(--g)} .kpi.paid .v{color:var(--g)}
+  .kpi.due .k{color:var(--red)} .kpi.due .v{color:var(--red)}
+  .kpi.cnt .k{color:var(--pencil2)}
+  section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:22px 20px;margin-bottom:16px}
+  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+  .sec-h h2{font-size:14px;font-weight:600;margin:0;letter-spacing:-.2px}
+  .sec-h .cnt{font-size:12px;color:var(--pencil2);font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  th{color:var(--pencil);font-weight:500;font-size:12px}
+  td.rm{font-weight:600}
+  .mono{font-variant-numeric:tabular-nums}
+  td.amt{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--pencil);white-space:nowrap}
+  .tag::before{content:"";width:6px;height:6px;border-radius:999px;background:currentColor;flex:none}
+  .tag.paid{color:var(--g);border-color:var(--gl);background:var(--gl)}
+  .tag.refunded{color:var(--red);border-color:#F0D9D6;background:#FBEEEC}
+  .tag.pending{color:var(--amber);border-color:#EFE3CC;background:#FaF4E8}
+  .tag.failed{color:var(--pencil)}
+  .btn{padding:9px 14px;border:0;border-radius:var(--radius);background:var(--g);color:#fff;font-size:13px;font-weight:600;
+       cursor:pointer;font-family:var(--ff)} .btn:hover{background:var(--gd)} .btn:disabled{opacity:.45;cursor:default}
+  .btn.sm{padding:6px 11px;font-size:12.5px}
+  .btn.ghost{background:transparent;color:var(--pencil);border:1px solid var(--rule);font-weight:500}
+  .btn.ghost:hover{background:var(--grid)}
+  .btn.red{background:transparent;color:var(--red);border:1px solid #F0D9D6;font-weight:500} .btn.red:hover{background:#FBEEEC}
+  .fld{display:block;font-size:12.5px;color:var(--pencil);margin:0 0 7px}
+  input,select{width:100%;padding:11px 12px;border:1px solid var(--rule);border-radius:var(--radius);font-size:15px;
+       background:var(--paper);color:var(--ink);font-family:var(--ff)}
+  input:focus,select:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .msg{font-size:13.5px;line-height:1.7;margin-top:14px;min-height:18px}
+  .msg.ok{color:var(--g)} .msg.bad{color:var(--red)}
+  .occbox{margin-top:16px;padding:16px 16px;background:var(--wash);border:1px solid var(--grid);border-radius:var(--radius)}
+  .occbox .row{display:flex;flex-wrap:wrap;gap:22px;font-size:13.5px;color:var(--ink2);line-height:1.7}
+  .occbox .row b{font-weight:600}
+  .occbox .due{color:var(--red);font-weight:700}
+  .occbox table{margin-top:14px}
+  .occbox table td,.occbox table th{padding:9px 6px;font-size:13px}
+  .empty{color:var(--pencil2);font-size:13.5px;padding:8px 2px}
+  .gate{max-width:360px;margin:60px auto;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:34px 26px;text-align:center}
+  .gate h2{font-size:16px;margin:0 0 6px} .gate p{font-size:13px;color:var(--pencil);margin:0 0 20px;line-height:1.7}
+  .gate input{text-align:center;font-size:22px;letter-spacing:8px}
+  .kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .kpad button{font-size:22px;padding:16px 0;border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);color:var(--ink);font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  .kpad button:active{background:var(--wash)}
+  .kpad button.go{background:#1F5E2E;color:#fff;border-color:#1F5E2E;font-size:17px;font-weight:600}
+  .kpad button[data-k=del]{font-size:16px;color:var(--pencil)}
+  .hide{display:none!important}
+  .foot{font-size:12px;color:var(--pencil2);text-align:center;margin-top:24px;line-height:1.7}
+  @media(max-width:640px){
+    html,body{overflow-x:hidden}
+    .wrap{padding:16px 12px 60px}
+    section{padding:18px 14px}
+    input,select{font-size:16px}
+    .grid3{grid-template-columns:1fr 1fr} .kpi{min-width:45%}
+    .occbox .row{gap:8px 18px}
+    #payTbl thead{display:none}
+    #payTbl,#payTbl tbody{display:block}
+    #payTbl tr{display:grid;grid-template-columns:1fr auto;gap:5px 10px;padding:13px 0;border-bottom:1px solid var(--grid);
+      grid-template-areas:"dt st" "rm am" "gu ac"}
+    #payTbl tr:last-child{border-bottom:0}
+    #payTbl td{padding:0;border:0;font-size:13px;min-width:0}
+    #payTbl td:nth-child(1){grid-area:dt;color:var(--pencil)}
+    #payTbl td:nth-child(2){grid-area:rm;font-weight:600}
+    #payTbl td:nth-child(3){grid-area:gu}
+    #payTbl td:nth-child(4){grid-area:am;text-align:right;font-weight:600}
+    #payTbl td:nth-child(5){grid-area:st}
+    #payTbl td:nth-child(6){grid-area:st;justify-self:end}
+    #payTbl td:nth-child(7){grid-area:ac;justify-self:end}
+    #payTbl td:nth-child(4)::before{content:""}
+  }
+</style>
+</head>
+<body>
+<!-- 패스코드 게이트 -->
+<div class="gate" id="gate">
+  <svg class="ico" style="width:28px;height:28px;color:var(--pencil2);margin:0 auto 12px;display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+  <h2>석모점 결제·정산</h2>
+  <p>관리자 패스코드를 입력하세요.<br>독립 콘솔 — 벤디트를 거치지 않습니다.</p>
+  <input id="pin" type="password" maxlength="40" autocomplete="off" placeholder="패스코드" readonly>
+  <div class="kpad" id="kpad">
+    <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+    <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+    <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+    <button type="button" data-k="del">지움</button><button type="button">0</button>
+    <button type="button" class="go" id="pinBtn" data-k="go">들어가기</button>
+  </div>
+  <div class="msg bad" id="pinMsg"></div>
+</div>
+
+<!-- 본체 -->
+<div class="wrap hide" id="app">
+  <header>
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+    <div><h1>석모점 결제·정산</h1><div class="loc">운휴원 · 독립 콘솔(벤디트 미경유)</div></div>
+  </header>
+
+  <div class="bar">
+    <span class="seg" id="seg">
+      <button data-d="7" class="on">최근 7일</button>
+      <button data-d="30">30일</button>
+      <button data-d="90">90일</button>
+    </span>
+    <span class="sp"></span>
+    <button id="refreshBtn">새로고침</button>
+    <a href="../index.html">관제 화면으로</a>
+    <button id="lockBtn">잠금</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section id="paySec">
+    <div class="sec-h"><h2>결제 내역</h2><span class="cnt" id="payCnt"></span></div>
+    <div style="overflow-x:auto"><table id="payTbl"><thead><tr>
+      <th>일시</th><th>호실</th><th>손님</th><th style="text-align:right">금액</th><th>수단</th><th>상태</th><th></th>
+    </tr></thead><tbody id="payBody"></tbody></table></div>
+    <div class="msg" id="payMsg"></div>
+  </section>
+
+  <section id="addSec">
+    <div class="sec-h"><h2>결제 등록</h2><span class="cnt">예약을 고르면 미수가 자동으로 채워집니다</span></div>
+    <div class="grid2">
+      <div style="grid-column:span 2"><label class="fld">예약 선택</label><select id="addOcc"></select></div>
+      <div><label class="fld">금액(원)</label><input id="addAmt" inputmode="numeric" placeholder="80000"></div>
+      <div><label class="fld">결제 수단</label><select id="addMethod"><option>현금</option><option>카드</option><option>계좌</option><option>플랫폼</option></select></div>
+      <div style="grid-column:span 2"><label class="fld">메모</label><input id="addMemo" placeholder="예: 보증금, 추가 인원 요금"></div>
+    </div>
+    <div id="occBox" class="occbox hide"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">
+      <button class="btn" id="addBtn">결제 등록</button>
+      <button class="btn ghost" id="settleBtn">미수 전액 현금 정산</button>
+    </div>
+    <div class="msg" id="addMsg"></div>
+  </section>
+
+  <div class="foot">결제·정산은 이 독립 콘솔에만 기록됩니다. 벤디트와는 연결되지 않습니다.</div>
+</div>
+
+<script>
+const SB_URL="https://qqjxtdcdwuknzthqveoi.supabase.co";
+const SB_KEY="sb_publishable_vJoGJLJlFZA7STLh9NawoA_SfKgVh3N";
+let PIN="", DAYS=7, BOARD=null, OCCSEL=null;
+
+const $=id=>document.getElementById(id);
+async function rpc(fn,args){
+  const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify(args||{})});
+  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){ const m=(j&&(j.message||j.hint))||t||("HTTP "+r.status); const e=new Error(m); e.status=r.status; throw e; }
+  return j;
+}
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function pad(n){return String(n).padStart(2,"0");}
+function hhmm(iso){ if(!iso) return "-"; const d=new Date(iso); return (d.getMonth()+1)+"/"+d.getDate()+" "+pad(d.getHours())+":"+pad(d.getMinutes()); }
+function won(n){ return n==null?"-":Number(n).toLocaleString("ko-KR")+"원"; }
+function say(el,cls,txt){ el.className="msg"+(cls?" "+cls:""); el.textContent=txt; }
+function missing(e){ return e && (e.status===404 || /PGRST202|does not exist|could not find|schema cache/i.test(e.message||"")); }
+const ERR={pin:"패스코드가 올바르지 않습니다.",not_found:"예약을 찾을 수 없습니다.",bad_amount:"금액을 올바르게 넣어 주세요.",no_due:"남은 미수가 없습니다."};
+function rpcErr(e){ const m=(e&&e.message)||""; if(ERR[m]) return ERR[m];
+  if(/permission denied/i.test(m)) return "권한이 아직 열리지 않았습니다. 함수 접근 권한(GRANT) 반영 후 쓸 수 있습니다.";
+  return missing(e)?"서버 함수가 아직 설치되지 않았습니다.":m; }
+const STNAME={paid:"결제완료",refunded:"취소",pending:"대기",failed:"실패"};
+const KIND={stay:"숙박",dayuse:"대실",long:"장기"};
+
+// ── 게이트 ──
+async function enter(){
+  const p=$("pin").value.trim(); if(!p) return;
+  $("pinMsg").textContent=""; $("pinBtn").disabled=true;
+  try{
+    BOARD=await rpc("admin_board",{p_pin:p});
+    PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide");
+    fillOcc(); load();
+  }catch(e){ $("pinMsg").textContent=rpcErr(e); }
+  finally{ $("pinBtn").disabled=false; }
+}
+$("pinBtn").onclick=enter;
+$("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") enter(); });
+$("kpad").addEventListener("click",e=>{
+  const b=e.target; if(b.tagName!=="BUTTON") return;
+  const k=b.getAttribute("data-k");
+  if(k==="go") return;
+  if(k==="del"){ $("pin").value=$("pin").value.slice(0,-1); return; }
+  if($("pin").value.length<40) $("pin").value+=b.textContent;
+});
+(function(){ try{ const hp=sessionStorage.getItem("muin_pin"); if(hp){ $("pin").value=hp; enter(); } }catch(e){} })();
+$("lockBtn").onclick=()=>{ PIN=""; BOARD=null; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
+$("refreshBtn").onclick=()=>{ reloadBoard(); load(); };
+
+async function reloadBoard(){ try{ BOARD=await rpc("admin_board",{p_pin:PIN}); fillOcc(); }catch(e){} }
+
+// ── 기간 토글 ──
+$("seg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  DAYS=parseInt(b.dataset.d,10);
+  $("seg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+  load();
+});
+
+// ── 결제 내역 + 요약 ──
+async function load(){
+  say($("payMsg"),"","불러오는 중입니다.");
+  try{
+    const d=await rpc("admin_pay_list",{p_pin:PIN,p_days:DAYS})||{};
+    const rows=d.rows||[];
+    $("kpis").innerHTML=
+      `<div class="kpi paid"><div class="k">기간 결제 합계</div><div class="v">${won(d.paid_sum||0)}</div></div>`+
+      `<div class="kpi due"><div class="k">미수 합계(전체)</div><div class="v">${won(d.due_sum||0)}</div></div>`+
+      `<div class="kpi cnt"><div class="k">결제 건수</div><div class="v">${rows.length}건</div></div>`;
+    const tb=$("payBody"); tb.innerHTML="";
+    rows.forEach(p=>{
+      const tr=document.createElement("tr");
+      const canCancel=p.status==="paid";
+      tr.innerHTML=`<td class="mono">${hhmm(p.paid_at)}</td><td class="rm">${p.room_no?esc(p.room_no):'<span style="color:var(--pencil2)">미배정</span>'}</td>
+        <td>${esc(p.guest_name)||"-"}</td><td class="amt">${won(p.amount)}</td>
+        <td>${esc(p.method)||"-"}</td><td><span class="tag ${p.status}">${STNAME[p.status]||p.status}</span></td>
+        <td style="text-align:right">${canCancel?`<button class="btn red sm" data-cancel="${p.id}">취소</button>`:""}</td>`;
+      tb.appendChild(tr);
+    });
+    tb.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelPay(b.dataset.cancel));
+    $("payCnt").textContent=`최근 ${DAYS}일 · ${rows.length}건`;
+    say($("payMsg"),"",rows.length?"":"이 기간에 결제 내역이 없습니다.");
+  }catch(e){ $("kpis").innerHTML=""; say($("payMsg"),"bad",rpcErr(e)); }
+}
+
+async function cancelPay(id){
+  if(!confirm("이 결제를 취소(환불) 처리할까요?\n합계·미수 계산에서 빠집니다.")) return;
+  say($("payMsg"),"","취소 처리 중입니다.");
+  try{ await rpc("admin_pay_cancel",{p_pin:PIN,p_payment:id}); say($("payMsg"),"ok","결제를 취소했습니다.");
+    await reloadBoard(); load(); if(OCCSEL) showOcc(OCCSEL);
+  }catch(e){ say($("payMsg"),"bad",rpcErr(e)); }
+}
+
+// ── 결제 등록 ──
+function fillOcc(){
+  const sel=$("addOcc"), cur=sel.value;
+  const list=(BOARD&&BOARD.bookings||[]).filter(b=>b.status==="booked"||b.status==="checked_in"||b.status==="checked_out");
+  sel.innerHTML=`<option value="">예약을 고르세요</option>`+list.map(b=>{
+    const rm=b.room_no?b.room_no+"호":"미배정";
+    return `<option value="${b.id}">${esc(rm)} · ${esc(b.name||"이름 없음")} · ${KIND[b.stay_type]||"숙박"} · ${won(b.amount)}</option>`;
+  }).join("");
+  if(cur&&[...sel.options].some(o=>o.value===cur)) sel.value=cur;
+}
+$("addOcc").addEventListener("change",()=>{
+  const id=$("addOcc").value; OCCSEL=id||null;
+  if(!id){ $("occBox").classList.add("hide"); $("addAmt").value=""; return; }
+  showOcc(id);
+});
+async function showOcc(id){
+  const box=$("occBox");
+  try{
+    const o=await rpc("admin_occ_pays",{p_pin:PIN,p_occ:id});
+    const rm=o.room_no?o.room_no+"호":"미배정";
+    let h=`<div class="row"><span>예약 <b>${esc(rm)} · ${esc(o.guest_name||"이름 없음")}</b></span>
+      <span>예약 금액 <b>${won(o.amount)}</b></span><span>기결제 <b>${won(o.paid_sum)}</b></span>
+      <span>미수 <b class="due">${won(o.due)}</b></span></div>`;
+    const ps=(o.payments||[]).filter(p=>p.status!=="refunded");
+    if((o.payments||[]).length){
+      h+=`<table><thead><tr><th>일시</th><th style="text-align:right">금액</th><th>수단</th><th>상태</th></tr></thead><tbody>`+
+        o.payments.map(p=>`<tr><td class="mono">${hhmm(p.paid_at)}</td><td class="amt">${won(p.amount)}</td>
+          <td>${esc(p.method)||"-"}</td><td><span class="tag ${p.status}">${STNAME[p.status]||p.status}</span></td></tr>`).join("")+
+        `</tbody></table>`;
+    } else { h+=`<div class="empty">아직 이 예약에 등록된 결제가 없습니다.</div>`; }
+    box.innerHTML=h; box.classList.remove("hide");
+    if(o.due>0 && !$("addAmt").value) $("addAmt").value=o.due;
+  }catch(e){ box.classList.add("hide"); say($("addMsg"),"bad",rpcErr(e)); }
+}
+$("addBtn").onclick=async()=>{
+  const occ=$("addOcc").value, amt=parseInt(($("addAmt").value||"").replace(/[^0-9]/g,""),10), method=$("addMethod").value, memo=$("addMemo").value.trim();
+  if(!occ){ say($("addMsg"),"bad","먼저 예약을 골라 주세요."); return; }
+  if(!amt||amt<=0){ say($("addMsg"),"bad","금액을 올바르게 넣어 주세요."); return; }
+  const txt=$("addOcc").selectedOptions[0].textContent;
+  if(!confirm(`${txt}\n${won(amt)} · ${method}\n결제로 등록할까요?`)) return;
+  $("addBtn").disabled=true; say($("addMsg"),"","등록 중입니다.");
+  try{
+    await rpc("admin_pay_add",{p_pin:PIN,p_occ:occ,p_amount:amt,p_method:method,p_memo:memo});
+    say($("addMsg"),"ok",`${won(amt)} ${method} 결제를 등록했습니다.`);
+    $("addAmt").value=""; $("addMemo").value="";
+    await reloadBoard(); load(); showOcc(occ);
+  }catch(e){ say($("addMsg"),"bad",rpcErr(e)); }
+  finally{ $("addBtn").disabled=false; }
+};
+$("settleBtn").onclick=async()=>{
+  const occ=$("addOcc").value;
+  if(!occ){ say($("addMsg"),"bad","먼저 예약을 골라 주세요."); return; }
+  const txt=$("addOcc").selectedOptions[0].textContent;
+  if(!confirm(`${txt}\n남은 미수 전액을 현금 결제로 등록할까요?`)) return;
+  $("settleBtn").disabled=true; say($("addMsg"),"","정산 중입니다.");
+  try{
+    await rpc("admin_pay_settle",{p_pin:PIN,p_occ:occ});
+    say($("addMsg"),"ok","미수 전액을 현금 결제로 정산했습니다.");
+    $("addAmt").value="";
+    await reloadBoard(); load(); showOcc(occ);
+  }catch(e){ say($("addMsg"),"bad",rpcErr(e)); }
+  finally{ $("settleBtn").disabled=false; }
+};
+</script>
+</body>
+</html>

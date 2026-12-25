@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>석모점 고객 관리 · 독립 콘솔</title>
+<meta name="theme-color" content="#1F5E2E">
+<link rel="stylesheet" href="/assets/jj-tokens.css">
+<style>
+  :root{
+    --paper:var(--jj-paper,#fff); --ink:var(--jj-ink,#1C1F1B); --ink2:var(--jj-ink-2,#2E322C);
+    --pencil:var(--jj-pencil,#6B7067); --pencil2:var(--jj-pencil-2,#8E9389);
+    --rule:var(--jj-rule,#DCDFD8); --grid:var(--jj-grid,#EEF0EB); --wash:var(--jj-wash,#F6F7F4);
+    --g:var(--jj-g,#1F5E2E); --gl:var(--jj-gl,#EAF2E6); --gd:var(--jj-gd,#164421);
+    --red:var(--jj-red,#B42318); --amber:var(--jj-amber,#9A5B00); --blue:var(--jj-blue,#2B5A8C);
+    --radius:var(--jj-radius,4px);
+    --ff:var(--jjf,"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--wash);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
+  body,p,li,td,th,h1,h2,h3{word-break:keep-all;overflow-wrap:break-word}
+  .wrap{max-width:980px;margin:0 auto;padding:24px 18px 80px}
+  header{display:flex;align-items:center;gap:11px;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
+  header .ico{width:24px;height:24px;color:var(--g);flex:none}
+  header h1{font-size:19px;font-weight:700;margin:0;letter-spacing:-.4px;line-height:1.2}
+  header .loc{font-size:12.5px;color:var(--pencil)}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:10px 13px;margin:0 0 16px;background:var(--paper);
+       border:1px solid var(--rule);border-radius:var(--radius);font-size:13px;color:var(--ink2)}
+  .bar .sp{flex:1}
+  .bar input{flex:1 1 240px;max-width:380px;padding:8px 11px;font-size:14px;border:1px solid var(--rule);border-radius:var(--radius);
+       background:var(--paper);color:var(--ink);font-family:var(--ff)}
+  .bar input:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
+  .bar button{border:1px solid var(--rule);background:var(--paper);color:var(--pencil);border-radius:var(--radius);
+       padding:8px 13px;font-size:13px;cursor:pointer;font-family:var(--ff)}
+  .kpis{display:flex;flex-wrap:wrap;gap:0;margin:0 0 16px;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius)}
+  .kpi{flex:1 1 0;min-width:120px;padding:14px 16px;border-right:1px solid var(--grid)}
+  .kpi:last-child{border-right:0}
+  .kpi .k{font-size:12px;color:var(--pencil)}
+  .kpi .v{font-size:24px;font-weight:700;letter-spacing:-.6px;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1}
+  section{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:20px 18px;margin-bottom:16px}
+  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px;padding-bottom:11px;border-bottom:1px solid var(--rule)}
+  .sec-h h2{font-size:14px;font-weight:600;margin:0;letter-spacing:-.2px}
+  .sec-h .cnt{font-size:12px;color:var(--pencil2);font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  th{color:var(--pencil);font-weight:500;font-size:12px}
+  .mono{font-variant-numeric:tabular-nums}
+  td.num,th.num{text-align:right}
+  tr.clk{cursor:pointer} tr.clk:hover td{background:var(--wash)}
+  .nm{font-weight:600}
+  .mi{color:var(--g);font-weight:600} .mi.zero{color:var(--pencil2);font-weight:400}
+  .cpn{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--pencil)}
+  .cpn.on{color:var(--gd);border-color:var(--gl);background:var(--gl)}
+  .memocell{color:var(--pencil);font-size:12.5px;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn{padding:9px 14px;border:0;border-radius:var(--radius);background:var(--g);color:#fff;font-size:13px;font-weight:600;
+       cursor:pointer;font-family:var(--ff)} .btn:hover{background:var(--gd)} .btn:disabled{opacity:.45;cursor:default}
+  .btn.sm{padding:7px 11px;font-size:12.5px}
+  .btn.ghost{background:transparent;color:var(--pencil);border:1px solid var(--rule);font-weight:500}
+  .btn.ghost:hover{background:var(--grid)}
+  .btn.red{background:transparent;color:var(--red);border:1px solid #F0D9D6;font-weight:500} .btn.red:hover{background:#FBEEEC}
+  input,select{width:100%;padding:11px 12px;border:1px solid var(--rule);border-radius:var(--radius);font-size:15px;
+       background:var(--paper);color:var(--ink);font-family:var(--ff)}
+  input:focus,select:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gl)}
+  .fld{display:block;font-size:12.5px;color:var(--pencil);margin:0 0 6px}
+  .msg{font-size:13.5px;line-height:1.7;margin-top:12px;min-height:18px}
+  .msg.ok{color:var(--g)} .msg.bad{color:var(--red)}
+  .gate{max-width:360px;margin:60px auto;background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:34px 26px;text-align:center}
+  .gate h2{font-size:16px;margin:0 0 6px} .gate p{font-size:13px;color:var(--pencil);margin:0 0 20px;line-height:1.7}
+  .gate input{text-align:center;font-size:22px;letter-spacing:8px}
+  .kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .kpad button{font-size:22px;padding:16px 0;border:1px solid var(--rule);border-radius:var(--radius);background:var(--paper);color:var(--ink);font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  .kpad button:active{background:var(--wash)}
+  .kpad button.go{background:#1F5E2E;color:#fff;border-color:#1F5E2E;font-size:17px;font-weight:600}
+  .kpad button[data-k=del]{font-size:16px;color:var(--pencil)}
+  .hide{display:none!important}
+  .modal{position:fixed;inset:0;background:rgba(20,22,19,.4);display:flex;align-items:flex-start;justify-content:center;padding:20px;z-index:50;overflow-y:auto}
+  .modal .card{background:var(--paper);border-radius:var(--radius);max-width:640px;width:100%;padding:22px 20px;border:1px solid var(--rule);margin:auto;
+       max-height:calc(100dvh - 24px);overflow-y:auto}
+  .modal h3{font-size:16px;margin:0 0 4px} .modal .who{font-size:13px;color:var(--pencil);margin:0 0 4px}
+  .blk{margin-top:18px;padding-top:16px;border-top:1px solid var(--grid)}
+  .blk h4{font-size:13px;font-weight:600;margin:0 0 10px;color:var(--ink2)}
+  .row{display:flex;gap:9px;align-items:flex-end;flex-wrap:wrap}
+  .row .f{flex:1 1 120px;min-width:0} .row .f.narrow{flex:0 0 120px}
+  .empty{font-size:13px;color:var(--pencil2);padding:8px 0}
+  .ledger td{font-size:13px;padding:8px 6px} .ledger .t{white-space:nowrap;color:var(--pencil);font-variant-numeric:tabular-nums}
+  .plus{color:var(--g);font-weight:600} .minus{color:var(--red);font-weight:600}
+  .foot{font-size:12px;color:var(--pencil2);text-align:center;margin-top:24px;line-height:1.7}
+  @media(max-width:640px){
+    html,body{overflow-x:hidden}
+    .wrap{padding:16px 12px 60px}
+    section{padding:16px 13px}
+    input,select{font-size:16px}
+    .modal{padding:12px;align-items:flex-end} .modal .card{padding:18px 15px}
+    /* 고객 목록: 표 대신 한 건씩 */
+    #listTbl thead{display:none}
+    #listTbl,#listTbl tbody{display:block}
+    #listTbl tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:13px 0;border-bottom:1px solid var(--grid);
+      grid-template-areas:"nm mi" "ph lv" "me me"}
+    #listTbl tr:last-child{border-bottom:0}
+    #listTbl td{padding:0;border:0;font-size:13px}
+    #listTbl td:nth-child(1){grid-area:nm;font-size:15px;font-weight:600}
+    #listTbl td:nth-child(2){grid-area:ph;color:var(--pencil)}
+    #listTbl td:nth-child(3){display:none}
+    #listTbl td:nth-child(4){grid-area:mi;text-align:right;align-self:start}
+    #listTbl td:nth-child(5){grid-area:lv;text-align:right;color:var(--pencil)}
+    #listTbl td:nth-child(6){grid-area:me;color:var(--pencil);font-size:12.5px}
+  }
+</style>
+</head>
+<body>
+<!-- 패스코드 게이트 -->
+<div class="gate" id="gate">
+  <svg class="ico" style="width:28px;height:28px;color:var(--pencil2);margin:0 auto 12px;display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+  <h2>석모점 고객 관리</h2>
+  <p>관리자 패스코드를 입력하세요.<br>독립 콘솔 — 벤디트를 거치지 않습니다.</p>
+  <input id="pin" type="password" maxlength="40" autocomplete="off" placeholder="패스코드" readonly>
+  <div class="kpad" id="kpad">
+    <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+    <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+    <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+    <button type="button" data-k="del">지움</button><button type="button">0</button>
+    <button type="button" class="go" id="pinBtn" data-k="go">들어가기</button>
+  </div>
+  <div class="msg bad" id="pinMsg"></div>
+</div>
+
+<!-- 본체 -->
+<div class="wrap hide" id="app">
+  <header>
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <div><h1>석모점 고객 관리</h1><div class="loc">운휴원 · 독립 콘솔(벤디트 미경유) · 고객·마일리지·쿠폰</div></div>
+  </header>
+
+  <div class="bar">
+    <input id="q" type="search" placeholder="이름 또는 전화번호로 검색" autocomplete="off">
+    <button id="searchBtn">검색</button>
+    <button id="clearBtn">전체</button>
+    <span class="sp"></span>
+    <button id="toBoardBtn">관제 화면</button>
+    <button id="lockBtn">잠금</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section>
+    <div class="sec-h"><h2>고객 목록</h2><span class="cnt" id="listCnt"></span></div>
+    <div style="overflow-x:auto"><table id="listTbl"><thead><tr>
+      <th>이름</th><th>전화</th><th class="num">방문</th><th class="num">마일리지</th><th class="num">최근 방문</th><th>메모</th>
+    </tr></thead><tbody id="listBody"></tbody></table></div>
+    <div class="msg" id="listMsg"></div>
+  </section>
+
+  <div class="foot">마일리지·쿠폰은 이 콘솔에서만 관리합니다. 모든 변경은 확인 후 적용됩니다.</div>
+</div>
+
+<!-- 고객 상세 모달 -->
+<div class="modal hide" id="dt"><div class="card">
+  <h3 id="dtName"></h3>
+  <div class="who" id="dtWho"></div>
+  <div class="who" id="dtSum"></div>
+
+  <div class="blk">
+    <h4>메모</h4>
+    <div class="row">
+      <div class="f"><input id="dtMemo" maxlength="500" placeholder="고객 메모 (예: 재방문 손님, 반려견 동반)" autocomplete="off"></div>
+      <button class="btn ghost" id="dtMemoBtn">메모 저장</button>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h4>마일리지 적립 · 차감</h4>
+    <div class="row">
+      <div class="f narrow"><label class="fld">점수(차감은 음수)</label><input id="dtMi" type="number" inputmode="numeric" placeholder="예: 1000 / -500"></div>
+      <div class="f"><label class="fld">사유</label><input id="dtMiReason" maxlength="200" placeholder="예: 숙박 적립, 리뷰 감사"></div>
+      <button class="btn" id="dtMiBtn">반영</button>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h4>쿠폰 발급</h4>
+    <div class="row">
+      <div class="f narrow"><label class="fld">금액(원)</label><input id="dtCpAmt" type="number" inputmode="numeric" placeholder="예: 10000"></div>
+      <div class="f narrow"><label class="fld">유효기간(일)</label><input id="dtCpDays" type="number" inputmode="numeric" placeholder="예: 30 (0=무기한)"></div>
+      <button class="btn" id="dtCpBtn">쿠폰 발급</button>
+    </div>
+    <div id="dtCoupons" style="margin-top:12px"></div>
+  </div>
+
+  <div class="blk">
+    <h4>방문 이력</h4>
+    <div id="dtVisits"></div>
+  </div>
+
+  <div class="blk">
+    <h4>마일리지 원장</h4>
+    <div id="dtLedger"></div>
+  </div>
+
+  <div class="msg" id="dtMsg"></div>
+  <button class="btn ghost" id="dtClose" style="width:100%;margin-top:14px">닫기</button>
+</div></div>
+
+<script>
+const SB_URL="https://qqjxtdcdwuknzthqveoi.supabase.co";
+const SB_KEY="sb_publishable_vJoGJLJlFZA7STLh9NawoA_SfKgVh3N";
+let PIN="", CUR=null;
+
+const $=id=>document.getElementById(id);
+async function rpc(fn,args){
+  const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify(args||{})});
+  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){ const m=(j&&(j.message||j.hint))||t||("HTTP "+r.status); const e=new Error(m); e.status=r.status; throw e; }
+  return j;
+}
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function pad(n){return String(n).padStart(2,"0");}
+function won(n){ return n==null?"-":Number(n).toLocaleString("ko-KR")+"원"; }
+function pts(n){ return Number(n||0).toLocaleString("ko-KR"); }
+function tel(p){ p=(p||"").replace(/\D/g,""); return p.length===11?p.slice(0,3)+"-"+p.slice(3,7)+"-"+p.slice(7):(p||"-"); }
+function dateOnly(iso){ if(!iso) return "-"; const d=new Date(iso); return (d.getFullYear()+"").slice(2)+"."+pad(d.getMonth()+1)+"."+pad(d.getDate()); }
+function dtfull(iso){ if(!iso) return "-"; const d=new Date(iso); return (d.getFullYear()+"").slice(2)+"."+pad(d.getMonth()+1)+"."+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()); }
+const KIND={stay:"숙박",dayuse:"대실",long:"장기"};
+const STNAME={booked:"예약",checked_in:"투숙",checked_out:"퇴실",cancelled:"취소",no_show:"노쇼"};
+const ERR={pin:"패스코드가 올바르지 않습니다.",not_found:"대상을 찾을 수 없습니다.",bad_delta:"0이 아닌 점수를 입력해 주세요.",bad_amount:"금액을 올바르게 입력해 주세요."};
+function missing(e){ return e && (e.status===404 || /PGRST202|does not exist|could not find|schema cache/i.test(e.message||"")); }
+function rpcErr(e){ const m=(e&&e.message)||""; if(ERR[m]) return ERR[m]; return missing(e)?"서버 함수가 아직 설치되지 않았습니다. (권한 부여 필요)":m; }
+function say(el,cls,txt){ el.className="msg"+(cls?" "+cls:""); el.textContent=txt; }
+
+// ── 게이트 ──
+async function enter(){
+  const p=$("pin").value.trim(); if(!p) return;
+  $("pinMsg").textContent=""; $("pinBtn").disabled=true;
+  try{
+    await rpc("admin_customers",{p_pin:p,p_q:null});
+    PIN=p; $("gate").classList.add("hide"); $("app").classList.remove("hide");
+    loadList("");
+  }catch(e){ $("pinMsg").textContent=rpcErr(e); }
+  finally{ $("pinBtn").disabled=false; }
+}
+$("pinBtn").onclick=enter;
+$("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") enter(); });
+$("kpad").addEventListener("click",e=>{
+  const b=e.target; if(b.tagName!=="BUTTON") return;
+  const k=b.getAttribute("data-k");
+  if(k==="go") return;
+  if(k==="del"){ $("pin").value=$("pin").value.slice(0,-1); return; }
+  if($("pin").value.length<40) $("pin").value+=b.textContent;
+});
+(function(){ try{ const hp=sessionStorage.getItem("muin_pin"); if(hp){ $("pin").value=hp; enter(); } }catch(e){} })();
+$("lockBtn").onclick=()=>{ PIN=""; $("app").classList.add("hide"); $("gate").classList.remove("hide"); $("pin").value=""; };
+$("toBoardBtn").onclick=()=>{ location.href="/console/muin/index.html"; };
+
+// ── 고객 목록 ──
+async function loadList(q){
+  say($("listMsg"),"","불러오는 중입니다.");
+  try{
+    const rows=await rpc("admin_customers",{p_pin:PIN,p_q:q||null});
+    const body=$("listBody"); body.innerHTML="";
+    if(!rows||!rows.length){ $("listMsg").textContent=""; $("listCnt").textContent="0명"; body.innerHTML=`<tr><td colspan="6"><div class="empty">${q?"검색 결과가 없습니다.":"등록된 고객이 없습니다."}</div></td></tr>`; drawKpis([]); return; }
+    rows.forEach(c=>{
+      const tr=document.createElement("tr"); tr.className="clk";
+      tr.innerHTML=`<td class="nm">${esc(c.name||"이름 없음")}</td>
+        <td class="mono">${tel(c.phone)}</td>
+        <td class="num mono">${c.visit_count||0}</td>
+        <td class="num mono ${c.mileage?"mi":"mi zero"}">${pts(c.mileage)}${c.coupons?` <span class="cpn on">쿠폰 ${c.coupons}</span>`:""}</td>
+        <td class="num mono">${dateOnly(c.last_visit)}</td>
+        <td class="memocell">${esc(c.memo||"")}</td>`;
+      tr.onclick=()=>openDetail(c.id);
+      body.appendChild(tr);
+    });
+    $("listMsg").textContent=""; $("listCnt").textContent=rows.length+"명";
+    drawKpis(rows);
+  }catch(e){ say($("listMsg"),"bad",rpcErr(e)); }
+}
+function drawKpis(rows){
+  const total=rows.length;
+  const mi=rows.reduce((s,c)=>s+(Number(c.mileage)||0),0);
+  const cp=rows.reduce((s,c)=>s+(Number(c.coupons)||0),0);
+  const rv=rows.filter(c=>(c.visit_count||0)>=2).length;
+  $("kpis").innerHTML=
+    `<div class="kpi"><div class="k">고객 수</div><div class="v">${total}</div></div>`+
+    `<div class="kpi"><div class="k">재방문 고객</div><div class="v">${rv}</div></div>`+
+    `<div class="kpi"><div class="k">마일리지 합계</div><div class="v">${pts(mi)}</div></div>`+
+    `<div class="kpi"><div class="k">유효 쿠폰</div><div class="v">${cp}</div></div>`;
+}
+$("searchBtn").onclick=()=>loadList($("q").value.trim());
+$("clearBtn").onclick=()=>{ $("q").value=""; loadList(""); };
+$("q").addEventListener("keydown",e=>{ if(e.key==="Enter") loadList($("q").value.trim()); });
+
+// ── 고객 상세 ──
+async function openDetail(id){
+  say($("dtMsg"),"","");
+  try{
+    const d=await rpc("admin_customer_detail",{p_pin:PIN,p_customer:id});
+    CUR=d.customer; CUR.id=id;
+    $("dtName").textContent=d.customer.name||"이름 없음";
+    $("dtWho").textContent=tel(d.customer.phone)+" · 등록 "+dateOnly(d.customer.created_at);
+    const vcnt=(d.visits||[]).length;
+    $("dtSum").innerHTML=`방문 <b>${vcnt}</b>회 · 마일리지 <b class="mi">${pts(d.customer.mileage)}</b> · 유효 쿠폰 <b>${(d.coupons||[]).filter(isActive).length}</b>장`;
+    $("dtMemo").value=d.customer.memo||"";
+    $("dtMi").value=""; $("dtMiReason").value=""; $("dtCpAmt").value=""; $("dtCpDays").value="";
+    drawVisits(d.visits||[]); drawLedger(d.mileage_ledger||[]); drawCoupons(d.coupons||[]);
+    $("dt").classList.remove("hide");
+  }catch(e){ alert(rpcErr(e)); }
+}
+function isActive(c){ return c.status==="active" && (!c.expires_at || new Date(c.expires_at)>new Date()); }
+function drawVisits(v){
+  const box=$("dtVisits");
+  if(!v.length){ box.innerHTML=`<div class="empty">방문 이력이 없습니다.</div>`; return; }
+  let h=`<table class="ledger"><thead><tr><th>입실</th><th>퇴실</th><th>방</th><th>형태</th><th>상태</th><th class="num">금액</th></tr></thead><tbody>`;
+  v.forEach(o=>{ h+=`<tr><td class="t">${dtfull(o.start_at)}</td><td class="t">${dtfull(o.end_at)}</td>
+    <td>${esc(o.room_no||"-")}</td><td>${KIND[o.kind]||esc(o.kind||"-")}</td><td>${STNAME[o.status]||esc(o.status||"-")}</td>
+    <td class="num mono">${won(o.amount)}</td></tr>`; });
+  box.innerHTML=h+"</tbody></table>";
+}
+function drawLedger(m){
+  const box=$("dtLedger");
+  if(!m.length){ box.innerHTML=`<div class="empty">적립·차감 내역이 없습니다.</div>`; return; }
+  let h=`<table class="ledger"><thead><tr><th>일시</th><th class="num">증감</th><th>사유</th></tr></thead><tbody>`;
+  m.forEach(x=>{ const p=Number(x.delta)>=0; h+=`<tr><td class="t">${dtfull(x.created_at)}</td>
+    <td class="num mono ${p?"plus":"minus"}">${p?"+":""}${pts(x.delta)}</td><td>${esc(x.reason||"")}</td></tr>`; });
+  box.innerHTML=h+"</tbody></table>";
+}
+function drawCoupons(c){
+  const box=$("dtCoupons");
+  if(!c.length){ box.innerHTML=`<div class="empty">발급된 쿠폰이 없습니다.</div>`; return; }
+  let h=`<table class="ledger"><thead><tr><th>코드</th><th class="num">금액</th><th>상태</th><th>만료</th><th></th></tr></thead><tbody>`;
+  c.forEach(x=>{ const act=isActive(x);
+    const stlabel=x.status==="active"?(act?"유효":"기간만료"):(x.status==="expired"?"만료처리":x.status==="used"?"사용됨":esc(x.status));
+    h+=`<tr><td class="mono">${esc(x.code)}</td><td class="num mono">${won(x.amount)}</td>
+      <td>${act?`<span class="cpn on">${stlabel}</span>`:`<span class="cpn">${stlabel}</span>`}</td>
+      <td class="t">${x.expires_at?dateOnly(x.expires_at):"무기한"}</td>
+      <td class="num">${x.status==="active"?`<button class="btn red sm" data-cp="${x.id}">만료</button>`:""}</td></tr>`; });
+  box.innerHTML=h+"</tbody></table>";
+  box.querySelectorAll("button[data-cp]").forEach(b=>b.onclick=()=>couponExpire(b.getAttribute("data-cp")));
+}
+
+$("dtMemoBtn").onclick=async()=>{
+  const memo=$("dtMemo").value;
+  if(!confirm("고객 메모를 저장할까요?")) return;
+  say($("dtMsg"),"","저장하는 중입니다.");
+  try{ await rpc("admin_customer_memo",{p_pin:PIN,p_customer:CUR.id,p_memo:memo});
+    say($("dtMsg"),"ok",memo.trim()?"메모를 저장했습니다.":"메모를 지웠습니다."); loadList($("q").value.trim());
+  }catch(e){ say($("dtMsg"),"bad",rpcErr(e)); }
+};
+$("dtMiBtn").onclick=async()=>{
+  const delta=parseInt($("dtMi").value,10);
+  if(!delta){ say($("dtMsg"),"bad","0이 아닌 점수를 입력해 주세요."); return; }
+  const reason=$("dtMiReason").value.trim();
+  if(!confirm(`마일리지 ${delta>0?"+"+pts(delta):pts(delta)}점을 반영할까요?`)) return;
+  say($("dtMsg"),"","반영하는 중입니다.");
+  try{ const r=await rpc("admin_mileage_add",{p_pin:PIN,p_customer:CUR.id,p_delta:delta,p_reason:reason});
+    say($("dtMsg"),"ok",`반영 완료. 현재 마일리지 ${pts(r.mileage)}점.`); openDetail(CUR.id); loadList($("q").value.trim());
+  }catch(e){ say($("dtMsg"),"bad",rpcErr(e)); }
+};
+$("dtCpBtn").onclick=async()=>{
+  const amt=parseInt($("dtCpAmt").value,10);
+  const days=parseInt($("dtCpDays").value,10)||0;
+  if(!amt||amt<=0){ say($("dtMsg"),"bad","쿠폰 금액을 올바르게 입력해 주세요."); return; }
+  if(!confirm(`${won(amt)} 쿠폰을 발급할까요?${days>0?`\n유효기간 ${days}일`:"\n유효기간 무기한"}`)) return;
+  say($("dtMsg"),"","발급하는 중입니다.");
+  try{ const r=await rpc("admin_coupon_issue",{p_pin:PIN,p_customer:CUR.id,p_amount:amt,p_days:days});
+    say($("dtMsg"),"ok",`쿠폰 발급 완료. 코드 ${r.code}`); openDetail(CUR.id); loadList($("q").value.trim());
+  }catch(e){ say($("dtMsg"),"bad",rpcErr(e)); }
+};
+async function couponExpire(id){
+  if(!confirm("이 쿠폰을 만료 처리할까요?")) return;
+  say($("dtMsg"),"","처리하는 중입니다.");
+  try{ await rpc("admin_coupon_expire",{p_pin:PIN,p_coupon:id});
+    say($("dtMsg"),"ok","쿠폰을 만료 처리했습니다."); openDetail(CUR.id); loadList($("q").value.trim());
+  }catch(e){ say($("dtMsg"),"bad",rpcErr(e)); }
+}
+$("dtClose").onclick=()=>$("dt").classList.add("hide");
+$("dt").addEventListener("click",e=>{ if(e.target===$("dt")) $("dt").classList.add("hide"); });
+</script>
+</body>
+</html>
