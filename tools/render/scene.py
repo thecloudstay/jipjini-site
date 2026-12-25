@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """세트 파일 하나 → 방별 빛 계산 그림 · 깊이 그림 · 검사 기준점 · 집 전체 입체 모형(블렌더 4.2 이상, 처리 장치만)
-  blender -b --factory-startup -P tools/render/scene.py -- <세트.json> <출력 폴더> [--표본 110] [--비율 100] [--방 거실,주방] [--모형] [--그림없이]
+  blender -b --factory-startup -P tools/render/scene.py -- <세트.json> <출력 폴더> [--표본 110] [--비율 100] [--방 거실,주방] [--모형] [--그림없이] [--장치 처리|옵틱스|쿠다]
 내놓는 것: <방>_빛계산_블렌더.png · <방>_깊이_블렌더.png · 기준점.json(방마다 창·문·싱크대 모서리의 화면 자리) · --모형 이면 집전체.glb(천장 뺌)·집전체.dae(천장 넣음, 블렌더 5 에서는 못 만듦) · --조각 이면 조각.json(스케치업 파일용: 이름·공종·재질이 붙은 묶음, 어긋냄·모깎기 없음)만 만들고 끝냄
+--장치: 그래픽 카드로 빛 계산(기본은 처리 장치). 카드 고르기는 환경값 CUDA_VISIBLE_DEVICES. 못 쓰면 처리 장치로 몰래 바꾸지 않고 멈춘다
 좌표: 세트의 화소(평면도) × 미터_화소. 평면도 오른쪽 = +x, 아래쪽 = -y. 좌우를 뒤집지 않는다.
 """
 import bpy, sys, os, math, json
@@ -20,7 +21,7 @@ MAT, UVS, MARK, HIDE, LAMPS = {}, {}, [], {}, []
 PIECE = '--조각' in A      # 스케치업용은 치수가 딱 맞아야 하므로 어긋냄·모깎기를 끄고 둥근 것의 면 수를 줄임
 TAG = {'묶음': '건물', '이름': '바닥', '공종': '바닥'}
 def grp(a, b, c): TAG.update(묶음=a, 이름=b, 공종=c)
-NOW = {'방': None}; FLIP = {'c': None}      # FLIP: 욕실 기구가 오른쪽 벽에 붙을 때 x 를 그 축으로 접음
+NOW = {'방': None}; FLIP = {'c': None, 'y': None}      # FLIP: 욕실 기구가 오른쪽 벽에 붙을 때 x 를 그 축으로 접음
 
 # ── 재질 (타일도 그림으로 만들어 웹·스케치업 모형에서도 그대로 보이게)
 def save_img(name, a):
@@ -53,13 +54,14 @@ mat('가열대', (.012,.012,.014), .06); mat('싱크대걸레받이', (.28,.28,.
 
 # ── 모양
 def T(p):
-    c = FLIP['c']; return p if c is None else (2*c-p[0], p[1], p[2])
+    c, y = FLIP['c'], FLIP['y']; return (p[0] if c is None else 2*c-p[0], p[1] if y is None else 2*y-p[1], p[2])
 def add(o, m):
     sc.collection.objects.link(o); o.data.materials.append(MAT[m]); o['재질'] = m; [o.__setitem__(k, v) for k, v in TAG.items()]
     if NOW['방'] and NOW.get('뺌'): [HIDE.setdefault(r, []).append(o) for r in NOW['뺌']]
     return o
 def mesh(m, V, Fc, uv=None, smooth=False, bevel=0):
-    if FLIP['c'] is not None: V = [T(v) for v in V]; Fc = [tuple(reversed(f)) for f in Fc]; uv = [q for f, i in zip(Fc, range(0, len(uv or []), 4)) for q in reversed(uv[i:i+4])] if uv else None
+    if FLIP['c'] is not None or FLIP['y'] is not None: V = [T(v) for v in V]
+    if (FLIP['c'] is None) != (FLIP['y'] is None): Fc = [tuple(reversed(f)) for f in Fc]; uv = [q for f, i in zip(Fc, range(0, len(uv or []), 4)) for q in reversed(uv[i:i+4])] if uv else None
     me = bpy.data.meshes.new(m); me.from_pydata(V, [], Fc); me.update(); o = add(bpy.data.objects.new(m, me), m)
     if uv:
         l = me.uv_layers.new(name='UVMap'); su, sv = UVS[m]
@@ -101,7 +103,9 @@ for o in S['개구부']:
     if z1 < H: g('벽지', a, b, c0, c1, z1, H)
     if z0 > 0: g('벽지', a, b, c0, c1, 0, z0)
     fc = c1 if n > 0 else c0; P = (lambda u, z: (X(u), Y(fc), z)) if o['벽'] == 'h' else (lambda u, z: (X(fc), Y(u), z)); mark(o['종류'], o['이름'], [P(a, z0), P(b, z0), P(a, z1), P(b, z1)]); t = .045/K
+    if o['종류'] == '트임': MARK[-1]['종류'] = '벽'
     grp('창', o['이름'], '필름') if o['종류'] == '창' else grp('문', o['이름'], '목공_욕실문' if o.get('촬영때뺌') else '목공')
+    if o['종류'] == '트임': continue
     if o['종류'] == '창':      # 두 짝 미닫이(앞뒤로 겹침)
         m, cc, w = (a+b)/2, (c0+c1)/2, .055/K
         for s in (a, b-t): g('필름', s, s+t, c0-.6, c1+.6, z0, z1, bevel=.003)
@@ -120,6 +124,7 @@ for o in S['개구부']:
 NOW.update(방=None, 뺌=None); grp('건물', '몰딩과 걸레받이', '목공')
 if PIECE: S['하늘판'] = []
 px('하늘', min(xs)-60, max(xs)+60, max(ys)+40, max(ys)+41, -1, 5); px('하늘', min(xs)-60, max(xs)+60, min(ys)-41, min(ys)-40, -1, 5)
+if any(o.get('낮빛') and o['벽'] == 'v' for o in S['개구부']): [px('하늘', x, x+1, min(ys)-60, max(ys)+60, -1, 5) for x in (min(xs)-41, max(xs)+40)]
 for q in S.get('하늘판', []): px('하늘', *q)      # 창 밖이 어둡지 않게(모형에는 안 넣음)
 for k in ('걸레받이몰딩', '몰딩만'):
     for d, *q in S[k]:
@@ -131,6 +136,7 @@ for n, *q in S['장']: grp('붙박이장', n, '가구'); px('필름', *q, .01, 2
 
 def kitchen(c):
     xw, yn, ye, xe = X(c['왼벽']), Y(c['윗벽']), Y(c['왼줄끝']), X(c['윗줄끝']); D, Dn, hb = c['깊이_왼줄'], c['깊이_윗줄'], c['상판높이']; G = .003; u = c['상부장']; z0, z1, ud, ux = u['아래'], u['위'], u['깊이'], X(u['윗줄끝']); nw, nn = c['하부문짝수']; a1, a2, a3, a4 = c['상부문짝수']; cy = Y(c['가열대중심']); hw = c['후드폭']/2
+    if c.get('뒤집기') == '상하': FLIP['y'] = yn; ye, cy = 2*yn-ye, 2*yn-cy      # 싱크대 모서리가 아래쪽 벽에 있는 집: 위쪽 벽에 있는 것처럼 짓고 그 벽을 축으로 접음
     def doors(axis, p0, p1, n, a, b, f, up):
         w = (p1-p0)/n
         for i in range(n):
@@ -144,41 +150,60 @@ def kitchen(c):
     grp('주방', '개수대와 수전', '가구'); box('스테인리스', xa, xb, sy0, sy1, hb-.19, hb-.185)
     for q in ((xa,xa+.006,sy0,sy1),(xb-.006,xb,sy0,sy1),(xa,xb,sy0,sy0+.006),(xa,xb,sy1-.006,sy1)): box('스테인리스', *q, hb-.19, hb+.002)
     f = (sx, yn-.032); tube('크롬', [(*f,hb),(*f,hb+.26)]+arc((f[0],f[1]-.09,hb+.26),.09,0,math.pi,((0,1,0),(0,0,1)))[1:]+[(f[0],f[1]-.18,hb+.21)], .011); tube('크롬', [(*f,hb),(*f,hb+.05)], .022); tube('크롬', [(f[0]+.02,f[1],hb+.045),(f[0]+.08,f[1],hb+.075)], .006)
-    grp('주방', '가열대', '가구'); box('가열대', xw+.06, xw+.56, cy-.29, cy+.29, hb+.001, hb+.009, bevel=.002); w0, w1 = map(X, c['창_구간']); zt = z0+.02
+    grp('주방', '가열대', '가구'); box('가열대', xw+.06, xw+.56, cy-.29, cy+.29, hb+.001, hb+.009, bevel=.002); w0, w1 = map(X, c['창_구간']) if c.get('창_구간') else (xe, xe); zt = z0+.02
     grp('주방', '주방 벽타일', '타일'); box('주방타일', xw, xw+.008, ye, yn, hb, zt, uo=(0,yn,hb))
-    for p, q, z in ((xw,w0,zt),(w0,w1,c['창_아래']),(w1,xe,zt)): box('주방타일', p, q, yn-.008, yn, hb, z, uo=(xw,0,hb))
+    for p, q, z in ((xw,w0,zt),(w0,w1,c['창_아래'] or zt),(w1,xe,zt)):
+        if q-p > .001: box('주방타일', p, q, yn-.008, yn, hb, z, uo=(xw,0,hb))
     grp('주방', '상부장', '가구'); box('필름', xw, xw+ud-.02, ye, cy-hw, z0, z1); box('필름', xw, xw+ud-.02, cy-hw, cy+hw, z0+.14, z1); box('필름', xw, xw+ud-.02, cy+hw, yn, z0, z1); box('필름', xw, ux, yn-ud+.02, yn, z0, z1); box('필름', xw, xw+ud-.02, ye, yn, z1, H); box('필름', xw, ux, yn-ud+.02, yn, z1, H)
     doors('y', ye, cy-hw, a1, z0, z1, xw+ud, True); doors('y', cy-hw, cy+hw, a2, z0+.14, z1, xw+ud, True); doors('y', cy+hw, yn-ud, a3, z0, z1, xw+ud, True); doors('x', xw+ud, ux, a4, z0, z1, yn-ud, True)
     grp('주방', '후드', '가구'); box('스테인리스', xw+.01, xw+.5, cy-hw+.002, cy+hw-.002, z0+.06, z0+.1, bevel=.003); box('스테인리스', xw+.01, xw+.31, cy-hw+.01, cy+hw-.01, z0+.1, z0+.14)
-    mark('싱크대', '왼줄 끝 모서리', [(xw+D+.015,ye-.01,hb),(xw+D,ye,.1)]); mark('싱크대', '상부장', [(xw+ud,ye,z0),(xw+ud,ye,z1),(ux,yn-ud,z0),(ux,yn-ud,z1)]); mark('싱크대', '안쪽 모서리', [(xw+D+.015,yn-Dn-.015,hb)]); mark('싱크대', '가열대', [(xw+.56,cy-.29,hb+.009),(xw+.56,cy+.29,hb+.009)])
+    mark('싱크대', '왼줄 끝 모서리', [(xw+D+.015,ye-.01,hb),(xw+D,ye,.1)]); mark('싱크대', '상부장', [(xw+ud,ye,z0),(xw+ud,ye,z1),(ux,yn-ud,z0),(ux,yn-ud,z1)]); mark('싱크대', '안쪽 모서리', [(xw+D+.015,yn-Dn-.015,hb)]); mark('싱크대', '가열대', [(xw+.56,cy-.29,hb+.009),(xw+.56,cy+.29,hb+.009)]); FLIP['y'] = None
 
 def bath(c):
-    x0p, x1p, y0p, y1p = c['안쪽']; xw, xe, yn, ys = X(x0p), X(x1p), Y(y0p), Y(y1p); right = c['기구벽'] == '오른쪽'; e = .008; tl, td, th = c['욕조']; door = c.get('문구간')
+    x0p, x1p, y0p, y1p = c['안쪽']; xw, xe, yn, ys = X(x0p), X(x1p), Y(y0p), Y(y1p); right = c['기구벽'] == '오른쪽'; e = .008; tub = c.get('욕조'); tl, td, th = tub or (0, .9, 0); door = c.get('문구간'); poly = c.get('꺾임')
+    if poly:      # 꺾인 욕실: 변마다 타일 벽, 문 자리는 비움. 바닥·천장은 가로줄로 나눈 네모들
+        N = c['이름']; grp(N, '벽타일', '타일'); q = [(X(a), Y(b)) for a, b in poly]; ar = sum(a[0]*b[1]-b[0]*a[1] for a, b in zip(q, q[1:]+q[:1])); O = [((X(o['구간'][0]), X(o['구간'][1]), Y(o['두께'][0]), Y(o['두께'][1])) if o['벽'] == 'h' else (X(o['두께'][0]), X(o['두께'][1]), Y(o['구간'][0]), Y(o['구간'][1])), o['높이'][1]) for o in S['개구부'] if o['종류'] == '문']
+        for (ax, ay), (bx, by) in zip(q, q[1:]+q[:1]):
+            hz = abs(ay-by) < 1e-6; L = math.hypot(bx-ax, by-ay); nx, ny = ((-(by-ay), bx-ax) if ar > 0 else (by-ay, -(bx-ax))); nx, ny = nx/L*e, ny/L*e; u0, u1 = sorted((ax, bx) if hz else (ay, by)); cut = [(u0, u1, 0)]
+            for (x0, x1, y0, y1), h in O:
+                y0, y1 = sorted((y0, y1)); g0, g1 = (x0, x1) if hz else (y0, y1); on = (y0-.03 < ay < y1+.03) if hz else (x0-.03 < ax < x1+.03)
+                if on and g0 < u1 and g1 > u0: cut = [(u0, g0, 0), (g0, g1, h), (g1, u1, 0)]
+            for g0, g1, h in cut:
+                if g1-g0 > .005: box('욕실벽', *((g0, g1, ay, ay+ny) if hz else (ax, ax+nx, g0, g1)), h, H, uo=(xw,yn,0))
+        yy = sorted({p[1] for p in poly})
+        for a, b in zip(yy, yy[1:]):
+            hit = sorted(p[0] for p, r_ in zip(poly, poly[1:]+poly[:1]) if p[0] == r_[0] and min(p[1], r_[1]) <= a and max(p[1], r_[1]) >= b); grp(N, '바닥타일', '타일'); px('욕실바닥', hit[0], hit[-1], a, b, 0, .005, uo=(xw,ys,0)); grp(N, '천장', '욕실_천장'); px('욕실천장', hit[0], hit[-1], a, b, H-.02, H)
     FLIP['c'] = (xw+xe)/2 if right else None
-    N = c['이름']; grp(N, '벽타일', '타일'); box('욕실벽', xw, xw+e, ys, yn, 0, H, uo=(0,yn,0)); box('욕실벽', xw, xe, yn-e, yn, 0, H, uo=(xw,0,0))
-    if door: box('욕실벽', xw, xe, ys, ys+e, 0, H, uo=(xw,0,0)); [box('욕실벽', xe-e, xe, p, q, 0, H, uo=(0,yn,0)) for p, q in ((Y(door[0]),yn),(ys,Y(door[1])))]
-    else: box('욕실벽', xe-e, xe, ys, yn, 0, H, uo=(0,yn,0))
-    grp(N, '바닥타일', '타일'); box('욕실바닥', xw, xe, ys, yn, 0, .005, uo=(xw,ys,0)); grp(N, '천장', '욕실_천장'); box('욕실천장', xw, xe, ys, yn, H-.02, H)
+    if not poly:
+        N = c['이름']; grp(N, '벽타일', '타일'); box('욕실벽', xw, xw+e, ys, yn, 0, H, uo=(0,yn,0)); box('욕실벽', xw, xe, yn-e, yn, 0, H, uo=(xw,0,0))
+        if door: box('욕실벽', xw, xe, ys, ys+e, 0, H, uo=(xw,0,0)); [box('욕실벽', xe-e, xe, p, q, 0, H, uo=(0,yn,0)) for p, q in ((Y(door[0]),yn),(ys,Y(door[1])))]
+        else: box('욕실벽', xe-e, xe, ys, yn, 0, H, uo=(0,yn,0))
+        grp(N, '바닥타일', '타일'); box('욕실바닥', xw, xe, ys, yn, 0, .005, uo=(xw,ys,0)); grp(N, '천장', '욕실_천장'); box('욕실천장', xw, xe, ys, yn, H-.02, H)
     xw += e; yn -= e; xe -= e; x0 = max(xw, xe-tl); cx, cy, r = (x0+xe)/2, yn-td/2, (xe-x0)/2
     grp(N, '욕조 턱 타일', '타일')
-    if x0-xw > .02: box('욕실벽', xw, x0, yn-td, yn, 0, th, uo=(xw,0,0))
-    box('욕실벽', x0, xe, yn-td, yn-td+.05, 0, th-.035, uo=(xw,0,0)); k = td/2
-    grp(N, '욕조', '욕실'); loft('도기', [(th-.035,cx,cy,r,k,60),(th-.006,cx,cy,r,k,60),(th,cx,cy,r-.004,k-.004,40),(th,cx+.01,cy,r-.07,k-.07,8),(th-.012,cx+.01,cy,r-.085,k-.083,7),(th-.25,cx+.01,cy,r-.12,k-.11,6),(.16,cx+.01,cy,r-.17,k-.15,5),(.13,cx+.01,cy,r-.25,k-.205,4)], cap0=False, n=128); tube('크롬', [(x0+.075,cy,.36),(x0+.088,cy,.36)], .03)
-    b = min(Y(c['세면대중심']), yn-td-.27); w = xw       # 세면대: 도면 중심에서 욕조 폭에 밀린 만큼만 내림
+    if tub and x0-xw > .02: box('욕실벽', xw, x0, yn-td, yn, 0, th, uo=(xw,0,0))
+    if tub:
+        box('욕실벽', x0, xe, yn-td, yn-td+.05, 0, th-.035, uo=(xw,0,0)); k = td/2
+        grp(N, '욕조', '욕실'); loft('도기', [(th-.035,cx,cy,r,k,60),(th-.006,cx,cy,r,k,60),(th,cx,cy,r-.004,k-.004,40),(th,cx+.01,cy,r-.07,k-.07,8),(th-.012,cx+.01,cy,r-.085,k-.083,7),(th-.25,cx+.01,cy,r-.12,k-.11,6),(.16,cx+.01,cy,r-.17,k-.15,5),(.13,cx+.01,cy,r-.25,k-.205,4)], cap0=False, n=128); tube('크롬', [(x0+.075,cy,.36),(x0+.088,cy,.36)], .03)
+    b = min(Y(c['세면대중심']), yn-td-.27) if tub else Y(c['세면대중심']); w = xw       # 세면대: 도면 중심에서 욕조 폭에 밀린 만큼만 내림
     grp(N, '세면대와 수전', '욕실'); loft('도기', [(.66,w+.19,b,.13,.15,4),(.72,w+.205,b,.185,.225,5),(.835,w+.215,b,.215,.25,7),(.845,w+.215,b,.212,.247,7),(.845,w+.235,b,.155,.205,4),(.83,w+.235,b,.145,.195,4),(.74,w+.235,b,.09,.13,3),(.735,w+.235,b,.03,.03,2)], n=96); loft('도기', [(0,w+.13,b,.095,.095,4),(.05,w+.13,b,.085,.085,4),(.67,w+.13,b,.08,.09,4)])
     tube('크롬', [(w+.05,b,.845),(w+.05,b,.95)], .02); tube('크롬', [(w+.05,b,.93),(w+.16,b,.945),(w+.165,b,.93)], .011); tube('크롬', [(w+.05,b,.95),(w+.045,b,.985),(w+.1,b,1.)], .007)
     grp(N, '거울장', '욕실'); box('필름', w, w+.13, b-.3, b+.3, 1.15, 1.95); box('거울', w+.13, w+.134, b-.299, b-.001, 1.151, 1.949); box('거울', w+.13, w+.134, b+.001, b+.299, 1.151, 1.949)
     grp(N, '변기', '욕실'); t = Y(c['변기중심']); box('도기', w+.01, w+.19, t-.185, t+.185, .33, .7, bevel=.025); box('도기', w+.005, w+.195, t-.19, t+.19, .7, .73, bevel=.012)
     loft('도기', [(0,w+.33,t,.26,.115,4),(.12,w+.32,t,.24,.11,3.5),(.28,w+.36,t,.29,.16,3),(.38,w+.39,t,.3,.185,2.6),(.395,w+.39,t,.298,.183,2.6)]); loft('도기', [(.398,w+.41,t,.285,.187,2.5),(.42,w+.41,t,.287,.19,2.5),(.435,w+.41,t,.275,.18,2.5)]); tube('크롬', [(w+.1,t,.73),(w+.1,t,.737)], .022)
-    grp(N, '샤워 수전', '욕실'); c_ = cy; tube('크롬', [(w,c_-.075,.76),(w+.055,c_-.075,.76),(w+.055,c_+.075,.76),(w,c_+.075,.76)], .013); tube('크롬', [(w+.055,c_-.03,.76),(w+.055,c_+.03,.76)], .024); tube('크롬', [(w+.055,c_,.76),(w+.13,c_,.735)], .013); tube('크롬', [(w+.055,c_,.785),(w+.12,c_,.82)], .008); tube('크롬', [(w+.05,c_,1.05),(w+.05,c_,1.8)], .01)
-    for z in (1.07, 1.78): tube('크롬', [(w,c_,z),(w+.05,c_,z)], .012)
-    tube('크롬', [(w+.05,c_,1.62),(w+.09,c_,1.63)], .016); tube('크롬', [(w+.07,c_,1.53),(w+.115,c_,1.72)], .011); h = Vector((w+.125,c_,1.74)); tube('크롬', [tuple(h), tuple(h+Vector((.55,0,-.83))*.022)], .05); tube('알루미늄', [(w+.07,c_,1.53),(w+.09,c_+.02,1.3),(w+.13,c_+.05,.98),(w+.12,c_+.05,.72),(w+.075,c_+.02,.68),(w+.055,c_,.745)], .007)
-    mark('욕실', c['이름']+' 거울장', [(w+.134,b-.3,1.15),(w+.134,b+.3,1.15),(w+.134,b-.3,1.95),(w+.134,b+.3,1.95)]); mark('욕실', c['이름']+' 욕조', [(x0,yn-td,th),(xw,yn,H-.02),(xw,yn,th)]); mark('욕실', c['이름']+' 변기 물통', [(w+.195,t-.19,.73),(w+.195,t+.19,.73)]); FLIP['c'] = None
+    if c.get('샤워', True):
+        grp(N, '샤워 수전', '욕실'); c_ = cy; tube('크롬', [(w,c_-.075,.76),(w+.055,c_-.075,.76),(w+.055,c_+.075,.76),(w,c_+.075,.76)], .013); tube('크롬', [(w+.055,c_-.03,.76),(w+.055,c_+.03,.76)], .024); tube('크롬', [(w+.055,c_,.76),(w+.13,c_,.735)], .013); tube('크롬', [(w+.055,c_,.785),(w+.12,c_,.82)], .008); tube('크롬', [(w+.05,c_,1.05),(w+.05,c_,1.8)], .01)
+        for z in (1.07, 1.78): tube('크롬', [(w,c_,z),(w+.05,c_,z)], .012)
+        tube('크롬', [(w+.05,c_,1.62),(w+.09,c_,1.63)], .016); tube('크롬', [(w+.07,c_,1.53),(w+.115,c_,1.72)], .011); h = Vector((w+.125,c_,1.74)); tube('크롬', [tuple(h), tuple(h+Vector((.55,0,-.83))*.022)], .05); tube('알루미늄', [(w+.07,c_,1.53),(w+.09,c_+.02,1.3),(w+.13,c_+.05,.98),(w+.12,c_+.05,.72),(w+.075,c_+.02,.68),(w+.055,c_,.745)], .007)
+    mark('욕실', c['이름']+' 거울장', [(w+.134,b-.3,1.15),(w+.134,b+.3,1.15),(w+.134,b-.3,1.95),(w+.134,b+.3,1.95)]); mark('욕실', c['이름']+' 욕조' if tub else c['이름']+' 안쪽 모서리', [(x0,yn-td,th),(xw,yn,H-.02),(xw,yn,th)] if tub else [(xw,yn,H-.02),(xw,yn,.005)]); mark('욕실', c['이름']+' 변기 물통', [(w+.195,t-.19,.73),(w+.195,t+.19,.73)]); FLIP['c'] = None
 kitchen(S['주방'])
 for c in S['욕실']: bath(c)
 for room, x, y in S['조명']:
     grp('조명', room, '조명'); x, y = X(x), Y(y); wet = '욕실' in room; z = H-.02 if wet else H; loft('등테', [(z-.003,x,y,.062,.062,2),(z,x,y,.062,.062,2)], n=40); loft('등', [(z-.0045,x,y,.05,.05,2),(z-.003,x,y,.05,.05,2)], n=40)
     l = bpy.data.lights.new('l', 'AREA'); l.shape = 'DISK'; l.size = .09; l.energy = 9 if wet else 11; l.color = (1,.985,.955); l.spread = math.radians(125); o = bpy.data.objects.new('l', l); o.location = (x, y, z-.012); sc.collection.objects.link(o); LAMPS.append((room, o))
+for o in S['개구부']:       # 옆벽의 바깥 창
+    if o['종류'] == '창' and o['벽'] == 'v' and o.get('낮빛'):
+        a, b = o['구간']; e = o['두께'][1] > sum(xs)/len(xs); l = bpy.data.lights.new('day', 'AREA'); l.shape = 'RECTANGLE'; l.size = (b-a)*K; l.size_y = o['높이'][1]-o['높이'][0]; l.energy = 110; l.color = (.86,.93,1); q = bpy.data.objects.new('day', l); q.location = (X(max(xs)+3 if e else min(xs)-3), Y((a+b)/2), sum(o['높이'])/2); q.rotation_euler = (math.radians(90), 0, math.radians(90 if e else -90)); q.visible_camera = False; sc.collection.objects.link(q)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.8,.88,1,1); w.node_tree.nodes['Background'].inputs[1].default_value = .4
 for o in S['개구부']:       # 바깥 창마다 낮 빛
     if o['종류'] == '창' and o['벽'] == 'h' and o['두께'][1] >= max(ys)-1:
@@ -198,10 +223,16 @@ if PIECE:
     print('[입체] 조각.json', len(L), '벽 조각', len(W), flush=True); sys.stdout.flush(); os._exit(0)
 
 # ── 찍기
-sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = SPP; cy.use_denoising = True; cy.max_bounces = 8; cy.sample_clamp_indirect = 4; cy.use_adaptive_sampling = True
+sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; DEV = arg('--장치', '처리'); cy.samples = SPP; cy.use_denoising = True; cy.max_bounces = 8; cy.sample_clamp_indirect = 4; cy.use_adaptive_sampling = True
+if DEV != '처리':
+    pf = bpy.context.preferences.addons['cycles'].preferences; ty = {'옵틱스': 'OPTIX', '쿠다': 'CUDA'}[DEV]; pf.compute_device_type = ty; pf.get_devices_for_type(ty) if hasattr(pf, 'get_devices_for_type') else pf.get_devices(); on = [d for d in pf.devices if d.type == ty]
+    for d in pf.devices: d.use = d.type == ty
+    if not on: print('[입체] 그래픽 카드 없음:', DEV, flush=True); sys.stdout.flush(); os._exit(7)
+    cy.device = 'GPU'; print('[입체] 빛 계산 장치', DEV, [d.name for d in on], flush=True)
+    if hasattr(cy, 'denoising_use_gpu'): cy.denoising_use_gpu = True
 sc.render.resolution_x, sc.render.resolution_y = WH; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - High Contrast'
 dm = bpy.data.materials.new('깊이'); dm.use_nodes = True; nt = dm.node_tree; nt.nodes.clear(); cd = nt.nodes.new('ShaderNodeCameraData'); mt = nt.nodes.new('ShaderNodeMath'); mt.operation = 'DIVIDE'; mt.inputs[0].default_value = 1; em = nt.nodes.new('ShaderNodeEmission'); ou = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(cd.outputs['View Z Depth'], mt.inputs[1]); nt.links.new(mt.outputs[0], em.inputs['Color']); nt.links.new(em.outputs[0], ou.inputs[0])
-want = arg('--방'); want = want.split(',') if want else None; REF = {'화면': WH, '방': {}}; dg = bpy.context.evaluated_depsgraph_get
+import time; want = arg('--방'); want = want.split(',') if want else None; REF = {'화면': WH, '방': {}}; dg = bpy.context.evaluated_depsgraph_get
 for v in S['촬영']:
     r = v['방']
     if want and r not in want: continue
@@ -216,12 +247,13 @@ for v in S['촬영']:
             p = Vector(p); u = w2c(sc, o, p); d = p-o.location; hit, loc, *_ = sc.ray_cast(dg(), o.location, d.normalized()); vis = bool(u.z > 0 and .02 < u.x < .98 and .02 < u.y < .98 and (not hit or (loc-o.location).length > d.length-.09)); P.append([round(u.x*WH[0], 1), round((1-u.y)*WH[1], 1), vis])
         if any(q[2] for q in P): g.append({'종류': m['종류'], '이름': m['이름'], '점': P})
     REF['방'][r] = g
+    t0 = time.time()
     if '--그림없이' not in A:
         im = sc.render.image_settings; im.file_format = 'PNG'; im.color_mode = 'RGB'; im.color_depth = '8'; sc.render.filepath = os.path.join(OUT, r+'_빛계산_블렌더.png'); bpy.ops.render.render(write_still=True)
         vl = sc.view_layers[0]; vl.material_override = dm; cy.samples = 1; cy.use_denoising = False; im.file_format = 'OPEN_EXR'; im.color_depth = '32'; p = os.path.join(OUT, r+'_깊이.exr'); sc.render.filepath = p; bpy.ops.render.render(write_still=True); vl.material_override = None; cy.samples = SPP; cy.use_denoising = True
         im = bpy.data.images.load(p); a = np.array(im.pixels[:], np.float32).reshape(WH[1], WH[0], -1)[..., 0]; lo, hi = np.percentile(a, 1), a.max(); d = (20+235*np.clip((a-lo)/(hi-lo), 0, 1))/255; n = bpy.data.images.new('d', *WH); n.colorspace_settings.name = 'Non-Color'; n.pixels = np.dstack([d, d, d, np.ones_like(d)]).astype(np.float32).ravel().tolist(); n.filepath_raw = os.path.join(OUT, r+'_깊이_블렌더.png'); n.file_format = 'PNG'; n.save(); os.remove(p)
     for q in HIDE.get(r, []): q.hide_render = q.hide_viewport = False
-    print('[입체] 방', r, '기준점', sum(q[2] for m in g for q in m['점']), flush=True)
+    print('[입체] 방', r, '초', round(time.time()-t0, 1), '기준점', sum(q[2] for m in g for q in m['점']), flush=True)
 json.dump(REF, open(os.path.join(OUT, '기준점.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 # ── 집 전체 모형: 재질마다 한 덩어리로 묶어 내보냄
