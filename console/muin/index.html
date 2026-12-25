@@ -210,6 +210,52 @@
     .mnav a:active{color:var(--g)}
     .gate{margin:40px 14px}
   }
+  /* ── 상단 구역 메뉴(통일 내비) ── */
+  .topnav{display:flex;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 16px;
+    padding-bottom:0;border-bottom:1px solid var(--rule);scrollbar-width:none}
+  .topnav::-webkit-scrollbar{height:0;display:none}
+  .topnav a{flex:none;padding:10px 13px;font-size:13.5px;color:var(--pencil);text-decoration:none;
+    border-bottom:2px solid transparent;white-space:nowrap;font-weight:500;letter-spacing:-.2px}
+  .topnav a:hover{color:var(--ink)}
+  .topnav a.on{color:var(--g);border-bottom-color:var(--g);font-weight:600}
+  /* ── 캘린더 뷰 토글 ── */
+  .calviews{display:inline-flex;border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden}
+  .calviews .vbtn{padding:6px 13px;font-size:12.5px;border:0;border-right:1px solid var(--rule);
+    background:var(--paper);color:var(--pencil);cursor:pointer;font-family:var(--ff)}
+  .calviews .vbtn:last-child{border-right:0}
+  .calviews .vbtn.on{background:var(--g);color:#fff}
+  .monthnav{display:flex;align-items:center;justify-content:center;gap:16px;margin:0 0 12px}
+  .monthnav #mLabel{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;min-width:96px;text-align:center}
+  /* ── 월 달력(날짜 격자) ── */
+  .calmonth{border:1px solid var(--grid);border-radius:var(--radius);overflow:hidden}
+  .mgrid{display:grid;grid-template-columns:repeat(7,1fr)}
+  .mhead .mcellh{padding:7px 0;text-align:center;font-size:12px;color:var(--pencil);background:var(--wash);border-bottom:1px solid var(--rule)}
+  .mhead .mcellh.sun,.mhead .mcellh.sat{color:var(--red)}
+  .mcell{min-height:70px;padding:6px 8px;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);
+    cursor:pointer;background:var(--paper)}
+  .mcell:nth-child(7n){border-right:0}
+  .mcell:hover{background:var(--gl)}
+  .mcell .md{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  .mcell .md.sun,.mcell .md.sat{color:var(--red)}
+  .mcell .mb{font-size:11.5px;color:var(--amber);margin-top:6px}
+  .mcell .mo{font-size:11.5px;color:var(--pencil);margin-top:2px;font-variant-numeric:tabular-nums}
+  .mcell.today{box-shadow:inset 0 0 0 2px var(--g)}
+  .mcell.out{background:var(--wash);cursor:default}
+  .mcell.out:hover{background:var(--wash)}
+  .mcell.out .md,.mcell.out .md.sun,.mcell.out .md.sat{color:var(--pencil2)}
+  /* ── 재고 현황 그리드 ── */
+  table.cal.inv tbody td{height:34px}
+  .inv thead th.rh,.inv tbody td.rh{min-width:104px}
+  .iv{display:inline-block;min-width:24px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--gd);font-weight:600}
+  .iv.low{color:var(--amber)}
+  .iv.full{color:var(--red)}
+  @media(max-width:640px){
+    .topnav{margin-bottom:12px}
+    .topnav a{padding:9px 11px;font-size:13px}
+    .sec-h .calviews{order:3}
+    .mcell{min-height:58px;padding:5px 5px}
+    .mcell .mb,.mcell .mo{font-size:10.5px}
+  }
 </style>
 </head>
 <body>
@@ -236,11 +282,15 @@
     <div><h1>석모점 관제</h1><div class="loc">운휴원 · 독립 콘솔(벤디트 미경유)</div></div>
   </header>
 
-  <nav style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;">
-    <a href="/console/muin/pay/" style="padding:7px 12px;border:1px solid var(--line,#DCDFD8);border-radius:4px;color:var(--ink,#1C1F1B);text-decoration:none;font-size:14px;">결제·내역</a>
-    <a href="/console/muin/stats/" style="padding:7px 12px;border:1px solid var(--line,#DCDFD8);border-radius:4px;color:var(--ink,#1C1F1B);text-decoration:none;font-size:14px;">통계·손익</a>
-    <a href="/console/muin/crm/" style="padding:7px 12px;border:1px solid var(--line,#DCDFD8);border-radius:4px;color:var(--ink,#1C1F1B);text-decoration:none;font-size:14px;">고객·마일리지</a>
-    <a href="/console/muin/rates/" style="padding:7px 12px;border:1px solid var(--line,#DCDFD8);border-radius:4px;color:var(--ink,#1C1F1B);text-decoration:none;font-size:14px;">요금·재고</a>
+  <nav class="topnav" id="topnav" aria-label="구역 이동">
+    <a href="#roomSec" data-sec="roomSec">관제</a>
+    <a href="#calSec" data-sec="calSec">예약</a>
+    <a href="/console/muin/pay/">결제·내역</a>
+    <a href="/console/muin/stats/">통계·손익</a>
+    <a href="/console/muin/crm/">고객</a>
+    <a href="/console/muin/rates/">요금·재고</a>
+    <a href="#chSec" data-sec="chSec">채널</a>
+    <a href="#dvSec" data-sec="dvSec">장치</a>
   </nav>
 
   <button id="quickAddBtn" class="quickadd">＋ 오늘 고객 추가</button>
@@ -265,9 +315,28 @@
   </section>
 
   <section id="calSec">
-    <div class="sec-h"><h2>예약 캘린더</h2><span class="cnt" id="calCnt">앞으로 14일</span></div>
-    <div class="calwrap"><table class="cal" id="calTbl"></table></div>
-    <div class="msg" style="color:var(--pencil2);font-size:12.5px">빈 칸을 누르면 그 방·그 날짜로 예약 추가가 열리고, 막대를 누르면 예약 상세가 열립니다.</div>
+    <div class="sec-h"><h2>예약 캘린더</h2>
+      <div class="calviews" id="calViews">
+        <button type="button" class="vbtn" data-v="7">주</button>
+        <button type="button" class="vbtn on" data-v="14">2주</button>
+        <button type="button" class="vbtn" data-v="month">월</button>
+      </div>
+      <span class="cnt" id="calCnt">앞으로 14일</span>
+    </div>
+    <div class="monthnav hide" id="monthNav">
+      <button type="button" class="btn ghost sm" id="mPrev">‹ 지난달</button>
+      <span id="mLabel"></span>
+      <button type="button" class="btn ghost sm" id="mNext">다음달 ›</button>
+    </div>
+    <div class="calwrap" id="calMatrixWrap"><table class="cal" id="calTbl"></table></div>
+    <div class="calmonth hide" id="calMonth"></div>
+    <div class="msg" style="color:var(--pencil2);font-size:12.5px">빈 칸을 누르면 그 방·그 날짜로 예약 추가가 열리고, 막대를 누르면 예약 상세가 열립니다. 월 뷰에서는 날짜를 누르면 그날로 예약 추가가 열립니다.</div>
+  </section>
+
+  <section id="invSec">
+    <div class="sec-h"><h2>재고 현황</h2><span class="cnt" id="invCnt">타입별 남은 방 · 앞으로 14일</span></div>
+    <div class="calwrap"><table class="cal inv" id="invTbl"></table></div>
+    <div class="msg" style="color:var(--pencil2);font-size:12.5px">숫자는 그날 남은 방 수입니다. 0이면 그 타입은 그날 판매가 끝났다는 뜻입니다.</div>
   </section>
 
   <section id="resSec">
@@ -287,7 +356,7 @@
     <div class="msg" id="nbMsg"></div>
   </section>
 
-  <section>
+  <section id="chSec">
     <div class="sec-h"><h2>예약 채널 연동</h2><span class="cnt">15분마다 자동으로 가져옵니다 <button class="btn ghost sm" id="chSync" style="margin-left:8px">지금 가져오기</button></span></div>
     <div style="overflow-x:auto"><table><thead><tr><th>채널</th><th>방</th><th>연결된 예약</th><th>마지막 확인</th><th>상태</th><th></th></tr></thead><tbody id="chBody"></tbody></table></div>
     <div class="grid3" style="margin-top:16px">
@@ -439,7 +508,7 @@ async function loadAll(){
   try{ B=await rpc("admin_board",{p_pin:PIN}); draw(); }
   catch(e){ say($("roomMsg"),"bad",rpcErr(e)); }
 }
-function draw(){ drawBar(); drawRooms(); drawCal(); drawList(); roomOptions("nb"); drawKc(); }
+function draw(){ drawBar(); drawRooms(); drawCal(); drawInv(); drawList(); roomOptions("nb"); drawKc(); }
 $("refreshBtn").onclick=()=>{ loadAll(); loadLog(); };
 function syncVoiceBtn(){ var b=$("voiceBtn"); if(b){ b.textContent=VOICE?"음성 끄기":"음성 켜기"; b.style.color=VOICE?"var(--g)":""; } }
 $("voiceBtn").onclick=()=>{ VOICE=!VOICE; localStorage.setItem("muin_voice",VOICE?"1":"0"); syncVoiceBtn();
@@ -561,7 +630,8 @@ async function issueCard(room,msg){
 const STLABEL={checked_in:"체크인",checked_out:"체크아웃",cancelled:"예약 취소",no_show:"노쇼 처리"};
 async function setStatus(occ,st,msg){
   const label=STLABEL[st]||st;
-  if(!confirm(label+" 할까요?")) return;
+  const extra=st==="cancelled"?"\n방만 바꾸려면 '대기로 비우기'를 쓰세요.":"";
+  if(!confirm(label+" 할까요?"+extra)) return;
   say(msg,"","처리 중입니다.");
   try{ await rpc("admin_set_status",{p_pin:PIN,p_occ:occ,p_status:st});
     say(msg,"ok",label+" 완료."); setTimeout(()=>{ $("modal").classList.add("hide"); $("bk").classList.add("hide"); loadAll(); },600);
@@ -595,8 +665,15 @@ async function setSale(unit,off){
 }
 
 // ── 예약 캘린더 ──
+let CALVIEW="14", CALMONTH=0;
+function calDays(){ return CALVIEW==="7"?7:14; }
 function drawCal(){
-  const DAYS=14, start=new Date(); start.setHours(0,0,0,0);
+  if(CALVIEW==="month"){
+    $("calMatrixWrap").classList.add("hide"); $("calMonth").classList.remove("hide"); $("monthNav").classList.remove("hide");
+    drawCalMonth(); return;
+  }
+  $("calMonth").classList.add("hide"); $("monthNav").classList.add("hide"); $("calMatrixWrap").classList.remove("hide");
+  const DAYS=calDays(), start=new Date(); start.setHours(0,0,0,0);
   const days=[]; for(let i=0;i<DAYS;i++){ const d=new Date(start); d.setDate(d.getDate()+i); days.push(d); }
   const wk=["일","월","화","수","목","금","토"];
   const rows=B.bookings.filter(b=>["booked","checked_in","checked_out"].includes(b.status));
@@ -640,6 +717,68 @@ $("calTbl").addEventListener("click",e=>{
   const c=e.target.closest("[data-b]"); if(c){ const b=B.bookings.find(x=>x.id===c.dataset.b); if(b) openBooking(b); return; }
   const f=e.target.closest("td.free"); if(f) prefill(f.dataset.room,new Date(Number(f.dataset.day)));
 });
+// 월 달력(날짜 격자) — 같은 B.bookings 데이터로 그날 예약 건수·점유를 보여 준다
+function drawCalMonth(){
+  const base=new Date(); base.setHours(0,0,0,0); base.setDate(1); base.setMonth(base.getMonth()+CALMONTH);
+  const y=base.getFullYear(), mo=base.getMonth();
+  $("mLabel").textContent=`${y}년 ${mo+1}월`;
+  const gridStart=new Date(y,mo,1); gridStart.setDate(1-gridStart.getDay()); // 그 달 1일이 든 주의 일요일
+  const total=B.rooms.length, wk=["일","월","화","수","목","금","토"], todayMid=new Date().setHours(0,0,0,0);
+  let h='<div class="mgrid mhead">'+wk.map((w,i)=>`<div class="mcellh${i===0?' sun':i===6?' sat':''}">${w}</div>`).join("")+'</div><div class="mgrid">';
+  let cnt=0;
+  for(let i=0;i<42;i++){
+    const d=new Date(gridStart); d.setDate(gridStart.getDate()+i);
+    const d0=new Date(d); d0.setHours(0,0,0,0); const d1=new Date(d0); d1.setDate(d1.getDate()+1);
+    const inMonth=d.getMonth()===mo, dow=d.getDay();
+    const occ=B.bookings.filter(b=>["booked","checked_in","checked_out"].includes(b.status)
+      &&new Date(b.start_at)<d1&&new Date(b.end_at)>d0);
+    const live=occ.filter(b=>b.status!=="checked_out");
+    const occRooms=new Set(live.map(b=>b.unit_id)).size;
+    if(inMonth) cnt+=live.length;
+    h+=`<div class="mcell${inMonth?"":" out"}${d0.getTime()===todayMid?" today":""}" data-day="${d0.getTime()}">
+      <div class="md${dow===0?" sun":dow===6?" sat":""}">${d.getDate()}</div>
+      ${inMonth&&live.length?`<div class="mb">예약 ${live.length}</div>`:""}
+      ${inMonth&&total?`<div class="mo">점유 ${occRooms}/${total}</div>`:""}</div>`;
+  }
+  $("calMonth").innerHTML=h+"</div>";
+  $("calCnt").textContent=`${mo+1}월 · 예약·투숙 ${cnt}건`;
+  $("calMonth").querySelectorAll(".mcell").forEach(c=>{ if(!c.classList.contains("out")) c.onclick=()=>prefill("",new Date(Number(c.dataset.day))); });
+}
+$("calViews").addEventListener("click",e=>{
+  const b=e.target.closest("[data-v]"); if(!b) return;
+  CALVIEW=b.dataset.v; CALMONTH=0;
+  $("calViews").querySelectorAll(".vbtn").forEach(x=>x.classList.toggle("on",x===b));
+  if(B) drawCal();
+});
+$("mPrev").onclick=()=>{ CALMONTH--; drawCalMonth(); };
+$("mNext").onclick=()=>{ CALMONTH++; drawCalMonth(); };
+
+// ── 재고 현황(타입별 × 날짜: 잔여/판매완료) ──
+function drawInv(){
+  const DAYS=14, start=new Date(); start.setHours(0,0,0,0);
+  const days=[]; for(let i=0;i<DAYS;i++){ const d=new Date(start); d.setDate(d.getDate()+i); days.push(d); }
+  const wk=["일","월","화","수","목","금","토"];
+  const types={}; B.rooms.forEach(r=>{ const t=r.type||"타입 미지정"; (types[t]=types[t]||[]).push(r); });
+  const tnames=Object.keys(types).sort((a,b)=>a<b?-1:1);
+  let h="<thead><tr><th class='rh'>타입</th>";
+  days.forEach(d=>{ const w=d.getDay(); h+=`<th class="${w===0||w===6?'wk':''}">${d.getMonth()+1}/${d.getDate()}<br>${wk[w]}</th>`; });
+  h+="</tr></thead><tbody>";
+  tnames.forEach(t=>{
+    const rooms=types[t], total=rooms.length, lowAt=Math.max(1,Math.round(total*0.25));
+    h+=`<tr><td class="rh">${esc(t)} · ${total}실</td>`;
+    days.forEach(d=>{
+      const d0=new Date(d); d0.setHours(0,0,0,0); const d1=new Date(d0); d1.setDate(d1.getDate()+1);
+      let sold=0;
+      rooms.forEach(r=>{ const busy=B.bookings.some(b=>b.unit_id===r.unit_id&&(b.status==="booked"||b.status==="checked_in")
+        &&new Date(b.start_at)<d1&&new Date(b.end_at)>d0); if(busy) sold++; });
+      const rem=total-sold, cls=rem<=0?"full":rem<=lowAt?"low":"";
+      h+=`<td><span class="iv ${cls}">${rem<=0?"완료":rem}</span></td>`;
+    });
+    h+="</tr>";
+  });
+  if(!tnames.length) h+=`<tr><td class="rh" style="color:var(--pencil2)">-</td><td colspan="${DAYS}" style="color:var(--pencil2);padding-left:10px">객실이 없습니다.</td></tr>`;
+  $("invTbl").innerHTML=h+"</tbody>";
+}
 
 // ── 예약·투숙 목록(검색 포함) ──
 function drawList(){
@@ -809,8 +948,9 @@ function openBooking(b){
     if(b.room_no) add("카드 발급",()=>issueCard($("ebRoom").value,msg),"ghost");
     if(b.status==="booked"){ add("노쇼 처리",()=>setStatus(b.id,"no_show",msg),"red"); add("예약 취소",()=>setStatus(b.id,"cancelled",msg),"red"); }
     if(b.room_no&&(b.status==="booked"||b.status==="checked_in")) add("대기로 비우기(방 바꾸기)",()=>unassign(b.id,msg),"ghost");
-    if(b.status==="cancelled"||b.status==="no_show") add("대기로 되살리기",()=>unassign(b.id,msg),"ghost");
   }
+  // 취소·노쇼 예약 복구 — live 블록 밖에 두어야 뜬다(폼이 잠겨도 이 버튼은 눌러 대기로 되살림)
+  if(b.status==="cancelled"||b.status==="no_show") add("대기로 되살리기",()=>unassign(b.id,msg),"ghost");
   drawSms(b);
   $("bk").classList.remove("hide");
 }
@@ -949,6 +1089,24 @@ async function loadLog(){
 $("logBtn").onclick=loadLog;
 
 bindForm("nb"); bindForm("eb");
+
+// ── 상단 구역 메뉴: 같은 페이지 섹션은 부드럽게 이동, 하위 페이지는 링크 ──
+(function(){
+  const nav=$("topnav"); if(!nav) return;
+  nav.addEventListener("click",e=>{
+    const a=e.target.closest("a[data-sec]"); if(!a) return;
+    e.preventDefault(); const el=$(a.dataset.sec); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  try{
+    const items=[...nav.querySelectorAll("a[data-sec]")].map(a=>({a,el:$(a.dataset.sec)})).filter(x=>x.el);
+    const byEl=new Map(items.map(x=>[x.el,x.a]));
+    const io=new IntersectionObserver(ents=>{
+      ents.forEach(en=>{ if(en.isIntersecting){ nav.querySelectorAll("a").forEach(x=>x.classList.remove("on"));
+        const a=byEl.get(en.target); if(a) a.classList.add("on"); } });
+    },{rootMargin:"-45% 0px -50% 0px",threshold:0});
+    items.forEach(x=>io.observe(x.el));
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
