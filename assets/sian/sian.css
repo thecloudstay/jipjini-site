@@ -1,0 +1,35 @@
+/* 평형 시안 쪽 (2026-12-25) — apt.css 위에 얹는다. 흰 종이 · 가는 선 · 초록은 합계와 핵심 단추에만 */
+.si h2{margin:72px 0 18px;text-wrap:balance}
+.si .lead{margin:20px 0 0;font-size:17px;line-height:1.8;max-width:34em;text-wrap:pretty}
+.si .lead span{display:block}
+.si figure{margin:0}
+.si figure img{display:block;width:100%;height:auto;border:1px solid var(--jj-rule,#DCDFD8)}
+.si figcaption{margin-top:8px;font-size:14px;color:var(--jj-pencil,#6B7067)}
+.si .pics{display:grid;grid-template-columns:1fr 1fr;gap:32px 24px;margin-top:36px}
+.si .pics figure:first-child{grid-column:1/-1}
+.si .sv{position:relative;height:560px;border:1px solid var(--jj-rule,#DCDFD8);background:#F6F7F4 center/contain no-repeat;overflow:hidden}
+.si .sv canvas{display:block;cursor:grab;touch-action:none}
+.si .svm{position:absolute;left:16px;bottom:12px;margin:0;font-size:14px;color:var(--jj-pencil,#6B7067)}
+.si .sv.on .svm{display:none}.si .sv.on{background-image:none!important}
+.si .svb{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:12px}
+.si .svb button{min-height:44px;padding:0;font-size:15px;color:var(--jj-pencil,#6B7067);border-bottom:2px solid transparent}
+.si .svb button[aria-pressed=true]{color:var(--jj-ink,#1C1F1B);font-weight:600;border-color:var(--jj-ink,#1C1F1B)}
+.si .sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;margin:0}
+.si .sum b{font-size:clamp(38px,6vw,54px);line-height:1.2;letter-spacing:-1px;color:var(--jj-g,#1F5E2E);font-variant-numeric:tabular-nums}
+.si .sum span{color:var(--jj-pencil,#6B7067);font-size:15px;font-variant-numeric:tabular-nums}
+.si .tr{list-style:none;margin:26px 0 0;padding:0;border-top:1px solid var(--jj-ink,#1C1F1B)}
+.si .tr li{display:grid;grid-template-columns:7.5em 1fr 6em;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--jj-rule,#DCDFD8);font-size:15px}
+.si .tr i{display:block;height:10px;background:var(--jj-ink-3,#4E534B)}
+.si .tr b{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.si .tr .off{color:var(--jj-pencil,#6B7067)}.si .tr .off i{background:var(--jj-rule,#DCDFD8)}.si .tr .off b{font-weight:400}
+.si .p{margin:18px 0 0;max-width:36em;text-wrap:pretty}
+.si .tb td,.si .tb th{padding:12px 8px}
+.si .tb .c{white-space:nowrap}
+.si .tb td small{display:inline;margin:0}
+.si .sdl{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.si .sdl a{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border:1px solid var(--jj-ink,#1C1F1B);border-radius:4px;font-weight:600;font-size:16px}
+.si .sdl a.go{background:var(--jj-g,#1F5E2E);border-color:var(--jj-g,#1F5E2E);color:#fff}
+.si .end{margin-top:72px;padding-top:22px;border-top:1px solid var(--jj-ink,#1C1F1B)}
+.si .end h2{margin-top:0}
+.si .note span{display:block}
+@media (max-width:760px){.si h2{margin-top:56px}.si .pics{grid-template-columns:1fr;gap:26px}.si .sv{height:340px}.si .tr li{grid-template-columns:5.6em 1fr 5.4em;gap:10px}.si .sdl a{width:100%;justify-content:center}.si .tb .sz{display:none}}

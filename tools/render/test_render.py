@@ -32,4 +32,13 @@ with tempfile.TemporaryDirectory() as d:      # 검사기: 제자리 통과 · �
         return Done()
     run.subprocess.run = fake; run.subprocess.Popen = lambda *a, **k: None; run.busy = lambda: None; run.restore = lambda: calls.append(1) or True; run.MARK = os.path.join(d, 'mark.json'); draw.draw = lambda *a, **k: 1/0
     eq(run.main(['A42983402_110', '--출력', o, '--블렌더', b]), 1, '그림 오류 때 끝난 번호'); eq(len(calls), 1, '되돌림'); run.busy = lambda: '바쁨'; eq(run.main(['A42983402_110', '--출력', o, '--블렌더', b]), 3, '미룸'); eq(len(calls), 1, '미룰 때는 안 건드림'); run.subprocess.run = real
+try: import shapely, skp      # 스케치업 벽 합치기: 겉면이 모두 바깥을 보고 부피가 맞는지(구멍 뚫린 벽 포함)
+except ImportError: skp = None
+if skp:
+    def vol(fs):
+        t = 0
+        for o, hs in fs:
+            nrm = lambda r: np.sum([np.cross(a, b) for a, b in zip(r, r[1:]+r[:1])], 0); n = nrm(o); t += np.dot(o[0], n)/6 - sum(np.dot(h[0], nrm(h)*np.sign(np.dot(nrm(h), n)))/6 for h in hs)
+        return round(float(t), 6)
+    eq(vol(skp.union([[0, 0, 0, 1, 2, 3]])), 6.0, '상자 부피'); eq(vol(skp.union([[0, 0, 0, 1, .1, 2], [2, 0, 0, 3, .1, 2], [1, 0, 1.5, 2, .1, 2], [1, 0, 0, 2, .1, .5]])), .5, '창 뚫린 벽 부피'); eq(len(skp.union([[0, 0, 0, 1, 1, 1], [1, 0, 0, 2, 1, 1]])), 6, '이어 붙인 벽은 면 여섯')
 print('점검 통과')

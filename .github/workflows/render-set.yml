@@ -1,4 +1,4 @@
-# 2026-12-25 완성 그림의 입체 단계(시험): 평형 세트 파일 → 방별 빛 계산 그림 · 집 전체 모형(.glb 웹용 · .dae 스케치업용)
+# 2026-12-25 완성 그림의 입체 단계(시험): 평형 세트 파일 → 방별 빛 계산 그림 · 집 전체 모형(.glb 웹용 · .skp 스케치업 파일 · .dae)
 #   그래픽 카드가 필요 없는 단계만 돈다. 재질을 입히는 그림 단계는 대표 컴퓨터(tools/render/run.py) 몫. 결과는 내려받기 묶음으로 14일 남긴다(사이트에 올리지 않음)
 name: render-set
 on:
@@ -8,7 +8,7 @@ on:
       samples: { description: "빛 표본 수(많을수록 깨끗하고 느림)", required: false, default: "96" }
   push:
     branches: [main]
-    paths: ["tools/render/sets/**", "tools/render/scene.py", ".github/workflows/render-set.yml"]
+    paths: ["tools/render/sets/**", "tools/render/scene.py", "tools/render/skp.py", "tools/render/styles/**", ".github/workflows/render-set.yml"]
   pull_request:
     paths: ["tools/render/**", ".github/workflows/render-set.yml"]
 permissions:
@@ -44,16 +44,16 @@ jobs:
       - name: 필요한 꾸러미
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum libxi6 libxkbcommon0 libsm6 libxxf86vm1 libxfixes3 libgl1 libegl1 >/dev/null
-          pip install -q pillow numpy opencv-python-headless
+          pip install -q pillow numpy opencv-python-headless openskp==1.11.0
       - name: 뼈대 · 빛 계산 · 모형
         env: { PYTHONUTF8: "1" }
         run: |
-          for s in $SETS; do python3 tools/render/run.py "$s" --입체만 --모형 --표본 "$SPP" --출력 "out/$s" --블렌더 ~/bl/$BL/blender; done
+          for s in $SETS; do python3 tools/render/run.py "$s" --입체만 --모형 --스케치업 --표본 "$SPP" --출력 "out/$s" --블렌더 ~/bl/$BL/blender; done
           ls -la out/*
       - name: 산출물 확인
         run: |
           set -e
-          for s in $SETS; do for f in 집전체.glb 집전체.dae 결과.json; do test -s "out/$s/$f" || { echo "없음: $s/$f"; exit 1; }; done; python3 tools/render/check_model.py "out/$s" "tools/render/sets/$s.json"; done
+          for s in $SETS; do for f in 집전체.glb 집전체.dae 결과.json; do test -s "out/$s/$f" || { echo "없음: $s/$f"; exit 1; }; done; ls "out/$s"/*.skp; python3 tools/render/check_model.py "out/$s" "tools/render/sets/$s.json"; done
           python3 tools/render/test_render.py
       - uses: actions/upload-artifact@v4
         with: { name: render-set, path: out/, retention-days: 14 }
