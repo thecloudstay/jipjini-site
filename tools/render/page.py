@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """평형 시안 쪽 만들기(시험, 검색 제외): 완성 그림 + 돌려 보는 입체 + 가견적 + 자재 표 + 스케치업 파일 → sian/<세트>/index.html
-  python3 tools/render/page.py A42983402_110 --그림 <고객용 그림 폴더> --모형 집전체.glb --스케치업 파일.skp --표지 그림.png
+  python3 tools/render/page.py A42983402_110 --그림 <고객용 그림 폴더> --모형 집전체.glb --스케치업 파일.skp --빈집 파일_빈집.skp --표지 그림.png
 금액은 아파트별 공사비 쪽과 같은 함수(tools/apt_pages.py 의 cost · data/repair-prices.json)를 그대로 부른다 — 여기서 새로 셈하지 않는다. 고객 견적은 쓰지 않는다.
 """
 import json, os, re, shutil, sys, glob
@@ -18,12 +18,14 @@ def main(a):
     if opt('--표지'): Image.open(opt('--표지')).convert('RGB').save(os.path.join(out, 'model.webp'), quality=80, method=6)
     if opt('--모형'): shutil.copy(opt('--모형'), os.path.join(out, 'model.glb'))
     if opt('--스케치업'): shutil.copy(opt('--스케치업'), os.path.join(out, S['세트']+'.skp'))
+    if opt('--빈집'): shutil.copy(opt('--빈집'), os.path.join(out, S['세트']+'_empty.skp'))
     K = S['미터_화소']; ox, oy = S['기준점_화소']; P = lambda q: [round((q[0]-ox)*K, 3), q[2], round(-(oy-q[1])*K, 3)]; xs = [v for w in S['벽'] for v in w[:2]]; ys = [v for w in S['벽'] for v in w[2:]]; c = P([(min(xs)+max(xs))/2, (min(ys)+max(ys))/2, 0]); D = (max(ys)-min(ys))*K
     shut = {r for o in S['개구부'] for r in o.get('촬영때뺌', [])}      # 그림에서는 문을 떼고 찍은 방 — 입체에는 문이 있으니 눈을 방 안으로 조금 들임
     eye = lambda v: [v['눈'][0]+(v['보는곳'][0]-v['눈'][0])*.2, v['눈'][1]+(v['보는곳'][1]-v['눈'][1])*.0, v['눈'][2]] if v['방'] in shut else v['눈']
     V = {'전체': [[round(c[0]-D*.45, 2), round(D*1.05, 2), round(c[2]+D*1.2, 2)], [c[0], 0, round(c[2]+.4, 2)], 40, 1], '위에서': [[c[0], round(D*1.72, 2), round(c[2]+.01, 3)], [c[0], 0, c[2]], 42, 1], **{v['방']: [P(eye(v)), P(v['보는곳']), 66 if v['방'] == '욕실' else 60] for v in S['촬영']}}
     top = max(r[2] for r in rows); li = lambda r, n='': f'<li{" class=off" if r[3] else ""}><span>{esc(r[0])}</span><i style="width:{max(2, round(r[2]/top*100))}%"></i><b>{man(r[2])}</b></li>'
     n1 = sum('욕실' not in q[0] for q in S['조명']); n2 = len(S['조명'])-n1; tbl = ''.join(f"<tr><td>{esc(f['종류'])}</td><td>{esc(f['제품'])}</td><td class=sz>{esc(f['규격'])}</td><td class=c>{'상담 때 선택' if f['색상미정'] else esc(f['색상'])}</td></tr>" for k, f in st['마감'].items() if k != '천장')+f'<tr><td>조명</td><td>매입등 {n1}개, 욕실등 {n2}개</td><td class=sz>천장에 묻는 등</td><td class=c>상담 때 선택</td></tr>'
+    kb = lambda f: f"{max(1, round(os.path.getsize(os.path.join(out, f))/1024))}킬로바이트"
     mb = lambda f: f"{os.path.getsize(os.path.join(out, f))/1e6:.1f}메가"
     h = A.head(url, f'{name} {tn}형 시안과 공사비 {man(base[1])} | 집지니', f'{name} {tn}형을 고친 모습, 돌려 보는 입체, 공종별 가견적, 자재 표, 스케치업 파일.', [], 2).replace('<meta name="theme-color"', '<meta name="robots" content="noindex,nofollow">\n<meta name="theme-color"', 1).replace(A.SITE+'og-cover.png', url+'living.webp').replace('</head>', '<link rel="stylesheet" href="../../assets/sian/sian.css?v=20261225">\n</head>')
     b = f"""<main class="ap si">
@@ -53,9 +55,9 @@ def main(a):
 </section>
 <section>
 <h2>스케치업 파일로 직접 고쳐 보세요</h2>
-<p class="p" style="margin-top:0">벽, 창, 문, 싱크대, 욕실 기구가 따로 묶여 있습니다. 치수는 밀리미터이고, 공종별로 켜고 끌 수 있습니다.</p>
-<div class="sdl"><a href="{S['세트']}.skp" download="{esc(S.get('파일이름', S['세트']))}_집지니시안.skp" onclick="gtag('event','skp_download',{{set:'{S['세트']}'}})">스케치업 파일 내려받기 ({mb(S['세트']+'.skp')})</a></div>
-<p class="note">스케치업 2021부터 쓰는 파일 형식(.skp)입니다.</p>
+<p class="p" style="margin-top:0">문, 창, 가구, 욕실 기구는 하나씩 컴포넌트로 놓았습니다. 눌러서 지우면 벽에는 구멍만 남고, 그 자리에 다른 문을 놓으면 됩니다. 치수는 밀리미터입니다.</p>
+<div class="sdl"><a href="{S['세트']}.skp" download="{esc(S.get('파일이름', S['세트']))}_집지니시안.skp" onclick="gtag('event','skp_download',{{set:'{S['세트']}'}})">도면 파일 내려받기 ({kb(S['세트']+'.skp')})</a><a href="{S['세트']}_empty.skp" download="{esc(S.get('파일이름', S['세트']))}_집지니시안_빈집.skp" onclick="gtag('event','skp_download',{{set:'{S['세트']}_empty'}})">문·창·가구 뺀 빈집 파일 ({kb(S['세트']+'_empty.skp')})</a></div>
+<p class="note"><span>스케치업 2021부터 쓰는 파일 형식(.skp)입니다.</span><span>자재 사진 없이 색만 넣은 도면입니다. 문·창·천장 높이는 평면도에 없어 기본값이고, 실측 전 치수입니다.</span></p>
 </section>
 <section class="end">
 <h2>우리 집 금액은 다릅니다</h2>

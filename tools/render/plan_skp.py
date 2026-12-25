@@ -154,6 +154,7 @@ def bath_kit(kind, W, D):
                 k.face([(*p, 130) for p in c], '도기', tg, g)
         elif kind == '변기': k.box('물통', 15, -190, 380, W-15, -2, 780, '도기', tg); k.prism('몸통', oval(W/2, -D/2-40, W/2-60, D/2-110), 1, 380, '도기', tg, 1.18); k.prism('덮개', oval(W/2, -D/2-90, W/2-12, D/2-94), 385, 415, '도기', tg)
         elif kind == '세면대': k.prism('다리', oval(W/2, -150, 90, 110), 1, 660, '도기', tg); k.prism('몸통', oval(W/2, -D/2, W/2-70, D/2-70), 660, 800, '도기', tg, 1.35); k.box('뒤 선반', 40, -110, 790, W-40, -2, 830, '도기', tg); k.box('수전', W/2-18, -90, 830, W/2+18, -20, 940, '스텐', tg)
+        elif kind == '샤워 칸막이': k.box('유리', 1, -19, 1, W-1, -11, 1950, '유리', tg); k.box('위 틀', 1, -25, 1950, W-1, -5, 1980, '스텐', tg)
         elif kind == '개수대': k.box('테두리', 1, -D+1, 1, W-1, -1, 8, '스텐', '주방 가구'); k.box('물통', W*.05, -D+40, 9, W*.62, -90, 11, '손잡이', '주방 가구'); k.box('수전', W*.33-15, -70, 9, W*.33+15, -30, 280, '스텐', '주방 가구')
         elif kind == '가열대':
             k.box('판', 1, -D+1, 1, W-1, -1, 10, '화구', '주방 가구')
@@ -177,8 +178,10 @@ def fixtures(P, walls):
                 o = 1-(i % 2); lap = min(A[o+2], C[o+2])-max(A[o], C[o])
                 if lap > 200 and 0 < abs(A[i]-C[j]) < px*3 and (A[2]-A[0])*(A[3]-A[1]) <= (C[2]-C[0])*(C[3]-C[1]): A[i] = C[j]
     for f in P['기구']:
+        if f['종류'] == '샤워 칸막이':
+            x0, y0, x1, y1 = f['_네모']; c_ = ((x0+x1)/2, (y0+y1)/2); k = f['뒤'] = '왼' if y1-y0 > x1-x0 else '위'; f['_네모'] = [c_[0]-15, y0, c_[0]+15, y1] if k == '왼' else [x0, c_[1]-15, x1, c_[1]+15]
         x0, y0, x1, y1 = f['_네모']; k = f['뒤']; W, D = (x1-x0, y1-y0) if k in ('위', '아래') else (y1-y0, x1-x0); q = 1 if f.get('크기') == '표준' else 10; W, D = int(W//q*q), int(D//q*q); n = F[k]; Y = (-n[0], -n[1]); X = (Y[1], -Y[0]); back = {'위': y1, '아래': y0, '왼': x0, '오른': x1}[k]; mid = (x0+x1)/2 if k in ('위', '아래') else (y0+y1)/2
-        c = (mid, back) if k in ('위', '아래') else (back, mid); org = [c[0]-X[0]*W/2, c[1]-X[1]*W/2]; h = 850 if f['종류'] == '하부장' else TALL.get(f['종류']); z = 850 if f['종류'] in ('개수대', '가열대') else 0; tag = '교체 가능_욕실 기구' if f['종류'] in ('변기', '세면대', '욕조') else '교체 가능_가구'
+        c = (mid, back) if k in ('위', '아래') else (back, mid); org = [c[0]-X[0]*W/2, c[1]-X[1]*W/2]; h = 850 if f['종류'] == '하부장' else TALL.get(f['종류']); z = 850 if f['종류'] in ('개수대', '가열대') else 0; tag = '교체 가능_욕실 기구' if f['종류'] in ('변기', '세면대', '욕조', '샤워 칸막이') else '교체 가능_가구'
         out.append({'종류': f['종류'], '방': f['방'], 'W': W, 'D': D, '이름': f"{f['종류']}_{W}×{D}"+(f'×{h}' if h else ''), '원점': (round(org[0]), round(org[1]), z), 'X': X, 'Y': Y, '태그': tag, '그림': cabinet(W, D, h, f['종류'] == '하부장') if h else bath_kit(f['종류'], W, D)})
     return out
 # ── 한 채 만들기
@@ -215,7 +218,7 @@ def build(P, out, full=True):
                                     x = s.intersection(o['구멍'])
                                     if x.is_empty or x.length < 5: continue
                                     d = sorted(math.dist(A, z) for z in (x.coords[0], x.coords[-1])); f = f.difference(box(d[0], o['lo'] if o['lo'] else -5, d[1], o['hi']))
-                                for z in polys(f): P3 = lambda w: (round(A[0]+(B[0]-A[0])*w[0]/le, 2), round(A[1]+(B[1]-A[1])*w[0]/le, 2), round(w[1], 1)); put(g, [([P3(w) for w in list(z.exterior.coords)[:-1]], [[P3(w) for w in list(h_.coords)[:-1]] for h_ in z.interiors])], '욕실타일' if r['갈래'] == '욕실' else '벽', None)
+                                for z in polys(f): P3 = lambda w: (A[0]+(B[0]-A[0])*w[0]/le, A[1]+(B[1]-A[1])*w[0]/le, w[1]); put(g, [([P3(w) for w in list(z.exterior.coords)[:-1]], [[P3(w) for w in list(h_.coords)[:-1]] for h_ in z.interiors])], '욕실타일' if r['갈래'] == '욕실' else '벽', None)
     for k, z in enumerate(P['칸'], 1):
         p = polys(set_precision(Polygon(z['다각형'][0]).buffer(0), 1))
         if not p or z['갈래'] == '세대밖': continue
@@ -280,12 +283,12 @@ def main(a):
         import plan_read; j = stem+'_평면.json'; argv, sys.argv = sys.argv, ['plan_read', a[0], j, *a[2:], '--겹침', stem+'_겹침.png']; c = plan_read.main(); sys.argv = argv
         if c: return c
         a = [j, out]
-    t = time.time(); P = json.load(open(a[0], encoding='utf-8')); emp = os.path.splitext(out)[0]+'_빈집.skp'; B = build(P, out); build(P, emp, False); R = check(P, out, emp, B); q = P['검사']; lim = 5
-    e = [abs(v) for v in (q.get('전용대비%_안목'), q.get('전용대비%_중심선')) if v is not None]; R['평면검사'] = {**q, '넓이판정': '통과' if (not e or min(e) <= lim) else '확인 필요', '넘은방': {k: v for k, v in q['방별오차%'].items() if abs(v) > lim}}; R['칸'] = [[z['갈래'], z['용도'], z['넓이']] for z in P['칸']]; R['미확인'] = P['미확인']; R['없음'] = P['없음']; R['걸린초'] = {'읽기': P.get('걸린초'), '스케치업': round(time.time()-t, 2)}
+    t = time.time(); P = json.load(open(a[0], encoding='utf-8')); emp = os.path.splitext(out)[0]+'_빈집.skp'; B = build(P, out); build(P, emp, False); R = check(P, out, emp, B); q = P['검사']
+    R['평면검사'] = q; R['칸'] = [[z['갈래'], z['용도'], z['넓이']] for z in P['칸']]; R['미확인'] = P['미확인']; R['없음'] = P['없음']; R['걸린초'] = {'읽기': P.get('걸린초'), '스케치업': round(time.time()-t, 2)}
     json.dump(R, open(os.path.splitext(out)[0]+'_검사.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     for r in R['대조']:
         if not r['맞음']: print('[다름]', r)
-    print('[평면→스케치업]', P['단지'], P['평형'], R['판정'], '· 넓이', R['평면검사']['넓이판정'], '· 컴포넌트', len(B['놓음']), '개/정의', len(B['정의']), '·', R['종류별_개수'], '· 위반', R['위반'][:4], '· 확인할 자리', R['확인할 자리'], '·', R['걸린초']); return 0 if R['판정'] == '통과' else 2
+    print('[평면→스케치업]', P['단지'], P['평형'], R['판정'], '· 넓이', q['방넓이판정'], '· 컴포넌트', len(B['놓음']), '개/정의', len(B['정의']), '·', R['종류별_개수'], '· 위반', R['위반'][:4], '· 확인할 자리', R['확인할 자리'], '·', R['걸린초']); return 0 if R['판정'] == '통과' else 2
 if __name__ == '__main__':
     for s in (sys.stdout, sys.stderr): s.reconfigure(encoding='utf-8', errors='replace')
     if len(sys.argv) < 3: print(__doc__); sys.exit(1)
