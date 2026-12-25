@@ -57,7 +57,7 @@ def main(a):
 <h2>스케치업 파일로 직접 고쳐 보세요</h2>
 <p class="p" style="margin-top:0">문, 창, 가구, 욕실 기구는 하나씩 컴포넌트로 놓았습니다. 눌러서 지우면 벽에는 구멍만 남고, 그 자리에 다른 문을 놓으면 됩니다. 치수는 밀리미터입니다.</p>
 <div class="sdl"><a href="{S['세트']}.skp" download="{esc(S.get('파일이름', S['세트']))}_집지니시안.skp" onclick="gtag('event','skp_download',{{set:'{S['세트']}'}})">도면 파일 내려받기 ({kb(S['세트']+'.skp')})</a><a href="{S['세트']}_empty.skp" download="{esc(S.get('파일이름', S['세트']))}_집지니시안_빈집.skp" onclick="gtag('event','skp_download',{{set:'{S['세트']}_empty'}})">문·창·가구 뺀 빈집 파일 ({kb(S['세트']+'_empty.skp')})</a></div>
-<p class="note"><span>스케치업 2021부터 쓰는 파일 형식(.skp)입니다.</span><span>자재 사진 없이 색만 넣은 도면입니다. 문·창·천장 높이는 평면도에 없어 기본값이고, 실측 전 치수입니다.</span></p>
+<p class="note"><span>스케치업 2021부터 쓰는 파일 형식(.skp)입니다.</span><span>자재 사진 없이 색만 넣은 도면입니다. 문 폭과 문·창·천장 높이는 평면도로 알 수 없어 표준값을 넣었습니다. 실측 전 치수입니다.</span></p>
 </section>
 <section class="end">
 <h2>우리 집 금액은 다릅니다</h2>
