@@ -717,6 +717,14 @@ $("calTbl").addEventListener("click",e=>{
   const c=e.target.closest("[data-b]"); if(c){ const b=B.bookings.find(x=>x.id===c.dataset.b); if(b) openBooking(b); return; }
   const f=e.target.closest("td.free"); if(f) prefill(f.dataset.room,new Date(Number(f.dataset.day)));
 });
+// 박(밤) 기준 점유 판정 — admin_rates(요금·재고 화면)와 동일. 체크아웃 당일은 미점유, 대실은 당일만.
+function occNight(b,dayMs){
+  const s=new Date(b.start_at); s.setHours(0,0,0,0);
+  const e=new Date(b.end_at);   e.setHours(0,0,0,0);
+  const sd=s.getTime(), ed=e.getTime();
+  if(b.stay_type==="dayuse") return sd===dayMs;
+  return sd<=dayMs && dayMs<ed;
+}
 // 월 달력(날짜 격자) — 같은 B.bookings 데이터로 그날 예약 건수·점유를 보여 준다
 function drawCalMonth(){
   const base=new Date(); base.setHours(0,0,0,0); base.setDate(1); base.setMonth(base.getMonth()+CALMONTH);
@@ -731,7 +739,7 @@ function drawCalMonth(){
     const d0=new Date(d); d0.setHours(0,0,0,0); const d1=new Date(d0); d1.setDate(d1.getDate()+1);
     const inMonth=d.getMonth()===mo, dow=d.getDay();
     const occ=B.bookings.filter(b=>["booked","checked_in","checked_out"].includes(b.status)
-      &&new Date(b.start_at)<d1&&new Date(b.end_at)>d0);
+      &&occNight(b,d0.getTime()));
     const live=occ.filter(b=>b.status!=="checked_out");
     const occRooms=new Set(live.map(b=>b.unit_id)).size;
     if(inMonth) cnt+=live.length;
@@ -770,7 +778,7 @@ function drawInv(){
       const d0=new Date(d); d0.setHours(0,0,0,0); const d1=new Date(d0); d1.setDate(d1.getDate()+1);
       let sold=0;
       rooms.forEach(r=>{ const busy=B.bookings.some(b=>b.unit_id===r.unit_id&&(b.status==="booked"||b.status==="checked_in")
-        &&new Date(b.start_at)<d1&&new Date(b.end_at)>d0); if(busy) sold++; });
+        &&occNight(b,d0.getTime())); if(busy) sold++; });
       const rem=total-sold, cls=rem<=0?"full":rem<=lowAt?"low":"";
       h+=`<td><span class="iv ${cls}">${rem<=0?"완료":rem}</span></td>`;
     });
