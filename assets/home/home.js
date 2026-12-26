@@ -1,5 +1,5 @@
 /* 집지니 첫 화면 — 지도가 메인 (2026-11-12)
-   자료: data/apt/index.json(구역·숫자), data/apt/<구역>.json(단지), data/plans/<단지>.json(집지니가 다시 그린 도면), data/plans/opened.json(날마다 열린 수) */
+   자료: data/apt/index.json(구역·숫자), data/apt/<구역>.json(단지), assets/plan_api.js(집지니가 다시 그린 도면), data/plans/opened.json(날마다 열린 수) */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var num = function (v) { return Number(v).toLocaleString('ko-KR'); };
@@ -25,7 +25,7 @@
   }
   // 방 좌표와 벽 그림의 자리 맞춤이 평면마다 달라, 그린 뒤 벽 크기에 맞춰 화면 틀을 다시 잡는다
   function fit(el) { var v = el && el.querySelector('svg'), w = v && v.querySelector('.wall'); if (!w) return; try { var b = w.getBBox(), m = Math.max(b.width, b.height) * 0.04; v.setAttribute('viewBox', [b.x - m, b.y - m, b.width + 2 * m, b.height + 2 * m].map(function (x) { return x.toFixed(1); }).join(' ')); } catch (e) {} }
-  function getPlan(c) { return fetch('data/plans/' + c + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+  function getPlan(c) { return JJPlans.view(c, { i: 0 }); }
 
   /* ── 숫자 ── */
   fetch('data/apt/index.json').then(function (r) { return r.json(); }).then(function (d) {
@@ -160,8 +160,8 @@
     if (x.s === 2) {
       go.textContent = '이 도면으로 꾸미기'; go.href = 'cad.html?apt=' + encodeURIComponent(x.c) + '&n=' + encodeURIComponent(x.n);
       $('cardPv').innerHTML = '<p class="none">도면을 불러오는 중</p>'; $('cardM').textContent = '';
-      getPlan(x.c).then(function (d) { if (OPEN !== x.c) return; var t = d.평형[0], s = t.plan.sum || {};
-        $('cardPv').innerHTML = planSVG(t.plan); fit($('cardPv'));
+      getPlan(x.c).then(function (d) { if (OPEN !== x.c) return; var t = d.평형[0], s = t.sum || {};
+        $('cardPv').innerHTML = planSVG(d.plan); fit($('cardPv'));
         $('cardM').textContent = '평형 ' + d.평형.map(function (q) { return q.이름; }).join(' · ') + ' · 전용 ' + (t.전용 || '') + '㎡ · 방 ' + (s.방 || '-') + ' · 욕실 ' + (s.욕실 || '-') + ' · 원본 대조 ' + t.점수 + '점';
       }).catch(function () { $('cardPv').innerHTML = '<p class="none">도면을 불러오지 못했습니다</p>'; });
     } else {
@@ -190,7 +190,7 @@
   document.addEventListener('click', function (e) { if (!$('find').contains(e.target)) $('hits').hidden = true; });
 
   /* ── 기능 그림: 보일 때 움직인다 ── */
-  getPlan('A10025531').then(function (d) { ['planVis'].forEach(function (id) { var e = $(id); if (!e) return; e.innerHTML = planSVG(d.평형[0].plan, 'psvg'); fit(e); see(e); }); }).catch(function () {});
+  getPlan('A10025531').then(function (d) { ['planVis'].forEach(function (id) { var e = $(id); if (!e) return; e.innerHTML = planSVG(d.plan, 'psvg'); fit(e); see(e); }); }).catch(function () {});
   /* 화면 사진 넘김(작동 모습) */
   [].forEach.call(document.querySelectorAll('.slides'), function (b) { var im = b.querySelectorAll('img'), c = b.querySelector('.sc'), k = 0; if (!im.length) return;
     var show = function () { [].forEach.call(im, function (x, j) { x.classList.toggle('on', j === k); }); if (c) c.textContent = im[k].dataset.c || ''; };

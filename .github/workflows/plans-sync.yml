@@ -1,0 +1,17 @@
+# 2026-12-26 평형 자료를 슈퍼베이스 비공개 표에 맞춘다. 새 평형이 공개되면 바로, 빠진 것이 있을까 하루 한 번 더. 열쇠 없이 깃허브 신분증(OIDC)으로 확인받는다.
+name: plans-sync
+on:
+  push:
+    branches: [main]
+    paths: ["data/plans/A*.json", "tools/plans_sync.py", ".github/workflows/plans-sync.yml"]
+  schedule: [{cron: "13 20 * * *"}]   # 한국 05:13
+  workflow_dispatch:
+permissions: {contents: read, id-token: write}
+concurrency: {group: plans-sync, cancel-in-progress: false}
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/plans_sync.py

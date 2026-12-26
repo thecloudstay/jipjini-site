@@ -6,7 +6,7 @@
   // 단계별 계측(구글 애널리틱스 이벤트): 찾기 입력 → 단지 고름 → 공종 켜고 끔 → 직접/맡기기 누름. 같은 단계는 한 번 방문에 한 번만 센다(단지 고름·누름은 매번)
   var SENT = {};
   function ev(name, once, extra) { try { if (once && SENT[name]) return; SENT[name] = 1; var o = { page_kind: PG }; if (extra) for (var k in extra) o[k] = extra[k]; if (typeof gtag === 'function') gtag('event', name, o); } catch (e) {} }
-  var LIST = [], PR = null, CUR = null, TI = 0, OFF = { '샷시': 1, '베란다': 1, '필름': 1 }, SEL = -1, HIT = [];
+  var LIST = [], PR = null, CUR = null, WANT = 0, TI = 0, OFF = { '샷시': 1, '베란다': 1, '필름': 1 }, SEL = -1, HIT = [];
   var ORDER = ['철거·준비', '샷시', '설비', '전기·조명', '목공', '욕실·타일', '도장', '필름', '도배', '바닥', '주방', '문·현관', '베란다'];
   var man = function (w) { var m = Math.round(w / 10000); return m >= 10000 ? Math.floor(m / 10000) + '억 ' + (m % 10000 ? (m % 10000).toLocaleString('ko-KR') + '만 원' : '원') : m.toLocaleString('ko-KR') + '만 원'; };
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -48,18 +48,19 @@
   }
 
   function show(code, example) {
-    fetch(BASE + 'data/plans/' + code + '.json').then(function (r) { return r.json(); }).then(function (d) {
-      CUR = d; CUR.c = code; TI = 0; var best = -1;
-      d['평형'].forEach(function (t, i) { var e = Number(t['전용']) || 0; if (best < 0 || Math.abs(e - 84) < Math.abs((Number(d['평형'][best]['전용']) || 0) - 84)) best = i; }); TI = Math.max(0, best);
+    var mine = ++WANT;
+    JJPlans.view(code, { near: 84 }).then(function (d) {   // 전용 84㎡에 가장 가까운 평형 그림과 평형 이름들
+      if (mine !== WANT) return; CUR = { c: code, '단지': d['단지'], '평형': d['평형'], '그림': {} }; TI = d.i; CUR['그림'][TI] = d.plan;
       var row = LIST.filter(function (x) { return x[0] === code; })[0] || [];
       $('rtag').hidden = !example; $('rname').textContent = d['단지']; $('rsub').textContent = [row[2], row[3], row[4] ? row[4] + '년' : ''].filter(Boolean).join(' · ');
       pick(); if (!example) $('res').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }).catch(function () { $('rname').textContent = '도면을 불러오지 못했습니다'; });
+    }).catch(function () { if (mine === WANT) $('rname').textContent = '도면을 불러오지 못했습니다'; });
   }
   function pick() {
-    var t = CUR['평형'][TI], p = t.plan, s = p.sum || {};
+    var t = CUR['평형'][TI], p = CUR['그림'][TI], s = t.sum || {}, cur = CUR, ti = TI;
     $('types').innerHTML = CUR['평형'].length > 1 ? CUR['평형'].map(function (x, i) { return '<button type="button" data-i="' + i + '" class="' + (i === TI ? 'is-on' : '') + '">' + esc(x['이름']) + ' · 전용 ' + (Number(x['전용']) || 0).toFixed(0) + '㎡</button>'; }).join('') : '';
-    drawPlan(p);
+    if (p) drawPlan(p);
+    else { $('plan').innerHTML = ''; JJPlans.view(cur.c, { i: ti }).then(function (d) { cur['그림'][ti] = d.plan; if (CUR === cur && TI === ti) drawPlan(d.plan); }).catch(function () { if (CUR === cur && TI === ti) $('plan').textContent = '도면을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; }); }
     $('pcap').innerHTML = '<span>평형 <b>' + esc(t['이름']) + '</b></span><span>전용 <b>' + (Number(t['전용']) || 0).toFixed(1) + '㎡</b></span><span>방 <b>' + (s['방'] || 0) + '</b> · 욕실 <b>' + (s['욕실'] || 0) + '</b> · 발코니 <b>' + (s['발코니'] || 0) + '</b></span>';
     var q = '?apt=' + encodeURIComponent(CUR.c) + '&n=' + encodeURIComponent(CUR['단지']);
     $('a1').href = BASE + 'cad.html' + q; $('a2').href = BASE + 'req/' + q;

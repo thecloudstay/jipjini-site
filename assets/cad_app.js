@@ -136,21 +136,21 @@
   }
 
   // ───── 단지 평면으로 시작 (우리 아파트 찾기에서 넘어옴: cad.html?apt=단지코드&n=단지이름) ─────
-  //   data/plans/<단지코드>.json = { 단지, 평형: [{ 이름, 전용, plan }] } — plan 은 집지니가 다시 그린 도면(방 다각형)이고 원본 그림은 들어 있지 않다.
+  //   2026-12-26 assets/plan_api.js — 처음에는 평형 이름만 받고, 「이 평면 열기」를 누른 평형 하나만 편집용으로 받는다(집지니가 다시 그린 도면이고 원본 그림은 들어 있지 않다).
   function aptInit() {
     var m = /[?&]apt=([A-Za-z0-9]+)/.exec(root.location.search), box = $('cadApt'); if (!m || !box) return;
     var nm = ''; try { nm = decodeURIComponent((/[?&]n=([^&]+)/.exec(root.location.search) || [])[1] || ''); } catch (e) {}
     var none = function () { box.hidden = false; box.innerHTML = '<h3>' + esc(nm || '고르신 단지') + '</h3><p>이 단지 평면은 아직 준비 중입니다. 아래에 평면도 그림을 올리시면 바로 시작할 수 있습니다. 그림이 없으면 전용면적만 적고 예시 평면으로 시작하셔도 됩니다.</p>'; };
-    root.fetch('data/plans/' + m[1] + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+    root.JJPlans.list(m[1]).then(function (j) {
       if (!j || !j.평형 || !j.평형.length) return none();
       box.hidden = false;
       box.innerHTML = '<h3>' + esc(j.단지 || nm) + '</h3><p>집지니가 다시 그려 둔 평면입니다. 우리 집 평형을 고르면 바로 열립니다. 실제 집과 다른 곳은 열린 뒤에 고칠 수 있습니다.</p>' +
         '<table><thead><tr><th>평형</th><th>전용면적</th><th>방 · 욕실</th><th></th></tr></thead><tbody>' + j.평형.map(function (t, i) {
-          var rs = (t.plan && t.plan.rooms) || [], c = function (k) { return rs.filter(function (q) { return q.kind === k; }).length; };
-          return '<tr><td>' + esc(t.이름) + '</td><td>' + (t.전용 ? esc(t.전용) + '㎡' : '–') + '</td><td>방 ' + (c('방') + c('안방')) + ' · 욕실 ' + c('욕실') + '</td><td><button type="button" class="cbtn dark" data-i="' + i + '">이 평면 열기</button>' + (t.plan && t.plan.그림 ? ' <a class="cbtn" href="data/cad/' + encodeURIComponent(m[1] + '_' + t.이름) + '.dwg" download="' + esc((j.단지 || m[1]) + '_' + t.이름) + '.dwg" title="오토캐드 고유 형식(2018 판) — 벽·문·창·방이 층과 기호로 나뉘어 있습니다">오토캐드 파일</a> <a class="cbtn" href="data/cad/' + encodeURIComponent(m[1] + '_' + t.이름) + '.dxf" download="' + esc((j.단지 || m[1]) + '_' + t.이름) + '.dxf" title="어느 캐드 프로그램에서나 열리는 교환용 파일">교환 파일</a>' : '') + '</td></tr>';
+          return '<tr><td>' + esc(t.이름) + '</td><td>' + (t.전용 ? esc(t.전용) + '㎡' : '–') + '</td><td>방 ' + t.방 + ' · 욕실 ' + t.욕실 + '</td><td><button type="button" class="cbtn dark" data-i="' + i + '">이 평면 열기</button>' + ' <a class="cbtn" href="data/cad/' + encodeURIComponent(m[1] + '_' + t.이름) + '.dwg" download="' + esc((j.단지 || m[1]) + '_' + t.이름) + '.dwg" title="오토캐드 고유 형식(2018 판) — 벽·문·창·방이 층과 기호로 나뉘어 있습니다">오토캐드 파일</a> <a class="cbtn" href="data/cad/' + encodeURIComponent(m[1] + '_' + t.이름) + '.dxf" download="' + esc((j.단지 || m[1]) + '_' + t.이름) + '.dxf" title="어느 캐드 프로그램에서나 열리는 교환용 파일">교환 파일</a>' + '</td></tr>';
         }).join('') + '</tbody></table>';
-      box.addEventListener('click', function (e) { var dl = e.target.closest('a[href^="data/cad/"]'); if (dl) { e.preventDefault(); gateDl(dl); return; } var b = e.target.closest('button[data-i]'); if (!b) return; var t = j.평형[+b.getAttribute('data-i')]; if (!t || !t.plan) return;
-        ev('cad_apt_open'); if (t.전용) $('cadM2').value = t.전용; S.pending = t.plan; go(2); $('cadWait').hidden = true; $('cadFail').hidden = true; showResult({ 글자: { 방이름: 1 } }); });
+      box.addEventListener('click', function (e) { var dl = e.target.closest('a[href^="data/cad/"]'); if (dl) { e.preventDefault(); gateDl(dl); return; } var b = e.target.closest('button[data-i]'); if (!b) return; var i = +b.getAttribute('data-i'), t = j.평형[i]; if (!t || b.disabled) return;
+        ev('cad_apt_open'); b.disabled = true;
+        root.JJPlans.cad(m[1], i).then(function (plan) { b.disabled = false; if (t.전용) $('cadM2').value = t.전용; S.pending = plan; go(2); $('cadWait').hidden = true; $('cadFail').hidden = true; showResult({ 글자: { 방이름: 1 } }); }, function () { b.disabled = false; toast('평면을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }); });
     }).catch(none);
   }
 
