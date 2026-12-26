@@ -31,4 +31,5 @@ jobs:
           git config user.name "jipjini-bot"; git config user.email "thecloudstay@gmail.com"
           git add -A apt data/acb/leak.json data/apt/find.json data/apt-costs.json data/apt-costs.csv sitemap.xml tools/indexnow_state.json tools/sitemap_state.json
           git commit -m "아파트별 공사비 쪽 다시 만듦" || echo "바뀐 것 없음"
-          git pull --rebase -q && git push
+          for i in 1 2 3 4; do git pull --rebase -q && git push && exit 0; sleep 10; done   # 그사이 다른 올리기가 끼면 다시 (2026-12-26 한 번 버려졌음)
+          exit 1
