@@ -138,6 +138,9 @@ def export(plan, out_path, title=''):
     msp.add_linear_dim(base=(-900, 0), p1=(0, 0), p2=(0, H), angle=90, dimstyle='EZDXF', dxfattribs={'layer': 'A-ANNO-DIMS'}).render()
     if title: msp.add_mtext(kor(title, True), dxfattribs={'layer': 'A-AREA-IDEN', 'char_height': 300, 'insert': (0, -900)})
     doc.saveas(out_path)
+    b = open(out_path, 'rb').read()   # 파일 속성에 남는 도구 이름 대신 만든이를 적는다(치수 양식 이름도 같이 바뀐다)
+    for x, y in ((b'EZDXF', b'JIPJINI'), (b'ezdxf', '집지니'.encode())): b = b.replace(x, y)
+    open(out_path, 'wb').write(b)
     return cnt
 
 if __name__ == '__main__':

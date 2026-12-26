@@ -16,6 +16,18 @@
   var COL = { 철거: '#b4232a', 창호: '#1f6f8b', 설비: '#0e7490', 전기: '#b45309', 목공: '#7c4a1e', 타일: '#4d7c0f', 도장: '#6d28d9', 도배: '#9d3f7a', 바닥: '#8a6a12', 가구: '#334155' };
   var ORDER = ['철거', '창호', '설비', '전기', '목공', '타일', '도장', '도배', '바닥', '가구'];   // 공사 순서
 
+  // 문 폭은 그림에서 재지 않는다(2026-12-26): 원본 평면은 문을 축척과 상관없이 같은 화소 크기(23~30화소)로 그려, 재면 가운데값 513mm 가 나와 실제보다 좁았다(tools/naver_rules.md).
+  //   캐드 파일(assets/cad_io.js · tools/plan_cad.py)과 같은 표준 폭을 쓴다. 사람이 적은 폭(wmm)이 있으면 그것이 먼저.
+  var STD_DOOR = { 욕실: 0.75, 현관: 1.0, 드레스룸: 0.8, 피트: 0.6, 다용도: 0.8 };
+  function inside(x, y, p) { var c = false, n = p.length; for (var i = 0; i < n; i++) { var a = p[i], b = p[(i + 1) % n]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+  function doorWidth(d, rs) {
+    if (Number(d.wmm) > 0) return Number(d.wmm) / 1000;
+    if (d.현관) return STD_DOOR.현관;
+    var lx = d.cx == null ? 0 : d.cx - d.x1, ly = d.cx == null ? 0 : d.cy - d.y1, x = d.x1 + (d.x2 - d.x1 + lx) * 0.35, y = d.y1 + (d.y2 - d.y1 + ly) * 0.35;   // 문이 열려 들어가는 공간
+    var r = rs.filter(function (q) { return inside(x, y, q.pts); })[0];
+    return (r && STD_DOOR[r.kind]) || 0.9;
+  }
+
   function calc(plan, ceilMm) {
     var mm = Number(plan && plan.mmpp) || 0, H = (Number(ceilMm) || 2300) / 1000, rs = [], i, j;
     ((plan && plan.rooms) || []).forEach(function (m) { if (!m.pts || m.pts.length < 3) return; rs.push({ i: rs.length, name: m.name || '공간', kind: KIND(m), pts: m.pts, a0: Number(m.area) || 0 }); });
@@ -23,11 +35,18 @@
     var near = Math.max(14, mm ? 450 / mm : 14);
     // 창은 가장 가까운 공간 하나에, 문은 가까운 공간 모두에 붙인다(문은 두 공간 사이에 있다)
     var seenW = [], winSrc = ((plan && plan.창) || []).filter(function (w) { var mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2, wp = Math.max(Math.abs(w.x2 - w.x1), Math.abs(w.y2 - w.y1)); for (var q = 0; q < seenW.length; q++) if (Math.hypot(seenW[q][0] - mx, seenW[q][1] - my) < Math.max(12, wp * 0.35)) return false; seenW.push([mx, my]); return true; });   // 같은 창이 겹쳐 두 번 읽힌 것은 하나로
+    // 문틀 띠가 창으로도 읽힌 것과 방과 방 사이 틈은 창에서 뺀다(2026-12-26, 캐드 파일 tools/plan_cad.py outer_sash 와 같은 기준: 한쪽이 바깥이거나 발코니·실외기실). 사람이 폭을 적은 창은 그대로
+    var dMid = ((plan && plan.문) || []).map(function (d) { return [(d.x1 + d.x2) / 2, (d.y1 + d.y2) / 2]; }), off = mm ? 600 / mm : 0;
+    var sideK = function (x, y) { for (var q = 0; q < rs.length; q++) if (inside(x, y, rs[q].pts)) return rs[q].kind || '?'; return ''; };
+    winSrc = winSrc.filter(function (w) { if (Number(w.w_m) > 0) return true; var mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2, hz = Math.abs(w.x2 - w.x1) >= Math.abs(w.y2 - w.y1);
+      if (dMid.some(function (m) { return Math.hypot(m[0] - mx, m[1] - my) < 16; })) return false;
+      if (!off) return true; var a = hz ? sideK(mx, my - off) : sideK(mx - off, my), b = hz ? sideK(mx, my + off) : sideK(mx + off, my);
+      return !a || !b || /발코니|실외기실/.test(a + b); });
     var wins = winSrc.map(function (w, wi) { var mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2, wpx = Math.max(Math.abs(w.x2 - w.x1), Math.abs(w.y2 - w.y1)), wm = Number(w.w_m) > 0 ? Number(w.w_m) : (mm ? wpx * mm / 1000 : 1.5), best = -1, bd = 1e12;
       rs.forEach(function (r) { var d = polyDist(mx, my, r.pts); if (d < bd) { bd = d; best = r.i; } }); if (best < 0 || bd > near * 2.5) best = -1;
       var out = best >= 0 && rs[best].kind === '발코니', h = Number(w.h_mm) > 300 ? Number(w.h_mm) / 1000 : (out ? 2.1 : 1.2), o = { w: Math.max(0.3, Math.min(6, wm)), h: h, r: best }; if (best >= 0) rs[best].wins.push(o); return o; });
-    var doors = ((plan && plan.문) || []).map(function (d) { var mx = (d.x1 + d.x2) / 2, my = (d.y1 + d.y2) / 2, wpx = Math.hypot(d.x2 - d.x1, d.y2 - d.y1), wm = mm ? wpx * mm / 1000 : 0.9; if (wm < 0.5 || wm > 1.6) wm = 0.9;
-      var o = { w: wm, h: 2.1, rr: [] }; rs.forEach(function (r) { if (polyDist(mx, my, r.pts) <= near) { r.doors.push(o); o.rr.push(r.i); } }); return o; });
+    var doors = ((plan && plan.문) || []).map(function (d) { var mx = (d.x1 + d.x2) / 2, my = (d.y1 + d.y2) / 2;
+      var o = { w: doorWidth(d, rs), h: 2.1, rr: [] }; rs.forEach(function (r) { if (polyDist(mx, my, r.pts) <= near) { r.doors.push(o); o.rr.push(r.i); } }); return o; });
     rs.forEach(function (r) { r.winW = 0; r.winA = 0; r.wins.forEach(function (o) { r.winW += o.w; r.winA += o.w * o.h; }); r.doorW = 0; r.doorA = 0; r.doors.forEach(function (o) { r.doorW += o.w; r.doorA += o.w * o.h; });
       r.wallG = r.P * H; r.wallN = Math.max(0, r.wallG - r.winA - r.doorA); });
     var sel = function (f) { return rs.filter(f); }, sum = function (L, k) { return L.reduce(function (s, r) { return s + r[k]; }, 0); }, ids = function (L) { return L.map(function (r) { return r.i; }); };
@@ -104,7 +123,7 @@
     var base = dry.reduce(function (s, r) { return s + Math.max(0, r.P - r.doorW); }, 0);
     P.바닥 = [
       L('바닥재(마루·장판) 면적', R1(flrA), '㎡', nm(dry) + ' · ' + R1(flrA / 3.3058) + '평', ids(dry)),
-      L('걸레받이', R1(base), 'm', '둘레 − 문 폭 (거실·방·주방)', ids(dry)),
+      L('걸레받이', R1(base), 'm', '둘레 − 문 폭 (거실·방·주방, 문 폭은 표준값: 방 900 · 욕실 750 · 현관 1,000mm)', ids(dry)),
       L('문턱 정리', allDoorN, '곳', '문마다 한 곳', [])];
     // ── 가구
     P.가구 = [

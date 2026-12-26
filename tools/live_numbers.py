@@ -10,7 +10,7 @@ import json, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = ['index.html', 'about.html', 'data.html', 'ir/index.html', 'classic.html']
 J = lambda *p: json.load(open(os.path.join(ROOT, 'data', *p), encoding='utf-8'))
-SAMPLE = ('A44083704', '105A')   # 견본 평형 하나 — 자료 판매 쪽과 카탈로그가 같이 쓴다
+SAMPLE = ('A14280502', '105D')   # 견본 평형 하나 — 자료 판매 쪽과 카탈로그가 같이 쓴다
 day = lambda s: '%d월 %d일' % (int(s[5:7]), int(s[8:10]))
 
 
@@ -19,7 +19,7 @@ def sample():
     q = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools', 'catalog_count.js'), *SAMPLE], capture_output=True, text=True, check=True).stdout)
     loc = next(r[2] + ' ' + r[3] for r in J('apt', 'find.json') if r[0] == SAMPLE[0])
     name = d['단지']; dong = loc.split()[-1]
-    return (name[len(dong):].strip() if name.startswith(dong) else name), loc, t, q
+    return (name[len(dong):].strip() if name.startswith(dong + ' ') else name), loc, t, q
 
 
 def sample_html():
@@ -37,7 +37,7 @@ def sample_html():
 {rows}
         </tbody>
         <tfoot><tr><td>실내 합계</td><td>{A:.1f}</td><td>{W:.1f}</td><td>{B:.1f}</td></tr></tfoot>
-        <caption>벽 면적은 천장 높이 2.3m에서 문·창을 뺀 값입니다. 발코니 {len(bal)}곳, 창 {q['창']}개, 문 {q['문']}개가 자료에 함께 들어 있습니다. 도면 축척은 전용면적에 맞춰 잡은 값이라, 자재를 주문하기 전에는 현장에서 재야 합니다.</caption>
+        <caption>벽 면적은 천장 높이 2.3m에서 문·창을 뺀 값입니다. 문 폭은 표준값(방 900㎜, 욕실 750㎜)입니다. 발코니 {len(bal)}곳, 창 {q['창']}개, 문 {q['문']}개가 자료에 함께 들어 있습니다. 도면 축척은 전용면적에 맞춰 잡은 값이라, 자재를 주문하기 전에는 현장에서 재야 합니다.</caption>
       </table></div><!--/SAMPLE-->"""
 
 
