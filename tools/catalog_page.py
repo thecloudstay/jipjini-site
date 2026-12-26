@@ -6,7 +6,8 @@
 import argparse, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import live_numbers as LN
-from apt_pages import plan_svg, esc
+from apt_pages import plan_svg, plan_alt, esc
+import plan_img
 NOW, CONV, MAKE, TRY, NOT = '지금 제공', '주문 뒤 변환', '주문 뒤 제작', '시험 제공', '준비 중'
 
 
@@ -17,8 +18,8 @@ def table(head, rows, cls='', right=()):
         ''.join('<tr>' + ''.join(f'<td{c(i)} data-h="{re.sub("<[^>]+>", "", head[i])}">{v}</td>' for i, v in enumerate(r)) + '</tr>' for r in rows)))
 
 
-def plan(p):
-    """도면 그림 — 방 이름을 벽에서 가장 먼 자리에 놓는다(단지 쪽 그림은 꼭짓점 평균이라 좁은 발코니에서 벽과 겹쳤다)"""
+def plan(p, name, tn):
+    """도면 그림(좌표가 남지 않게 그림으로 굽는다) — 방 이름을 벽에서 가장 먼 자리에 놓는다(단지 쪽 그림은 꼭짓점 평균이라 좁은 발코니에서 벽과 겹쳤다)"""
     s = re.sub(r'<text.*?</text>', '', plan_svg(p)); w = float(re.search(r'viewBox="\S+ \S+ (\S+)', s).group(1)); fs = w / 25; o = ''
     def dist(x, y, P):
         ins, best = False, 1e9
@@ -35,7 +36,7 @@ def plan(p):
         two = all(dist(x + u, y + v, r['pts']) > 0 for u, v in ((0, -fs * 1.3), (0, fs * 1.3), (-fs * 1.2, 0), (fs * 1.2, 0)))   # 좁은 칸은 이름만(넓이는 표에 있음)
         o += f'<text x="{x}" y="{y - 1 if two else y + fs * .35:.0f}" text-anchor="middle" font-size="{fs:.1f}" font-weight="600" fill="#1C1F1B">{esc(r["name"])}</text>'
         if two: o += f'<text x="{x}" y="{y + fs * .95:.0f}" text-anchor="middle" font-size="{fs * .82:.1f}" fill="#4E534B">{r["area"]:.1f}㎡</text>'
-    return s.replace('</svg>', o + '</svg>')
+    return plan_img.inline(s.replace('</svg>', o + '</svg>'), plan_alt(name, tn, p.get('sum') or {}, p['rooms']), maxw=1600, maxh=1400)
 
 
 def bars(rows, unit):
@@ -98,7 +99,7 @@ def build():
 <section class="p">
   <h2>3. 견본 한 평형</h2>
   <p>{esc(loc)} {esc(name)} {esc(t['이름'])}, 전용 {t['전용']}㎡. 도면과 표는 같은 자료입니다.</p>
-  <figure>{plan(t['plan'])}<figcaption>그림 1. 집지니가 다시 그린 도면. 원본 평면 그림은 제공하지 않으며, 다시 그린 도면과 계산값을 드립니다.</figcaption></figure>
+  <figure>{plan(t['plan'], name, t['이름'])}<figcaption>그림 1. 집지니가 다시 그린 도면. 원본 평면 그림은 제공하지 않으며, 다시 그린 도면과 계산값을 드립니다.</figcaption></figure>
 </section>
 <section class="p flow">
   <h3>방별 물량표</h3>
@@ -217,7 +218,7 @@ td b{font-weight:600}td small{font-size:13px;color:#6B7067}
 .bars{font-size:14.5px}.bars th{font-weight:400;text-align:left;white-space:nowrap;width:92px;padding:7px 0}.bars td{padding:7px 0}
 .bars .b{padding:0 12px}.bars i{display:block;height:9px;background:#1C1F1B}
 .bars .r{text-align:right;width:52px}.bars .q{color:#6B7067;width:54px}
-figure{margin-top:22px}figure svg{width:100%;max-height:640px;display:block}
+figure{margin-top:22px}figure img{width:100%;height:auto;max-height:640px;object-fit:contain;display:block}
 figcaption{font-size:14px;color:#6B7067;margin-top:14px}
 footer{max-width:960px;margin:40px auto 0;padding:20px 24px 48px;border-top:1px solid #DCDFD8;font-size:14px;color:#6B7067}
 @media screen and (max-width:720px){
@@ -242,7 +243,7 @@ footer{max-width:960px;margin:40px auto 0;padding:20px 24px 48px;border-top:1px 
  h1{font-size:22pt;margin:8px 0 14px}h2{font-size:16pt;break-after:avoid}h3{font-size:12pt;margin-top:24px;break-after:avoid}h2.gap{margin-top:40px}
  .lead{font-size:11.5pt}table{font-size:9.6pt;line-height:1.6}.tw thead th{font-size:9pt}.nt,figcaption{font-size:9pt}td small,.na{font-size:8.6pt}.bars{font-size:9.4pt}
  .tw td{padding:7px 8px}.tw .rooms td{padding-top:3px;padding-bottom:3px}.bars th,.bars td{padding:4px 0}.bars .b{padding:4px 12px}.tw .num td{padding-top:4.5px;padding-bottom:4.5px}.tw .num.rooms td{padding-top:3px;padding-bottom:3px}.p.flow h3:first-child{margin-top:0}.two{margin-top:16px}tr,figure,.two>div{break-inside:avoid}thead{display:table-header-group}
- figure svg{max-height:80mm}.g{font-size:15pt}a{text-decoration:none}.two{gap:32px}.bars th{width:80px}
+ figure img{max-height:80mm}.g{font-size:15pt}a{text-decoration:none}.two{gap:32px}.bars th{width:80px}
 }
 '''
 
