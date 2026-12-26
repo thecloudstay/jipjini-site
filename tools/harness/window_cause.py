@@ -5,9 +5,11 @@ r"""「창 없는 방(R8)」이 왜 걸렸는지 원본 평면도와 대조해 �
    통과 조건 = 원본에도 창이 없음(방이 벽 없이 발코니로 뚫려 있지 않음) + 칸마다 이름과 원본 바닥색이 맞음.
      바닥색: 방 베이지 · 거실·주방 마루 · 욕실 하늘 · 발코니 크림 타일 · 세대 밖 흰색/회색. 색이 다른 칸은 잘못 읽은 칸이다.
    고른 뒤 새로 뽑은 100개 눈검사: 큰 틀림 4개(4%). 그 4개의 까닭도 아래에 더했다. 고르기 전 100개는 34개(34%)였다.
+   2026-12-26 독립 감사 뒤 더한 것: 침실 칸이 3.5㎡보다 작으면 붙박이장·싱크대·글자 조각이거나 쪼개진 방이다(감사가 짚은 10개가 원본 대조에서 모두 틀림)
    reasons(d, img, r8, area) → 막는 까닭 목록([] 이면 열어도 됨)"""
 import cv2, numpy as np
-VER = '2'      # 규칙을 바꾸면 올린다(저장해 둔 판정을 다시 한다)
+VER = '3'      # 규칙을 바꾸면 올린다(저장해 둔 판정을 다시 한다)
+MIN_BED = 3.5  # 침실로 볼 수 있는 가장 작은 칸(㎡)
 WHITE, GRAY, BLUE, CREAM, BEIGE, WOOD, BROWN, DARK, ETC = range(9)
 
 
@@ -81,6 +83,7 @@ def reasons(d, im, r8, area):
     for nm, kd, a, c in R:
         f = lambda why: o.append('%s(%s)' % (why, nm)); big = a >= 1
         if kd == '주방': kitchen += a
+        if kd == '방' and a < MIN_BED: f('조각 방')
         if kd == '방' and big:
             if c[CREAM] * a > .6 and c[CREAM] > .05: f('발코니 합쳐짐')
             if c[BEIGE] + c[CREAM] + c[BROWN] < .5: f('방 바닥 아님')

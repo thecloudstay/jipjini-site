@@ -6,14 +6,20 @@ r"""대표 컴퓨터 일괄 변환 결과를 누리집에 올린다 (2026-11-13 
      · 주방 과대(R17)·창 없는 방(R8) 이 남은 평형도 뺀다(손님 눈에 바로 틀린 게 보이는 것)
      · 2026-12-26: 막힌 까닭이 창 없는 방(R8) 하나뿐이면 원본과 대조한다(window_cause.py). 원본 그림에도 그 방 창이 없고
        칸마다 바닥색이 맞을 때만 열고, 평형 자료에 등급 「검수 전」을 적는다. 같은 그림을 두 단지가 쓰는 평형은 열지 않는다
+     · 2026-12-26 독립 감사 뒤: 「검수 전」은 90점 이상만(85~89점대는 무작위 40개 눈검사에서 큰 틀림이 3개를 넘어 모두 내림) ·
+       침실 칸 3.5㎡ 이상 · 원본에 적힌 방 이름 글자와 방 칸이 하나씩 맞아야 함(room_text.py)
+     · 같은 그림을 다른 단지도 쓰는 평형은 국토부 세대 넓이 구간에 그 넓이가 있어야 함(area_bins.py, 등급과 상관없이)
    python3 tools/harness/publish_pc.py <변환폴더(상태.json·도면/)> <원본_목록.csv>
    결과: data/plans/<단지코드>.json · index.json · opened.json(날마다 열린 수)"""
-import collections, csv, json, os, sys, time
+import collections, csv, json, os, subprocess, sys, time
 import cv2, numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 PL = os.path.join(ROOT, 'data', 'plans')
 CUT = 85.0
+CUT_PENDING = 90.0
+TEXT_PY = r'D:\croll\학습\환경\Scripts\python.exe'      # 글자 인식이 깔린 파이썬(이 파일을 돌리는 파이썬에는 없음)
+BASIS = 'public_archive_linked.json'      # 국토부 단지 자료(원본_목록.csv 옆)
 BLOCK = ('R16', 'R17', 'R18', 'R8')   # R18 둘째 욕실 놓침(2026-11-15)
 
 
@@ -25,7 +31,7 @@ def ok(v):
 def only_r8(v):
     """창 없는 방 말고는 막힐 것이 없는 평형"""
     P = v.get('점검') or []
-    return any(x and x[0] == 'R8' for x in P) and ok(dict(v, 점검=[x for x in P if x and x[0] != 'R8']))
+    return any(x and x[0] == 'R8' for x in P) and (v.get('점수') or 0) >= CUT_PENDING and ok(dict(v, 점검=[x for x in P if x and x[0] != 'R8']))
 
 
 def held(HOLD, code, name):
@@ -42,6 +48,9 @@ class Pending:
         self.src = collections.defaultdict(set); self.kinds = None; self.cls = os.path.join(os.path.dirname(listf), '분류', '분류표.csv'); self.new = 0
         for r in rows:
             if r.get('원래주소'): self.src[r['원래주소']].add(r['단지코드'])
+        self.textf = os.path.join(cdir, '방이름_글자.json'); self.todo = []
+        try: self.text = json.load(open(self.textf, encoding='utf-8'))
+        except Exception: self.text = {}
         self.bad = set(json.load(open(os.path.join(HERE, '눈검사_큰틀림.json'), encoding='utf-8')))
 
     def why(self, k, v, a, d, area):
@@ -49,7 +58,24 @@ class Pending:
         if k in self.bad: return ['눈검사 큰 틀림']
         if len(self.src.get(a.get('원래주소'), ())) > 1: return ['같은 그림을 다른 단지도 씀']
         ver = '%s·%s' % (wc.VER, v.get('판')); m = self.memo.get(k)
-        if m and m[0] == ver: return m[1]
+        return (m[1] if m and m[0] == ver else self.color(k, v, a, d, area, ver)) or self.names(k, a, d)
+
+    def names(self, k, a, d):
+        """원본의 방 이름 글자와 우리 방 칸 대조. 아직 안 읽은 그림은 이번에는 열지 않고 읽을 줄에 세운다(다음 회차에 판정)"""
+        import room_text
+        if k not in self.text: self.todo.append([k, a['파일'], d]); return ['방 이름 글자를 아직 안 읽음']
+        return room_text.check(self.text[k], d.get('rooms') or [])
+
+    def read_names(self, cdir, limit=150):
+        """못 읽은 그림을 글자 인식 파이썬으로 읽어 둔다(창 없이, 한 회차에 150장까지)"""
+        if not self.todo or not os.path.exists(TEXT_PY): return
+        f = os.path.join(cdir, '방이름_할일.json')
+        json.dump([[k, p, os.path.join(cdir, '도면', k + '.json')] for k, p, _ in self.todo[:limit]], open(f, 'w', encoding='utf-8'), ensure_ascii=False)
+        try: subprocess.run([TEXT_PY, os.path.join(HERE, 'room_text.py'), f, self.textf], capture_output=True, timeout=1200, creationflags=0x08000000 if os.name == 'nt' else 0)
+        except (OSError, subprocess.SubprocessError) as e: print('방 이름 읽기 실패', str(e)[:80])
+
+    def color(self, k, v, a, d, area, ver):
+        import window_cause as wc
         if self.kinds is None:
             try: self.kinds = {r['파일'].replace('/', '\\').lower(): r['종류'] for r in csv.DictReader(open(self.cls, encoding='utf-8-sig'))}
             except OSError: self.kinds = {}
@@ -71,6 +97,10 @@ def main(cdir, listf):
     rows = list(csv.DictReader(open(listf, encoding='utf-8-sig'))); A = {}
     for r in rows: A.setdefault('%s_%s' % (r['단지코드'], r['평형']), r)      # 평형의 첫 그림(변환이 쓰는 그림)
     added = skipped = pend = 0; PEND = Pending(cdir, listf, rows)
+    import area_bins
+    try: BINS = area_bins.load(os.path.join(os.path.dirname(listf), BASIS), os.path.join(cdir, '세대넓이구간.json'))
+    except OSError: BINS = {}
+    doubt = {}; nowhere = []
     try: HOLD = json.load(open(os.path.join(PL, 'hold.json'), encoding='utf-8'))
     except Exception: HOLD = {}
     for k, v in sorted(st.items()):
@@ -87,6 +117,10 @@ def main(cdir, listf):
         if not mm or not G.get('벽선'):
             skipped += 1; continue
         area = float(a.get('전용면적') or d.get('전용') or 0)
+        if len(PEND.src.get(a.get('원래주소'), ())) > 1:      # 같은 그림을 다른 단지도 씀 — 수집 번호가 같은 임대·분양 짝도 본다
+            w = area_bins.verdict(BINS.get(code), area)
+            if w == '없는 넓이': nowhere.append(k); continue
+            if w != '있음': doubt[k] = w
         if grade and PEND.why(k, v, a, d, area):
             continue
         rooms = []
@@ -118,7 +152,8 @@ def main(cdir, listf):
         P['평형'].sort(key=lambda t: t.get('전용') or 0)
         json.dump(P, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); added += 1
         print(k, '올림', v['점수'], v.get('판정'))
-    PEND.save()
+    PEND.save(); PEND.read_names(cdir)
+    json.dump({'없는 넓이(막음)': nowhere, '넓이 자료가 비었거나 의심스러움(막지 않음)': doubt}, open(os.path.join(cdir, '넓이대조.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     codes = sorted(os.path.basename(x)[:-5] for x in os.listdir(PL) if x.startswith('A') and x.endswith('.json'))
     json.dump(codes, open(os.path.join(PL, 'index.json'), 'w', encoding='utf-8'))
     nt = sum(len(json.load(open(os.path.join(PL, c + '.json'), encoding='utf-8'))['평형']) for c in codes)
