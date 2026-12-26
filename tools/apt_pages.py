@@ -254,18 +254,13 @@ def plan_svg(p):
         s.append(f'<path d="{esc(g["벽"])}" fill="#1C1F1B" fill-rule="{esc(g.get("벽채움") or "nonzero")}"/>')
     for a in g.get('샷시') or []:
         s.append(f'<rect x="{min(a[1], a[3])}" y="{min(a[2], a[4])}" width="{abs(a[3] - a[1])}" height="{abs(a[4] - a[2])}" fill="#fff" stroke="#6B7067" stroke-width="1.5"/>')
-    fs = w / 46
-    for r in p.get('rooms') or []:
-        if not (r.get('area', 0) > 3):
-            continue
-        xs = [q[0] for q in r['pts']]; ys = [q[1] for q in r['pts']]
-        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-        if len(r['pts']) > 4:
-            cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
-        s.append(f'<text x="{cx:.0f}" y="{cy - 3:.0f}" text-anchor="middle" font-size="{fs:.1f}" font-weight="600" fill="#1C1F1B">{esc(r["name"])}</text>'
-                 f'<text x="{cx:.0f}" y="{cy + w / 52 + 2:.0f}" text-anchor="middle" font-size="{fs * .8:.1f}" fill="#6B7067">{r["area"]:.1f}㎡</text>')
     s.append('</svg>')
     return "".join(s)
+
+
+def plan_names(p, least=3):
+    """그림에 이름을 적을 방 [(방 차례, 이름, 넓이)]"""
+    return [(i, str(r["name"]), r["area"]) for i, r in enumerate(p.get("rooms") or []) if r.get("area", 0) > least]
 
 
 BAKED = [0, 0]   # 이번에 구운 그림 수, 바이트
@@ -290,10 +285,10 @@ def prebake(rows):
             if not (t.get("plan") and t["plan"].get("rooms")): continue
             k = (row[0], slug(t["이름"]))
             if k in PICS: continue
-            PICS[k] = None; keys.append(k); jobs.append((plan_svg(t["plan"]), os.path.join(OUT, k[0], k[1] + ".webp"), REBAKE))
+            PICS[k] = None; keys.append(k); jobs.append((plan_svg(t["plan"]), plan_names(t["plan"]), os.path.join(OUT, k[0], k[1] + ".webp"), REBAKE))
     for k, r, j in zip(keys, plan_img.bake_all(jobs), jobs):
         PICS[k] = r
-        if r[3]: BAKED[0] += 1; BAKED[1] += os.path.getsize(j[1])
+        if r[3]: BAKED[0] += 1; BAKED[1] += os.path.getsize(j[2])
 
 
 def plan_pic(code, name, t, lazy):
@@ -306,7 +301,13 @@ def plan_pic(code, name, t, lazy):
 
 def plan_rooms(t):
     """그림 안에 적힌 방 이름·넓이를 글자로도 남긴다(검색용) — 도면이 그림이 되면서 쪽에서 사라지는 글자를 채움"""
-    return " · ".join(f'{esc(r["name"])} {r["area"]:.1f}㎡' for r in sorted(t["plan"].get("rooms") or [], key=lambda r: -r.get("area", 0)) if r.get("area", 0) > 3)
+    return " · ".join(f'<span>{esc(r["name"])} {r["area"]:.1f}㎡</span>' for r in sorted(t["plan"].get("rooms") or [], key=lambda r: -r.get("area", 0)) if r.get("area", 0) > 3)
+
+
+def rooms_fold(t):
+    """단지 대문의 방 넓이 글 — 큰 방 넷은 보이고, 다섯 번째부터는 접어 둔다"""
+    L = plan_rooms(t).split(" · ")
+    return " · ".join(L[:4]) + (f'<details><summary>나머지 {len(L) - 4}칸 넓이</summary>{" · ".join(L[4:])}</details>' if len(L) > 4 else "")
 
 
 def yh(year, hh, sep, mode):
@@ -335,7 +336,7 @@ def head(url, title, desc, ld, depth, kw="", canon=None):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{up}assets/home/home.css?v=20261116c">
-<link rel="stylesheet" href="{up}assets/apt/apt.css?v=20261226a">
+<link rel="stylesheet" href="{up}assets/apt/apt.css?v=20261226b">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-35EM7T3M9W"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());(function(){{try{{if(localStorage.getItem('jj_staff'))window['ga-disable-G-35EM7T3M9W']=true}}catch(e){{}}}})();gtag('config','G-35EM7T3M9W');</script>
 {"".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld)}
@@ -724,7 +725,7 @@ def apt_page(code, row, d, pr, nq):
                 f'<td class=n>{man(mx[2]["tot"])}<small>{esc(mx[0])} · 약 {mx[2]["days"]}일</small></td><td class=n><a href="../../leak/?apt={code}&amp;t={esc(str(t["이름"]))}">산정서</a></td></tr>')
     # 2026-11-27 대문을 이 단지에만 있는 내용으로: 평형별 집지니 도면(방 이름·면적) + 공종 × 평형 금액 표
     figs = "".join(f'<figure class="plan"><a href="{slug(t["이름"])}.html">{plan_pic(code, name, t, True)}</a><figcaption><b>{esc(t["이름"])}</b> 전용 {float(t.get("전용") or 0):.1f}㎡ · {rooms_txt(code, t, sm, "line")} · '
-                   + " · ".join(f'{esc(r["name"])} {r["area"]:.1f}㎡' for r in sorted((t["plan"].get("rooms") or []), key=lambda r: -r.get("area", 0))[:4] if r.get("area", 0) > 3)
+                   + rooms_fold(t)
                    + '</figcaption></figure>' for t, b, f, sm in items[:6])
     cols = items[:5]
     cm = {str(t['이름']): {r[0]: r[2] for r in cost(t, pr)[1]} for t, _b, _f, _s in cols}

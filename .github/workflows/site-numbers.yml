@@ -19,7 +19,7 @@ jobs:
       - name: 준비 (평면도를 그림으로 굽는 라이브러리)
         run: |
           python3 -c "import ctypes.util,sys; sys.exit(not ctypes.util.find_library('cairo'))" || { sudo apt-get update -qq && sudo apt-get install -y -qq libcairo2; }
-          python3 -m pip install -q --break-system-packages pillow numpy cairocffi
+          python3 -m pip install -q --break-system-packages -r tools/plan_img_requirements.txt
       - name: 세기 → 채우기 → 올리기
         run: |
           git config user.name "jipjini-bot"; git config user.email "thecloudstay@gmail.com"

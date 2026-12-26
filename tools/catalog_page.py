@@ -19,24 +19,9 @@ def table(head, rows, cls='', right=()):
 
 
 def plan(p, name, tn):
-    """도면 그림(좌표가 남지 않게 그림으로 굽는다) — 방 이름을 벽에서 가장 먼 자리에 놓는다(단지 쪽 그림은 꼭짓점 평균이라 좁은 발코니에서 벽과 겹쳤다)"""
-    s = re.sub(r'<text.*?</text>', '', plan_svg(p)); w = float(re.search(r'viewBox="\S+ \S+ (\S+)', s).group(1)); fs = w / 25; o = ''
-    def dist(x, y, P):
-        ins, best = False, 1e9
-        for (ax, ay), (bx, by) in zip(P, P[1:] + P[:1]):
-            if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax: ins = not ins
-            L = (bx - ax) ** 2 + (by - ay) ** 2; k = max(0, min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L)) if L else 0
-            best = min(best, ((x - ax - k * (bx - ax)) ** 2 + (y - ay - k * (by - ay)) ** 2) ** .5)
-        return best if ins else -best
-    for r in p['rooms']:
-        if r['area'] <= (1.8 if r['kind'] == '현관' else 2.5) or r['kind'] in ('피트', '실외기실'): continue
-        X, Y = [q[0] for q in r['pts']], [q[1] for q in r['pts']]; cx, cy = (min(X) + max(X)) / 2, (min(Y) + max(Y)) / 2
-        _, x, y = max((dist(a / 1.9, b, [(u / 1.9, v) for u, v in r['pts']]) - .02 * (abs(a - cx) + abs(b - cy)), a, b)
-                      for a in range(min(X) + 3, max(X), 6) for b in range(min(Y) + 3, max(Y), 4))
-        two = all(dist(x + u, y + v, r['pts']) > 0 for u, v in ((0, -fs * 1.3), (0, fs * 1.3), (-fs * 1.2, 0), (fs * 1.2, 0)))   # 좁은 칸은 이름만(넓이는 표에 있음)
-        o += f'<text x="{x}" y="{y - 1 if two else y + fs * .35:.0f}" text-anchor="middle" font-size="{fs:.1f}" font-weight="600" fill="#1C1F1B">{esc(r["name"])}</text>'
-        if two: o += f'<text x="{x}" y="{y + fs * .95:.0f}" text-anchor="middle" font-size="{fs * .82:.1f}" fill="#4E534B">{r["area"]:.1f}㎡</text>'
-    return plan_img.inline(s.replace('</svg>', o + '</svg>'), plan_alt(name, tn, p.get('sum') or {}, p['rooms']), maxw=1600, maxh=1400)
+    """도면 그림(좌표가 남지 않게 그림으로 굽는다). 방 이름 자리는 단지 쪽 그림과 같은 규칙(plan_img.names)"""
+    rooms = [(i, r['name'], r['area']) for i, r in enumerate(p['rooms']) if r['area'] > (1.8 if r['kind'] == '현관' else 2.5) and r['kind'] not in ('피트', '실외기실')]
+    return plan_img.inline(plan_svg(p), rooms, plan_alt(name, tn, p.get('sum') or {}, p['rooms']), maxw=1600, maxh=1400)
 
 
 def bars(rows, unit):
