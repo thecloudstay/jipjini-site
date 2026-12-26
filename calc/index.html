@@ -196,7 +196,7 @@ details.dim{margin-top:10px}details.dim summary{cursor:pointer;color:#1F5E2E;fon
     if (!a.hasPlan) return none();
     F.plan(a.code).then(function (d) {
       var ts = (d['평형'] || []).filter(function (x) { return x.plan && x.plan.rooms && x.plan.mmpp; }); if (!ts.length) return none();
-      $('ptype').innerHTML = ts.map(function (x, i) { return '<option value="' + i + '">' + F.esc(x['이름']) + ' · 전용 ' + x['전용'] + '㎡</option>'; }).join(''); $('typeRow').hidden = false;
+      $('ptype').innerHTML = ts.map(function (x, i) { return '<option value="' + i + '">' + F.esc(x['이름']) + ' · 전용 ' + x['전용'] + '㎡' + (x['등급'] ? ' · 자동 변환본 · ' + F.esc(x['등급']) + ' · 실측 뒤 정산' : '') + '</option>'; }).join(''); $('typeRow').hidden = false;
       var pickT = function () { var x = ts[+$('ptype').value], mm = x.plan.mmpp, lim = Number(x['전용']) || 999;
         P.rooms = x.plan.rooms.filter(function (r) { return r.area >= 1 && r.area <= lim && r.pts && r.pts.length > 2 && !/피트|실외기/.test(r.kind + r.name); }).map(function (r) { var pe = 0; r.pts.forEach(function (p, i) { var q = r.pts[(i + 1) % r.pts.length]; pe += Math.hypot(q[0] - p[0], q[1] - p[1]); });
           var xs = r.pts.map(function (p) { return p[0]; }), ys = r.pts.map(function (p) { return p[1]; }), bw = (Math.max.apply(null, xs) - Math.min.apply(null, xs)) * mm / 1000, bd = (Math.max.apply(null, ys) - Math.min.apply(null, ys)) * mm / 1000;

@@ -291,6 +291,11 @@ def prebake(rows):
         if r[3]: BAKED[0] += 1; BAKED[1] += os.path.getsize(j[2])
 
 
+def pending(t):
+    """등급이 「검수 전」인 평형 표시 (2026-12-26 publish_pc.py 가 적는다). 도면 아래 작은 글씨"""
+    return f' · 자동 변환본 · {esc(t["등급"])}' if t.get('등급') else ''
+
+
 def plan_pic(code, name, t, lazy):
     """평면도 그림 한 장. 단지 쪽과 평형 쪽이 같은 파일을 쓴다"""
     fn = slug(t["이름"]) + ".webp"
@@ -550,11 +555,11 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
 <p class="ans">{esc(ans)}</p>
 <div class="types">{sib}</div>
 <section class="hero">
-  <figure class="plan">{plan_pic(code, name, t, False)}<figcaption>집지니가 다시 그린 {esc(name)} {esc(tn)} 도면 · {plan_rooms(t)}</figcaption></figure>
+  <figure class="plan">{plan_pic(code, name, t, False)}<figcaption>집지니가 다시 그린 {esc(name)} {esc(tn)} 도면{pending(t)} · {plan_rooms(t)}</figcaption></figure>
   <div class="cost">
     <p class="k">올수리 기본 예상 공사비 <small>샷시·필름·베란다 제외 · 부가세 10% 별도</small></p>
     <p class="big">{man(base[1])}</p>
-    <p class="rng">낮게 {man(base[0])} ~ 높게 {man(base[2])} · 샷시까지 하면 약 {man(full[1])}</p>
+    <p class="rng">{"실측 뒤 정산 · " if t.get("등급") else ""}낮게 {man(base[0])} ~ 높게 {man(base[2])} · 샷시까지 하면 약 {man(full[1])}</p>
     <ul class="bars">
       <li><span>같은 범위를 턴키 업체에 맡기면 (추정)</span><b>{man(turn)}</b><i style="width:100%"></i></li>
       <li class="me"><span>집지니로 직접 거래하면</span><b>{man(base[1])}</b><i style="width:{w(base[1])}%"></i></li>
@@ -724,7 +729,7 @@ def apt_page(code, row, d, pr, nq):
         ltr += (f'<tr><td><b>{esc(t["이름"])}</b> <small>{float(t.get("전용") or 0):.0f}㎡</small></td><td class=n>{man(mn[2]["tot"])}<small>{esc(mn[0])} · 약 {mn[2]["days"]}일</small></td>'
                 f'<td class=n>{man(mx[2]["tot"])}<small>{esc(mx[0])} · 약 {mx[2]["days"]}일</small></td><td class=n><a href="../../leak/?apt={code}&amp;t={esc(str(t["이름"]))}">산정서</a></td></tr>')
     # 2026-11-27 대문을 이 단지에만 있는 내용으로: 평형별 집지니 도면(방 이름·면적) + 공종 × 평형 금액 표
-    figs = "".join(f'<figure class="plan"><a href="{slug(t["이름"])}.html">{plan_pic(code, name, t, True)}</a><figcaption><b>{esc(t["이름"])}</b> 전용 {float(t.get("전용") or 0):.1f}㎡ · {rooms_txt(code, t, sm, "line")} · '
+    figs = "".join(f'<figure class="plan"><a href="{slug(t["이름"])}.html">{plan_pic(code, name, t, True)}</a><figcaption><b>{esc(t["이름"])}</b> 전용 {float(t.get("전용") or 0):.1f}㎡{pending(t)} · {rooms_txt(code, t, sm, "line")} · '
                    + rooms_fold(t)
                    + '</figcaption></figure>' for t, b, f, sm in items[:6])
     cols = items[:5]

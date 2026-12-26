@@ -24,7 +24,7 @@ def main(imgdir, roomsf, scoref, listf, uif, cut=85.0):
     except Exception: HOLD = {}
     for r in rows:
         k = r['키']; code, name = k.split('_', 1); src = os.path.join(imgdir, k + '.jpg')
-        if code in HOLD: print(k, '건너뜀(주소 불일치 보류)'); continue
+        if code in HOLD and ('평형' not in HOLD[code] or name in HOLD[code]['평형']): print(k, '건너뜀(주소 불일치 보류)'); continue
         if k not in R or k not in UI or k not in A or not os.path.exists(src): print(k, '건너뜀(자료 없음)'); continue
         a = A[k]; area = float(a['전용면적'] or 0); u = UI[k]; mm = R[k].get('mmpp') or 0
         rooms = [dict(q) for q in R[k]['rooms'] if len(q['pts']) >= 3]
