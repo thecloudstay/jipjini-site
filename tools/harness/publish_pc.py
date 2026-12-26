@@ -17,7 +17,7 @@ import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 PL = os.path.join(ROOT, 'data', 'plans')
 CUT = 85.0
-CUT_PENDING = 90.0
+CUT_PENDING = 90      # 「검수 전」 문턱. 누리집에 적는 반올림 점수로 본다
 TEXT_PY = r'D:\croll\학습\환경\Scripts\python.exe'      # 글자 인식이 깔린 파이썬(이 파일을 돌리는 파이썬에는 없음)
 BASIS = 'public_archive_linked.json'      # 국토부 단지 자료(원본_목록.csv 옆)
 BLOCK = ('R16', 'R17', 'R18', 'R8')   # R18 둘째 욕실 놓침(2026-11-15)
@@ -31,7 +31,7 @@ def ok(v):
 def only_r8(v):
     """창 없는 방 말고는 막힐 것이 없는 평형"""
     P = v.get('점검') or []
-    return any(x and x[0] == 'R8' for x in P) and (v.get('점수') or 0) >= CUT_PENDING and ok(dict(v, 점검=[x for x in P if x and x[0] != 'R8']))
+    return any(x and x[0] == 'R8' for x in P) and round(v.get('점수') or 0) >= CUT_PENDING and ok(dict(v, 점검=[x for x in P if x and x[0] != 'R8']))
 
 
 def held(HOLD, code, name):
