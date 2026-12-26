@@ -824,7 +824,7 @@ def index_page(groups, n_apt, n_type):
             parts.append(f'<div class="gu"><h3>{esc(g)}</h3><p>{links}</p></div>')
     body = f"""<main class="ap">
 <h1>아파트별 인테리어 비용</h1>
-<p class="sub">서울·경기·인천 {n_apt:,}개 단지 · {n_type:,}개 평형 · 집지니가 다시 그린 도면과 올수리 예상 금액 · 날마다 늘어납니다</p>
+<p class="sub">서울·경기·인천 {n_apt:,}개 단지 · {n_type:,}개 평형 · 집지니가 다시 그린 도면과 올수리 예상 금액</p>
 <div class="cta"><a class="go" href="../#f1">아파트 이름으로 바로 찾기</a></div>
 {"".join(parts)}
 </main>

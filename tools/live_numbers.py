@@ -1,0 +1,75 @@
+# -*- coding: utf-8 -*-
+"""쪽에 적힌 숫자 글자를 실제 자료 값으로 채워 둔다 (2026-12-26).
+   원인: 숫자는 assets/live_stats.js 가 「쪽을 연 뒤」에만 채웠고 파일 속 글자를 다시 쓰는 작업이 없었다.
+         그래서 검색 로봇·미리보기처럼 스크립트가 돌지 않는 곳에는 11월 13일 숫자(평형 79 · 단지 78)가 계속 보였다.
+   고침: 매일 도는 사이트 자동화와 도면 공개 작업이 이 파일을 불러 글자까지 같은 값으로 바꾼다.
+     data-live="이름"  live_stats.js 와 같은 이름·같은 셈
+     data-num="이름"   data/catalog/numbers.json 의 값(스크립트로는 안 바뀌고 여기서만 채움)
+   쓰는 법: python3 tools/catalog_data.py && python3 tools/live_numbers.py"""
+import json, os, re, subprocess, sys
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAGES = ['index.html', 'about.html', 'data.html', 'ir/index.html', 'classic.html']
+J = lambda *p: json.load(open(os.path.join(ROOT, 'data', *p), encoding='utf-8'))
+SAMPLE = ('A44083704', '105A')   # 견본 평형 하나 — 자료 판매 쪽과 카탈로그가 같이 쓴다
+day = lambda s: '%d월 %d일' % (int(s[5:7]), int(s[8:10]))
+
+
+def sample():
+    d = J('plans', SAMPLE[0] + '.json'); t = next(x for x in d['평형'] if x['이름'] == SAMPLE[1])
+    q = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools', 'catalog_count.js'), *SAMPLE], capture_output=True, text=True, check=True).stdout)
+    loc = next(r[2] + ' ' + r[3] for r in J('apt', 'find.json') if r[0] == SAMPLE[0])
+    name = d['단지']; dong = loc.split()[-1]
+    return (name[len(dong):].strip() if name.startswith(dong) else name), loc, t, q
+
+
+def sample_html():
+    """data.html 의 「견본: 방별 물량표」 — 사이트 물량 계산(assets/qty_calc.js) 값 그대로"""
+    name, loc, t, q = sample(); IN = [r for r in q['방'] if r['종류'] not in ('발코니', '실외기실', '피트')]; bal = [r for r in q['방'] if r['종류'] == '발코니']
+    f = lambda v: '없음' if v is None else f'{v:.1f}'
+    rows = '\n'.join(f"          <tr><td>{r['이름']}</td><td>{f(r['바닥'])}</td><td>{f(r['벽_순'])}</td><td>{f(r['걸레받이'])}</td></tr>" for r in IN)
+    A, W, B = sum(r['바닥'] for r in IN), sum(r['벽_순'] for r in IN), sum(r['걸레받이'] or 0 for r in IN)
+    return f"""<!--SAMPLE-->
+      <h2>견본: 방별 물량표</h2>
+      <p class="sub">{loc} {name} {t['이름']}(전용 {t['전용']}㎡)를 집지니가 다시 그린 도면에서 그대로 계산한 숫자입니다.</p>
+      <div class="qs"><table>
+        <thead><tr><th>공간</th><th>바닥 ㎡</th><th>벽 ㎡</th><th>걸레받이 m</th></tr></thead>
+        <tbody>
+{rows}
+        </tbody>
+        <tfoot><tr><td>실내 합계</td><td>{A:.1f}</td><td>{W:.1f}</td><td>{B:.1f}</td></tr></tfoot>
+        <caption>벽 면적은 천장 높이 2.3m에서 문·창을 뺀 값입니다. 발코니 {len(bal)}곳, 창 {q['창']}개, 문 {q['문']}개가 자료에 함께 들어 있습니다. 실내 바닥 합계 {A:.1f}㎡는 전용면적 {t['전용']}㎡와 {abs(A / t['전용'] - 1) * 100:.1f}% 차이입니다.</caption>
+      </table></div><!--/SAMPLE-->"""
+
+
+def values():
+    t = J('apt', 'index.json')['합계']; log = J('plans', 'opened.json'); last, prev = log[-1], log[-2]; N = J('catalog', 'numbers.json')
+    have, op = t[1] + t[2], max(t[2], last['단지'])
+    live = {'all': f'{sum(t):,}', 'have': f'{have:,}', 'open': f'{op:,}', 'types': f"{last['평형']:,}", 'today': f"{max(0, last['평형'] - prev['평형']):,}",
+            'pct': '%.1f' % (op / have * 100), 'pctAll': '%.1f' % (op / sum(t) * 100), 'date': day(last['날']), 'grew': day(N['마지막_공개'])}
+    num = {k: f'{v:,}' for k, v in N.items() if isinstance(v, int)}
+    num['건축물대장'] = f"{N['따로_확인한_값']['건축물대장_결합']:,}"
+    return live, num
+
+
+def main():
+    live, num = values(); miss = []
+    def fill(attr, S):
+        def f(m):
+            if m.group(2) not in S: miss.append(m.group(2)); return m.group(0)
+            return m.group(1) + S[m.group(2)] + '<'
+        return lambda s: re.sub(r'(<[^<>]*\b%s="([^"]+)"[^<>]*>)[^<]*<' % attr, f, s)
+    for p in PAGES:
+        fp = os.path.join(ROOT, p); s = o = open(fp, encoding='utf-8', newline='').read()
+        if '<!--SAMPLE-->' in s: s = re.sub(r'<!--SAMPLE-->.*?<!--/SAMPLE-->', lambda m: sample_html(), s, flags=re.S)
+        s = fill('data-num', num)(fill('data-live', live)(s))
+        s = re.sub(r'(data-live-bar="(\w+)" style="width:)[\d.]+%', lambda m: m.group(1) + live[m.group(2)] + '%', s)
+        if s != o: open(fp, 'w', encoding='utf-8', newline='').write(s); print('고침', p)
+    for p in ('llms.txt', 'llms-full.txt'):   # 인공지능 검색 안내 글
+        fp = os.path.join(ROOT, p); s = o = open(fp, encoding='utf-8', newline='').read()
+        s, k = re.subn(r'(서울·경기·인천 )[\d,]+개 단지, [\d,]+개 평형', lambda m: f"{m.group(1)}{live['open']}개 단지, {live['types']}개 평형", s)
+        if not k: miss.append(p + ' 단지·평형 줄')
+        if s != o: open(fp, 'w', encoding='utf-8', newline='').write(s); print('고침', p)
+    if miss: sys.exit('채울 값을 못 찾음: ' + ', '.join(sorted(set(miss))))   # 조용히 낡지 않게 멈춘다
+
+
+if __name__ == '__main__': main()

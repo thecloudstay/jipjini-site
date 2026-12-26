@@ -72,7 +72,7 @@
     var s = IDX.합계;
     $('aptLegend').innerHTML = [2, 1, 0].map(function (k) { return '<li><span class="mk s' + k + '"></span>' + ST[k] + ' <b>' + num(s[k]) + '</b>곳</li>'; }).join('');
     $('aptAll').textContent = num(s[0] + s[1] + s[2]); $('aptHave').textContent = num(s[1] + s[2]);
-    $('aptSrc').textContent = '단지 목록: ' + IDX.출처 + ' · ' + IDX.만든날 + ' 기준. 평면 확보 수는 날마다 늘어납니다. 구역 경계는 2018년 기준이라 그 뒤 나뉜 구(인천 검단·영종·제물포, 부천·화성의 구)는 옛 경계로 묶어 보여 드립니다.';
+    $('aptSrc').textContent = '단지 목록: ' + IDX.출처 + ' · ' + IDX.만든날 + ' 기준. 구역 경계는 2018년 기준이라 그 뒤 나뉜 구(인천 검단·영종·제물포, 부천·화성의 구)는 옛 경계로 묶어 보여 드립니다.';
   }
 
   function load(id, cb) {
