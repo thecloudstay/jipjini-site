@@ -27,8 +27,8 @@ jobs:
           git config user.email "thecloudstay@gmail.com"
           git add data/plans/quality.json data/plans/open.json
           git commit -m "도면 품질 검사 갱신 [skip ci]" || echo "바뀐 것 없음"
-          git pull --rebase -q || true
-          git push || echo "올리기 실패(다음 번에)"
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && exit 0; sleep 10; done   # 숫자 채우기 작업과 겹치면 조용히 버려졌다(2026-12-26)
+          exit 1
       - name: 평형 쪽 다시 만들기 부르기
         # 이 작업이 올린 것은 다른 작업을 깨우지 못한다(깃허브 규칙). 그래서 도면이 새로 열려도 평형 쪽은 다음 날 아침에야 생겼다(2026-12-26)
         env: { GH_TOKEN: "${{ github.token }}" }
