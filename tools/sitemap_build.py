@@ -27,6 +27,7 @@ def content_date(rel, fallback):
     try: t = open(os.path.join(ROOT, rel), encoding="utf-8", errors="ignore").read()
     except Exception: return fallback
     t = re.sub(r"\d{4}-\d{2}-\d{2}|\d{4}\. ?\d{1,2}\. ?\d{1,2}\.?", "", t)
+    if rel.startswith("apt/"): t = re.sub(r"\?v=[0-9a-z]+", "", t)   # 2026-12-26 평면도 그림·꾸밈 파일의 판 번호만 바뀐 것은 「내용이 바뀐 날」이 아니다
     h = hashlib.md5(t.encode("utf-8")).hexdigest()[:16]
     old = HS.get(rel)
     if old and old[0] == h: return old[1]

@@ -3,8 +3,10 @@ name: 아파트별 공사비 쪽
 on:
   push:
     branches: [main]
-    paths: ["data/plans/open.json", "data/repair-prices.json", "data/real-quotes.json", "data/apt/rooms_fix.json", "tools/apt_pages.py"]
+    paths: ["data/plans/open.json", "data/repair-prices.json", "data/real-quotes.json", "data/apt/rooms_fix.json", "tools/apt_pages.py", "tools/plan_img.py"]
   workflow_dispatch:
+    inputs:
+      rebake: { description: "평면도 그림을 전부 다시 굽기(평소엔 바뀐 평형만)", type: boolean, default: false }
 permissions:
   contents: write
 concurrency:
@@ -16,9 +18,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
+      - name: 준비 (평면도를 그림으로 굽는 라이브러리)
+        run: |
+          python3 -c "import ctypes.util,sys; sys.exit(not ctypes.util.find_library('cairo'))" || { sudo apt-get update -qq && sudo apt-get install -y -qq libcairo2; }
+          python3 -m pip install -q --break-system-packages pillow numpy cairocffi
       - run: python3 tools/apt_find_index.py   # 단지 찾기 자료(평면 있음 표시·연도·세대수) — 11-14 뒤로 안 돌아 낡아 있던 것
       - run: python3 tools/leak_risk.py   # 2026-11-27 단지별 누수 위험 점검표 자료
-      - run: python3 tools/apt_pages.py
+      - run: python3 tools/apt_pages.py ${{ inputs.rebake && '--rebake' || '' }}
       - run: python3 tools/sitemap_build.py
       - run: python3 tools/indexnow.py || echo "IndexNow 실패 — 다음 날 다시"
       - run: |

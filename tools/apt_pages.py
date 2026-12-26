@@ -7,9 +7,12 @@
   apt/<단지번호>/<평형>.html      평형 쪽 — 집지니 도면 + 공종별 금액 + 코디비 + 견적서 받기
 를 만든다. 금액은 첫 화면 계산기와 같은 규칙(집지니 실견적 평당 중위값 × 공급 평수, data/repair-prices.json).
 글·표는 전부 글자(검색 로봇이 읽음), 쪽마다 위치 경로·자주 묻는 질문 구조화 자료. 도면이 새로 열리면 매일 저절로 늘어난다.
-사용: python3 tools/apt_pages.py
+평면도는 좌표가 든 도형이 아니라 그림 파일(apt/<단지번호>/<평형>.webp)로 넣는다 — 바뀐 평형만 다시 굽는다(tools/plan_img.py, 2026-12-26).
+사용: python3 tools/apt_pages.py            바뀐 평형 그림만 굽기
+      python3 tools/apt_pages.py --rebake   그림 전부 다시 굽기
 """
-import os, re, json, html, datetime, math, csv
+import os, re, sys, json, html, datetime, math, csv
+import plan_img
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://jipjini.com/"
@@ -236,6 +239,7 @@ def near_cases(loc, cases):
 
 
 def plan_svg(p):
+    """그림으로 굽기 전의 도형. 좌표가 들어 있으니 쪽에 바로 넣지 말고 plan_pic 을 쓴다"""
     g = p.get('그림') or {}
     f = g.get('틀')
     if f:
@@ -264,6 +268,47 @@ def plan_svg(p):
     return "".join(s)
 
 
+BAKED = [0, 0]   # 이번에 구운 그림 수, 바이트
+REBAKE = "--rebake" in sys.argv
+PICS = {}
+
+
+def plan_alt(name, tn, sm, rooms):
+    """그림 대체 글 — 「○○아파트 84A 평면도 — 거실, 주방, 침실 3, 욕실 2, 발코니 4」"""
+    kinds = {r.get("kind") for r in rooms}
+    b = [k for k in ("거실", "주방") if k in kinds] + [f"{w} {sm[k]}" for k, w in (("방", "침실"), ("욕실", "욕실"), ("발코니", "발코니")) if sm.get(k)]
+    return f"{name} {tn} 평면도" + (" — " + ", ".join(b) if b else "")
+
+
+def prebake(rows):
+    """바뀐 평형 그림을 쪽 만들기 전에 한꺼번에 굽는다"""
+    keys, jobs = [], []
+    for row in rows:
+        p = os.path.join(ROOT, "data", "plans", row[0] + ".json")
+        if not os.path.exists(p): continue
+        for t in json.load(open(p, encoding="utf-8")).get("평형") or []:
+            if not (t.get("plan") and t["plan"].get("rooms")): continue
+            k = (row[0], slug(t["이름"]))
+            if k in PICS: continue
+            PICS[k] = None; keys.append(k); jobs.append((plan_svg(t["plan"]), os.path.join(OUT, k[0], k[1] + ".webp"), REBAKE))
+    for k, r, j in zip(keys, plan_img.bake_all(jobs), jobs):
+        PICS[k] = r
+        if r[3]: BAKED[0] += 1; BAKED[1] += os.path.getsize(j[1])
+
+
+def plan_pic(code, name, t, lazy):
+    """평면도 그림 한 장. 단지 쪽과 평형 쪽이 같은 파일을 쓴다"""
+    fn = slug(t["이름"]) + ".webp"
+    m, w, h, _ = PICS[(code, slug(t["이름"]))]
+    alt = plan_alt(name, t["이름"], t["plan"].get("sum") or {}, t["plan"].get("rooms") or [])
+    return f'<img src="{fn}?v={m[:6]}" width="{w}" height="{h}" alt="{esc(alt)}"{" loading=" + chr(34) + "lazy" + chr(34) if lazy else ""} decoding="async">'
+
+
+def plan_rooms(t):
+    """그림 안에 적힌 방 이름·넓이를 글자로도 남긴다(검색용) — 도면이 그림이 되면서 쪽에서 사라지는 글자를 채움"""
+    return " · ".join(f'{esc(r["name"])} {r["area"]:.1f}㎡' for r in sorted(t["plan"].get("rooms") or [], key=lambda r: -r.get("area", 0)) if r.get("area", 0) > 3)
+
+
 def yh(year, hh, sep, mode):
     """사용승인 연도·세대수 글 — 자료가 빈 단지에서 「년 · 0세대」가 찍히던 것 막음(2026-11-22). mode 1: 뒤에 구분자 / 2: 괄호 / 3: 앞에 구분자"""
     b = [x for x in ((str(year).strip() + "년") if str(year or "").strip() else "", (format(int(hh), ",") + "세대") if int(hh or 0) else "") if x]
@@ -290,7 +335,7 @@ def head(url, title, desc, ld, depth, kw="", canon=None):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{up}assets/home/home.css?v=20261116c">
-<link rel="stylesheet" href="{up}assets/apt/apt.css?v=20261127b">
+<link rel="stylesheet" href="{up}assets/apt/apt.css?v=20261226a">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-35EM7T3M9W"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());(function(){{try{{if(localStorage.getItem('jj_staff'))window['ga-disable-G-35EM7T3M9W']=true}}catch(e){{}}}})();gtag('config','G-35EM7T3M9W');</script>
 {"".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld)}
@@ -504,7 +549,7 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
 <p class="ans">{esc(ans)}</p>
 <div class="types">{sib}</div>
 <section class="hero">
-  <figure class="plan">{plan_svg(t['plan'])}<figcaption>집지니가 다시 그린 {esc(name)} {esc(tn)} 도면</figcaption></figure>
+  <figure class="plan">{plan_pic(code, name, t, False)}<figcaption>집지니가 다시 그린 {esc(name)} {esc(tn)} 도면 · {plan_rooms(t)}</figcaption></figure>
   <div class="cost">
     <p class="k">올수리 기본 예상 공사비 <small>샷시·필름·베란다 제외 · 부가세 10% 별도</small></p>
     <p class="big">{man(base[1])}</p>
@@ -678,7 +723,7 @@ def apt_page(code, row, d, pr, nq):
         ltr += (f'<tr><td><b>{esc(t["이름"])}</b> <small>{float(t.get("전용") or 0):.0f}㎡</small></td><td class=n>{man(mn[2]["tot"])}<small>{esc(mn[0])} · 약 {mn[2]["days"]}일</small></td>'
                 f'<td class=n>{man(mx[2]["tot"])}<small>{esc(mx[0])} · 약 {mx[2]["days"]}일</small></td><td class=n><a href="../../leak/?apt={code}&amp;t={esc(str(t["이름"]))}">산정서</a></td></tr>')
     # 2026-11-27 대문을 이 단지에만 있는 내용으로: 평형별 집지니 도면(방 이름·면적) + 공종 × 평형 금액 표
-    figs = "".join(f'<figure class="plan"><a href="{slug(t["이름"])}.html">{plan_svg(t["plan"])}</a><figcaption><b>{esc(t["이름"])}</b> 전용 {float(t.get("전용") or 0):.1f}㎡ · {rooms_txt(code, t, sm, "line")} · '
+    figs = "".join(f'<figure class="plan"><a href="{slug(t["이름"])}.html">{plan_pic(code, name, t, True)}</a><figcaption><b>{esc(t["이름"])}</b> 전용 {float(t.get("전용") or 0):.1f}㎡ · {rooms_txt(code, t, sm, "line")} · '
                    + " · ".join(f'{esc(r["name"])} {r["area"]:.1f}㎡' for r in sorted((t["plan"].get("rooms") or []), key=lambda r: -r.get("area", 0))[:4] if r.get("area", 0) > 3)
                    + '</figcaption></figure>' for t, b, f, sm in items[:6])
     cols = items[:5]
@@ -871,6 +916,7 @@ def main():
         me = row[0]; pool = [x for x in bygu.get(row[2], []) if x[0] != me]
         pool.sort(key=lambda x: (x[3] != row[3], abs(_yr(x[4]) - _yr(row[4])) if _yr(x[4]) and _yr(row[4]) else 99, x[1]))
         NEAR[me] = [(c, n, dg, y, h) for c, n, _l, dg, y, h in pool[:8]]
+    prebake(op['목록'])
     for row in op['목록']:
         code = row[0]
         p = os.path.join(ROOT, "data", "plans", code + ".json")
@@ -889,7 +935,7 @@ def main():
             seen.add(s)
             url, txt, rec = type_page(code, row, d, t, pr, nq, ts, cases)
             rec.update({"단지번호": code, "지역": f"{row[2]} {row[3]}", "사용승인": row[4], "세대": row[5]}); recs.append(rec)
-            changed += write(os.path.join(OUT, code, s + ".html"), txt); keep.add(os.path.join(code, s + ".html")); n_type += 1
+            changed += write(os.path.join(OUT, code, s + ".html"), txt); keep.update((os.path.join(code, s + ".html"), os.path.join(code, s + ".webp"))); n_type += 1
         url, txt = apt_page(code, row, d, pr, nq)
         changed += write(os.path.join(OUT, code, "index.html"), txt); keep.add(os.path.join(code, "index.html"))
         lp = leak_apt_page(code, row, d, pr)
@@ -906,7 +952,7 @@ def main():
     for dp, _dn, fns in os.walk(OUT):
         for fn in fns:
             rel = os.path.relpath(os.path.join(dp, fn), OUT)
-            if fn.endswith(".html") and rel not in keep:
+            if fn.endswith((".html", ".webp", ".tmp")) and rel not in keep:
                 os.remove(os.path.join(dp, fn)); gone += 1
     # 기계가 읽는 표 — 인공지능 검색·데이터 인용용 (2026-11-17)
     meta = {"이름": "집지니 아파트별 인테리어 비용", "설명": "수도권 아파트 단지·평형별 올수리 예상 공사비, 셀인대행(반셀프 인테리어) 코디비, 누수 복구비, 경매 수리비. 집지니 실견적 평당 가운데값 × 공급 평수. 원, 부가세 별도.",
@@ -918,7 +964,7 @@ def main():
     for r in recs:
         w.writerow([r["단지번호"], r["단지"], r["지역"], r["사용승인"], r["세대"], r["평형"], r["전용"], r["공급평"], r["올수리기본"], r["낮게"], r["높게"], r["샷시포함"], r["코디비"], r["턴키추정"], r["경매"]["기본 수리"][1], r["url"]])
     changed += write(os.path.join(ROOT, "data", "apt-costs.csv"), "\ufeff" + b.getvalue())
-    print(f"아파트별 쪽: 단지 {len(made):,} · 평형 {n_type:,} · 바뀜 {changed:,} · 지움 {gone}")
+    print(f"아파트별 쪽: 단지 {len(made):,} · 평형 {n_type:,} · 바뀜 {changed:,} · 지움 {gone} · 구운 그림 {BAKED[0]:,}장 {BAKED[1] / 1e6:.1f}MB")
 
 
 if __name__ == "__main__":

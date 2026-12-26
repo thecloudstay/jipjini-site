@@ -5,7 +5,7 @@ on:
   schedule: [{cron: "50 21 * * *"}]   # 한국 06:50
   push:
     branches: [main]
-    paths: ["data/plans/opened.json", "tools/catalog_data.py", "tools/catalog_count.js", "tools/live_numbers.py", "tools/catalog_page.py"]
+    paths: ["data/plans/opened.json", "tools/catalog_data.py", "tools/catalog_count.js", "tools/live_numbers.py", "tools/catalog_page.py", "tools/plan_img.py"]
   workflow_dispatch:
 permissions: {contents: write}
 concurrency: {group: site-numbers, cancel-in-progress: false}
@@ -16,6 +16,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
+      - name: 준비 (평면도를 그림으로 굽는 라이브러리)
+        run: |
+          python3 -c "import ctypes.util,sys; sys.exit(not ctypes.util.find_library('cairo'))" || { sudo apt-get update -qq && sudo apt-get install -y -qq libcairo2; }
+          python3 -m pip install -q --break-system-packages pillow numpy cairocffi
       - name: 세기 → 채우기 → 올리기
         run: |
           git config user.name "jipjini-bot"; git config user.email "thecloudstay@gmail.com"

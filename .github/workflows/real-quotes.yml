@@ -17,8 +17,8 @@ jobs:
           fetch-depth: 0
       - name: 준비 (한글 글꼴 · 그림 라이브러리)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
-          python3 -m pip install -q pillow
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk libcairo2 >/dev/null
+          python3 -m pip install -q --break-system-packages pillow numpy cairocffi   # 뒤 둘은 평면도 그림 굽기(tools/plan_img.py)
       - name: 실견적 쪽·시세표
         run: python3 tools/gen_real_quotes.py 2>&1 | tee tools/real_quotes_last.log
       - name: 지역·평형·공종 쪽

@@ -17,7 +17,7 @@
 .ap .types small{color:var(--jj-pencil-2,#8E9389)}
 .ap .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;margin-top:26px;padding-top:22px;border-top:1px solid var(--jj-ink,#1C1F1B);align-items:start}
 .ap .plan{margin:0;border:1px solid var(--jj-rule,#DCDFD8);border-radius:4px;padding:14px;background:#fff}
-.ap .plan svg{display:block;width:100%;height:auto;max-height:520px}
+.ap .plan img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}
 .ap .plan figcaption{margin-top:10px;padding-top:10px;border-top:1px solid var(--jj-grid,#EEF0EB);font-size:13px;color:var(--jj-pencil,#6B7067)}
 .ap .cost .k{margin:0;font-size:14px;color:var(--jj-pencil,#6B7067)}
 .ap .cost .k small{display:block;font-size:12.5px}
@@ -54,7 +54,7 @@
 .ap .tb td small{display:block;margin-left:0}
 /* 2026-11-27 단지 대문 평형별 도면 묶음 */
 .ap .plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-.ap .plans .plan svg{max-height:320px}
+.ap .plans .plan img{max-height:320px}
 .ap .plans figcaption{line-height:1.6}
 /* 2026-11-27 누수 위험 점검표 */
 .ap .lkr td small{display:block;color:var(--jj-pencil,#6B7067);font-size:12.5px;font-weight:400;line-height:1.5}
