@@ -43,7 +43,7 @@
     $('clab').textContent = (all ? '올수리(샷시 포함)' : base ? '올수리 기본(샷시·필름·베란다 제외)' : '고른 공사 ' + n + '가지') + ' 예상 공사비 · 공급 ' + Math.round(py) + '평';
     var turn = mid / 0.7;
     $('cbig').innerHTML = mid ? man(mid).replace(/ ?(만 원|원)$/, '<small>$1</small>') : '공사를 골라 주세요';
-    $('crng').textContent = mid ? '낮게 ' + man(lo) + ' ~ 높게 ' + man(hi) : '';
+    $('crng').textContent = mid ? (t['등급'] ? '실측 뒤 정산 · ' : '') + '낮게 ' + man(lo) + ' ~ 높게 ' + man(hi) : '';
     $('vj').textContent = man(mid); $('vt').textContent = man(turn); $('vs').textContent = man(turn - mid) + ' 적게 듭니다';
   }
 
@@ -60,7 +60,7 @@
     var t = CUR['평형'][TI], p = t.plan, s = p.sum || {};
     $('types').innerHTML = CUR['평형'].length > 1 ? CUR['평형'].map(function (x, i) { return '<button type="button" data-i="' + i + '" class="' + (i === TI ? 'is-on' : '') + '">' + esc(x['이름']) + ' · 전용 ' + (Number(x['전용']) || 0).toFixed(0) + '㎡</button>'; }).join('') : '';
     drawPlan(p);
-    $('pcap').innerHTML = '<span>평형 <b>' + esc(t['이름']) + '</b></span><span>전용 <b>' + (Number(t['전용']) || 0).toFixed(1) + '㎡</b></span><span>방 <b>' + (s['방'] || 0) + '</b> · 욕실 <b>' + (s['욕실'] || 0) + '</b> · 발코니 <b>' + (s['발코니'] || 0) + '</b></span>';
+    $('pcap').innerHTML = '<span>평형 <b>' + esc(t['이름']) + '</b></span><span>전용 <b>' + (Number(t['전용']) || 0).toFixed(1) + '㎡</b></span><span>방 <b>' + (s['방'] || 0) + '</b> · 욕실 <b>' + (s['욕실'] || 0) + '</b> · 발코니 <b>' + (s['발코니'] || 0) + '</b></span>' + (t['등급'] ? '<span style="font-size:12px">자동 변환본 · ' + esc(t['등급']) + '</span>' : '');
     var q = '?apt=' + encodeURIComponent(CUR.c) + '&n=' + encodeURIComponent(CUR['단지']);
     $('a1').href = BASE + 'cad.html' + q; $('a2').href = BASE + 'req/' + q;
     calc();

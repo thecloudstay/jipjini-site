@@ -13,7 +13,7 @@ def n(v):
 GOT = {str(r.get('단지코드')): n(r.get('평형수')) for r in rows if r.get('상태') == '받음' and r.get('단지코드')}
 try: HOLD = json.load(open(os.path.join(ROOT, 'data', 'plans', 'hold.json'), encoding='utf-8'))   # 2026-12-13 주소 불일치 보류
 except Exception: HOLD = {}
-GOT = {k: v for k, v in GOT.items() if k not in HOLD}
+GOT = {k: v for k, v in GOT.items() if k not in HOLD or '평형' in HOLD[k]}   # 「평형」 칸이 있으면 그 평형만 보류(단지는 평면 확보 그대로)
 idx = json.load(open(os.path.join(AP, 'index.json'), encoding='utf-8')); up = 0
 for r in idx['구역']:
     f = os.path.join(AP, r['id'] + '.json'); L = json.load(open(f, encoding='utf-8')); ch = False

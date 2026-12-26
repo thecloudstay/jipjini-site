@@ -126,7 +126,7 @@
     if (!a.hasPlan) return Promise.resolve(false);
     return F.plan(a.code).then(function (d) {
       var ts = d['평형'] || []; if (!ts.length) return false;
-      $('type').innerHTML = ts.map(function (t, i) { return '<option value="' + t['전용'] + '">' + F.esc(t['이름']) + ' · 전용 ' + t['전용'] + '㎡</option>'; }).join('');
+      $('type').innerHTML = ts.map(function (t, i) { return '<option value="' + t['전용'] + '">' + F.esc(t['이름']) + ' · 전용 ' + t['전용'] + '㎡' + (t['등급'] ? ' · 자동 변환본 · ' + F.esc(t['등급']) + ' · 실측 뒤 정산' : '') + '</option>'; }).join('');
       var bi = 0; if (wantArea) ts.forEach(function (t, i) { if (Math.abs(t['전용'] - wantArea) < Math.abs(ts[bi]['전용'] - wantArea)) bi = i; });
       $('typeRow').hidden = false; $('type').selectedIndex = bi;
       var use = function (i) { var t = ts[i]; $('area').value = t['전용']; if (t.plan && t.plan.rooms) showPlan(t.plan, a.name + ' ' + t['이름'] + ' · 집지니 도면'); };

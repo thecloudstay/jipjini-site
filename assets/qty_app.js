@@ -35,7 +35,7 @@
     root.fetch('data/plans/' + r.c + '.json').then(function (x) { if (!x.ok) throw 0; return x.json(); }).then(function (j) {
       if (!j || !j.평형 || !j.평형.length) throw 0;
       $('sz').innerHTML = '<p class="small" style="width:100%;margin:0">' + esc(j.단지 || r.n) + ' — 우리 집 평형을 누르세요.</p>' + j.평형.map(function (t, i) { return '<button type="button" class="btn" data-i="' + i + '">' + esc(t.이름) + (t.전용 ? ' · ' + esc(t.전용) + '㎡' : '') + '</button>'; }).join('');
-      $('sz').onclick = function (e) { var b = e.target.closest('button[data-i]'); if (!b) return; var t = j.평형[+b.getAttribute('data-i')]; if (!t || !t.plan) return; ev('qty_apt_open'); start(t.plan, (j.단지 || r.n) + ' ' + t.이름, r.c); };
+      $('sz').onclick = function (e) { var b = e.target.closest('button[data-i]'); if (!b) return; var t = j.평형[+b.getAttribute('data-i')]; if (!t || !t.plan) return; ev('qty_apt_open'); start(t.plan, (j.단지 || r.n) + ' ' + t.이름, r.c, t.등급); };
     }).catch(function () { $('sz').innerHTML = '<span class="small">이 단지는 아직 평면이 없습니다. 오른쪽에 평면도 그림을 올려 주세요.</span>'; });
   }
 
@@ -65,15 +65,15 @@
   }
 
   // ── 물량 화면
-  function start(plan, name, apt) {
-    S.plan = plan; S.name = name; S.apt = apt; S.proc = ''; S.row = -1;
+  function start(plan, name, apt, grade) {
+    S.grade = grade || ''; S.plan = plan; S.name = name; S.apt = apt; S.proc = ''; S.row = -1;
     $('credit').hidden = !apt; $('pick').style.display = 'none'; $('work').classList.add('on'); $('nm').textContent = name;
     $('cadGo').href = apt ? 'cad.html?apt=' + encodeURIComponent(apt) + '&n=' + encodeURIComponent(name.replace(/\s+\S+$/, '')) : 'cad.html';
     compute(); draw(); try { root.scrollTo(0, 0); } catch (e) {}
   }
   function compute() {
     S.res = root.JJQty.calc(S.plan, S.ceil); var h = S.res.합계;
-    $('sm').textContent = '공간 ' + h.공간 + '곳 · 바닥 ' + num(h.바닥) + '㎡ · 창 ' + h.창 + '개 · 문 ' + h.문 + '개 · 욕실 ' + h.욕실 + '곳';
+    $('sm').textContent = (S.grade ? '실측 뒤 정산 · 자동 변환본 · ' + S.grade + ' · ' : '') + '공간 ' + h.공간 + '곳 · 바닥 ' + num(h.바닥) + '㎡ · 창 ' + h.창 + '개 · 문 ' + h.문 + '개 · 욕실 ' + h.욕실 + '곳';
     $('chips').innerHTML = S.res.공정.map(function (g) { return '<button type="button" class="chip' + (S.proc === g.k ? ' on' : '') + '" data-k="' + g.k + '" aria-pressed="' + (S.proc === g.k) + '"><i style="background:' + g.색 + '"></i>' + g.이름 + '</button>'; }).join('') +
       '<button type="button" class="chip' + (S.proc === '전체' ? ' on' : '') + '" data-k="전체" aria-pressed="' + (S.proc === '전체') + '">전체</button>';
   }
@@ -104,7 +104,7 @@
     el.innerHTML = h + '</tbody></table>';
   }
   function text() {
-    var g = S.res.공정, out = ['집지니 물량 — ' + S.name, '천장 높이 ' + S.ceil + 'mm · 도면에서 잰 어림 물량', ''];
+    var g = S.res.공정, out = ['집지니 물량 — ' + S.name, '천장 높이 ' + S.ceil + 'mm · 도면에서 잰 어림 물량' + (S.grade ? ' · 실측 뒤 정산(자동 변환본 · ' + S.grade + ')' : ''), ''];
     (S.proc && S.proc !== '전체' ? g.filter(function (x) { return x.k === S.proc; }) : g).forEach(function (p) { out.push('[' + p.이름 + ']'); p.줄.forEach(function (l) { out.push('- ' + l.n + ' ' + num(l.q) + l.u + ' (' + l.f + ')'); }); out.push(''); });
     return out.join('\n');
   }

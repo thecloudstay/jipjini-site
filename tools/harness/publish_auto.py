@@ -102,12 +102,12 @@ def main():
         if not sh(["git", "status", "--porcelain", "data"]).strip():
             log("새로 열 도면 없음"); return 0
         sys.path.insert(0, os.path.join(REPO, "tools", "harness")); import publish_pc
-        keys = sorted(k for k, v in st.items() if publish_pc.ok(v))
+        keys = sorted({k for k, v in st.items() if publish_pc.ok(v)} | {os.path.basename(f)[:-5] + '_' + t['이름'] for f in glob.glob(os.path.join(REPO, 'data', 'plans', 'A*.json')) for t in json.load(open(f, encoding='utf-8'))['평형'] if t.get('등급')})
         tot = json.load(open(os.path.join(REPO, "data", "apt", "index.json"), encoding="utf-8")).get("합계")
         summ = (out.stdout.strip().splitlines() or [""])[-1]
         br = "plans-auto-" + time.strftime("%Y%m%d%H%M")
         sh(["git", "checkout", "-q", "-b", br]); sh(["git", "add", "data"], t=3600)   # 12-11: 밀린 날이 많으면 자료 수천 개 — 하드디스크에서 240초로는 안 끝나 매번 처음부터 다시 했음
-        msg = "도면 자동 공개 · %s · 합계 %s\n\n대표 컴퓨터 일괄 변환에서 기준(85점 이상·통과/예외·주방 과대/창 없는 방/욕실 놓침 없음)을 넘은 평형만. 원본 그림은 싣지 않음.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" % (summ, tot)
+        msg = "도면 자동 공개 · %s · 합계 %s\n\n대표 컴퓨터 일괄 변환에서 기준(85점 이상·통과/예외·주방 과대/욕실 놓침 없음, 창 없는 방은 원본에도 창이 없을 때만 「검수 전」으로)을 넘은 평형만. 원본 그림은 싣지 않음.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" % (summ, tot)
         sh(["git", "-c", "user.name=jipjini-bot", "-c", "user.email=thecloudstay@gmail.com", "commit", "-q", "-m", msg], t=1800)
         sh(["git", "push", "-q", "origin", br], t=1800)
         sh(["gh", "pr", "create", "--title", "도면 자동 공개 " + time.strftime("%m-%d %H:%M"), "--body", summ + "\n\n🤖 대표 컴퓨터 자동 공개(publish_auto.py)", "--base", "main", "--head", br])

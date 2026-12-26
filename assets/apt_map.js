@@ -338,7 +338,7 @@
       var md = function (d) { var q = d.split('-'); return +q[1] + '월 ' + (+q[2]) + '일'; }, last = L.slice(-7), mx = Math.max.apply(0, last.map(function (x) { return x.단지; })) || 1;
       box.innerHTML = '<p class="apt-grow-l">집지니 도면이 열린 단지 <b>' + num(z.단지) + '</b>곳 · 평형 <b>' + num(z.평형) + '</b>개 · 전체 단지의 <b>' + pct.toFixed(pct < 1 ? 2 : 1) + '%</b>' +
         (prev ? ' · ' + md(z.날) + ' 하루에 <b>+' + num(z.단지 - prev.단지) + '</b>곳' : ' · ' + md(z.날) + ' 첫 공개') + '</p>' +
-        '<table class="apt-grow-t"><caption>날짜별 열린 단지 수(도면 인식 점수 85점 넘고 안전 점검을 통과한 평면만 엽니다)</caption><tbody>' + last.map(function (x) {
+        '<table class="apt-grow-t"><caption>날짜별 열린 단지 수(도면 인식 점수 85점 넘고 안전 점검을 통과한 평면만 엽니다. 원본 평면도에 창이 없는 방이 있으면 「자동 변환본 · 검수 전」으로 표시)</caption><tbody>' + last.map(function (x) {
           return '<tr><th>' + md(x.날) + '</th><td><span style="width:' + Math.max(2, x.단지 / mx * 100).toFixed(1) + '%"></span></td><td class="num">' + num(x.단지) + '곳</td></tr>'; }).join('') + '</tbody></table>';
     }).catch(function () {});
   }
