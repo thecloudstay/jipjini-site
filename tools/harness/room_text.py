@@ -70,14 +70,18 @@ def main(todo, out):
     from huggingface_hub import hf_hub_download as get
     from rapidocr_onnxruntime import RapidOCR
     m = lambda f: get('monkt/paddleocr-onnx', f)
-    # 글자 자리 찾기는 딸려 오는 가벼운 모델로 한다(큰 모델은 한 장 20초 넘게 걸리고, 평면도 글자처럼 또렷하면 차이가 없다)
-    ocr = RapidOCR(rec_model_path=m('languages/korean/rec.onnx'), rec_keys_path=m('languages/korean/dict.txt'), intra_op_num_threads=3, inter_op_num_threads=1)
+    # 가벼운 모델로 먼저 읽고(한 장 0.5초), 방 칸과 안 맞는 그림만 큰 모델로 다시 읽어 그 결과를 쓴다(글자를 놓친 것과 진짜 틀림을 가른다)
+    K = dict(rec_model_path=m('languages/korean/rec.onnx'), rec_keys_path=m('languages/korean/dict.txt'), intra_op_num_threads=4, inter_op_num_threads=1); ocr = RapidOCR(**K); big = None
     try: R = json.load(open(out, encoding='utf-8'))
     except Exception: R = {}
     save = lambda: (json.dump(R, open(out + '.tmp', 'w', encoding='utf-8'), ensure_ascii=False), os.replace(out + '.tmp', out)); t0 = time.time(); n = 0
     for k, img, plan in json.load(open(todo, encoding='utf-8')):
         if k in R: continue
-        try: R[k] = read(ocr, cv2.imdecode(np.fromfile(img, np.uint8), 1), json.load(open(plan, encoding='utf-8'))['rooms'], np, cv2)
+        try:
+            im = cv2.imdecode(np.fromfile(img, np.uint8), 1); q = json.load(open(plan, encoding='utf-8'))['rooms']; T = read(ocr, im, q, np, cv2)
+            if check(T, q):
+                big = big or RapidOCR(det_model_path=m('detection/v5/det.onnx'), **K); T = read(big, im, q, np, cv2)
+            R[k] = T
         except Exception as e: R[k] = '오류 ' + str(e)[:80]
         n += 1
         if n % 25 == 0: save(); print(n, round(time.time() - t0), flush=True)
