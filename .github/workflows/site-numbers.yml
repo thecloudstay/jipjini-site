@@ -1,0 +1,36 @@
+# 2026-12-26 쪽에 적힌 숫자(열린 단지·평형 등)를 실제 자료로 매일 다시 채운다.
+# 전에는 브라우저가 쪽을 연 뒤에만 채워, 파일 속 글자는 11월 13일 값에 멈춰 있었다. 실패하면 「자동화 실패 점검」이 아침에 알린다.
+name: 사이트 숫자 채우기
+on:
+  schedule: [{cron: "50 21 * * *"}]   # 한국 06:50
+  push:
+    branches: [main]
+    paths: ["data/plans/opened.json", "tools/catalog_data.py", "tools/catalog_count.js", "tools/live_numbers.py", "tools/catalog_page.py"]
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: site-numbers, cancel-in-progress: false}
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: 세기 → 채우기 → 올리기
+        run: |
+          git config user.name "jipjini-bot"; git config user.email "thecloudstay@gmail.com"
+          make_all() {
+            python3 tools/open_list.py && python3 tools/catalog_data.py && python3 tools/live_numbers.py || return 1
+            if [ -f tools/catalog_page.py ]; then python3 tools/catalog_page.py || return 1; fi
+            git checkout -q -- data/plans/open.json   # 이 파일은 도면 품질 검사 작업이 올린다
+          }
+          for i in 1 2 3; do
+            git fetch -q origin main; git reset -q --hard origin/main
+            make_all || exit 1
+            git add -u; git add data/catalog
+            git diff --cached --quiet && { echo "바뀐 것 없음"; exit 0; }
+            git commit -q -m "사이트 숫자 채움"
+            git push -q origin HEAD:main && exit 0
+            sleep 10   # 그사이 다른 올리기가 끼면 최신에서 다시 만든다
+          done
+          exit 1
