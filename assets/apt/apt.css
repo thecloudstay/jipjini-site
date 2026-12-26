@@ -19,6 +19,7 @@
 .ap .plan{margin:0;border:1px solid var(--jj-rule,#DCDFD8);border-radius:4px;padding:14px;background:#fff}
 .ap .plan img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}
 .ap .plan figcaption{margin-top:10px;padding-top:10px;border-top:1px solid var(--jj-grid,#EEF0EB);font-size:13px;color:var(--jj-pencil,#6B7067)}
+.ap .plan figcaption span{white-space:nowrap}
 .ap .cost .k{margin:0;font-size:14px;color:var(--jj-pencil,#6B7067)}
 .ap .cost .k small{display:block;font-size:12.5px}
 .ap .cost .big{margin:4px 0 0;font-size:clamp(36px,5.6vw,52px);line-height:1.2;font-weight:700;letter-spacing:-1px;color:var(--jj-g,#1F5E2E);font-variant-numeric:tabular-nums}
@@ -55,7 +56,10 @@
 /* 2026-11-27 단지 대문 평형별 도면 묶음 */
 .ap .plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 .ap .plans .plan img{max-height:320px}
-.ap .plans figcaption{line-height:1.6}
+.ap .plans figcaption{line-height:1.7}
+.ap .plans details{margin-top:4px}
+.ap .plans summary{cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--jj-rule,#DCDFD8)}
+@media (max-width:760px){.ap .plans .plan img{max-height:none}}
 /* 2026-11-27 누수 위험 점검표 */
 .ap .lkr td small{display:block;color:var(--jj-pencil,#6B7067);font-size:12.5px;font-weight:400;line-height:1.5}
 .ap .lkr td.lk0{color:var(--jj-pencil,#6B7067)}

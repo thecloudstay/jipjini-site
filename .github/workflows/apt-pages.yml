@@ -21,7 +21,7 @@ jobs:
       - name: 준비 (평면도를 그림으로 굽는 라이브러리)
         run: |
           python3 -c "import ctypes.util,sys; sys.exit(not ctypes.util.find_library('cairo'))" || { sudo apt-get update -qq && sudo apt-get install -y -qq libcairo2; }
-          python3 -m pip install -q --break-system-packages pillow numpy cairocffi
+          python3 -m pip install -q --break-system-packages -r tools/plan_img_requirements.txt
       - run: python3 tools/apt_find_index.py   # 단지 찾기 자료(평면 있음 표시·연도·세대수) — 11-14 뒤로 안 돌아 낡아 있던 것
       - run: python3 tools/leak_risk.py   # 2026-11-27 단지별 누수 위험 점검표 자료
       - run: python3 tools/apt_pages.py ${{ inputs.rebake && '--rebake' || '' }}
