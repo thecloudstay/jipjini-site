@@ -1,6 +1,6 @@
 /* 집지니 수리 도구 공통(누수 복구 견적·경매 수리비·견적서 비교) — 2026-11-14
    단가: /data/repair-prices.json (tools/repair_prices.py 가 집지니 실견적에서 뽑음)
-   단지 찾기: /data/apt/find.json (tools/apt_find_index.py) · 평면: /data/plans/<단지코드>.json
+   단지 찾기: /data/apt/find.json (tools/apt_find_index.py) · 평면: assets/plan_api.js (방 넓이만)
    보내기: 카톡봇 웹앱(kakao-bot/src/fix_tools.gs) — 상담 요청·동의한 익명 단가만 */
 (function (root) {
   var API = 'https://script.google.com/macros/s/AKfycbyTMw196qwKBmpz_TA3erW4OcBsmRFWTYioecO5evjq4poPOEXpyqkSKZZ91eTHWUI-/exec';
@@ -40,7 +40,7 @@
     var pre = (location.search.match(/[?&]apt=([A-Za-z0-9]+)/) || [])[1];
     if (pre) getJSON('/data/apt/find.json').then(function (d) { rows = d; for (var i = 0; i < d.length; i++) if (d[i][0] === pre) { var r = d[i]; input.value = r[1]; onPick({ code: r[0], name: r[1], gu: r[2], dong: r[3], year: Number(r[4]) || 0, homes: r[5], hasPlan: !!r[6] }); break; } }).catch(function () {});
   }
-  function plan(code) { return getJSON('/data/plans/' + code + '.json'); }
+  function plan(code) { return root.JJPlans.rooms(code); }   // 2026-12-26 좌표 없이 방마다 넓이·둘레·가로·세로만 온다
   function prices() { return getJSON('/data/repair-prices.json'); }
 
   /* 가로 막대: rows=[{k:이름, v:금액, lo, hi}] — 가장 큰 값 기준 */

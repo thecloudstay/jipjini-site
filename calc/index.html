@@ -59,7 +59,8 @@ details.dim{margin-top:10px}details.dim summary{cursor:pointer;color:#1F5E2E;fon
 <p class="note">자재 규격은 제품마다 조금씩 다릅니다. 포장에 적힌 값과 다르면 숫자를 고쳐 넣으세요. 넣은 값은 이 기기에만 남습니다. 직접 가진 도면 그림으로 재려면 <a href="/cad.html">집지니 CAD</a>에 올려 방을 나눈 뒤 수량표를 보세요.</p>
 </main>
 <footer class="fix">집지니 · 대표 박찬영 · 사업자등록번호 874-10-00088 · 서울·경기·인천 · <a href="/privacy.html">개인정보 처리방침</a></footer>
-<script src="/assets/fix/fix.js?v=20261122"></script>
+<script src="/assets/plan_api.js?v=20261226p"></script>
+<script src="/assets/fix/fix.js?v=20261226p"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); }, PY = 3.3058;
@@ -195,12 +196,10 @@ details.dim{margin-top:10px}details.dim summary{cursor:pointer;color:#1F5E2E;fon
     var none = function () { $('picked').innerHTML += '<br>이 단지는 아직 집지니 도면이 없습니다. 면적을 직접 넣어 주세요.'; };
     if (!a.hasPlan) return none();
     F.plan(a.code).then(function (d) {
-      var ts = (d['평형'] || []).filter(function (x) { return x.plan && x.plan.rooms && x.plan.mmpp; }); if (!ts.length) return none();
+      var ts = (d['평형'] || []).filter(function (x) { return x.plan && x.plan.rooms && x.plan.rooms.some(function (r) { return r.peri; }); }); if (!ts.length) return none();
       $('ptype').innerHTML = ts.map(function (x, i) { return '<option value="' + i + '">' + F.esc(x['이름']) + ' · 전용 ' + x['전용'] + '㎡</option>'; }).join(''); $('typeRow').hidden = false;
-      var pickT = function () { var x = ts[+$('ptype').value], mm = x.plan.mmpp, lim = Number(x['전용']) || 999;
-        P.rooms = x.plan.rooms.filter(function (r) { return r.area >= 1 && r.area <= lim && r.pts && r.pts.length > 2 && !/피트|실외기/.test(r.kind + r.name); }).map(function (r) { var pe = 0; r.pts.forEach(function (p, i) { var q = r.pts[(i + 1) % r.pts.length]; pe += Math.hypot(q[0] - p[0], q[1] - p[1]); });
-          var xs = r.pts.map(function (p) { return p[0]; }), ys = r.pts.map(function (p) { return p[1]; }), bw = (Math.max.apply(null, xs) - Math.min.apply(null, xs)) * mm / 1000, bd = (Math.max.apply(null, ys) - Math.min.apply(null, ys)) * mm / 1000;
-          return { name: r.name, kind: r.kind || '', area: r1(r.area), peri: r1(pe * mm / 1000), w: r1(Math.max(bw, bd)), d: r1(Math.min(bw, bd)) }; });
+      var pickT = function () { var x = ts[+$('ptype').value], lim = Number(x['전용']) || 999;
+        P.rooms = x.plan.rooms.filter(function (r) { return r.area >= 1 && r.area <= lim && r.peri != null && !/피트|실외기/.test(r.kind + r.name); }).map(function (r) { return { name: r.name, kind: r.kind || '', area: r1(r.area), peri: r.peri, w: r.w, d: r.d }; });
         P.sel = {}; planDraw(); planApply(); };
       $('ptype').onchange = pickT; pickT();
     }).catch(none);

@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var doc = document, $ = function (id) { return doc.getElementById(id); };
-  var VER = '20261221a', S = { plan: null, name: '', apt: '', ceil: 2300, proc: '', row: -1, res: null }, IDX = null, IDXP = null, tT = 0;
+  var VER = '20261221a', S = { plan: null, srv: null, i: 0, name: '', apt: '', ceil: 2300, proc: '', row: -1, res: null }, IDX = null, IDXP = null, tT = 0;
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tT); tT = setTimeout(function () { el.classList.remove('on'); }, 2600); }
   function num(v) { var n = Math.round(v * 10) / 10; return n.toLocaleString('ko-KR', { maximumFractionDigits: 1 }); }
@@ -32,10 +32,11 @@
   }
   function openApt(r) {
     $('sz').innerHTML = '<span class="small">평형을 불러오는 중입니다…</span>';
-    root.fetch('data/plans/' + r.c + '.json').then(function (x) { if (!x.ok) throw 0; return x.json(); }).then(function (j) {
+    root.JJPlans.list(r.c).then(function (j) {
       if (!j || !j.평형 || !j.평형.length) throw 0;
       $('sz').innerHTML = '<p class="small" style="width:100%;margin:0">' + esc(j.단지 || r.n) + ' — 우리 집 평형을 누르세요.</p>' + j.평형.map(function (t, i) { return '<button type="button" class="btn" data-i="' + i + '">' + esc(t.이름) + (t.전용 ? ' · ' + esc(t.전용) + '㎡' : '') + '</button>'; }).join('');
-      $('sz').onclick = function (e) { var b = e.target.closest('button[data-i]'); if (!b) return; var t = j.평형[+b.getAttribute('data-i')]; if (!t || !t.plan) return; ev('qty_apt_open'); start(t.plan, (j.단지 || r.n) + ' ' + t.이름, r.c); };
+      $('sz').onclick = function (e) { var b = e.target.closest('button[data-i]'); if (!b) return; var i = +b.getAttribute('data-i'), t = j.평형[i]; if (!t || b.disabled) return; ev('qty_apt_open'); b.disabled = true;
+        root.JJPlans.qty(r.c, i, S.ceil).then(function (v) { b.disabled = false; S.srv = v; S.i = i; start(null, (j.단지 || r.n) + ' ' + t.이름, r.c); }, function () { b.disabled = false; toast('평면을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }); };
     }).catch(function () { $('sz').innerHTML = '<span class="small">이 단지는 아직 평면이 없습니다. 오른쪽에 평면도 그림을 올려 주세요.</span>'; });
   }
 
@@ -72,7 +73,7 @@
     compute(); draw(); try { root.scrollTo(0, 0); } catch (e) {}
   }
   function compute() {
-    S.res = root.JJQty.calc(S.plan, S.ceil); var h = S.res.합계;
+    S.res = S.apt ? S.srv.res : root.JJQty.calc(S.plan, S.ceil); var h = S.res.합계;
     $('sm').textContent = '공간 ' + h.공간 + '곳 · 바닥 ' + num(h.바닥) + '㎡ · 창 ' + h.창 + '개 · 문 ' + h.문 + '개 · 욕실 ' + h.욕실 + '곳';
     $('chips').innerHTML = S.res.공정.map(function (g) { return '<button type="button" class="chip' + (S.proc === g.k ? ' on' : '') + '" data-k="' + g.k + '" aria-pressed="' + (S.proc === g.k) + '"><i style="background:' + g.색 + '"></i>' + g.이름 + '</button>'; }).join('') +
       '<button type="button" class="chip' + (S.proc === '전체' ? ' on' : '') + '" data-k="전체" aria-pressed="' + (S.proc === '전체') + '">전체</button>';
@@ -84,7 +85,7 @@
     return { rs: rs, col: col };
   }
   function draw() {
-    var p = S.plan, cr = curRooms(), svg = root.JJPlanStyle.svg(p, { bare: p.W && p.H ? { W: p.W, H: p.H } : null, cadStyle: false, noDims: true, noMark: true }), ov = '';
+    var p = S.plan, cr = curRooms(), svg = S.apt ? S.srv.svg : root.JJPlanStyle.svg(p, { bare: p.W && p.H ? { W: p.W, H: p.H } : null, cadStyle: false, noDims: true, noMark: true }), ov = '';
     if (!svg) { $('plan').innerHTML = '<p class="small" style="padding:16px">도면을 그리지 못했습니다.</p>'; }
     else {
       cr.rs.forEach(function (i) { var r = S.res.방[i]; if (!r) return; ov += '<polygon points="' + r.pts.map(function (q) { return q[0] + ',' + q[1]; }).join(' ') + '" fill="' + cr.col + '" fill-opacity=".34" stroke="' + cr.col + '" stroke-width="2" stroke-opacity=".9"/>'; });
@@ -123,7 +124,9 @@
     var rowGo = function (e) { var tr = e.target.closest('tr[data-i]'); if (!tr) return; var i = +tr.getAttribute('data-i'), k = tr.getAttribute('data-p'); S.proc = k; S.row = S.row === i && S.proc === k ? -1 : i; compute(); draw(); };
     $('res').addEventListener('click', rowGo);
     $('res').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rowGo(e); } });
-    $('ch').addEventListener('change', function () { var v = Math.round(Number($('ch').value)); if (!(v >= 2000 && v <= 3500)) { $('ch').value = S.ceil; toast('천장 높이는 2000~3500mm 사이로 넣어 주세요.'); return; } S.ceil = v; compute(); draw(); });
+    $('ch').addEventListener('change', function () { var v = Math.round(Number($('ch').value)); if (!(v >= 2000 && v <= 3500)) { $('ch').value = S.ceil; toast('천장 높이는 2000~3500mm 사이로 넣어 주세요.'); return; }
+      if (!S.apt) { S.ceil = v; compute(); draw(); return; }
+      var apt = S.apt, i = S.i; root.JJPlans.qty(apt, i, v).then(function (r) { if (S.apt !== apt || S.i !== i || Math.round(Number($('ch').value)) !== v) return; S.ceil = v; S.srv = r; compute(); draw(); }, function () { $('ch').value = S.ceil; toast('물량을 다시 계산하지 못했습니다. 잠시 뒤 다시 해 보세요.'); }); });
     $('copy').addEventListener('click', function () { var t = text(); (root.navigator.clipboard ? root.navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('물량을 복사했습니다.'); }, function () { var ta = doc.createElement('textarea'); ta.value = t; doc.body.appendChild(ta); ta.select(); try { doc.execCommand('copy'); toast('물량을 복사했습니다.'); } catch (_e) { toast('복사하지 못했습니다.'); } doc.body.removeChild(ta); }); });
     $('again').addEventListener('click', function () { $('work').classList.remove('on'); $('pick').style.display = ''; S.plan = null; try { root.scrollTo(0, 0); } catch (e) {} });
     // 주소로 바로 열기: qty.html?apt=A10019837&n=이름

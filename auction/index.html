@@ -104,7 +104,8 @@
 </main>
 <footer class="fix">집지니 · 대표 박찬영 · 사업자등록번호 874-10-00088 · 서울·경기·인천 · <a href="/privacy.html">개인정보 처리방침</a></footer>
 
-<script src="/assets/fix/fix.js?v=20261122"></script>
+<script src="/assets/plan_api.js?v=20261226p"></script>
+<script src="/assets/fix/fix.js?v=20261226p"></script>
 <script src="/assets/fix/appraisal.js?v=20261122"></script>
 <script>
 (function () {
@@ -113,10 +114,12 @@
   ['cond', 'goal'].forEach(function (id) { F.chips($(id), true); });
 
   var ROOMS = null;
-  function showPlan(plan, title) {
+  function showPlan(plan, title, code, idx) {   // code 가 있으면 우리 단지 도면 — 그림은 서버가 그려 준다(assets/plan_api.js)
     ROOMS = (plan.rooms || []).map(function (r) { return { name: r.name, kind: r.kind, area: r.area }; });
     var n = function (k) { return ROOMS.filter(function (r) { return r.kind === k; }).length; };
-    var draw = function () { try { $('apPlan').innerHTML = '<div style="border:1px solid var(--rule);border-radius:4px;padding:6px;max-width:520px">' + JJPlanStyle.svg(plan, { title: title, date: F.today() }) + '</div><p class="hint">방 ' + n('방') + ' · 욕실 ' + n('욕실') + ' · 공간 ' + ROOMS.length + '곳 — 수리비에 욕실 수를 반영합니다.</p>'; } catch (_e) {} };
+    var SVG = '', draw = function () { try { $('apPlan').innerHTML = '<div style="border:1px solid var(--rule);border-radius:4px;padding:6px;max-width:520px">' + (SVG || JJPlanStyle.svg(plan, { title: title, date: F.today() })) + '</div><p class="hint">방 ' + n('방') + ' · 욕실 ' + n('욕실') + ' · 공간 ' + ROOMS.length + '곳 — 수리비에 욕실 수를 반영합니다.</p>'; } catch (_e) {} };
+    if (code) { var mine = showPlan.n = (showPlan.n || 0) + 1; JJPlans.draw(code, idx, JJAppraisal.planTools).then(function (r) { if (mine !== showPlan.n) return; SVG = r.svg.split('@@제목@@').join(F.esc(title)).split('@@날짜@@').join(F.esc(F.today())); draw(); }).catch(function () {}); return; }
+    showPlan.n = (showPlan.n || 0) + 1;
     window.JJPlanStyle ? draw() : JJAppraisal.planTools().then(draw).catch(function () {});
   }
   function pickApt(a, wantArea) {
@@ -129,7 +132,7 @@
       $('type').innerHTML = ts.map(function (t, i) { return '<option value="' + t['전용'] + '">' + F.esc(t['이름']) + ' · 전용 ' + t['전용'] + '㎡</option>'; }).join('');
       var bi = 0; if (wantArea) ts.forEach(function (t, i) { if (Math.abs(t['전용'] - wantArea) < Math.abs(ts[bi]['전용'] - wantArea)) bi = i; });
       $('typeRow').hidden = false; $('type').selectedIndex = bi;
-      var use = function (i) { var t = ts[i]; $('area').value = t['전용']; if (t.plan && t.plan.rooms) showPlan(t.plan, a.name + ' ' + t['이름'] + ' · 집지니 도면'); };
+      var use = function (i) { var t = ts[i]; $('area').value = t['전용']; if (t.plan && t.plan.rooms) showPlan(t.plan, a.name + ' ' + t['이름'] + ' · 집지니 도면', a.code, i); };
       $('type').onchange = function () { use($('type').selectedIndex); };
       if (wantArea && Math.abs(ts[bi]['전용'] - wantArea) > 2) { $('typeRow').hidden = true; $('area').value = wantArea; $('apMsg').textContent += ' · 이 단지 집지니 도면에 ' + wantArea + '㎡ 평형이 없어 감정평가서 구조도로 그립니다'; return false; }
       use(bi); return true;
