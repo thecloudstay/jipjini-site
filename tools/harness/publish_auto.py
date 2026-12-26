@@ -41,7 +41,7 @@ def sync_code():
     HERE = os.path.dirname(os.path.abspath(__file__)); tools = os.path.dirname(HERE); src = os.path.join(REPO, "tools")
     pairs = [("plan_check.py", os.path.join(tools, "plan_check.py")), ("plan_trace.py", os.path.join(tools, "plan_trace.py")),
              ("harness/game_check_pc.py", os.path.join(os.path.dirname(os.path.dirname(tools)), "game_check.py"))]
-    for n in ("pc_convert.py", "pc_gate.py", "pipeline.py", "discover.py", "answer_key.py", "rerender.py", "trend.py", "알려진모양.json"):
+    for n in ("pc_convert.py", "pc_gate.py", "pipeline.py", "discover.py", "answer_key.py", "rerender.py", "trend.py", "알려진모양.json", "publish_auto.py"):   # publish_auto 는 이 파일 자신 — 다음 회차부터 새 판으로 돈다
         pairs.append(("harness/" + n, os.path.join(HERE, n)))
     done = []
     for rel, dst in pairs:
@@ -76,7 +76,7 @@ def main():
             log("오류: 깃허브 확인 시간 초과(인터넷 끊김?) — 다음 시간에 다시"); return 1
         if _auth:
             log("설정 필요: 깃허브 로그인이 안 됐습니다 — D:\\croll\\실행\\깃허브_설정.bat 을 한 번 실행"); return 1
-        sh(["git", "checkout", "-q", "main"], t=1200); sh(["git", "reset", "-q", "--hard", "origin/main"], t=1800); sh(["git", "pull", "-q", "--ff-only"])
+        sh(["git", "checkout", "-q", "main"], t=1200); sh(["git", "reset", "-q", "--hard", "origin/main"], t=1800); sh(["git", "pull", "-q", "--ff-only"], t=1800)   # 2026-12-26 평면도 그림(apt)이 통째로 바뀐 날은 240초로 모자라 하루 두 번 멈췄다
         try: sync_code()
         except Exception as e: log("코드 맞추기 실패: " + str(e)[:150])
         # 변환 중인 여러 줄의 조각 결과까지 합친 상태로 고른다(원본 상태.json 은 건드리지 않음)
@@ -112,7 +112,7 @@ def main():
         sh(["git", "push", "-q", "origin", br], t=1800)
         sh(["gh", "pr", "create", "--title", "도면 자동 공개 " + time.strftime("%m-%d %H:%M"), "--body", summ + "\n\n🤖 대표 컴퓨터 자동 공개(publish_auto.py)", "--base", "main", "--head", br])
         sh(["gh", "pr", "merge", br, "--squash", "--delete-branch"])
-        sh(["git", "checkout", "-q", "main"]); sh(["git", "pull", "-q", "--ff-only"])
+        sh(["git", "checkout", "-q", "main"], t=1200); sh(["git", "pull", "-q", "--ff-only"], t=1800)
         json.dump(keys, open(os.path.join(OUT, "공개목록.json"), "w", encoding="utf-8"), ensure_ascii=False)
         log("공개 · %s · 합계 %s" % (summ, tot))
         return 0
