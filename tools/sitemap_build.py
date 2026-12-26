@@ -48,7 +48,7 @@ def main():
     rows = []
     for f in sorted(glob.glob(os.path.join(ROOT, "**", "*.html"), recursive=True)):
         rel = os.path.relpath(f, ROOT).replace(os.sep, "/")
-        if rel.split("/")[0] in SKIP_DIRS or os.path.basename(rel) in SKIP_FILES or rel.startswith("naver"): continue
+        if (rel.split("/")[0] in SKIP_DIRS and rel != "data/catalog/index.html") or os.path.basename(rel) in SKIP_FILES or rel.startswith("naver"): continue
         # 2026-11-22 대표 「사이트 크기에 비해 노출이 안 된다」: 구글이 단지별 경매·누수 쪽 1,353쪽을 「크롤링됨 - 색인 안 함」으로 돌려보냄(쪽끼리 글이 85~92% 같음).
         #   네이버는 하루 20~40쪽만 가져가는데 이 6,089쪽이 차례를 차지해 본문·사례가 밀렸다 → 사이트 지도에서 빼고 단지 대문·평형 쪽에서 링크로만 잇는다.
         if re.match(r"apt/[^/]+/(auction|leak)\.html$", rel): continue
