@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 r"""평면.json(plan_read.py 결과) → 스케치업 파일. 사람 손 없이, 스케치업 프로그램·로그인 없이(공개 꾸러미 openskp, MIT).
   python plan_skp.py <평면도 그림> <결과.skp> --단지 이름 --평형 110 --전용 84.82      한 번에(읽기 → 만들기 → 검사)
+  python plan_skp.py <평면도 그림> <결과.skp> --실측 "거실 폭 4200" --단지 … --전용 … --준공 …      고객이 잰 벽 안쪽 길이 하나로 크기를 다시 잡아 만들기
   python plan_skp.py <평면.json> <결과.skp>        읽어 둔 자료로 만들기만. 같은 자리에 <결과>_빈집.skp · <결과>_검사.json (그림에서 시작하면 <결과>_겹침.png · <결과>_평면.json 도)
 필요: pip install openskp==1.11.0 shapely numpy (따로 둔 폴더에 깔았으면 환경값 JJ_SKP_LIB)
 구조: 벽체(한 덩어리, 문·창 자리만 뚫림) / 방마다 그룹(바닥·벽 마감·천장) / 막힌 칸 / 세대 밖(참고, 숨김) — 여기까지가 「빈집」.
@@ -15,12 +16,15 @@ import skp
 from shapely import set_precision
 from shapely.geometry import Polygon, LineString, box
 from shapely.ops import unary_union
-I = 1/25.4; H = 2300      # 천장 높이 기본값(평면도에 없음)
+I = 1/25.4; H = 2300      # 천장 높이. build() 가 평면.json 의 높이(표준값, plan_std.json)로 바꿈
 HIGH = {'현관문': (0, 2100), '방문': (0, 2100), '욕실문': (0, 2100), '발코니문': (0, 2100), '수납문': (0, 2100), '분합문': (0, 2100), '외부문': (0, 2100), '창': (900, 2100)}
 SWAP = ['교체 가능_문', '교체 가능_창', '교체 가능_가구', '교체 가능_욕실 기구', '교체 가능_조명']; IN, OUT, SHUT = '세대 안', '세대 밖(참고)', '막힌 칸'
 WORK = {'벽체': (190, 188, 184), '바닥': (201, 170, 128), '도배': (238, 235, 226), '도배_천장': (238, 235, 226), '타일': (170, 190, 200), '타일_바닥': (150, 175, 190), '목공_문': (196, 164, 126), '샷시': (150, 160, 170), '가구': (214, 205, 190), '주방 가구': (120, 140, 122), '위생 기구': (245, 245, 245)}
 COL = {'벽': (240, 238, 232), '벽체': (196, 194, 190), '마루': (205, 172, 128), '장판': (224, 208, 176), '현관타일': (176, 174, 170), '욕실타일': (188, 206, 214), '발코니타일': (222, 210, 190), '천장': (250, 250, 248), '문짝': (222, 206, 182), '문틀': (190, 168, 138), '현관문': (92, 96, 100), '손잡이': (60, 60, 60), '창틀': (246, 246, 246), '유리': (170, 205, 220), '장': (232, 226, 214), '장문': (246, 243, 236), '싱크': (120, 140, 122), '상판': (236, 234, 230), '스텐': (190, 194, 198), '화구': (40, 40, 44), '도기': (250, 250, 250), '막힘': (214, 150, 140), '딸림': (206, 206, 200), '바깥': (150, 150, 150), '여는선': (90, 90, 90)}
 FLOOR = {'마루': ('마루', '바닥'), '침실': ('장판', '바닥'), '현관': ('현관타일', '타일_바닥'), '욕실': ('욕실타일', '타일_바닥'), '발코니': ('발코니타일', '타일_바닥')}
+def heights(P):
+    global H; h = P.get('높이') or {}; H = h.get('천장', 2300)
+    for k in HIGH: HIGH[k] = (h.get('창턱', 900), h.get('창_윗선', 2100)) if k == '창' else (0, h.get('문', 2100))
 polys = lambda g: [p for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > 100]
 R0 = lambda c: (round(c[0]), round(c[1]))
 def ring(r): return [R0(c) for c in r.coords[:-1]]
@@ -182,11 +186,11 @@ def fixtures(P, walls):
             x0, y0, x1, y1 = f['_네모']; c_ = ((x0+x1)/2, (y0+y1)/2); k = f['뒤'] = '왼' if y1-y0 > x1-x0 else '위'; f['_네모'] = [c_[0]-15, y0, c_[0]+15, y1] if k == '왼' else [x0, c_[1]-15, x1, c_[1]+15]
         x0, y0, x1, y1 = f['_네모']; k = f['뒤']; W, D = (x1-x0, y1-y0) if k in ('위', '아래') else (y1-y0, x1-x0); q = 1 if f.get('크기') == '표준' else 10; W, D = int(W//q*q), int(D//q*q); n = F[k]; Y = (-n[0], -n[1]); X = (Y[1], -Y[0]); back = {'위': y1, '아래': y0, '왼': x0, '오른': x1}[k]; mid = (x0+x1)/2 if k in ('위', '아래') else (y0+y1)/2
         c = (mid, back) if k in ('위', '아래') else (back, mid); org = [c[0]-X[0]*W/2, c[1]-X[1]*W/2]; h = 850 if f['종류'] in ('하부장', '주방장') else TALL.get(f['종류']); z = 850 if f['종류'] in ('개수대', '가열대') else 0; tag = '교체 가능_욕실 기구' if f['종류'] in ('변기', '세면대', '욕조', '샤워 칸막이') else '교체 가능_가구'
-        out.append({'종류': f['종류'], '방': f['방'], 'W': W, 'D': D, '이름': f"{f['종류']}{'(종류 미확인)' if f['종류'] == '주방장' else ''}_{W}×{D}"+(f'×{h}' if h else ''), '원점': (round(org[0]), round(org[1]), z), 'X': X, 'Y': Y, '태그': tag, '그림': cabinet(W, D, h, f['종류'] in ('하부장', '주방장')) if h else bath_kit(f['종류'], W, D)})
+        out.append({'크기근거': f.get('크기근거') or '그림을 축척으로 환산', '종류': f['종류'], '방': f['방'], 'W': W, 'D': D, '이름': f"{f['종류']}{'(종류 미확인)' if f['종류'] == '주방장' else ''}_{W}×{D}"+(f'×{h}' if h else ''), '원점': (round(org[0]), round(org[1]), z), 'X': X, 'Y': Y, '태그': tag, '그림': cabinet(W, D, h, f['종류'] in ('하부장', '주방장')) if h else bath_kit(f['종류'], W, D)})
     return out
 # ── 한 채 만들기
 def build(P, out, full=True):
-    m = skp.blank(); L = {t: m.add_layer(t, c) for t, c in WORK.items()}
+    heights(P); m = skp.blank(); L = {t: m.add_layer(t, c) for t, c in WORK.items()}
     for t in SWAP: L[t] = m.add_layer(t, (90, 160, 90))
     L[IN] = m.add_layer(IN, (120, 160, 220)); L[SHUT] = m.add_layer(SHUT, (210, 120, 110)); L[OUT] = m.add_layer(OUT, (140, 140, 140), hidden=True); L['여는 방향 선'] = m.add_layer('여는 방향 선', (90, 90, 90)); L['천장'] = m.add_layer('천장', (230, 230, 230), hidden=True)
     M = {k: m.add_material(f'집지니_{k}', c, opacity=.35 if k == '유리' else None) for k, c in COL.items()}; O = openings(P); mk = lambda rs: unary_union([Polygon(w['밖'], w['구멍']).buffer(0) for w in rs]) if rs else Polygon()
@@ -223,8 +227,8 @@ def build(P, out, full=True):
         p = polys(set_precision(Polygon(z['다각형'][0]).buffer(0), 1))
         if not p or z['갈래'] == '세대밖': continue
         lay_ = SHUT if z['갈래'] == '막힌칸' else IN
-        with m.add_group(f"{z['용도']} {k}", layer=L[lay_]) as G: put(G, flat(max(p, key=lambda a: a.area), 1), '막힘' if z['갈래'] == '막힌칸' else '딸림' if z['갈래'] == '딸린칸' else '장판', None)
-        with m.add_group(f"{z['용도']} {k} 천장", layer=L['천장']) as G: put(G, flat(max(p, key=lambda a: a.area), H-1, False), '천장', None)
+        with m.add_group(f"{plain(z['용도'])} {k}", layer=L[lay_]) as G: put(G, flat(max(p, key=lambda a: a.area), 1), '막힘' if z['갈래'] == '막힌칸' else '딸림' if z['갈래'] == '딸린칸' else '장판', None)
+        with m.add_group(f"{plain(z['용도'])} {k} 천장", layer=L['천장']) as G: put(G, flat(max(p, key=lambda a: a.area), H-1, False), '천장', None)
     ow = set_precision(mk(P['세대밖_벽']).difference(base), 1)
     with m.add_group('세대 밖(참고)', layer=L[OUT]) as g:
         if polys(ow): put(g, shell([unary_union(polys(ow))], [0, H]), '바깥', None)
@@ -235,9 +239,9 @@ def build(P, out, full=True):
     if full:
         for o in O:
             win = o['종류'] in ('창', '분합문'); D = kit.get(o['이름'], window(o) if win else door(o)); tag = '교체 가능_창' if win else '교체 가능_문'; T = (*o['원점'], o['lo']); placed.append((o['이름'], tag, T, o['X'], o['Y'])); X, Y = o['X'], o['Y']
-            m.add_instance(D, name=o['이름'], translation=tuple(c*I for c in T), matrix3x3=skpm(X, Y), layer=L[tag], attributes={'종류': o['종류'], '여는 방식': o['방식'], '폭_mm': o['W'], '그림에서 읽은 폭_mm': o['읽은폭'], '폭 근거': o['적용근거'], '두께_mm': o['D'], '높이_mm': o['hi']-o['lo'], '높이 근거': '미확인(기본값)', '잇는 곳': '–'.join(o['잇는곳'])}, attribute_dict_name='집지니')
+            m.add_instance(D, name=o['이름'], translation=tuple(c*I for c in T), matrix3x3=skpm(X, Y), layer=L[tag], attributes={'종류': o['종류'], '여는 방식': o['방식'], '폭_mm': o['W'], '폭 근거': '표준값' if o['폭기준'] == '표준' else '원본 그림에서 옮김', '두께_mm': o['D'], '두께 근거': '표준값', '높이_mm': o['hi']-o['lo'], '높이 근거': '표준값', '자리 근거': '그림에서 읽음', '잇는 곳': plain('–'.join(o['잇는곳']))}, attribute_dict_name='집지니')
         for f in FX:
-            D = kit.get(f['이름'], f['그림']); placed.append((f['이름'], f['태그'], f['원점'], f['X'], f['Y'])); m.add_instance(D, name=f['이름'], translation=tuple(c*I for c in f['원점']), matrix3x3=skpm(f['X'], f['Y']), layer=L[f['태그']], attributes={'종류': f['종류'], '방': f['방'], '높이 근거': '미확인(기본값)'}, attribute_dict_name='집지니')
+            D = kit.get(f['이름'], f['그림']); placed.append((f['이름'], f['태그'], f['원점'], f['X'], f['Y'])); m.add_instance(D, name=f['이름'], translation=tuple(c*I for c in f['원점']), matrix3x3=skpm(f['X'], f['Y']), layer=L[f['태그']], attributes={'종류': f['종류'], '방': f['방'], '폭_mm': f['W'], '깊이_mm': f['D'], '크기 근거': '표준값' if str(f['크기근거']).startswith('표준값') else '원본 그림에서 옮김', '자리 근거': '그림에서 읽음', '높이 근거': '표준값'}, attribute_dict_name='집지니')
     # 장면
     al = unary_union([p for _, p in rooms]+[base]); x0, y0, x1, y1 = al.bounds; cx, cy, w, d = (x0+x1)/2, (y0+y1)/2, x1-x0, y1-y0; hid = [L['천장'], L[OUT]]; s3 = lambda *p: tuple(c*I for c in p); R_ = max(w, d); eye, tg = s3(cx-R_*.45, cy-R_*1.25, R_*1.45), s3(cx, cy, 300); m.set_camera(eye, tg, fov=35)
     m.add_scene('집 전체', eye, tg, fov=35, hidden_layers=hid); m.add_scene('위에서 본 평면', s3(cx, cy, 30000), s3(cx, cy, 0), up=(0, 1, 0), perspective=False, ortho_height=(max(d, w*.75)+900)*I, hidden_layers=hid)
@@ -246,20 +250,10 @@ def build(P, out, full=True):
         for f in FX:      # 가구와 기구를 비켜섬
             o, X, Y = f['원점'], f['X'], f['Y']; z_ = lambda a, b: (o[0]+X[0]*a+Y[0]*b, o[1]+X[1]*a+Y[1]*b); q2 = q.difference(Polygon([z_(0, 0), z_(f['W'], 0), z_(f['W'], -f['D']), z_(0, -f['D'])]).buffer(200)); q = q2 if polys(q2) else q
         q = max(polys(q), key=lambda z: z.area) if polys(q) else p; c = q.representative_point() if not q.contains(q.centroid) else q.centroid; V = [v for v in q.exterior.coords]; vis = [v for v in V if q.buffer(30).contains(LineString([v, (c.x, c.y)]))] or V; e = max(vis, key=lambda v: math.dist(v, (c.x, c.y))); far = max(V, key=lambda v: math.dist(v, e)+(0 if q.buffer(30).contains(LineString([v, e])) else -5000)); m.add_scene(r['이름'], s3(e[0], e[1], 1500), s3(far[0], far[1], 900), fov=62, hidden_layers=[L[OUT]])
-    title = f"{P['단지']} {P['평형']}"+('' if full else ' 빈집')+(' 형태 참고용' if P['판정']['결과'].startswith('형태') else ''); m.set_model_attributes({'만든 곳': '집지니', '단지': P['단지'], '평형': P['평형'], '전용_㎡': P['전용'] or '모름', '기준 평면 출처': P.get('출처', ''), '축척 근거': str(P['축척']['쓴근거']), '안내': '같은 평형 표준 구조 기준. '+' '.join(GRADE(P['판정'])), '판정': P['판정']['결과'], '구조 등급': P['판정'].get('구조 등급', ''), '치수 등급': P['판정'].get('치수 등급', ''), '먼저 읽어 주세요': '\n'.join(notice(P)), '미확인': ' / '.join(P['미확인']), '없음': ' / '.join(P['없음'])}, '집지니'); m.set_model_attributes({'Name': title, 'Description': '집지니 · 같은 평형 표준 구조 기준. '+' '.join(GRADE(P['판정']))+' 문 폭·벽 두께·높이·기구 크기는 미확인', 'Tags': '', 'IsDynamic': False, 'IsLive': False}, 'ModelProperties'); m.save(out)
+    title = f"{P['단지']} {P['평형']}"+('' if full else ' 빈집')+(' '+NAME[P['판정']['판매 등급']] if P['판정'].get('판매 등급') else ''); m.set_model_attributes({'만든 곳': '집지니', '단지': P['단지'], '평형': P['평형'], '전용_㎡': P['전용'] or '모름', '크기 근거': str(P['축척']['쓴근거']), '구분': NAME.get(P['판정'].get('판매 등급', ''), ''), '준공': str(P.get('준공') or '모름'), '먼저 읽어 주세요': '\n'.join(notice(P)), }, '집지니'); m.set_model_attributes({'Name': title, 'Description': '집지니 · '+NAME.get(P['판정'].get('판매 등급', ''), '')+'. 실측 전 검토용. 문 폭·벽 두께·높이·기구 크기는 표준값', 'Tags': '', 'IsDynamic': False, 'IsLive': False}, 'ModelProperties'); m.save(out)
     return {'놓음': placed, '정의': kit.bb, '개구부': O, '기구': FX, '벽': base, '방': rooms}
 def skpm(X, Y): return (X[0], Y[0], 0, X[1], Y[1], 0, 0, 0, 1)      # 가로축, 두께축, 높이축
-GRADES = {'구조 확인': '방, 문, 창의 자리를 원본과 견주어 어긋난 곳을 찾지 못했습니다.', '구조 주의': '방 배치는 원본과 맞지만 기구나 칸 이름, 작은 문이 다를 수 있습니다. 아래 「주의」를 보세요.', '자동 변환 대상 아님': '두 층을 한 장에 그렸거나, 비스듬하거나, 원본과 다르게 읽힌 곳이 있습니다.', '치수 확인': '원본 치수 숫자와 맞습니다.', '치수 확인(일부 대조 안 됨)': '원본 치수 숫자로 맞췄고, 견주지 못한 숫자가 있습니다.', '치수 사용 불가': '치수선이 없거나 숫자와 어긋나 치수로 쓸 수 없습니다.'}
-def GRADE(J): return [f"{J[k]}. {GRADES[J[k]]}" for n, k in (('구조', '납품 구조'), ('치수', '납품 치수')) if J.get(k)]
-def notice(P):
-    """평형마다 붙이는 「먼저 읽어 주세요」. 모형 정보에도 같은 글을 넣음"""
-    q, J, w = P['검사'], P['판정'], P['벽두께']; dm = q['치수대조']; ok = sum(d['까닭'] == '맞음' for d in dm); ref = J.get('치수 등급') == '사용 불가' or J['결과'].startswith('형태'); nod = not dm; T = [f"{P['단지']} {P['평형']}형", '', *GRADE(J), '' , '내보내지 않는 파일입니다. 까닭은 맨 아래 검사 결과에 있습니다.' if J.get('구조 등급') == '탈락' else '방 배치만 보세요. 발주와 시공 치수로 쓰지 마세요.' if ref else '실측 전 검토용 도면입니다. 발주와 시공 치수로 쓰지 마세요.', '']
-    T += ['1. 축척', ('치수선 숫자가 넓이와 맞지 않아 쓰지 않았습니다. ' if any('버리고' in x for x in J['탈락']) else '치수선이 없는 평면도입니다. ')+P['축척']['쓴근거']+'로 크기를 짐작했습니다.' if nod else ('치수가 어긋나는 곳이 있어 치수로 쓸 수 없습니다. ' if ref else '')+ f"원본 치수 숫자 {P['축척']['치수근거'].split()[-1]}를 읽어 구간마다 맞췄습니다. 만든 벽에서 다시 재니 {len(dm)}개 중 {ok}개가 80밀리 안입니다. 숫자를 하나씩 빼고 재면 가운데 오차 {round(q['빼고잰_가운데오차mm'])}밀리, 가장 큰 오차 {q['빼고잰_가장큰오차mm']}밀리입니다.", '']
-    T += ['2. 문 폭 (전부 미확인)', '그림의 문은 종류와 관계없이 크기가 거의 같습니다. 벽 틈이 상식 범위 안이면 그 값을, 아니면 표준값을 넣었습니다.', *['  '+x for x in q['문폭_읽은값과_적용값']], '']
-    T += ['3. 벽 두께', w['적용']+(f". 안벽 {w['안벽_그림대로_mm']}, 외벽 {w['외벽_그림대로_mm']}밀리로 그려져 있습니다." if w['안벽_그림대로_mm'] and w['외벽_그림대로_mm'] else '.')+' 실제 두께가 아닐 수 있습니다.', '', '4. 높이', '평면도에 없습니다. 천장 2300, 문 2100, 창 900~2100으로 넣었습니다.', '', '5. 기구 크기', '변기, 세면대, 개수대, 가열대는 자리와 방향만 그림에서 읽고 크기는 표준값입니다.', '']
-    T += ['6. 창이 그려져 있지 않은 방', ', '.join(q['창없는방']) or '없음', '', '7. 용도를 알 수 없는 칸', *([f"  {z['용도']} {z['넓이']}㎡" for z in P['칸'] if z['갈래'] in ('딸린칸', '막힌칸') or z['갈래'] == '세대안' and ('미확인' in z['용도'] or '추정' in z['용도'])] or ['없음']), '']
-    T += ['8. 방 넓이 (안쪽 / 평면도 표기와 같은 기준 / 표기 / 차이)', *[f"  {r['이름']}: {r['넓이']}㎡ / "+(f"{q['방별'][r['이름']]['변환']}㎡ / {r['표기']}㎡ / {q['방별'][r['이름']]['오차%']}%"+(' (표기는 붙박이장 포함)' if q['방별'][r['이름']]['붙박이장 포함'] else '') if r['이름'] in q['방별'] else '– / 표기 없음') for r in P['방']], '', f"검사 결과: {J['결과']} (구조 {J.get('구조 등급', '-')}, 치수 {J.get('치수 등급', '-')})", *['  탈락 사유: '+x for x in J['탈락']], *['  주의: '+x for x in J['주의']], *['  참고: '+x for x in J.get('참고', [])], '', '그 밖에 확인하지 못한 것', *['  '+x for x in P['미확인']]]
-    return T
+from plan_note import notice, table, plain, NAME
 # ── 검사: 저장한 파일을 다시 읽어 대조
 def load(f):
     import openskp; M = openskp.SkpFile.open(f).parse(); top = [(i.name or M.definitions[i.ref_idx].name, i.layer, i) for i in M.root.instances]; return M, top
@@ -276,7 +270,7 @@ def check(P, out, empty, B):
         if nm != n2 or tag != l2 or tr != list(T): bad.append(f'{n2}: 원점 {tr} ≠ {list(T)}')
     lim = {}
     for o in B['개구부']: lim[o['이름']] = (0, 0, 0, o['W'], o['D'], o['hi']-o['lo'])
-    for f in B['기구']: lim[f['이름']] = (0, -f['D'], 0, f['W'], 0, 2300)
+    for f in B['기구']: lim[f['이름']] = (0, -f['D'], 0, f['W'], 0, H)
     for n, b in B['정의'].items():
         l = lim[n]; ok = all(b[i] >= l[i]-.6 for i in range(3)) and all(b[i] <= l[i]+.6 for i in range(3, 6)) if n in lim else False
         if not ok and not (n.startswith(('현관문', '방문', '욕실문', '발코니문', '수납문', '외부문')) and b[0] >= -.6 and b[3] <= l[3]+.6 and b[2] >= -.6 and b[5] <= l[5]+.6 and b[1] > -45 and b[4] < l[4]+45): bad.append(f'{n}: 자기 칸을 벗어남 {b}')
@@ -302,9 +296,11 @@ def main(a):
     R['평면검사'] = q; J = P['판정']
     if R['스친 자리']: J.setdefault('참고', []).append('가구가 벽에 20밀리 안으로 스침: '+', '.join(R['스친 자리']))
     if R['확인할 자리']: J['주의'].append('가구가 벽이나 문과 겹침: '+', '.join(R['확인할 자리'])); J['결과'] = '주의' if J['결과'] == '통과' else J['결과']; J['구조 등급'], J['납품 구조'] = ('주의', '구조 주의') if J['구조 등급'] == '통과' else (J['구조 등급'], J['납품 구조'])
-    if R['판정'] != '통과': J['탈락'].append('만든 파일이 자료와 다름'); J['결과'] = J['구조 등급'] = '탈락'; J['납품 구조'] = '자동 변환 대상 아님'
+    if R['판정'] != '통과': J['탈락'].append('만든 파일이 자료와 다름'); J['결과'] = J['구조 등급'] = '탈락'; J['납품 구조'] = '자동 변환 대상 아님'; J['판매 등급'] = '팔지 않음'
     R = {'원본대조_판정': J, '파일_자기대조': R.pop('판정'), **R, '벽두께': P['벽두께']}; R['칸'] = [[z['갈래'], z['용도'], z['넓이']] for z in P['칸']]; R['미확인'] = P['미확인']; R['없음'] = P['없음']; R['걸린초'] = {'읽기': P.get('걸린초'), '스케치업': round(time.time()-t, 2)}
     json.dump(R, open(os.path.splitext(out)[0]+'_검사.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    import csv
+    with open(os.path.splitext(out)[0]+'_요소별치수.csv', 'w', encoding='utf-8-sig', newline='') as fo: csv.writer(fo).writerows([['요소', '이름', '가로 또는 폭(mm)', '세로 또는 깊이(mm)', '높이(mm)', '근거', '정확도', '메모'], *table(P, B, H)])
     open(os.path.splitext(out)[0]+'_먼저_읽어주세요.txt', 'w', encoding='utf-8-sig').write('\n'.join(notice(P))+'\n')
     for r in R['대조']:
         if not r['맞음']: print('[다름]', r)

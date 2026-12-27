@@ -41,7 +41,7 @@ if skp:
             nrm = lambda r: np.sum([np.cross(a, b) for a, b in zip(r, r[1:]+r[:1])], 0); n = nrm(o); t += np.dot(o[0], n)/6 - sum(np.dot(h[0], nrm(h)*np.sign(np.dot(nrm(h), n)))/6 for h in hs)
         return round(float(t), 6)
     eq(vol(skp.union([[0, 0, 0, 1, 2, 3]])), 6.0, '상자 부피'); eq(vol(skp.union([[0, 0, 0, 1, .1, 2], [2, 0, 0, 3, .1, 2], [1, 0, 1.5, 2, .1, 2], [1, 0, 0, 2, .1, .5]])), .5, '창 뚫린 벽 부피'); eq(len(skp.union([[0, 0, 0, 1, 1, 1], [1, 0, 0, 2, 1, 1]])), 6, '이어 붙인 벽은 면 여섯')
-# 평면도 읽기 → 스케치업: 네이버 양식 색으로 그린 가짜 평면도(그림은 저장소에 두지 않으므로)
+# 평면도 읽기 → 스케치업: 평면도 색으로 그린 가짜 평면도(그림은 저장소에 두지 않으므로)
 if skp:
     import check_set, plan_read, plan_skp
     eq(check_set.check(S)['판정'], '통과', '세대 안팎 검사')
@@ -65,13 +65,22 @@ if skp:
     for y in range(107, 122, 3): cv2.line(b, (426, y), (440, y), (90,)*3, 1)
     cv2.rectangle(b, (560, 308), (619, 318), (255,)*3, -1); cv2.line(b, (560, 318), (619, 318), K, 1); cv2.line(b, (560, 308), (560, 318), K, 1); cv2.ellipse(b, (575, 318), (8, 15), 0, 0, 180, (255,)*3, -1); cv2.ellipse(b, (575, 318), (8, 15), 0, 0, 180, K, 1); cv2.line(b, (568, 318), (582, 318), (255,)*3, 1); cv2.rectangle(b, (569, 310), (581, 315), K, 1)
     cv2.circle(b, (604, 326), 9, (255,)*3, -1); cv2.circle(b, (604, 326), 9, K, 1); cv2.circle(b, (604, 321), 2, K, -1)
-    P = plan_read.finish(plan_read.read(b, '시험', '60', None, [('3000', 1., 350., 60., 40., 20., False)]+[('8.70', 1., 604., 200., 40., 20., False)])); eq(sorted(r['갈래'] for r in P['방']), ['마루', '발코니', '욕실', '침실', '현관'], '가짜 평면도의 방'); k = P['검사']['개구부']; eq((k.get('현관문'), k.get('방문'), k.get('욕실문'), k.get('분합문'), k.get('창')), (1, 1, 1, 1, 1), '문·창'); eq([z['갈래'] for z in P['칸'] if '가위표' in z['용도']], ['막힌칸'], '가위표 칸'); eq([z['갈래'] for z in P['칸'] if '현관문 바깥' in z['용도']], ['세대밖'], '전실'); assert all(abs(v) < 5 for v in P['검사']['방별오차%'].values()), P['검사']
-    J = P['판정']; eq(J['결과'], '형태 참고용(치수 사용 불가)', '치수선 없는 평면도의 판정'); kk = [f['종류'] for f in P['기구']]; eq([kk.count(k) for k in ('가열대', '개수대', '변기', '세면대')], [1, 1, 1, 1], '기구 기호'); assert J['구조 등급'] != '탈락' and J['치수 등급'] == '사용 불가', J; assert any('축척 근거 없음' in x for x in J['탈락']) and any('문 폭 전부' in x for x in P['미확인']), J; assert all('읽은 값' in x and '적용 값' in x for x in P['검사']['문폭_읽은값과_적용값']), P['검사']['문폭_읽은값과_적용값']
+    P = plan_read.finish(plan_read.read(b, '시험', '60', None, [('8.70', 1., 604., 200., 40., 20., False)])); eq(sorted(r['갈래'] for r in P['방']), ['마루', '발코니', '욕실', '침실', '현관'], '가짜 평면도의 방'); k = P['검사']['개구부']; eq((k.get('현관문'), k.get('방문'), k.get('욕실문'), k.get('분합문'), k.get('창')), (1, 1, 1, 1, 1), '문·창'); eq([z['갈래'] for z in P['칸'] if '가위표' in z['용도']], ['막힌칸'], '가위표 칸'); eq([z['갈래'] for z in P['칸'] if '현관문 바깥' in z['용도']], ['세대밖'], '전실'); assert all(abs(v) < 5 for v in P['검사']['방별오차%'].values()), P['검사']
+    J = P['판정']; eq(J['판매 등급'], '2급', '방 넓이 표기로 크기를 잡은 평면도의 등급'); kk = [f['종류'] for f in P['기구']]; eq([kk.count(k) for k in ('가열대', '개수대', '변기', '세면대')], [1, 1, 1, 1], '기구 기호'); assert J['구조 등급'] != '탈락' and J['치수 등급'] == '2급', J; assert any('문 폭 전부' in x for x in P['미확인']), J; assert all('읽은 값' in x and '적용 값' in x for x in P['검사']['문폭_읽은값과_적용값']), P['검사']['문폭_읽은값과_적용값']
     # 구조 검사: 기구가 없거나, 두 층을 한 장에 그린 그림은 탈락. 가는 선으로만 둘린 발코니도 잃지 않음
     TX = [('8.70', 1., 604., 200., 40., 20., False)]; b2 = b.copy(); cv2.rectangle(b2, (401, 107), (497, 129), (255,)*3, -1); J2 = plan_read.finish(plan_read.read(b2, '시험', '60', None, TX))['판정']; assert J2['결과'] == '탈락' and any('개수대와 가열대가 모두 없음' in x for x in J2['구조 탈락 사유']), J2
     J2 = plan_read.finish(plan_read.read(b, '시험', '60', None, TX+[('2F', 1., 60., 40., 20., 14., False)]))['판정']; assert any('복층' in x for x in J2['구조 탈락 사유']), J2
     b2 = b.copy(); cv2.rectangle(b2, (201, 470), (699, 480), (255,)*3, -1); cv2.rectangle(b2, (199, 471), (700, 473), (120,)*3, 1); P2 = plan_read.finish(plan_read.read(b2, '시험', '60', None, TX)); eq(sum(r['갈래'] == '발코니' for r in P2['방']), 1, '가는 선 발코니')
-    eq([plan_read.fixword(t) for t in ('닫용', '듯렐', '칭실', '침실', '거실')], ['다용', '드레', '침실', '침실', '거실'], '이름표 바로잡기'); assert J['납품 구조'] in ('구조 확인', '구조 주의') and J['납품 치수'] == '치수 사용 불가', J
+    eq([plan_read.fixword(t) for t in ('닫용', '듯렐', '칭실', '침실', '거실')], ['다용', '드레', '침실', '침실', '거실'], '이름표 바로잡기'); assert J['납품 구조'] in ('구조 확인', '구조 주의') and J['납품 치수'] == '2급 배치 시안', J
+    # 등급: 크기 근거가 전용면적 하나면 1986~2011년 준공만 2급. 전용면적 기준은 입주 2000년까지 중심선, 그 뒤 안쪽
+    import plan_wall; eq((plan_wall.basis(1999), plan_wall.basis(2000), plan_wall.basis(2001), plan_wall.basis(None)), ('중심선', '중심선', '안쪽', '안쪽'), '전용면적 기준')
+    for y_, w_ in ((2005, '2급'), (2018, '팔지 않음'), (1980, '팔지 않음'), (None, '팔지 않음')): J2 = plan_read.finish(plan_read.read(b, '시험', '60', 40., [], y_)); eq(J2['판정']['판매 등급'], w_, f'전용면적만 있는 {y_}년 평면도'); eq({o['폭'] for o in J2['개구부'] if o['종류'] == '욕실문'} <= {800, 750, 700}, True, '욕실문 표준 폭')
+    # 고객이 잰 길이 하나로 축척: 모형에서 같은 자리를 재면 넣은 값과 같고, 크기 근거가 없던 그림이 2급이 됨. 터무니없는 값은 막음
+    Q = plan_read.finish(plan_read.read(b, '시험', '60', 40., [], 2018)); w0 = plan_read.inner(Q, '거실', '폭')[0]; J2 = plan_read.finish(plan_read.read(b, '시험', '60', 40., [], 2018), None, ('거실', '폭', round(w0*1.05))); assert abs(J2['실측']['모형에서_잰값']-w0*1.05) < 8 and J2['판정']['판매 등급'] == '2급', (J2['실측'], J2['판정'])
+    J2 = plan_read.finish(plan_read.read(b, '시험', '60', 40., [], 2018), None, ('거실', '폭', round(w0*1.6))); assert J2['판정']['판매 등급'] == '팔지 않음' and any('다시 재야' in x for x in J2['판정']['탈락']), J2['판정']
+    # 보이는 치수 숫자를 다 쓰지 못하면 팔지 않음. 쉼표 숫자와 붙은 숫자도 읽음
+    J2 = plan_read.finish(plan_read.read(b, '시험', '60', None, TX+[('3000', 1., 350., 60., 40., 20., False)])); assert J2['판정']['판매 등급'] == '팔지 않음' and J2['치수숫자']['원본에_보임'] == 1, (J2['판정'], J2['치수숫자'])
+    import plan_note, re; N_ = '\n'.join(plan_note.notice(P)); assert N_.startswith(plan_note.HEAD) and not re.search('None|화소|가위표|이어진 문 없음|눈금|미확인', N_), N_
     # 주방에서 미닫이로만 닿는 회색 칸: 기호가 창과 같아도 드나드는 길이라 문. 바깥벽 미닫이는 그대로 창
     b2 = b.copy(); cv2.rectangle(b2, (630, 310), (699, 399), (228,)*3, -1); cv2.rectangle(b2, (508, 300), (700, 307), K, -1); cv2.rectangle(b2, (600, 300), (660, 307), K, -1); X2 = (640, 300, 690, 308); cv2.rectangle(b2, (X2[0], X2[1]), (X2[2]-1, X2[3]-1), (255,)*3, -1); cv2.rectangle(b2, (X2[0], X2[1]), (X2[2]-1, X2[3]-1), K, 1); cv2.line(b2, (665, 300), (665, 307), K, 1)
     P2 = plan_read.finish(plan_read.read(b2, '시험', '60', None, TX)); k2 = [o['종류'] for o in P2['개구부']]; assert '수납문' in k2 and k2.count('창') == 1 and any(z['갈래'] == '세대안' and '수납' in z['용도'] for z in P2['칸']), (k2, P2['칸'])
