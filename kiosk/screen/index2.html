@@ -363,6 +363,18 @@
   // ── 인터넷이 끊겨도 화면이 뜨도록 저장(받을 수 있으면 항상 새 판을 받는다) ──
   if("serviceWorker" in navigator){ try{ navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){} }
 
+  // ── 자동 최신 반영: 대기화면에서 일정 시간 지나면 스스로 새로고침해 새 배포본을 받는다(손님 사용 중엔 안 함) ──
+  var PAGE_LOADED=Date.now();
+  function maybeAutoRefresh(){
+    try{
+      if(current!=="idle") return;              // 대기화면일 때만(사용 중 방해 안 함)
+      if(navigator.onLine===false) return;       // 오프라인이면 건너뜀
+      if(Date.now()-PAGE_LOADED < 8*60*1000) return;  // 최소 8분 경과 후
+      location.reload();
+    }catch(e){}
+  }
+  setInterval(maybeAutoRefresh, 120000);         // 2분마다 확인
+
   // ── 관리자 진입: 대기화면 시계 5회 빠른 탭 ──
   var tapN=0, tapT=0;
   $("clock").addEventListener("click", function(e){
