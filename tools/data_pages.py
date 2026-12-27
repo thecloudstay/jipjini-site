@@ -87,7 +87,7 @@ def page(path, title, desc, body, ld, og='og-data.png', ogt=None):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{up}assets/home/home.css?v=20261122d">
-<link rel="stylesheet" href="{up}assets/home/dpage.css?v=20261227c">
+<link rel="stylesheet" href="{up}assets/home/dpage.css?v=20261227d">
 {GA}
 {ld_tag(ORG, *ld)}
 </head>
@@ -236,6 +236,11 @@ def sketchup():
     </div>
   </div>
 </section>
+<section id="files">
+  <h2>받으시는 파일 네 가지</h2>
+  <p class="tx">위 그림의 월곶3차풍림아이원 110형을 예로 들면 이런 이름으로 받으십니다.</p>
+  {tb(['파일', '들어 있는 것'], [('월곶3차풍림아이원_110형.skp', '벽, 문과 창, 주방과 욕실 기구를 세운 입체 파일'), ('월곶3차풍림아이원_110형_빈집.skp', '문, 창, 가구를 뺀 빈집'), ('월곶3차풍림아이원_110형_요소별치수.csv', '방, 문, 창마다 넣은 치수와 그 근거'), ('월곶3차풍림아이원_110형_먼저_읽어주세요.txt', '크기를 잡은 방법, 표준값으로 넣은 것, 실측하실 곳')], 'fls')}
+</section>
 <section id="grade">
   <h2>등급과 치수</h2>
   {tb(['등급', '치수', '상태'], [('배치 시안', W.SKP_HONEST, W.ON), ('원본 치수 반영', '도면에 적힌 치수를 벽마다 반영하는 등급입니다', W.SOON)])}
@@ -266,6 +271,17 @@ def sketchup():
 
 
 # ── 연동창구 ──
+def api_sample():
+    """고객사 통로(supabase/functions/jj-embed/core.js 의 m=qty)가 돌려주는 모양 그대로, 견본 주택형의 값 일부. 벽 넓이가 든 줄은 뺀다"""
+    js = "const Q=require('./assets/qty_calc.js'),d=require('./data/plans/A47296507.json'),t=d.평형[0],v=Q.calc(t.plan,2300);console.log(JSON.stringify({단지:d.단지,이름:t.이름,전용:t.전용,공정:v.공정}))"
+    v = json.loads(subprocess.run(['node', '-e', js], cwd=ROOT, capture_output=True, text=True, check=True).stdout); assert v['이름'] == '110B'
+    L = ['{', f' "단지": "{v["단지"]}",', ' …', f' "이름": "{v["이름"]}",', f' "표기": "전용 {float(v["전용"]):.2f}㎡",', ' "등급": null,', ' "천장": 2300,', ' "공정": [', '  …']
+    for g in v['공정']:
+        if g['이름'] != '창호': continue
+        L += [f'  {{ "이름": "{g["이름"]}", "줄": ['] + [f'    {{ "품목": "{x["n"]}", "수량": {x["q"]}, "단위": "{x["u"]}" }},' for x in g['줄'][:2]] + ['    …', '  ] },', '  …']
+    return '\n'.join(L + [' ],', ' "안내": "넓이는 벽 안쪽 기준이며 현장 실측과 다를 수 있습니다. …"', '}'])
+
+
 def api():
     s, d, p = gap(); ex = [200, 500, 1000, 2000, 6000]; mx = P.per_use(ex[-1]); code, tn = SAMPLES[0]; name, loc, t, q = unit(code, tn); IN = inner(q)
     cross = next(n for n in range(200, 20000, 100) if P.per_use(n) >= AREA['수도권 보유분 전체'] * 10000 / 12 - 6000)
@@ -292,9 +308,15 @@ def api():
   {tb(['공간', '넓이', '둘레'], [(esc(r["이름"]), f'{r["바닥"]:.1f}㎡', f'{r["둘레"]:.1f}m') for r in IN], '', (1, 2))}
   <p class="nt">집 전체 합계는 벽 {sum(r["벽_순"] for r in IN):.1f}㎡, 걸레받이 {base(IN):.1f}m, 욕실 벽 타일 {q["욕실벽타일"]:.1f}㎡입니다. <a href="plan/{slug(code, tn)}.html">방별 벽 물량까지 보기</a></p>
 </section>
+<section id="call">
+  <h2>부르면 이렇게 돌아옵니다</h2>
+  <p class="tx">단지 번호와 주택형 순번을 적어 부르시면 글자 자료가 돌아옵니다.</p>
+  <figure class="ex"><pre class="cd" tabindex="0">GET (개통 때 드리는 주소)?m=qty&amp;c=A47296507&amp;i=0</pre><figcaption>별내청학주공3단지 110B의 물량을 부르는 한 줄입니다.</figcaption></figure>
+  <figure class="ex" style="margin-top:28px"><pre class="cd" tabindex="0">{esc(api_sample())}</pre><figcaption>돌아오는 값의 일부입니다. 같은 계산기에 이 주택형을 넣어 나온 숫자이며, 줄인 곳은 …으로 적었습니다. {W.OPEN}합니다.</figcaption></figure>
+</section>
 <section>
   <h2>방식마다 받는 것</h2>
-  {tb(['방식', '받는 것', '상태'], [('건당 이용', W.GET_USE, W.OPEN), ('범위 구독', W.GET_SUB, W.OPEN), ('구입형, 혼합형', W.GET_BUY + ' 드립니다. 연동창구로 보내는 방별 물량은 준비 중입니다', '방별 면적표 이용 가능')])}
+  {tb(['방식', '받는 것', '상태'], [('건당 이용', W.GET_USE, W.OPEN), ('범위 구독', W.GET_SUB, W.OPEN), ('구입형, 혼합형', W.GET_BUY + ' 드립니다. 연동창구로 보내는 방별 물량은 준비 중입니다', '방별 면적표 이용 가능'), W.USAGE])}
   <p class="nt">{W.ACC} {W.GRADE}</p>
 </section>
 <section id="price">
