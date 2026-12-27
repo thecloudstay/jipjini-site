@@ -462,7 +462,7 @@
     {"값": "10건", "글": "고객 불만(월) 전 20건 목표 10건", "출처": "사례"},
     {"값": "75%", "글": "재고 정확도 75% → 90% 바코드 관리 도입", "출처": "사례"},
     {"값": "90%", "글": "재고 정확도 75% → 90% 바코드 관리 도입", "출처": "사례"},
-    {"값": "2025년", "글": "각 업체 훈련 결과보고서(2025년)에서 옮겼습니다.", "출처": "사례"}
+    {"값": "2025년", "글": "수치와 사진은 각 업체 훈련 결과보고서(2025년)에서 옮겼습니다. 사진은 업체 동의를 받아 실었고, 얼굴은 흐리게 했습니다.", "출처": "사례"}
    ],
    "faq": [
     {"값": "4시간", "글": "훈련비는 회사 통장으로 들어옵니다. 사내강사비는 회사에서 강사로 정한 직원 본인 통장으로 들어옵니다. 4시간 강의에 세금 빼기 전 20만 원이고, 통장에는 세금을 뺀 금액이 들어옵니다. 훈련을 마치고 수료 보고가 승인된 뒤 각각 따로 신청합니다.", "출처": "업무 매뉴얼 2026"},
@@ -552,7 +552,7 @@
  },
  "꾸밈글_허용": ["", "회사", "강사", "기한"],
  "바깥_파일": {
-  "내려받기": {"files/sys-bakssi.jpg": "39b3587afbc9f7cc139041fbd3ef8dfa84320295d39c27723e223f67de722520", "files/sys-haerunak.jpg": "ff5591d77b8f9354689421ccc3b9bde1e16c5c95cc08ef043d5db3d7c7993520", "files/sys-jipjini.jpg": "5952f8c68d21fa2656d4c6f2fc68e23bd7611311f5257b4c8851cb007112acea", "files/sys-kiosk1.jpg": "0aa963430d92dc033cf54c88c04c95c27d65c46b314d2fb90d57478fe1413d0c", "files/sys-kiosk2.jpg": "a3833c4aad27d8eb9a13b70fb94dfaeb69e0fc860406d5d2a42a85e8710dae22", "files/sys-yomi.jpg": "a27ebe63b002155f94ca45d1850185920fe93eb71c1a93bcbb3f58e7c6793ae9", "files/forms-2025.hwp": "96cbf4b4d7f59b74a869f3baa12b2b56af0c0bddffe26d9fb15a70df2565332a", "files/qr-guide.pdf": "958556585fc72dee1ba54ed9172129aa019db150145f07694bca823d4b519cb8", "files/work24-manual.pdf": "7eecd41e3f8c1c836f43ead70f011c00064931f6ca9ac44c0121fb032348a29b"},
+  "내려받기": {"files/ph-101.jpg": "989cc569e2e0c53d2df9a94fb984c6147b1caceb2f4cb340a38e52e59083891a", "files/ph-jw1.jpg": "3c2854ae33811e1fa9f9180b17bc7c86cc8b43a1c023f3f18b290b8443954d85", "files/ph-jw2.jpg": "894d9534d08d3e01a8725f14ba1df057a3f9d8e2557dbccba3f1ae46ed1f13b6", "files/ph-jw3.jpg": "57bfcd3c763323853e70d0944535dea96c250ac1e1c96ebd909248512a2ee290", "files/ph-md.jpg": "05939b00bed35a50c17730cfcf17f0830c37b2fcc697c8cfe963334271fb986e", "files/sys-bakssi.jpg": "39b3587afbc9f7cc139041fbd3ef8dfa84320295d39c27723e223f67de722520", "files/sys-haerunak.jpg": "ff5591d77b8f9354689421ccc3b9bde1e16c5c95cc08ef043d5db3d7c7993520", "files/sys-jipjini.jpg": "5952f8c68d21fa2656d4c6f2fc68e23bd7611311f5257b4c8851cb007112acea", "files/sys-kiosk1.jpg": "0aa963430d92dc033cf54c88c04c95c27d65c46b314d2fb90d57478fe1413d0c", "files/sys-kiosk2.jpg": "a3833c4aad27d8eb9a13b70fb94dfaeb69e0fc860406d5d2a42a85e8710dae22", "files/sys-yomi.jpg": "a27ebe63b002155f94ca45d1850185920fe93eb71c1a93bcbb3f58e7c6793ae9", "files/forms-2025.hwp": "96cbf4b4d7f59b74a869f3baa12b2b56af0c0bddffe26d9fb15a70df2565332a", "files/qr-guide.pdf": "958556585fc72dee1ba54ed9172129aa019db150145f07694bca823d4b519cb8", "files/work24-manual.pdf": "7eecd41e3f8c1c836f43ead70f011c00064931f6ca9ac44c0121fb032348a29b"},
   "설명": "쪽이 불러와도 되는 것 전부. 여기 없는 스크립트·양식·바깥 연결·요청은 실패다.",
   "스크립트": [],
   "양식": ["https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap", "../assets/home/home.css", "../assets/home/first.css", "../assets/home/docform.css"],
