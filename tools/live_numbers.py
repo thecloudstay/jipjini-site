@@ -31,6 +31,7 @@ def sample_html():
     f = lambda v: '없음' if v is None else f'{v:.1f}'
     rows = '\n'.join(f"          <tr><td>{r['이름']}</td><td>{f(r['바닥'])}</td><td>{f(r['벽_순'])}</td><td>{f(r['걸레받이'])}</td></tr>" for r in IN)
     A, W, B = sum(r['바닥'] for r in IN), sum(r['벽_순'] for r in IN), sum(r['걸레받이'] or 0 for r in IN)
+    if not DW.WALL_ON: return sample_flat(name, loc, t, q, IN, bal, f)     # 벽 넓이 계산을 고치는 동안 벽 칸을 뺀 표
     return f"""<!--SAMPLE-->
       <h2>견본: 방별 물량표</h2>
       <p class="sub">{loc} {name} {U.paren(t)}를 집지니가 다시 그린 도면에서 그대로 계산한 숫자입니다.</p>
@@ -41,6 +42,21 @@ def sample_html():
         </tbody>
         <tfoot><tr><td>실내 합계</td><td>{A:.1f}</td><td>{W:.1f}</td><td>{B:.1f}</td></tr></tfoot>
         <caption>벽 면적은 천장 높이 2.3m에서 문·창을 뺀 값입니다. 문 폭은 표준값(방 900㎜, 욕실 750㎜)입니다. 발코니 {len(bal)}곳, 창 {q['창']}개, 문 {q['문']}개가 자료에 함께 들어 있습니다. 자재를 주문하기 전에는 현장에서 재야 합니다.</caption>
+      </table></div><!--/SAMPLE-->"""
+
+
+def sample_flat(name, loc, t, q, IN, bal, f):
+    rows = '\n'.join(f"          <tr><td>{r['이름']}</td><td>{f(r['바닥'])}</td><td>{f(r['둘레'])}</td></tr>" for r in IN)
+    return f"""<!--SAMPLE-->
+      <h2>견본: 방별 물량표</h2>
+      <p class="sub">{loc} {name} {U.paren(t)}를 집지니가 다시 그린 도면에서 그대로 계산한 숫자입니다.</p>
+      <div class="qs"><table>
+        <thead><tr><th>공간</th><th>바닥 ㎡</th><th>둘레 m</th></tr></thead>
+        <tbody>
+{rows}
+        </tbody>
+        <tfoot><tr><td>실내 합계</td><td>{sum(r['바닥'] for r in IN):.1f}</td><td></td></tr></tfoot>
+        <caption>벽과 걸레받이 물량도 자료에 들어 있습니다. 발코니 {len(bal)}곳, 창 {q['창']}개, 문 {q['문']}개가 함께 들어 있습니다. 자재를 주문하기 전에는 현장에서 재야 합니다.</caption>
       </table></div><!--/SAMPLE-->"""
 
 

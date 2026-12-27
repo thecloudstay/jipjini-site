@@ -36,7 +36,17 @@ assert.strictEqual(at({ x1: 322, y1: 298, x2: 410, y2: 298, cx: 322, cy: 210 }),
 // 창 높이: 어느 쪽이 가까운가가 아니라 창의 종류로 정한다(값은 Q.WIN_H 한 곳)
 { const K = Q.WIN_H, h = (a, b, wide, w) => { const RM = [box(a[0], a[1], 0, 0, 500, 300)]; if (b) RM.push(box(b[0], b[1], 0, 320, 500, 420)); const x = Math.round(wide * 100), one = (dy) => { const r = Q.calc({ mmpp: 10, rooms: RM, 창: [{ x1: 50, y1: 300 + dy, x2: 50 + x, y2: 320 + dy, ...w }] }, 2300), L = r.방.map((q) => q.wins[0]).filter(Boolean); assert.strictEqual(L.length, b ? 2 : 1); assert.ok(L.every((q) => q.h === L[0].h), '두 공간에서 같은 높이'); return L[0].h; }; const v = one(0); assert.strictEqual(one(-6), v); assert.strictEqual(one(6), v, '몇 화소 옮겨도 높이는 같다'); return v; };
   const B = ['발코니1', '발코니'], L = ['거실', '거실'], R = ['방2', '방'], T = ['욕실1', '욕실'], U = ['다용도실', '발코니'], C = ['주방', '주방'];
-  for (const [a, b, wide, want, w] of [[L, B, 1.0, K.분합창], [L, null, 2.4, K.분합창], [R, B, 1.8, K.분합창], [R, B, 1.7, K.허리창], [C, B, 1.2, K.허리창], [R, null, 2.4, K.허리창], [C, null, 2.4, K.허리창], [T, null, 1.0, K.작은창], [T, null, 1.1, K.허리창], [U, null, 0.8, K.작은창], [B, null, 3.0, K.발코니바깥], [R, B, 2.4, 1.5, { h_mm: 1500 }], [L, null, 2.4, 1.8, { h_mm: 1800 }]]) assert.strictEqual(h(a, b, wide, w), want, a[0] + (b ? '·' + b[0] : '·바깥') + ' 폭 ' + wide); }
+  for (const [a, b, wide, want, w] of [[L, B, 1.0, K.분합창], [L, null, 2.4, K.분합창], [L, null, 1.1, K.허리창], [L, null, 1.2, K.분합창], [R, B, 1.8, K.허리창], [R, B, 1.95, 1.65], [R, B, 2.1, K.분합창], [R, B, 2.6, K.분합창], [C, B, 1.2, K.허리창], [R, null, 2.4, K.허리창], [C, null, 2.4, K.허리창], [T, null, 1.0, K.작은창], [T, null, 1.1, K.허리창], [U, null, 0.8, K.작은창], [B, null, 3.0, K.발코니바깥], [R, B, 2.4, 1.5, { h_mm: 1500 }], [L, null, 2.4, 1.8, { h_mm: 1800 }]]) assert.ok(Math.abs(h(a, b, wide, w) - want) < 1e-9, a[0] + (b ? '·' + b[0] : '·바깥') + ' 폭 ' + wide);
+  assert.ok(h(R, B, 1.92) - h(R, B, 1.90) < 0.07, '폭이 조금 흔들려도 높이가 튀지 않는다'); }
+
+// 사람이 원본 도면과 견줘 답을 적은 견본(열 집). 자료가 바뀌어 같은 문·창을 못 찾으면 건너뛰고 그 수를 적는다
+//   틀림·애매로 적은 것은 지금 답을 「지금」에 둔다. 맞는 답(답)으로 바뀌면 좋아진 것이고, 둘 다 아닌 답으로 바뀌면 실패다
+{ const A = JSON.parse(fs.readFileSync(path.join(__dirname, 'test_qty_answers.json'), 'utf8')), c = { 맞음: 0, 아직틀림: 0, 좋아짐: 0, 애매: 0, 건너뜀: 0 };
+  for (const g of A) { const f = P + g.단지 + '.json', t = fs.existsSync(f) && JSON.parse(fs.readFileSync(f, 'utf8')).평형.find((x) => x.이름 === g.주택형), same = t && t.plan.rooms.map((x) => x.name).join() === g.공간;
+    for (const q of g.목록) { const list = same ? t.plan[q.종류] || [] : [], w = list.find((d) => ['x1', 'y1', 'x2', 'y2'].every((k, i) => d[k] === q.자리[i])); if (!w) { c.건너뜀++; continue; }
+      const r = Q.calc({ ...t.plan, [q.종류]: [w] }, 2300).방, now = r.filter((x) => (q.종류 === '문' ? x.doors : x.wins).length).map((x) => x.name).sort().join('·'), who = g.단지 + ' ' + g.주택형 + ' ' + q.종류 + ' ' + q.자리;
+      if (q.판정 === '맞음') { assert.strictEqual(now, q.답, who); c.맞음++; } else if (q.판정 === '애매') { assert.strictEqual(now, q.지금, who); c.애매++; } else if (now === q.답) c.좋아짐++; else { assert.strictEqual(now, q.지금, who); c.아직틀림++; } } }
+  console.log('원본과 견준 답', JSON.stringify(c)); }
 
 // 고치기 전 규칙(문 가운데점에서 450mm 안의 모든 공간)과 견줘, 벽 넓이 차이가 문 넓이로 다 설명되는지
 const sd = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0; return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); };

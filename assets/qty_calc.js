@@ -88,8 +88,10 @@
 
   // 창 높이(m)는 종류별 가정값이다(2026-12-27 정함). 평면도에는 높이가 없어, 자료에 적힌 높이(h_mm)가 있을 때만 그것을 먼저 쓴다. 값은 여기서만 바꾼다
   //   전에는 창에서 몇 화소 더 가까운 공간이 발코니면 2.1, 아니면 1.2 라 같은 창이 도면마다 갈렸다
-  //   작은 창 폭 1.1: 욕실 바깥 창 폭은 0.8 과 1.4m 둘레로 갈리고 그 사이 골이 1.1m 다. 분합창 폭 1.8: 침실·발코니 창 폭은 봉우리가 하나라 골이 없어 정한 값 그대로
-  var WIN_H = { 분합창: 2.1, 허리창: 1.2, 작은창: 0.6, 발코니바깥: 2.1, 분합창_폭: 1.8, 작은창_폭: 1.1 };
+  //   작은 창 폭 1.1: 욕실 바깥 창 폭은 0.8 과 1.4m 둘레로 갈리고 그 사이 골이 1.1m 다
+  //   침실·주방 등과 발코니 사이 창은 1.8m 이하 허리창, 2.1m 이상 분합창이고 그 사이는 곧게 잇는다. 폭에 뚜렷한 골이 없어 한 줄로 가르면 화소 하나 흔들림에 높이가 0.9m 씩 튄다
+  //   거실의 바깥 창은 폭 1.2m 미만이면 허리창(2026-12-28 바깥 감사)
+  var WIN_H = { 분합창: 2.1, 허리창: 1.2, 작은창: 0.6, 발코니바깥: 2.1, 허리창_끝폭: 1.8, 분합창_첫폭: 2.1, 작은창_폭: 1.1, 거실좁은창_폭: 1.2 };
   function winHeight(w, width, rr, rs) {
     if (Number(w.h_mm) > 300) return Number(w.h_mm) / 1000;
     var R = rr.map(function (i) { return rs[i]; }), ut = function (r) { return /다용도/.test(r.name); }, out = function (r) { return r.kind === '발코니' || r.kind === '실외기실'; }, liv = function (r) { return r.kind === '거실' || /거실/.test(r.name); };
@@ -97,9 +99,11 @@
     if (!R.length) return WIN_H.허리창;
     if (!inn.length) return bal.some(function (r) { return r.kind === '발코니'; }) ? WIN_H.발코니바깥 : WIN_H.허리창;      // 발코니·실외기실의 바깥 창은 전과 같다
     if (inn.length > 1) return WIN_H.허리창;
-    if (liv(inn[0])) return WIN_H.분합창;
+    if (liv(inn[0])) return !bal.length && width < WIN_H.거실좁은창_폭 ? WIN_H.허리창 : WIN_H.분합창;
     if (inn[0].kind === '욕실' || ut(inn[0])) return width < WIN_H.작은창_폭 ? WIN_H.작은창 : WIN_H.허리창;
-    return bal.length && width >= WIN_H.분합창_폭 ? WIN_H.분합창 : WIN_H.허리창;
+    if (!bal.length) return WIN_H.허리창;
+    var a = WIN_H.허리창_끝폭, b = Math.max(WIN_H.분합창_첫폭, a), k = width >= b ? 1 : width <= a ? 0 : (width - a) / (b - a);
+    return WIN_H.허리창 + (WIN_H.분합창 - WIN_H.허리창) * k;
   }
 
   function calc(plan, ceilMm) {
@@ -146,7 +150,7 @@
     P.창호 = [
       L('창(샷시)', winN, '개', '도면에서 센 창', []),
       L('창 폭 합계', R1(ww), 'm', '창마다 잰 폭의 합', []),
-      L('창 넓이', R1(wa), '㎡', '폭 × 높이(높이는 종류별 가정: 거실 창·폭 ' + WIN_H.분합창_폭 + 'm 이상 발코니 쪽 창·발코니 바깥 창 ' + WIN_H.분합창 + 'm, 욕실·다용도실의 폭 ' + WIN_H.작은창_폭 + 'm 미만 창 ' + WIN_H.작은창 + 'm, 그 밖 ' + WIN_H.허리창 + 'm)', []),
+      L('창 넓이', R1(wa), '㎡', '폭 × 높이(높이는 종류별 가정: 거실 창과 발코니 바깥 창 ' + WIN_H.분합창 + 'm, 다른 방의 발코니 쪽 창은 폭 ' + WIN_H.허리창_끝폭 + 'm 이하 ' + WIN_H.허리창 + 'm에서 폭 ' + WIN_H.분합창_첫폭 + 'm 이상 ' + WIN_H.분합창 + 'm까지, 욕실·다용도실의 폭 ' + WIN_H.작은창_폭 + 'm 미만 창 ' + WIN_H.작은창 + 'm, 그 밖 ' + WIN_H.허리창 + 'm)', []),
       L('방충망', winN, '개', '창 한 개에 한 벌', [])];
     // ── 설비
     P.설비 = [
