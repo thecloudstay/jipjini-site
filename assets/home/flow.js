@@ -10,7 +10,7 @@
   var num = function (v, d) { return (+v).toLocaleString('ko-KR', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }); };
   var P = function (pts) { return pts.map(function (q) { return q[0] + ',' + q[1]; }).join(' '); };
 
-  fetch('data/plans/A10025531.json').then(function (r) { return r.json(); }).then(function (d) {
+  JJPlans.demo().then(function (d) {
     var p = d.평형[0].plan, mm = p.mmpp || 20, R = [], vtx = 0, xs = [], ys = [];
     var RAW = p.rooms.map(function (r) { return r.pts; });
     // 인식 좌표의 1~5px 흔들림 때문에 벽이 찌그러져 보인다: 가까운 x·y 값을 한 줄로 모으고, 생긴 군더더기 꼭짓점을 지운다
