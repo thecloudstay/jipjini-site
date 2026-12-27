@@ -73,7 +73,7 @@ def build():
 <section class="p flow">
   <h2>1. 보유 범위</h2>
   <table class="bars cov">{''.join(f'<tr><th>{k}</th><td class="b"><i style="width:{v / ALL * 100:.1f}%"></i></td><td class="r">{f(v)}단지</td><td class="r q">{v / ALL * 100:.1f}%</td><td class="r q">{w}</td></tr>' for k, v, w in (('수도권 전체', ALL, ''), ('평면도 보유', N['보유_단지'], f(N['보유_평형']) + '평형'), ('도면 공개', N['열린_단지'], f(n) + '평형')))}</table>
-  <p class="nt">보유하고 아직 공개하지 않은 {f(N['보유_단지'] - N['열린_단지'])}단지는 업데이트 중입니다.</p>
+  <p class="nt">보유하고 아직 공개하지 않은 {f(N['보유_단지'] - N['열린_단지'])}단지는 업데이트 중입니다. 도면 공개는 2027년 3월까지 70% 예상입니다.</p>
   {table(['시·도', '전체 단지', '도면이 있는 단지', '도면이 있는 평형'], sido, 'num', (1, 2, 3))}
   <div class="two"><div><h3>전용면적별 평형 수</h3>{bars(N['면적대'], '')}</div><div><h3>준공 연대별 단지 수</h3>{bars(N['준공'], '')}</div></div>
   <p class="nt">시·군·구별 세부표는 계약 협의 때 드립니다.</p>
@@ -126,7 +126,7 @@ def build():
       ('<b>이름 없는 칸</b>', '쓰임을 정하지 못한 칸은 「기타」로 적습니다.'),
       ('<b>빠진 공간</b>', '원본 평면에서 따로 나누지 못한 공간은 옆 공간에 합쳐져 있거나 빠져 있을 수 있습니다. 쓰실 평형은 견본으로 먼저 확인해 주세요.'),
       ('<b>검수&nbsp;전 표시</b>', '사람이 한 장씩 확인하기 전인 평형입니다. 견적에 쓰면 현장 실측 뒤 정산합니다.'),
-      ('<b>갱신</b>', '검증을 마친 것부터 수시로 추가합니다.')], 'step')}
+      ('<b>갱신</b>', '수시로 추가하며 주택형마다 등급(정식 / 검수 전)을 표시합니다.')], 'step')}
 </section>
 <section class="p flow">
   <h2>6. 받는 방법</h2>
@@ -229,7 +229,7 @@ td b{font-weight:600}td small{font-size:13px;color:#6B7067}
 .bars{font-size:14.5px}.bars th{font-weight:400;text-align:left;white-space:nowrap;width:92px;padding:7px 0}.bars td{padding:7px 0}
 .bars .b{padding:0 12px}.bars i{display:block;height:9px;background:#1C1F1B}
 .bars .r{text-align:right;width:52px}.bars .q{color:#6B7067;width:54px}
-.soon{font-size:14px;font-weight:400;color:#6B7067;margin-left:8px;white-space:nowrap}.amt{color:#1F5E2E}.soon.on{color:#1C1F1B;font-weight:600}.on{white-space:nowrap}.off{color:#6B7067;white-space:nowrap}.tw .price3 th:nth-child(n+2),.tw .price3 td:nth-child(n+2){width:26%}.tw .price2 th:nth-child(2),.tw .price2 td:nth-child(2){width:40%}.tw .area th:nth-child(2),.tw .area td:nth-child(2){width:52%}.tw .area th:nth-child(3),.tw .area td:nth-child(3){width:20%}.ex small{margin-left:6px;white-space:nowrap}.area small{white-space:nowrap}
+.soon{font-size:14px;font-weight:400;color:#6B7067;margin-left:8px;white-space:nowrap}.amt{color:#1F5E2E}.soon.on{color:#1C1F1B;font-weight:600}.on{white-space:nowrap}.off{color:#6B7067;white-space:nowrap}.cm{display:none}.tw .price3 th:nth-child(n+2),.tw .price3 td:nth-child(n+2){width:26%}.tw .price2 th:nth-child(2),.tw .price2 td:nth-child(2){width:40%}.tw .area th:nth-child(2),.tw .area td:nth-child(2){width:52%}.tw .area th:nth-child(3),.tw .area td:nth-child(3){width:20%}.ex small{margin-left:6px;white-space:nowrap}.area small{white-space:nowrap}
 figure{margin-top:22px}figure img{width:100%;height:auto;max-height:640px;object-fit:contain;display:block}
 figcaption{font-size:14px;color:#6B7067;margin-top:14px}
 footer{max-width:960px;margin:40px auto 0;padding:20px 24px 48px;border-top:1px solid #DCDFD8;font-size:14px;color:#6B7067}
