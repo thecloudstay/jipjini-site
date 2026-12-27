@@ -2,12 +2,12 @@
 """데이터 카탈로그 쪽 data/catalog/index.html 을 만든다 (2026-12-26). 인쇄하면 그대로 A4 문서가 된다.
    숫자는 전부 data/catalog/numbers.json(catalog_data.py)과 견본 평형 자료에서 온다 — 이 파일에 숫자를 손으로 적지 않는다.
    쓰는 법: python3 tools/catalog_page.py
-            python3 tools/catalog_page.py --out <파일>   보내는 판을 만들 때. 가격표는 저장소에 두지 않는다"""
+            python3 tools/catalog_page.py --out <파일>   보내는 판을 만들 때. 가격은 tools/price_table.py 한 곳에만 둔다"""
 import argparse, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import live_numbers as LN
 from apt_pages import plan_svg, plan_alt, esc
-import plan_img
+import plan_img, price_table
 NOW, CONV, MAKE, TRY, NOT = '지금 제공', '주문 뒤 변환', '주문 뒤 제작', '시험 제공', '준비 중'
 
 
@@ -20,7 +20,7 @@ def table(head, rows, cls='', right=()):
 
 def plan(p, name, tn):
     """도면 그림(좌표가 남지 않게 그림으로 굽는다). 방 이름 자리는 단지 쪽 그림과 같은 규칙(plan_img.names)"""
-    rooms = [(i, r['name'], r['area']) for i, r in enumerate(p['rooms']) if r['area'] > (1.8 if r['kind'] == '현관' else 2.5) and r['kind'] not in ('피트', '실외기실')]
+    rooms = [(i, r['name'], r['area']) for i, r in enumerate(p['rooms']) if r['area'] > (1.8 if r['kind'] in ('현관', '욕실') else 2.5) and r['kind'] not in ('피트', '실외기실')]
     return plan_img.inline(plan_svg(p), rooms, plan_alt(name, tn, p.get('sum') or {}, p['rooms']), maxw=1600, maxh=1400)
 
 
@@ -47,7 +47,7 @@ def build():
         ('단지 건물 입체', '동', '동별 외곽 도형, 층수, 높이', 'JSON', f'{f(N["입체_단지"])}개 단지', TRY),
         ('연동창구(API)', '호출', '단지·평형을 골라 물량과 도면을 불러오는 기능', 'JSON', '개통 전', NOT),
         ('실내 공사 수요 집계', '지역·분기', '의뢰를 지역·평형·예산 구간으로 묶은 집계', '엑셀', '표본 부족', NOT)]
-    IN = [r for r in q['방'] if r['종류'] not in ('실외기실', '피트')]; dash = '<span class="na">해당 없음</span>'
+    IN = [r for r in q['방'] if r['종류'] not in ('실외기실', '피트')]; INSUM = sum(r['바닥'] for r in IN if r['종류'] != '발코니'); dash = '<span class="na">해당 없음</span>'
     x = lambda v: dash if v is None else f'{v:.1f}'
     rooms = [(r['이름'], x(r['바닥']), x(r['둘레']), x(r['벽_전체']), x(r['벽_순']), x(r['걸레받이']), str(r['문'])) for r in IN]
     first, bal = IN[0], next(r for r in IN if r['종류'] == '발코니'); z = lambda k: f'{first["이름"]} {first[k]:.1f}'
@@ -61,11 +61,12 @@ def build():
     sc = dict(map(tuple, N['점수'])); cnt = lambda v: f'{f(v)}개 ({pc(v)})'
     sido = [(s, f(a), f(o), f(ty)) for s, a, o, ty in N['시도별']] + [('<b>합계</b>', f'<b>{f(ALL)}</b>', f'<b>{f(N["열린_단지"])}</b>', f'<b>{f(n)}</b>')]
     assert not N['시도_미분류'][0] and sum(r[1] for r in N['시도별']) == ALL and sum(r[3] for r in N['시도별']) == n, '시·도 합이 전체와 다름'
+    R, A, S, X, Q = price_table.blocks(table)
     body = f'''
 <section class="p first">
   <p class="doc">데이터 카탈로그 <span>기준일 {day}</span></p>
   <h1>수도권 아파트 평형별 도면·물량 자료</h1>
-  <p class="lead">집지니는 서울·경기·인천 아파트의 평면을 다시 그리고, 그 도면에서 방별 바닥·벽·걸레받이 물량을 계산해 단지·평형 단위로 공급합니다. 연동창구는 아직 열지 않았고, 같은 자료를 파일로 먼저 드립니다.</p>
+  <p class="lead">집지니는 서울·경기·인천 아파트의 평면을 다시 그리고, 그 도면에서 방별 바닥·벽·걸레받이 물량을 계산해 단지·평형 단위로 공급합니다. 연동창구는 아직 열지 않았고, 같은 자료를 파일 이용권으로 먼저 드립니다.</p>
   {table(['구분', '수', '설명'], [('도면·물량이 있는 단지', f'<b class="g">{f(N["열린_단지"])}</b>', f'수도권 {f(ALL)}개 단지의 {N["열린_단지"] / ALL * 100:.0f}%. 국토교통부 공동주택 목록 기준'), ('도면·물량이 있는 평형', f'<b class="g">{f(n)}</b>', f'원본 맞춤 점수 {N["점수_최저"]}점 이상만 공개'), ('공사비 기준표 공종', f'<b class="g">{N["공종"]}</b>', f'세부 항목 {N["공종_항목"]}개')], 'key', (1,))}
   <p class="nt">축척은 평면의 치수선에 맞춘 평형이 {cnt(N["축척_치수"])}, 전용면적에 맞춘 평형이 {cnt(N["축척_전용면적"])}입니다. 현장 실측 검증 전입니다.<br>원본 맞춤 점수는 원본 평면과 닮은 정도입니다. 실제 집과의 오차가 아닙니다.</p>
 </section>
@@ -91,6 +92,7 @@ def build():
 <section class="p flow">
   <h3>방별 물량표</h3>
   {table(['공간', '바닥 ㎡', '둘레 m', '벽 전체 ㎡', '벽 창·문 뺌 ㎡', '걸레받이 m', '문'], rooms, 'num rooms', (1, 2, 3, 4, 5, 6))}
+  <p class="nt">발코니를 뺀 방 넓이의 합은 {INSUM:.1f}㎡로, 전용면적의 {INSUM / t['전용'] * 100:.1f}%입니다. 나머지는 세대 안 칸막이벽 몫입니다.</p>
   <p class="nt">세대 전체의 문은 {q['문']}개, 창은 {q['창']}개입니다. 표의 문 수는 그 공간에 붙은 문이며, 두 공간 사이의 문은 양쪽에 한 번씩 셉니다.</p>
 </section>
 <section class="p">
@@ -119,30 +121,43 @@ def build():
   {table(['구분', '내용'], [
       ('<b>축척과 면적</b>', '자동 변환본이며 현장 실측과 차이가 있을 수 있습니다. 축척은 평형에 따라 평면의 치수선이나 전용면적에 맞춰 잡고, 어느 쪽인지 평형 자료마다 적어 둡니다. 물량 검토와 예산용이며 발주 전에는 현장에서 재야 합니다.'),
       ('<b>창·문 크기</b>', '문 폭은 표준값입니다. 방 900㎜, 욕실 750㎜, 드레스룸 800㎜, 현관 1,000㎜를 씁니다. 높이도 평면에 없어 창 1.2m, 발코니 창 2.1m, 문 2.1m로 놓습니다.'),
-      ('<b>기본형·확장형</b>', '원본 평면에 한 가지 상태만 그려져 있어 두 가지를 구분하지 못합니다.'),
+      ('<b>기본형·확장형</b>', '주택형마다 도면 한 가지이며 발코니 넓이는 칸마다 따로 드립니다. 기본형·확장형 구분은 준비하고 있습니다.'),
       ('<b>방 넓이 기준</b>', LN.area_note(N)),
       ('<b>이름 없는 칸</b>', '쓰임을 정하지 못한 칸은 「기타」로 적습니다.'),
       ('<b>빠진 공간</b>', '원본 평면에서 따로 나누지 못한 공간은 옆 공간에 합쳐져 있거나 빠져 있을 수 있습니다. 쓰실 평형은 견본으로 먼저 확인해 주세요.'),
       ('<b>검수&nbsp;전 표시</b>', '사람이 한 장씩 확인하기 전인 평형입니다. 견적에 쓰면 현장 실측 뒤 정산합니다.'),
-      ('<b>갱신</b>', '신규 단지를 추가하는 주기는 계약 때 협의합니다.')], 'step')}
+      ('<b>갱신</b>', '검증을 마친 것부터 수시로 추가합니다.')], 'step')}
 </section>
 <section class="p flow">
   <h2>6. 받는 방법</h2>
   {table(['구분', '화면 끼워 넣기', '연동창구', '파일'], [
-      ('<b>방식</b>', '집지니 화면을 상대 누리집 안에 띄움', '상대 프로그램이 자료를 불러감', '정한 범위를 한 번에 전달'),
+      ('<b>방식</b>', '집지니 화면을 상대 누리집 안에 띄움', '상대 프로그램이 자료를 불러감', '정한 범위를 드리고, 이용 기간 동안 더해 드림'),
       ('<b>맞는 쓰임</b>', '고객에게 도면과 물량을 보여 줌', '견적·주문 프로그램에 붙임', '분석, 내부 검토'),
       ('<b>상대가 할 일</b>', '쪽에 한 줄 넣기', '프로그램 개발', '파일 열기'),
-      ('<b>상태</b>', '상대 누리집에 맞춰 제작', NOT, '2번 표의 상태를 따름')], 'way')}
+      ('<b>상태</b>', NOT, NOT, '2번 표의 상태를 따름')], 'way')}
+</section>
+<section class="p flow" id="price">
+  <h2>7. 이용 방식과 가격</h2>
+  <p>금액은 모두 부가세 별도입니다.</p>
+  {R}
+  {A}
 </section>
 <section class="p flow">
-  <h2>7. 이용 조건과 진행 순서</h2>
-  <p>이용 조건은 계약서에서 정합니다. 상업 이용 허락 범위, 재배포, 계약이 끝난 뒤의 처리를 적습니다. 금액은 범위에 맞춰 견적합니다.</p>
+  {S}
+</section>
+<section class="p flow">
+  {X}
+  {Q}
+</section>
+<section class="p flow">
+  <h2>8. 이용 조건과 진행 순서</h2>
+  <p>상업 이용 허락 범위와 재배포 조건은 계약서에서 정합니다.</p>
   {table(['순서', '내용'], [
-      ('<b>1. 문의</b>', '필요한 자료, 지역, 쓰실 곳을 알려 주십니다.'), ('<b>2. 비밀유지 약정</b>', '요청하신 평형의 견본을 드리기 전에 맺습니다.'), ('<b>3. 견본</b>', '한 평형의 물량표와 도면을 무료로 드립니다.'),
-      ('<b>4. 유료 시험</b>', '한 시·군 범위로 기간을 정해 써 보십니다.'), ('<b>5. 계약</b>', '범위, 방식, 기간, 금액, 이용 조건을 정합니다.')], 'step')}
+      ('<b>1. 문의</b>', '필요한 자료, 지역, 쓰실 곳을 알려 주십니다.'), ('<b>2. 비밀유지 약정</b>', '요청하신 평형의 견본을 드리기 전에 맺습니다.'), ('<b>3. 견본</b>', f'주택형 {price_table.SAMPLES}개까지 물량표와 도면을 무료로 드립니다.'),
+      ('<b>4. 계약</b>', f'이용 범위와 기간을 정합니다. 최소 {price_table.MIN_MONTHS}개월입니다.')], 'step')}
 </section>
 <section class="p flow">
-  <h2>8. 문의처</h2>
+  <h2>9. 문의처</h2>
   {table(['구분', '내용'], [('<b>문의 양식</b>', '<a href="https://jipjini.com/data.html#buy">jipjini.com/data.html</a>'), ('<b>전자우편</b>', '<a href="mailto:thecloudstay@gmail.com">thecloudstay@gmail.com</a>'), ('<b>사업자</b>', '집지니, 대표 박찬영, 사업자등록번호 874-10-00088')], 'step')}
 </section>'''
     return page(body, f(N['열린_단지']), f(n))
@@ -155,7 +170,7 @@ def page(body, apts='', types=''):
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>집지니 데이터 카탈로그 — 수도권 아파트 평형별 도면·물량 자료</title>
-<meta name="description" content="서울·경기·인천 {apts}개 단지, {types}개 평형의 재작도 도면과 방별 물량 자료. 자료 목록, 보유 범위, 견본, 품질 기준, 한계, 이용 조건.">
+<meta name="description" content="서울·경기·인천 {apts}개 단지, {types}개 평형의 재작도 도면과 방별 물량 자료. 자료 목록, 보유 범위, 견본, 품질 기준, 한계, 이용권 가격.">
 <link rel="canonical" href="https://jipjini.com/data/catalog/">
 <meta property="og:type" content="website"><meta property="og:title" content="집지니 데이터 카탈로그"><meta property="og:description" content="수도권 아파트 평형별 도면·물량 자료의 항목, 범위, 견본, 한계"><meta property="og:url" content="https://jipjini.com/data/catalog/"><meta property="og:image" content="https://jipjini.com/og-cover.png">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -211,6 +226,7 @@ td b{font-weight:600}td small{font-size:13px;color:#6B7067}
 .bars{font-size:14.5px}.bars th{font-weight:400;text-align:left;white-space:nowrap;width:92px;padding:7px 0}.bars td{padding:7px 0}
 .bars .b{padding:0 12px}.bars i{display:block;height:9px;background:#1C1F1B}
 .bars .r{text-align:right;width:52px}.bars .q{color:#6B7067;width:54px}
+.soon{font-size:14px;font-weight:400;color:#6B7067;margin-left:8px;white-space:nowrap}.amt{color:#1F5E2E}.tw .price3 th:nth-child(n+2),.tw .price3 td:nth-child(n+2){width:26%}.tw .price2 th:nth-child(2),.tw .price2 td:nth-child(2){width:40%}.tw .ex th:nth-child(2),.tw .ex td:nth-child(2){width:20%}.tw .ex th:nth-child(3),.tw .ex td:nth-child(3){width:22%}
 figure{margin-top:22px}figure img{width:100%;height:auto;max-height:640px;object-fit:contain;display:block}
 figcaption{font-size:14px;color:#6B7067;margin-top:14px}
 footer{max-width:960px;margin:40px auto 0;padding:20px 24px 48px;border-top:1px solid #DCDFD8;font-size:14px;color:#6B7067}
