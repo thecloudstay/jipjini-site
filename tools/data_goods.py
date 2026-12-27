@@ -408,7 +408,7 @@ def cost():
 <section id="price">
   <h2>공사비·시방 자료 값</h2>
   {price([], [("공정별 공사비 기준표", "엑셀. 반기마다 갱신", W.days(5), f"월 {w1(P.MONTH['공사비'])}<small>연간 선결제 {won(P.year(P.MONTH['공사비']))}</small>"), ("시방 규칙 묶음", "엑셀. 반기마다 갱신", W.days(5), f"월 {w1(P.MONTH['시방'])}<small>연간 선결제 {won(P.year(P.MONTH['시방']))}</small>")])}
-  {nt("부가세 별도이며 월 결제의 최소 이용 기간은 {P.MONTH_MIN}개월입니다. 분쟁의 손해액을 정하는 근거로는 쓰지 마십시오. " + PRICE_LINK)}
+  {nt(f"부가세 별도이며 월 결제의 최소 이용 기간은 {P.MONTH_MIN}개월입니다. 분쟁의 손해액을 정하는 근거로는 쓰지 마십시오. " + PRICE_LINK)}
   {btn(("data.html#buy-cost", "구입 문의"))}
 </section>
 <section id="get">
@@ -580,5 +580,6 @@ def check():
     for p in PAGES:
         s = open(os.path.join(D.ROOT, p), encoding='utf-8').read(); m = s.split('<!--SITENAV-->')[0]; t = re.sub(r'<style.*?</style>|<[^>]+>', ' ', m, flags=re.S)
         bad += [f'{p}: 「{w}」' for w in ('반값', '상주', '시공 상담 연결', '누수 위험', '500개까지', '24시간까지', '2,000개', '벽 넓이는', '이용 가능하며 5%', '5% 안') if w in t]
+        bad += [f'{p}: 채우지 않은 자리 {x}' for x in re.findall(r'\{[A-Za-z][^{}<>\n]{0,40}\}', re.sub(r'<script.*?</script>', ' ', t if '<script' not in m else re.sub(r'<style.*?</style>|<script.*?</script>|<[^>]+>', ' ', m, flags=re.S), flags=re.S))]
         bad += [f'{p}: 가리지 않은 금액 {x}' for x in re.findall(r'\d{1,3}(?:,\d{3})+원', m) if x not in ok]
     if bad: sys.exit('새 자료 쪽에 고칠 말이 있음\n' + '\n'.join(bad))
