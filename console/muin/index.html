@@ -526,9 +526,18 @@ let PREVST=null; // 이전 방 상태 스냅샷(상태 변동 감지)
 const KIND={stay:"숙박",dayuse:"대실",long:"장기"};
 const SRC={console:"수기예약",kiosk:"키오스크 현장",test:"시험"};
 const ERR={pin:"패스코드가 올바르지 않습니다.",overlap:"그 시간에 이미 예약·투숙이 있는 방입니다.",bad_time:"퇴실이 입실보다 뒤여야 합니다.",
-  resno_dup:"같은 예약번호를 쓰는 예약이 이미 있습니다.",not_ready:"청소가 끝나지 않았거나 앞 손님이 아직 체크아웃되지 않은 방입니다. 청소 완료 처리 후 배정해 주세요.",name:"손님 이름을 적어 주세요.",room:"방을 찾을 수 없습니다.",not_found:"예약을 찾을 수 없습니다."};
+  resno_dup:"같은 예약번호를 쓰는 예약이 이미 있습니다.",not_ready:"청소가 끝나지 않았거나 앞 손님이 아직 체크아웃되지 않은 방입니다. 청소 완료 처리 후 배정해 주세요.",name:"손님 이름을 적어 주세요.",room:"방을 찾을 수 없습니다.",not_found:"예약을 찾을 수 없습니다.",
+  use_change_room:"입실 중인 예약은 '방 변경'으로만 옮길 수 있습니다.",bad_status:"그 상태로는 바꿀 수 없습니다.",closed:"요금이 마감된 날짜입니다. 요금을 확인해 주세요.",occ_not_found:"예약을 찾을 수 없습니다.",no_room:"선택한 객실을 사용할 수 없습니다.",no_type:"객실 타입을 찾을 수 없습니다.",cancelled:"이미 취소된 예약입니다.",already_void:"이미 취소된 결제입니다.",auto_locked:"잠시 후 다시 시도해 주세요.",room_occupied:"그 방에 이미 예약·투숙이 있습니다.",room_dirty:"청소가 끝나지 않은 방입니다.",feed_dup:"이미 등록된 연동입니다.",key:"인증에 실패했습니다.",too_many:"잠시 후 다시 시도해 주세요."};
 function missing(e){ return e && (e.status===404 || /PGRST202|does not exist|could not find|schema cache/i.test(e.message||"")); }
-function rpcErr(e){ const m=(e&&e.message)||""; if(ERR[m]) return ERR[m]; return missing(e)?"서버 함수가 아직 설치되지 않았습니다.":m; }
+function rpcErr(e){ var m=(e&&e.message)||"";
+  if(ERR[m]) return ERR[m];
+  if(/^transition_denied/.test(m)) return "그 상태로는 바꿀 수 없습니다.";
+  if(missing(e)) return "서버 함수가 아직 설치되지 않았습니다.";
+  // 원시 DB 오류는 사용자에게 그대로 보이지 않게(원문은 콘솔 기록으로만)
+  if(/duplicate key|violates|constraint|null value|invalid input|out of range|SQLSTATE|value too long/i.test(m)){ try{ console.warn("rpc raw error:", m); }catch(_){}
+    return "저장 중 문제가 생겼습니다. 값을 확인하거나 잠시 후 다시 시도해 주세요."; }
+  return m ? "처리 중 문제가 생겼습니다. 다시 시도하거나 직원에게 문의해 주세요." : "연결이 불안정합니다. 잠시 후 다시 시도해 주세요.";
+}
 function say(el,cls,txt){ el.className="msg"+(cls?" "+cls:""); el.textContent=txt; }
 
 // ── 게이트 ──
