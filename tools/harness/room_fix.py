@@ -13,7 +13,7 @@ import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import window_cause as wc
 VER = '1'
-KINDS = json.load(open(os.path.join(HERE, '방종류.json'), encoding='utf-8'))      # 종류 → {마루, 합, 옛종류}
+KINDS = json.load(open(os.path.join(HERE, 'room_kinds.json'), encoding='utf-8'))      # 종류 → {마루, 합, 옛종류}
 OUTSIDE = '세대 밖'
 NONE, WOOD, BED, CREAM, BLUE, CHECK, NEU = range(7)
 CLS_KIND = {CREAM: '발코니', BLUE: '욕실', CHECK: '현관'}

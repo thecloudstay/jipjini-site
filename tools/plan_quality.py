@@ -8,7 +8,7 @@ import json, glob, os, sys, collections, statistics, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-KINDS = json.load(open(os.path.join(ROOT, 'tools', 'harness', '방종류.json'), encoding='utf-8'))['종류']      # 종류마다: 합에 넣는지·마루를 까는지
+KINDS = json.load(open(os.path.join(ROOT, 'tools', 'harness', 'room_kinds.json'), encoding='utf-8'))['종류']      # 종류마다: 합에 넣는지·마루를 까는지
 
 
 def main():
