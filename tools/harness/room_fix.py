@@ -20,9 +20,10 @@ CLS_KIND = {CREAM: '발코니', BLUE: '욕실', CHECK: '현관'}
 FLOOR_OK = {'거실': {WOOD, BED}, '주방': {WOOD, BED}, '복도': {WOOD, BED}, '방': {BED, WOOD}, '드레스룸': {BED, NEU, WOOD}, '알파룸': {BED, WOOD, NEU}, '수납': {NEU, BED, WOOD},
             '발코니': {CREAM, NEU}, '욕실': {BLUE, NEU}, '현관': {CHECK, NEU}, '피트': {NEU}, '실외기실': {NEU, CREAM}, '대피공간': {NEU, CREAM}, '다용도실': {NEU, CREAM}, '기타': {NEU, BED, WOOD}, OUTSIDE: {NEU}}
 WORD = [(re.compile(p), n, k) for p, n, k in (
+    ('보조', '보조주방', '다용도실'),
     ('대피', '대피공간', '대피공간'), ('실외|외기', '실외기실', '실외기실'), ('다용|도실$', '다용도실', '다용도실'), ('보일러|보일', '보일러실', '다용도실'), ('세탁', '세탁실', '다용도실'),
     ('드레|드렉|드렐|스룸|옷방', '드레스룸', '드레스룸'), ('파우|더룸|우더', '파우더룸', '드레스룸'), ('팬트|펜트|트리$', '팬트리', '수납'), ('현관창|창고|수납', '창고', '수납'),
-    ('알파|^파룸', '알파룸', '알파룸'), ('가족|멀티|취미|작업|놀이|서재', '알파룸', '알파룸'), ('계단|승강|엘리|ELEV|EV홀|공용|^홀$|^ELE', '공용', OUTSIDE), ('^복도|^전실', '복도', '복도'),
+    ('알파|^파룸', '알파룸', '알파룸'), ('가족|멀티|취미|작업|놀이|서재', '알파룸', '알파룸'), ('계단|승강|엘리|ELEV|EV홀|공용|^홀$|^ELE', '공용', OUTSIDE), ('^전실', '전실', '현관'), ('^복도', '복도', '복도'),
     ('테라', '테라스', '발코니'), ('발코|발콘|베란|콘니|박코|^니$', '발코니', '발코니'), ('욕실|화장|샤워', '욕실', '욕실'), ('현관', '현관', '현관'),
     ('거실', '거실', '거실'), ('주방|식당|부엌', '주방', '주방'), ('침실|안방|^방$|침설', '방', '방'))]
 
@@ -311,10 +312,21 @@ def fix_(im, d, T=None, keep=None):
                 if kk in ks: return kk, nm(kk)
             for w_ in ('대피공간', '팬트리', '창고', '보일러실', '세탁실', '알파룸'):
                 if w_ in name[i]: return next(q for _, n_, q in WORD if n_ == w_), w_
+            if k == '발코니' and a < 5 and slash(M[i]) and c[CREAM] < .1: return '피트', '피트'
             if k in ('방', '기타', '욕실', '피트', '드레스룸') and (k != '욕실' or a > 0) and not (k == '피트' and a < 1.5):
                 if k == '드레스룸' or k == '욕실': return k, name[i]
                 return neutral(i)
         return k, name[i]
+    def slash(m):
+        """칸을 가로지르는 긴 빗금(피트 표시)이 있나"""
+        ys, xs = np.where(m)
+        if not len(ys): return False
+        L = .55 * np.hypot(np.ptp(xs), np.ptp(ys))
+        for x1, y1, x2, y2 in s.D:
+            if np.hypot(x2 - x1, y2 - y1) < min(L, 1200 / mm): continue
+            X = np.linspace(x1, x2, 15).astype(int).clip(0, W - 1); Y = np.linspace(y1, y2, 15).astype(int).clip(0, H - 1)
+            if m[Y, X].mean() > .75: return True
+        return False
     src = {}
     def neutral(i):
         """이름 없는 흰·회색 칸: 무엇과 문으로 이어졌는지와 선반(흰 테두리) 유무로"""
@@ -329,11 +341,13 @@ def fix_(im, d, T=None, keep=None):
         shelf = w > .2 and g > .1; a = A[i]
         ab = {abs(z) for z in near} - {NEU, 0}
         if CREAM in ab and not ab & {WOOD, BED}: return ('대피공간', '대피공간(추정)') if a <= 4.5 else ('기타', name[i])
+        if CREAM in ab and not shelf and not WOOD in ab and a <= 4.5: return '대피공간', '대피공간(추정)'
         if CHECK in ab and not ab & {WOOD, BED}: return '수납', '현관 수납(추정)'
         if BED in ab and (shelf or not WOOD in ab): return '드레스룸', '드레스룸(추정)' 
         if WOOD in ab: return ('수납', '수납(추정)') if shelf else ('다용도실', '다용도실(추정)')
         if ab == {BLUE}: return '드레스룸', '드레스룸(추정)'
         if src.get(i) in ('방', '드레스룸') and not WOOD in ab and a < 4: return '수납', '붙박이 수납(추정)'
+        if not ab and a < 5 and (kind[i] == '피트' or slash(m)): return '피트', name[i] if kind[i] == '피트' else '피트'
         if not ab and kind[i] != '방': return ('피트', name[i] if kind[i] == '피트' else '피트') if a < 1.2 else ('다용도실', '설비·다용도 공간(추정)') if a < 5 else ('기타', name[i])
         return '기타', name[i] if kind[i] == '기타' else '기타'
     new = {i: settle(i) for i in M}
@@ -351,17 +365,24 @@ def fix_(im, d, T=None, keep=None):
         up = m & (sc > score); own[up] = i; score[up] = sc[up]
     # ── 3. 무늬가 어긋난 자리 떼어 내기: 칸 안에 자기 종류와 다른 무늬가 0.5㎡ 넘게 뭉쳐 있거나 다른 벽 칸이면 임자 없음으로
     bit = np.zeros((H, W), bool); was = np.full((H, W), -1, np.int32)
+    def foreign(i):
+        """드레스룸·알파룸·수납 다각형이 옆 주방·거실 마루까지 먹었나: 제 이름 글자 자리의 바닥이 흰·회색이거나, 글자 없는 수납에 마루가 섞였다"""
+        if kind[i] not in ('드레스룸', '알파룸', '수납'): return False
+        for x, y, h in at(M[i]):
+            if any(k == kind[i] for _, k in h):
+                r = s.R[max(0, int(y) - 12):int(y) + 13, max(0, int(x) - 22):int(x) + 23]; return bool((r == NEU).sum() > (r == WOOD).sum())
+        return kind[i] == '수납'
     for i in M:
         m = own == i
         if not m.any(): continue
         want = {WOOD: {'거실', '주방', '복도'}, BED: {'방', '드레스룸', '알파룸', '수납'}, CREAM: {'발코니', '실외기실', '대피공간', '다용도실'}, BLUE: {'욕실'}, CHECK: {'현관'}}
         dom = [c for c in range(1, 7) if comp_[i][c] > .35 and KO[i][c]]
         for c in range(1, 7):
-            if c in dom and c != NEU: continue
+            if c in dom and c != NEU and not (c == WOOD and foreign(i)): continue
             b = m & (s.R == c)
             if not b.any(): continue
             for z, za in pieces(b, .3 * px):
-                bad = (c != NEU and kind[i] not in want.get(c, ()) and not (kind[i] in ('방', '드레스룸', '알파룸') and c == WOOD and '방' in label(i, M[i], 0)[1])) \
+                bad = (c != NEU and kind[i] not in want.get(c, ()) and not (kind[i] in ('방', '드레스룸', '알파룸') and c == WOOD and comp_[i][BED] < .35 and '방' in label(i, M[i], 0)[1])) \
                       or (c == NEU and kind[i] not in (OUTSIDE, '피트') and ((z & (s.cell != main[i])).sum() > .7 * za or (za > px and c not in dom and kind[i] in ('거실', '주방', '복도', '방') and frac(z, [wc.GRAY]) > .6))) or (c != NEU and (z & (s.cell != main[i])).sum() > .7 * za and kind[i] not in ('거실', '주방', '발코니'))
                 if kind[i] == OUTSIDE: bad = c != NEU
                 if bad and c != NEU and (z & (s.cell == main[i])).sum() > .3 * za:      # 같은 벽 칸 안이면 무늬가 뚜렷하고(씨 30%↑) 폭이 있어야 한다(그늘·모서리 색 번짐을 거른다)
@@ -398,7 +419,7 @@ def fix_(im, d, T=None, keep=None):
                 if i is not None and a < 1.0 or a < .8: 
                     if i is not None: own[z] = i
                     continue
-                kk = next(((n_, k) for n_, k in W_ if k in ('드레스룸', '수납', '대피공간', '실외기실', '다용도실', '발코니', '알파룸')), None)
+                kk = next(((n_, k) for n_, k in W_ if k in ('드레스룸', '수납', '대피공간', '실외기실', '다용도실', '발코니', '알파룸', '현관', '욕실')), None)
                 if kk: add(z, kk[1], kk[0])
                 elif a >= 1 and (z & bit).sum() > .7 * za: i = add(z, '기타', '기타'); w0 = int(np.bincount(was[z & bit]).argmax()); src[i] = kind[w0]; kind[i], name[i] = neutral(i)
                 continue
@@ -462,6 +483,10 @@ def fix_(im, d, T=None, keep=None):
             if wood and a >= 1.2 and hall(z): add(z, '복도', '복도')
             elif j is not None: own[z] = j
             elif a >= (.5 if kind[i] == '욕실' else 1.0): add(z, kind[i], re.sub(r'\d+$', '', name[i]))
+    blue = [i for i in M if kind[i] == '욕실' and (own == i).any() and (s.R[own == i] == BLUE).mean() > .3] if any(kind[i] == '욕실' for i in M) else []
+    for i in M:      # 하늘색 욕실이 따로 있는데 하늘색이 없는 「욕실」은 회색 드레스룸·창고다
+        if blue and kind[i] == '욕실' and i not in blue and (own == i).any() and (s.R[own == i] == BLUE).mean() < .05 and not any(k == '욕실' for _, _, h in at(own == i) for _, k in h):
+            M[i] = own == i; kind[i], name[i] = neutral(i)
     # ── 6. 바뀐 칸만 다각형을 다시 딴다
     changed = set(added); final = {}
     for i in M:
