@@ -7,8 +7,10 @@
      data-num="이름"   data/catalog/numbers.json 의 값(스크립트로는 안 바뀌고 여기서만 채움)
    쓰는 법: python3 tools/catalog_data.py && python3 tools/live_numbers.py"""
 import json, os, re, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import unit_name as U
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ['index.html', 'about.html', 'data.html', 'ir/index.html', 'classic.html']
+PAGES = ['index.html', 'apt.html', 'about.html', 'data.html', 'ir/index.html', 'classic.html']
 J = lambda *p: json.load(open(os.path.join(ROOT, 'data', *p), encoding='utf-8'))
 SAMPLE = ('A47296507', '110B')   # 견본 평형 하나 — 자료 판매 쪽과 카탈로그가 같이 쓴다
 day = lambda s: '%d월 %d일' % (int(s[5:7]), int(s[8:10]))
@@ -30,7 +32,7 @@ def sample_html():
     A, W, B = sum(r['바닥'] for r in IN), sum(r['벽_순'] for r in IN), sum(r['걸레받이'] or 0 for r in IN)
     return f"""<!--SAMPLE-->
       <h2>견본: 방별 물량표</h2>
-      <p class="sub">{loc} {name} {t['이름']}(전용 {t['전용']}㎡)를 집지니가 다시 그린 도면에서 그대로 계산한 숫자입니다.</p>
+      <p class="sub">{loc} {name} {U.paren(t)}를 집지니가 다시 그린 도면에서 그대로 계산한 숫자입니다.</p>
       <div class="qs"><table>
         <thead><tr><th>공간</th><th>바닥 ㎡</th><th>벽 ㎡</th><th>걸레받이 m</th></tr></thead>
         <tbody>

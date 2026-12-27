@@ -47,10 +47,11 @@
     $('vj').textContent = man(mid); $('vt').textContent = man(turn); $('vs').textContent = man(turn - mid) + ' 적게 듭니다';
   }
 
-  function show(code, example) {
+  function show(code, example, want) {
     fetch(BASE + 'data/plans/' + code + '.json').then(function (r) { return r.json(); }).then(function (d) {
       CUR = d; CUR.c = code; TI = 0; var best = -1;
       d['평형'].forEach(function (t, i) { var e = Number(t['전용']) || 0; if (best < 0 || Math.abs(e - 84) < Math.abs((Number(d['평형'][best]['전용']) || 0) - 84)) best = i; }); TI = Math.max(0, best);
+      if (want) d['평형'].forEach(function (t, i) { if (String(t['이름']) === want) TI = i; });
       var row = LIST.filter(function (x) { return x[0] === code; })[0] || [];
       $('rtag').hidden = !example; $('rname').textContent = d['단지']; $('rsub').textContent = [row[2], row[3], row[4] ? row[4] + '년' : ''].filter(Boolean).join(' · ');
       pick(); if (!example) $('res').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -58,9 +59,9 @@
   }
   function pick() {
     var t = CUR['평형'][TI], p = t.plan, s = p.sum || {};
-    $('types').innerHTML = CUR['평형'].length > 1 ? CUR['평형'].map(function (x, i) { return '<button type="button" data-i="' + i + '" class="' + (i === TI ? 'is-on' : '') + '">' + esc(x['이름']) + ' · 전용 ' + (Number(x['전용']) || 0).toFixed(0) + '㎡</button>'; }).join('') : '';
+    $('types').innerHTML = CUR['평형'].length > 1 ? CUR['평형'].map(function (x, i) { return '<button type="button" data-i="' + i + '" class="' + (i === TI ? 'is-on' : '') + '">' + '<b>' + esc(x['이름']) + '</b>' + JJUnit.html(x) + '</button>'; }).join('') : '';
     drawPlan(p);
-    $('pcap').innerHTML = '<span>평형 <b>' + esc(t['이름']) + '</b></span><span>전용 <b>' + (Number(t['전용']) || 0).toFixed(1) + '㎡</b></span><span>방 <b>' + (s['방'] || 0) + '</b> · 욕실 <b>' + (s['욕실'] || 0) + '</b> · 발코니 <b>' + (s['발코니'] || 0) + '</b></span>' + (t['등급'] ? '<span>자동 변환본 · ' + esc(t['등급']) + '</span>' : '');
+    $('pcap').innerHTML = '<span>평형 <b>' + esc(t['이름']) + '</b></span><span>전용 <b>' + JJUnit.area(t) + '㎡</b></span>' + (JJUnit.py(t) ? '<span>공급 약 <b>' + JJUnit.py(t) + '평</b></span>' : '') + '<span><span>방 <b>' + (s['방'] || 0) + '</b> · 욕실 <b>' + (s['욕실'] || 0) + '</b> · 발코니 <b>' + (s['발코니'] || 0) + '</b></span>' + (t['등급'] ? '<span>자동 변환본 · ' + esc(t['등급']) + '</span>' : '');
     var q = '?apt=' + encodeURIComponent(CUR.c) + '&n=' + encodeURIComponent(CUR['단지']);
     $('a1').href = BASE + 'cad.html' + q; $('a2').href = BASE + 'req/' + q;
     calc();
@@ -74,15 +75,17 @@
   // 찾기
   var q = $('q'), sug = $('sug');
   function norm(t) { return String(t || '').replace(/\s+|아파트/g, '').toLowerCase(); }
+  var TYPES = null;
   function suggest() {
     var k = norm(q.value); SEL = -1;
+    if (!TYPES && JJSearch.unit.parse(q.value)) JJSearch.needTypes(q.value, BASE).then(function (t) { if (t && !TYPES) { TYPES = t; if (document.activeElement === q) suggest(); } });
     if (!k) { sug.hidden = true; q.setAttribute('aria-expanded', 'false'); return; }
-    HIT = window.JJSearch ? JJSearch.rank(q.value, LIST, function (x) { return { n: x[1], g: x[2], d: x[3] }; }, 8) : [];
-    if (!HIT.length) HIT = LIST.filter(function (x) { return norm(x[1]).indexOf(k) >= 0 || norm(x[3]).indexOf(k) >= 0 || norm(x[2]).indexOf(k) >= 0; }).slice(0, 8);   // 동·구 이름만 친 경우
-    sug.innerHTML = HIT.length ? HIT.map(function (x, i) { return '<li role="option" id="f1-s' + i + '" data-i="' + i + '"><b>' + esc(x[1]) + '</b><span>' + esc(x[2] + ' ' + x[3]) + ' · 평형 ' + x[6] + '</span></li>'; }).join('') : '<li class="fnone">아직 도면이 열리지 않은 단지입니다. 평형만 알려 주시면 24시간 안에 견적서를 드립니다. <a href="' + BASE + 'req/">의뢰서 쓰기</a></li>';
+    HIT = JJSearch.find(q.value, LIST, function (x) { return { n: x[1], g: x[2], d: x[3], h: x[5] }; }, function (x) { return x[0]; }, TYPES, 8);
+    if (!HIT.length) HIT = LIST.filter(function (x) { return norm(x[1]).indexOf(k) >= 0 || norm(x[3]).indexOf(k) >= 0 || norm(x[2]).indexOf(k) >= 0; }).slice(0, 8).map(function (x) { return { r: x, t: null }; });   // 동·구 이름만 친 경우
+    sug.innerHTML = HIT.length ? HIT.map(function (h, i) { var x = h.r; return '<li role="option" id="f1-s' + i + '" data-i="' + i + '"><b>' + esc(x[1]) + (h.t ? ' ' + esc(h.t['이름']) + '<small>' + esc(JJUnit.sub(h.t)) + '</small>' : '') + '</b><span>' + esc(x[2] + ' ' + x[3]) + (h.t ? '' : ' · 평형 ' + x[6]) + '</span></li>'; }).join('') : '<li class="fnone">아직 도면이 열리지 않은 단지입니다. 평형만 알려 주시면 24시간 안에 견적서를 드립니다. <a href="' + BASE + 'req/">의뢰서 쓰기</a></li>';
     sug.hidden = false; q.setAttribute('aria-expanded', 'true');
   }
-  function choose(i) { var x = HIT[i]; if (!x) return; ev('f1_pick', false, { apt: x[0], apt_name: x[1], via: 'search' }); q.value = x[1]; sug.hidden = true; q.setAttribute('aria-expanded', 'false'); show(x[0], false); }
+  function choose(i) { var h = HIT[i], x = h && h.r; if (!x) return; ev('f1_pick', false, { apt: x[0], apt_name: x[1], via: 'search' }); q.value = x[1] + (h.t ? ' ' + h.t['이름'] : ''); sug.hidden = true; q.setAttribute('aria-expanded', 'false'); show(x[0], false, h.t && h.t['이름']); }
   q.addEventListener('input', function () { ev('f1_search', true); suggest(); }); q.addEventListener('focus', suggest);
   q.addEventListener('keydown', function (e) {
     if (sug.hidden || !HIT.length) return;

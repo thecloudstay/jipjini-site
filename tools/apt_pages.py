@@ -12,7 +12,7 @@
       python3 tools/apt_pages.py --rebake   그림 전부 다시 굽기
 """
 import os, re, sys, json, html, datetime, math, csv
-import plan_img
+import plan_img, unit_name as U
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://jipjini.com/"
@@ -300,7 +300,7 @@ def plan_pic(code, name, t, lazy):
     """평면도 그림 한 장. 단지 쪽과 평형 쪽이 같은 파일을 쓴다"""
     fn = slug(t["이름"]) + ".webp"
     m, w, h, _ = PICS[(code, slug(t["이름"]))]
-    alt = plan_alt(name, t["이름"], t["plan"].get("sum") or {}, t["plan"].get("rooms") or [])
+    alt = plan_alt(name, f'{t["이름"]}(전용 {U.area(t)}㎡)' if t.get("전용") else t["이름"], t["plan"].get("sum") or {}, t["plan"].get("rooms") or [])
     return f'<img src="{fn}?v={m[:6]}" width="{w}" height="{h}" alt="{esc(alt)}"{" loading=" + chr(34) + "lazy" + chr(34) if lazy else ""} decoding="async">'
 
 
@@ -341,7 +341,7 @@ def head(url, title, desc, ld, depth, kw="", canon=None):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{up}assets/home/home.css?v=20261116c">
-<link rel="stylesheet" href="{up}assets/apt/apt.css?v=20261226b">
+<link rel="stylesheet" href="{up}assets/apt/apt.css?v=20261227a">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-35EM7T3M9W"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());(function(){{try{{if(localStorage.getItem('jj_staff'))window['ga-disable-G-35EM7T3M9W']=true}}catch(e){{}}}})();gtag('config','G-35EM7T3M9W');</script>
 {"".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld)}
@@ -384,6 +384,21 @@ def complex_ld(name, loc, dong, hh, url):
         if int(hh or 0): x["numberOfAccommodationUnits"] = int(hh)
     except Exception: pass
     return x
+
+
+def floor_plan(name, t, sm):
+    """구조화 자료의 주택형 한 줄 — 전용면적·방·욕실"""
+    x = {"@type": "FloorPlan", "name": f"{name} {U.paren(t)}"}
+    if t.get("전용"): x["floorSize"] = {"@type": "QuantitativeValue", "value": float(U.area(t)), "unitCode": "MTK", "name": "전용면적"}
+    if sm.get("방"): x["numberOfBedrooms"] = sm["방"]
+    if sm.get("욕실"): x["numberOfBathroomsTotal"] = sm["욕실"]
+    return x
+
+
+def areas(ts):
+    """단지 쪽 제목에 넣는 전용면적 — 「전용 59·84㎡ 」. 넷까지만"""
+    a = sorted({int(float(t.get("전용") or 0)) for t in ts} - {0})
+    return f"전용 {'·'.join(map(str, a[:4]))}㎡{' 등' if len(a) > 4 else ''} " if a else ""
 
 
 ACBF = {}
@@ -497,16 +512,16 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
     rate = codi_rate(base[1]); codi = max(750000, base[1] * rate) if base[1] <= 5e6 else base[1] * rate
     url = f"{SITE}apt/{code}/{slug(tn)}.html"
     # 2026-11-17 대표 「셀인 반셀인 등 주요 키워드 넣어서」 — 제목·설명·검색어·소제목·자주 묻는 질문에 셀인·반셀인·직영·셀프 인테리어·올수리·리모델링
-    title = f"{name} {tn} 인테리어 비용 {man(base[1])} — 셀인대행·반셀프 인테리어·올수리 | 집지니"
-    desc = f"{loc} {dong} {name} {tn}(전용 {e:.1f}㎡) 올수리 리모델링 예상 {man(base[1])}(낮게 {man(base[0])} ~ 높게 {man(base[2])}, 부가세 별도). 셀인·셀인대행·반셀프 인테리어(반셀인)·직영 비용 비교, 누수 복구비·경매 수리비, 집지니 도면."
-    kw = ", ".join([f"{name} 인테리어", f"{name} {tn} 인테리어 비용", f"{name} 올수리", f"{name} 리모델링", f"{name} 셀인", f"{name} 셀인대행", f"{name} 반셀인", f"{name} 반셀프 인테리어", f"{name} 셀프 인테리어", f"{name} 누수", f"{name} 경매 수리비", f"{name} 도면", f"{py:.0f}평 인테리어 비용", "셀인", "셀인대행", "반셀인", "반셀프 인테리어", "셀프 인테리어", "직영 인테리어", "올수리 비용", "누수 복구 비용", "경매 수리비", "인테리어 견적"])
+    title = f"{name} {U.paren(t)} 인테리어 비용 {man(base[1])} — 셀인대행·반셀프 인테리어·올수리 | 집지니"
+    desc = f"{loc} {dong} {name} {U.paren(t)} 올수리 리모델링 예상 {man(base[1])}(낮게 {man(base[0])} ~ 높게 {man(base[2])}, 부가세 별도). 셀인·셀인대행·반셀프 인테리어(반셀인)·직영 비용 비교, 누수 복구비·경매 수리비, 집지니 도면."
+    kw = ", ".join([f"{name} 인테리어", f"{name} {tn} 인테리어 비용", f"{name} {int(e)}㎡ 인테리어", f"{name} {py:.0f}평 인테리어", f"{name} 올수리", f"{name} 리모델링", f"{name} 셀인", f"{name} 셀인대행", f"{name} 반셀인", f"{name} 반셀프 인테리어", f"{name} 셀프 인테리어", f"{name} 누수", f"{name} 경매 수리비", f"{name} 도면", f"{py:.0f}평 인테리어 비용", "셀인", "셀인대행", "반셀인", "반셀프 인테리어", "셀프 인테리어", "직영 인테리어", "올수리 비용", "누수 복구 비용", "경매 수리비", "인테리어 견적"])
     I = pr['items']; LK = leak_cases(t, I); AU = {g: auction_calc(t, pr, year, g) for g in ('rent', 'basic', 'full')}
     big = max([r for r in rows if not r[3]], key=lambda r: r[2]); share = big[2] / base[1] * 100 if base[1] else 0
     others = [x for x in siblings if x is not t]
     near = min(others, key=lambda x: abs(float(x.get('전용') or 0) - e)) if others else None
     notes = age_notes(year, hh)
     cs = near_cases(loc, cases)
-    ans = (f"{name} {tn}(전용 {e:.1f}㎡, 공급 약 {py:.0f}평)을 샷시·필름·베란다 없이 올수리하면 약 {man(base[1])}, 샷시까지 하면 약 {man(full[1])}입니다(부가세 별도). "
+    ans = (f"{name} {tn}(전용 {U.area(t)}㎡, 공급 약 {py:.0f}평)을 샷시·필름·베란다 없이 올수리하면 약 {man(base[1])}, 샷시까지 하면 약 {man(full[1])}입니다(부가세 별도). "
            f"가장 큰 몫은 {big[0]}로 약 {man(big[2])}({share:.0f}%)입니다. "
            f"업체에 통째로 맡기는 턴키는 약 {man(turn)}로 추정되고, 셀인대행(반셀프 인테리어)으로 기술자·자재상과 직접 거래하면 공사비 {man(base[1])}에 코디비 약 {man(codi)}만 더 듭니다.")
     if LK: ans += f" 누수 복구는 {LK[0][0]} 기준 약 {man(LK[0][2]['tot'])}, 경매 낙찰 뒤 기본 수리는 약 {man(AU['basic']['mid'])}입니다."
@@ -515,19 +530,20 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
           (f"{name} {tn} 반셀인(반셀프)은 비용이 얼마인가요?", f"반셀인은 공사비를 기술자·자재상에게 직접 내고 집지니에는 코디비만 내는 방식입니다. 이 집 올수리 기본 {man(base[1])}이면 코디비는 정찰제로 약 {man(codi)}({rate * 100:.1f}%)입니다. 견적·업체 연결·공정표를 집지니가 맡습니다."),
           ] + ([(f"{name} {tn} 누수 복구 비용은 얼마인가요?", f"이 평형 도면 기준으로 {LK[0][0]}이면 약 {man(LK[0][2]['tot'])}, " + (f"{LK[1][0]}이면 약 {man(LK[1][2]['tot'])}" if len(LK) > 1 else "") + "입니다(부가세 별도). 건조·석고·도배·바닥을 실제 단가로 계산한 값이며, 윗집 원인이면 그 집 보험(일상배상책임)으로 처리하는 경우가 많습니다.")] if LK else []) + [
           (f"{name} {tn} 경매로 낙찰받으면 수리비가 얼마나 드나요?", f"안을 못 본 상태(보통)로 잡으면 임대 놓기 {man(AU['rent']['lo'])}~{man(AU['rent']['hi'])}, 기본 수리 {man(AU['basic']['lo'])}~{man(AU['basic']['hi'])}, 올수리 {man(AU['full']['lo'])}~{man(AU['full']['hi'])}입니다(부가세 별도, 입주 청소 포함). 입찰 상한은 수리 뒤 시세에서 높은 쪽 수리비를 빼서 정하세요.")]
-    ld = [crumb([("집지니", SITE), ("아파트별 공사비", SITE + "apt/"), (name, f"{SITE}apt/{code}/"), (tn, url)]), faq(qa),
+    ld = [crumb([("집지니", SITE), ("아파트별 공사비", SITE + "apt/"), (name, f"{SITE}apt/{code}/"), (U.paren(t), url)]), faq(qa),
           complex_ld(name, loc, dong, hh, f"{SITE}apt/{code}/"),
-          {"@context": "https://schema.org", "@type": "Service", "name": f"{name} {tn} 인테리어 올수리 (셀인대행·반셀프 인테리어)", "serviceType": "아파트 인테리어 리모델링",
+          {"@context": "https://schema.org", "@type": "Service", "name": f"{name} {U.paren(t)} 인테리어 올수리 (셀인대행·반셀프 인테리어)", "serviceType": "아파트 인테리어 리모델링",
            "provider": {"@type": "HomeAndConstructionBusiness", "name": "집지니", "url": SITE}, "areaServed": f"{loc} {dong}", "url": url, "description": ans,
            "offers": {"@type": "AggregateOffer", "priceCurrency": "KRW", "lowPrice": int(round(base[0], -4)), "highPrice": int(round(base[2], -4)), "offerCount": 3,
-                      "priceSpecification": {"@type": "PriceSpecification", "priceCurrency": "KRW", "price": int(round(base[1], -4)), "valueAddedTaxIncluded": False}}}]
+                      "priceSpecification": {"@type": "PriceSpecification", "priceCurrency": "KRW", "price": int(round(base[1], -4)), "valueAddedTaxIncluded": False}}},
+          {"@context": "https://schema.org", **floor_plan(name, t, sm), "url": url}]
     tr = "".join(f'<tr{" class=off" if off else ""}><td>{esc(k)}{" <small>기본 제외</small>" if off else ""}</td><td class=n>{p50:,}원</td><td class=n><b>{man(v)}</b></td></tr>' for k, p50, v, off in rows)
-    sib = "".join(f'<a href="{slug(x["이름"])}.html"{" aria-current=page" if x is t else ""}>{esc(x["이름"])} <small>{float(x.get("전용") or 0):.0f}㎡</small></a>' for x in siblings)
+    sib = "".join(f'<a href="{slug(x["이름"])}.html"{" aria-current=page" if x is t else ""}><b>{esc(x["이름"])}</b>{U.small(x)}</a>' for x in siblings)
     w = lambda v: max(4, round(v / turn * 100))
     near_txt = ""
     if near is not None:
         nb = cost(near, pr)[2][1]; df = base[1] - nb
-        near_txt = f' 같은 단지 <a href="{slug(near["이름"])}.html">{esc(near["이름"])}</a>(전용 {float(near.get("전용") or 0):.0f}㎡)는 약 {man(nb)}로 이 평형보다 {man(abs(df))} {"적게" if df > 0 else "더"} 듭니다.' if abs(df) >= 10000 else f' 같은 단지 <a href="{slug(near["이름"])}.html">{esc(near["이름"])}</a>와 금액이 거의 같습니다.'
+        near_txt = f' 같은 단지 <a href="{slug(near["이름"])}.html">{esc(near["이름"])}</a>({U.sub(near).replace(" · ", ", ")})는 약 {man(nb)}로 이 평형보다 {man(abs(df))} {"적게" if df > 0 else "더"} 듭니다.' if abs(df) >= 10000 else f' 같은 단지 <a href="{slug(near["이름"])}.html">{esc(near["이름"])}</a>와 금액이 거의 같습니다.'
     tq = esc(tn)
     leak_html = ""
     if LK:
@@ -550,12 +566,12 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
                      + '</tbody></table></section>')
     body = f"""<main class="ap">
 <nav class="crumb"><a href="../">아파트별 공사비</a> › <span>{esc(loc)}</span> › <a href="./">{esc(name)}</a> › <span>{esc(tn)}</span></nav>
-<h1>{esc(name)} {esc(tn)} 인테리어 비용</h1>
-<p class="sub">{esc(loc)} {esc(dong)} · {yh(year, hh, ' · ', 1)}전용 {e:.1f}㎡ · 공급 약 {py:.0f}평 · {rooms_txt(code, t, sm, 'line')}</p>
+<h1>{esc(name)} {esc(tn)} 인테리어 비용<small class="ha">{esc(U.sub(t))}</small></h1>
+<p class="sub">{esc(loc)} {esc(dong)} · {yh(year, hh, ' · ', 1)}{rooms_txt(code, t, sm, 'line')}</p>
 <p class="ans">{esc(ans)}</p>
 <div class="types">{sib}</div>
 <section class="hero">
-  <figure class="plan">{plan_pic(code, name, t, False)}<figcaption>집지니가 다시 그린 {esc(name)} {esc(tn)} 도면{pending(t)} · {plan_rooms(t)}</figcaption></figure>
+  <figure class="plan">{plan_pic(code, name, t, False)}<figcaption>집지니가 다시 그린 {esc(name)} {esc(U.paren(t))} 도면{pending(t)} · {plan_rooms(t)}</figcaption></figure>
   <div class="cost">
     <p class="k">올수리 기본 예상 공사비 <small>샷시·필름·베란다 제외 · 부가세 10% 별도</small></p>
     <p class="big">{man(base[1])}</p>
@@ -709,16 +725,16 @@ def apt_page(code, row, d, pr, nq):
     lo = min(b[1] for _, b, _, _ in items); hi = max(b[1] for _, b, _, _ in items)
     url = f"{SITE}apt/{code}/"
     rng = man(lo) if lo == hi else f"{man(lo)} ~ {man(hi)}"
-    title = f"{name} 인테리어 비용 {rng} — 평형별 셀인대행·반셀프 인테리어 | 집지니"
-    desc = f"{loc} {dong} {name}{yh(year, hh, ', ', 2)} 평형별 올수리 리모델링 예상 공사비 {rng}(부가세 별도). 셀인·셀인대행·반셀프 인테리어·직영 비용, 누수 복구비·경매 수리비와 집지니 도면."
-    kw = ", ".join([f"{name} 인테리어", f"{name} 인테리어 비용", f"{name} 올수리", f"{name} 리모델링", f"{name} 셀인", f"{name} 셀인대행", f"{name} 반셀인", f"{name} 반셀프 인테리어", f"{name} 누수", f"{name} 경매", f"{name} 도면", f"{name} 평면도"] + [f"{name} {t['이름']} 인테리어" for t in ts[:6]] + ["셀인", "셀인대행", "반셀인", "반셀프 인테리어", "셀프 인테리어", "직영 인테리어", "올수리 비용"])
+    title = f"{name} 인테리어 비용 {rng} — {areas(ts)}평형별 셀인대행·반셀프 인테리어 | 집지니"
+    desc = f"{loc} {dong} {name}{yh(year, hh, ', ', 2)} 평형별 올수리 리모델링 예상 공사비 {rng}(부가세 별도). 셀인·셀인대행·반셀프 인테리어·직영 비용, 누수 복구비·경매 수리비와 집지니 도면. 평형 {", ".join(U.paren(t) for t in ts[:4])}{f" 외 {len(ts) - 4}개" if len(ts) > 4 else ""}."
+    kw = ", ".join([f"{name} 인테리어", f"{name} 인테리어 비용", f"{name} 올수리", f"{name} 리모델링", f"{name} 셀인", f"{name} 셀인대행", f"{name} 반셀인", f"{name} 반셀프 인테리어", f"{name} 누수", f"{name} 경매", f"{name} 도면", f"{name} 평면도"] + [f"{name} {t['이름']} 인테리어" for t in ts[:6]] + [f"{name} {a}㎡" for a in dict.fromkeys(int(float(t.get("전용") or 0)) for t in ts[:6]) if a] + [f"{name} {p}평" for p in dict.fromkeys(U.py(t) for t in ts[:6]) if p] + ["셀인", "셀인대행", "반셀인", "반셀프 인테리어", "셀프 인테리어", "직영 인테리어", "올수리 비용"])
     ans = f"{name}({loc} {dong}{yh(year, hh, ', ', 3)})은 집지니 도면이 있는 평형 {len(ts)}개의 올수리 기본 예상 공사비가 {rng}입니다(샷시·필름·베란다 제외, 부가세 별도). 셀인대행(반셀프 인테리어)으로 직접 거래하면 업체 턴키보다 약 30% 적게 듭니다."
-    ld = [crumb([("집지니", SITE), ("아파트별 공사비", SITE + "apt/"), (name, url)]), complex_ld(name, loc, dong, hh, url)]
-    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a></td><td class=n>{float(t.get("전용") or 0):.1f}㎡</td><td class=n>{rooms_txt(code, t, sm, "cell")}</td><td class=n><b>{man(b[1])}</b></td><td class=n>{man(f[1])}</td></tr>' for t, b, f, sm in items)
+    ld = [crumb([("집지니", SITE), ("아파트별 공사비", SITE + "apt/"), (name, url)]), {**complex_ld(name, loc, dong, hh, url), "accommodationFloorPlan": [floor_plan(name, t, sm) for t, _b, _f, sm in items]}]
+    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a>{f"<small>공급 약 {U.py(t)}평</small>" if U.py(t) else ""}</td><td class=n>{U.area(t)}㎡</td><td class=n>{rooms_txt(code, t, sm, "cell")}</td><td class=n><b>{man(b[1])}</b></td><td class=n>{man(f[1])}</td></tr>' for t, b, f, sm in items)
     # 2026-11-22 대표 승인(방안 가): 구글이 단지별 경매·누수 쪽을 닮은꼴로 보고 색인을 거절 → 그 숫자를 대문 한 쪽에 합쳐 대문을 두껍게 하고,
     #   따로 있던 auction.html·leak.html 은 대문을 대표 주소(canonical)로 가리킨다.
     arows = [(t, {g: auction_calc(t, pr, year, g) for g in ('rent', 'basic', 'full')}) for t in ts]
-    atr = "".join(f'<tr><td><b>{esc(t["이름"])}</b> <small>{float(t.get("전용") or 0):.0f}㎡</small></td>'
+    atr = "".join(f'<tr><td><b>{esc(t["이름"])}</b>{U.small(t)}</td>'
                   + "".join(f'<td class=n>{man(x[g]["mid"])}<small>{man(x[g]["lo"])}~{man(x[g]["hi"])}</small></td>' for g in ('rent', 'basic', 'full'))
                   + f'<td class=n><a href="../../auction/?apt={code}&amp;t={esc(str(t["이름"]))}">계산</a></td></tr>' for t, x in arows)
     ltr = ""
@@ -726,17 +742,17 @@ def apt_page(code, row, d, pr, nq):
         LK = leak_cases(t, pr['items'])
         if not LK: continue
         mn = min(LK, key=lambda z: z[2]['tot']); mx = max(LK, key=lambda z: z[2]['tot'])
-        ltr += (f'<tr><td><b>{esc(t["이름"])}</b> <small>{float(t.get("전용") or 0):.0f}㎡</small></td><td class=n>{man(mn[2]["tot"])}<small>{esc(mn[0])} · 약 {mn[2]["days"]}일</small></td>'
+        ltr += (f'<tr><td><b>{esc(t["이름"])}</b>{U.small(t)}</td><td class=n>{man(mn[2]["tot"])}<small>{esc(mn[0])} · 약 {mn[2]["days"]}일</small></td>'
                 f'<td class=n>{man(mx[2]["tot"])}<small>{esc(mx[0])} · 약 {mx[2]["days"]}일</small></td><td class=n><a href="../../leak/?apt={code}&amp;t={esc(str(t["이름"]))}">산정서</a></td></tr>')
     # 2026-11-27 대문을 이 단지에만 있는 내용으로: 평형별 집지니 도면(방 이름·면적) + 공종 × 평형 금액 표
-    figs = "".join(f'<figure class="plan"><a href="{slug(t["이름"])}.html">{plan_pic(code, name, t, True)}</a><figcaption><b>{esc(t["이름"])}</b> 전용 {float(t.get("전용") or 0):.1f}㎡{pending(t)} · {rooms_txt(code, t, sm, "line")} · '
+    figs = "".join(f'<figure class="plan"><a href="{slug(t["이름"])}.html">{plan_pic(code, name, t, True)}</a><figcaption><b>{esc(t["이름"])}</b> · {U.sub(t)}{pending(t)} · {rooms_txt(code, t, sm, "line")} · '
                    + rooms_fold(t)
                    + '</figcaption></figure>' for t, b, f, sm in items[:6])
     cols = items[:5]
     cm = {str(t['이름']): {r[0]: r[2] for r in cost(t, pr)[1]} for t, _b, _f, _s in cols}
     mtr = "".join(f'<tr><td>{esc(k)}</td>' + "".join(f'<td class=n>{man(cm[str(t["이름"])].get(k, 0))}</td>' for t, _b, _f, _s in cols) + '</tr>' for k in ORDER if any(cm[str(t["이름"])].get(k) for t, _b, _f, _s in cols))
     matrix = ('<section id="trades"><h2>' + esc(name) + ' 평형별 공종 금액</h2><div style="overflow-x:auto"><table class="tb"><thead><tr><th>공종</th>'
-              + "".join(f'<th class=n>{esc(t["이름"])}</th>' for t, _b, _f, _s in cols) + '</tr></thead><tbody>' + mtr + '</tbody></table></div>'
+              + "".join(f'<th class=n>{esc(t["이름"])}{U.small(t)}</th>' for t, _b, _f, _s in cols) + '</tr></thead><tbody>' + mtr + '</tbody></table></div>'
               + f'<p class="note">집지니 실견적 {nq}건의 공종별 평당 가운데값 × 평형별 공급 평수. 부가세 10% 별도.</p></section>')
     thin = len(ts) < 2 and not (str(year or '').strip() and str(hh or '').strip())   # 평형 하나에 준공·세대수도 없는 대문은 색인 제외
     body = f"""<main class="ap">
@@ -800,7 +816,7 @@ def leak_apt_page(code, row, d, pr):
     parts = []
     for t, LK in rows:
         tn = str(t['이름'])
-        parts.append(f'<h3><a href="{slug(tn)}.html">{esc(tn)}</a> <small>전용 {float(t.get("전용") or 0):.1f}㎡</small></h3><table class="tb"><tbody>'
+        parts.append(f'<h3><a href="{slug(tn)}.html">{esc(tn)}</a> <small>{U.sub(t)}</small></h3><table class="tb"><tbody>'
                      + "".join(f'<tr><td>{esc(a)} <small>{esc(b)}</small></td><td class=n>약 {x["days"]}일</td><td class=n><b>{man(x["tot"])}</b></td></tr>' for a, b, x in LK)
                      + f'</tbody></table><p class="note" style="margin-top:6px"><a href="../../leak/?apt={code}&amp;t={esc(tn)}">{esc(tn)} 도면으로 젖은 곳 골라 산정서 만들기</a></p>')
     body = f"""<main class="ap">
@@ -834,7 +850,7 @@ def auction_apt_page(code, row, d, pr):
           ("입찰 상한은 어떻게 정하나요?", "수리 뒤 시세 − 수리비(높은 값) − 취득세·명도비 등 그 밖의 비용 − 남길 금액이 입찰 상한입니다. 집지니 경매 수리비 계산에서 감정평가서를 올리면 자동으로 계산됩니다."),
           ("밀린 관리비도 떠안나요?", "밀린 관리비 가운데 공용 부분은 낙찰자가 떠안을 수 있습니다. 입찰 전 관리사무소에 체납액을 확인하세요.")]
     ld = [crumb([("집지니", SITE), ("아파트별 공사비", SITE + "apt/"), (name, f"{SITE}apt/{code}/"), ("경매 수리비", url)]), faq(qa), complex_ld(name, loc, dong, hh, f"{SITE}apt/{code}/")]
-    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a> <small>{float(t.get("전용") or 0):.0f}㎡</small></td>'
+    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a>{U.small(t)}</td>'
                  + "".join(f'<td class=n>{man(x[g]["mid"])}<small>{man(x[g]["lo"])}~{man(x[g]["hi"])}</small></td>' for g in ('rent', 'basic', 'full'))
                  + f'<td class=n><a href="../../auction/?apt={code}&amp;t={esc(str(t["이름"]))}">계산</a></td></tr>' for t, x in rows)
     body = f"""<main class="ap">

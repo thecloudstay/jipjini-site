@@ -63,7 +63,7 @@ body{{color:#1C1F1B;font:400 10.5pt/1.75 "IBM Plex Sans KR",sans-serif;word-brea
 .brand{{display:flex;gap:7px;align-items:center;font-weight:700;font-size:12.5pt;color:#1C1F1B}}.brand span{{width:22px;height:22px;border-radius:4px;background:#1F5E2E;color:#fff;display:grid;place-items:center;font-size:10pt}}
 h1{{font-size:23pt;line-height:1.35;font-weight:700;letter-spacing:-.5px;margin:12mm 0 3mm}}
 .lead{{font-size:11pt;color:#1C1F1B;margin-bottom:8mm}}
-h2{{font-size:14pt;font-weight:600;margin:9mm 0 2.5mm;letter-spacing:-.2px}}.pg:nth-child(2)>h2:first-of-type{{margin-top:7mm}}
+h2{{font-size:14pt;font-weight:600;margin:9mm 0 2.5mm;letter-spacing:-.2px}}
 .soon{{font-size:9.5pt;font-weight:400;color:#6B7067;margin-left:8px;letter-spacing:0}}
 table{{width:100%;border-collapse:collapse}}
 th{{font-weight:500;font-size:9.3pt;line-height:1.5;color:#6B7067;text-align:left;border-bottom:1px solid #1C1F1B;padding:2mm 2mm;vertical-align:bottom}}
@@ -71,7 +71,7 @@ td{{border-bottom:1px solid #DCDFD8;padding:2.3mm 2mm;vertical-align:top}}
 th:first-child,td:first-child{{padding-left:0}}th:last-child,td:last-child{{padding-right:0}}
 .r{{text-align:right;white-space:nowrap}}td b{{font-weight:600}}small{{font-size:9pt;color:#6B7067}}
 .step td:first-child{{width:25%}}.price3 th:nth-child(n+2){{width:27%}}.ex th:nth-child(3){{width:24%}}.ex th:nth-child(2){{width:22%}}
-.amt{{color:#1F5E2E}}.soon.on{{color:#1C1F1B;font-weight:600}}.off{{color:#6B7067}}.pg:nth-child(2) td{{padding-top:1.8mm;padding-bottom:1.8mm}}.pg:nth-child(2) h2{{margin-top:7mm}}.ex br{{display:none}}.ex small{{margin-left:6px}}.state th:nth-child(2){{width:30%}}.state td{{padding-top:3mm;padding-bottom:3mm}}.nt{{font-size:9.3pt;line-height:1.75;color:#6B7067;margin-top:3.5mm}}
+.amt{{color:#1F5E2E}}.soon.on{{color:#1C1F1B;font-weight:600}}.off{{color:#6B7067}}.pg:nth-child(2) td{{padding-top:1.5mm;padding-bottom:1.5mm}}.pg:nth-child(2) h2{{margin-top:6mm}}.ex br{{display:none}}.ex small{{margin-left:6px}}.state th:nth-child(2){{width:30%}}.state td{{padding-top:3mm;padding-bottom:3mm}}.nt{{font-size:9.3pt;line-height:1.75;color:#6B7067;margin-top:3.5mm}}
 .ft{{margin-top:auto;padding-top:4mm;border-top:1px solid #DCDFD8;display:flex;justify-content:space-between;font-size:8.8pt;color:#6B7067;line-height:1.7}}
 </style></head><body>
 ''' + ''.join(f'''<section class="pg"><div class="top"><div class="brand"><span>집</span>집지니</div><div>자료 이용권 가격표</div></div>

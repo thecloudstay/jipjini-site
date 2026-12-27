@@ -48,6 +48,7 @@
 .apt-tbl tr.row:hover td{background:#FBF8F1}
 .apt-tbl tr.row.on td{background:var(--ol-l)}
 .apt-tbl .nm{font-weight:500}
+.apt-un{list-style:none;margin:10px 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 16px;font-size:13.5px;line-height:1.8;color:var(--mute)}.apt-un li{margin:0;padding:0}.apt-tbl .nm{overflow-wrap:anywhere}
 .apt-tbl .dg{color:var(--mute);font-size:12.5px}
 .apt-det td{background:#FBF8F1;padding:14px 12px 16px;border-bottom:1px solid var(--ink)}
 .apt-det dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 14px;margin:0 0 12px;font-size:13.5px}

@@ -152,7 +152,7 @@
   function load(id) { if (CACHE[id]) return Promise.resolve(CACHE[id]); return fetch('data/apt/' + id + '.json').then(function (r) { return r.json(); }).then(function (x) { x.forEach(function (y) { y.rid = id; }); return (CACHE[id] = x); }); }
 
   /* ── 단지 카드 ── */
-  function pick(x) {
+  function pick(x, want) {
     OPEN = x.c; track('home_pick', { apt: x.c, s: x.s });
     $('cardG').textContent = [x.g, x.d, x.y ? x.y + '년' : ''].filter(Boolean).join(' · ');
     $('cardN').textContent = x.n; $('card').hidden = false;
@@ -160,9 +160,9 @@
     if (x.s === 2) {
       go.textContent = '이 도면으로 꾸미기'; go.href = 'cad.html?apt=' + encodeURIComponent(x.c) + '&n=' + encodeURIComponent(x.n);
       $('cardPv').innerHTML = '<p class="none">도면을 불러오는 중</p>'; $('cardM').textContent = '';
-      getPlan(x.c).then(function (d) { if (OPEN !== x.c) return; var t = d.평형[0], s = t.plan.sum || {};
+      getPlan(x.c).then(function (d) { if (OPEN !== x.c) return; var t = d.평형.filter(function (q) { return String(q.이름) === want; })[0] || d.평형[0], s = t.plan.sum || {};
         $('cardPv').innerHTML = planSVG(t.plan); fit($('cardPv'));
-        $('cardM').textContent = '평형 ' + d.평형.map(function (q) { return q.이름; }).join(' · ') + ' · 전용 ' + (t.전용 || '') + '㎡ · 방 ' + (s.방 || '-') + ' · 욕실 ' + (s.욕실 || '-') + ' · 원본 대조 ' + t.점수 + '점' + (t.등급 ? ' · 자동 변환본 · ' + t.등급 : '');
+        $('cardM').textContent = '평형 ' + d.평형.length + '개 · 그림은 ' + JJUnit.label(t) + ' · 방 ' + (s.방 || '-') + ' · 욕실 ' + (s.욕실 || '-') + ' · 원본 대조 ' + t.점수 + '점' + (t.등급 ? ' · 자동 변환본 · ' + t.등급 : '');
       }).catch(function () { $('cardPv').innerHTML = '<p class="none">도면을 불러오지 못했습니다</p>'; });
     } else {
       go.textContent = x.s === 1 ? '평수로 먼저 시작하기' : '평면 사진이나 평수로 시작하기';
@@ -178,14 +178,14 @@
   var ALL = null;
   function allRows() { if (ALL) return Promise.resolve(ALL); return Promise.all(IDX.구역.map(function (r) { return load(r.id); })).then(function (L) { return (ALL = [].concat.apply([], L)); }); }
   $('q').addEventListener('focus', function () { if (IDX) allRows(); });
-  $('q').addEventListener('input', function () { var v = this.value.trim(); if (!v || !IDX) { $('hits').hidden = true; return; } allRows().then(function (A) { show(A, v); }); });
+  $('q').addEventListener('input', function () { var v = this.value.trim(); if (!v || !IDX) { $('hits').hidden = true; return; } Promise.all([allRows(), JJSearch.needTypes(v, '')]).then(function (a) { if ($('q').value.trim() === v) show(a[0], v, a[1]); }); });
   $('find').addEventListener('submit', function (e) { e.preventDefault(); var f = $('hits').querySelector('li'); if (f) f.click(); });
-  function show(A, v) {
-    var k = v.replace(/\s/g, ''), r = (window.JJSearch ? JJSearch.rank(v, A, function (x) { return { n: x.n, g: x.g, d: x.d }; }, 12) : A.filter(function (x) { return (x.n + x.d + x.g).replace(/\s/g, '').indexOf(k) >= 0; }).slice(0, 12)), ul = $('hits');
-    ul.innerHTML = r.length ? r.map(function (x, i) { return '<li data-i="' + i + '" class="' + (x.s === 2 ? 'on' : '') + '">' + esc(x.n) + '<small>' + esc(x.g) + ' · ' + ['예정', '평면 확보', '도면 열림'][x.s] + '</small></li>'; }).join('') : '<li>찾는 단지가 없습니다</li>';
+  function show(A, v, T) {
+    var r = JJSearch.find(v, A, function (x) { return { n: x.n, g: x.g, d: x.d, h: x.h }; }, function (x) { return x.c; }, T, 12), ul = $('hits');
+    ul.innerHTML = r.length ? r.map(function (h, i) { var x = h.r; return '<li data-i="' + i + '" class="' + (x.s === 2 ? 'on' : '') + '">' + esc(x.n) + (h.t ? ' ' + esc(h.t.이름) + '<small>' + esc(JJUnit.sub(h.t)) + '</small>' : '') + '<small>' + esc(x.g) + ' · ' + ['예정', '평면 확보', '도면 열림'][x.s] + '</small></li>'; }).join('') : '<li>찾는 단지가 없습니다</li>';
     ul.hidden = false;
-    [].forEach.call(ul.querySelectorAll('li[data-i]'), function (li) { li.onclick = function () { var x = r[+li.dataset.i]; ul.hidden = true; $('q').value = x.n; track('home_find', { apt: x.c });
-      if (KMAP && x.ll) { KMAP.setLevel(4); KMAP.setCenter([x.ll[0], x.ll[1]]); } pick(x); }; });
+    [].forEach.call(ul.querySelectorAll('li[data-i]'), function (li) { li.onclick = function () { var h = r[+li.dataset.i], x = h.r; ul.hidden = true; $('q').value = x.n + (h.t ? ' ' + h.t.이름 : ''); track('home_find', { apt: x.c });
+      if (KMAP && x.ll) { KMAP.setLevel(4); KMAP.setCenter([x.ll[0], x.ll[1]]); } pick(x, h.t && h.t.이름); }; });
   }
   document.addEventListener('click', function (e) { if (!$('find').contains(e.target)) $('hits').hidden = true; });
 

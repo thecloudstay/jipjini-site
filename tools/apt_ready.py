@@ -5,12 +5,15 @@
 import json, os, glob, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); AP = os.path.join(ROOT, 'data', 'apt'); PL = os.path.join(ROOT, 'data', 'plans')
 READY = {c: len(json.load(open(os.path.join(PL, c + '.json'), encoding='utf-8'))['평형']) for c in json.load(open(os.path.join(PL, 'index.json'), encoding='utf-8'))}
+try: HOLD = {c for c, v in json.load(open(os.path.join(PL, 'hold.json'), encoding='utf-8')).items() if '평형' not in v}   # 단지째 보류한 곳은 「평면 확보」로 세지 않는다(2026-12-27)
+except Exception: HOLD = set()
 idx = json.load(open(os.path.join(AP, 'index.json'), encoding='utf-8')); tot = [0, 0, 0]
 for r in idx['구역']:
     f = os.path.join(AP, r['id'] + '.json'); rows = json.load(open(f, encoding='utf-8'))
     for x in rows:
         if x['c'] in READY: x['s'] = 2; x['r'] = READY[x['c']]
         elif x['s'] == 2: x['s'] = 1; x.pop('r', None)
+        if x['s'] == 1 and x['c'] in HOLD: x['s'] = 0
     rows.sort(key=lambda x: (-x['s'], -x.get('h', 0), x['n']))
     json.dump(rows, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     r['수'] = [sum(1 for x in rows if x['s'] == k) for k in (0, 1, 2)]

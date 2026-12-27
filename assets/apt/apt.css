@@ -15,6 +15,13 @@
 .ap .types a{padding:6px 12px;border:1px solid var(--jj-rule,#DCDFD8);border-radius:4px;text-decoration:none;font-size:14px;color:var(--jj-pencil,#6B7067)}
 .ap .types a[aria-current]{border-color:var(--jj-ink,#1C1F1B);color:var(--jj-ink,#1C1F1B);font-weight:600}
 .ap .types small{color:var(--jj-pencil-2,#8E9389)}
+.ap .types b{font-weight:600;color:var(--jj-ink,#1C1F1B)}
+/* 2026-12-27 주택형 이름 아래 전용면적·공급 평수(tools/unit_name.py) */
+.ap .ua{font-weight:400}.ap .ua span{white-space:nowrap}.ap .ua i{font-style:normal}
+.ap .types .ua{display:block;font-size:12.5px;line-height:1.5;color:var(--jj-pencil,#6B7067)}.ap .types a{line-height:1.5}
+.ap .tb th .ua{display:block;margin-left:0;color:var(--jj-pencil,#6B7067)}.ap .tb th .ua span{display:block}.ap .tb th .ua i{display:none}
+.ap h1 .ha{display:block;margin-top:8px;font-size:18px;line-height:1.5;font-weight:500;letter-spacing:-.1px;color:var(--jj-ink-2,#2E322C);font-variant-numeric:tabular-nums}
+@media (max-width:640px){.ap .types{display:grid;grid-template-columns:repeat(auto-fill,minmax(103px,1fr))}.ap .types a{padding:8px 10px}.ap .ua span{display:block}.ap .ua i{display:none}.ap h1 .ha{font-size:16px}}
 .ap .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;margin-top:26px;padding-top:22px;border-top:1px solid var(--jj-ink,#1C1F1B);align-items:start}
 .ap .plan{margin:0;border:1px solid var(--jj-rule,#DCDFD8);border-radius:4px;padding:14px;background:#fff}
 .ap .plan img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}
@@ -66,3 +73,4 @@
 .ap .lkr td.lk1{color:#1F5E2E;font-weight:600}
 .ap .lkr td.lk2{color:#9A5B00;font-weight:600}
 .ap .lkr td.lk3{color:#B3261E;font-weight:600}
+@media (max-width:480px){.ap .tb th,.ap .tb td{padding-left:4px;padding-right:4px}.ap .tb td:first-child small{white-space:nowrap}.ap .tb.lkr td:first-child small{white-space:normal}}
