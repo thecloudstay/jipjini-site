@@ -38,6 +38,7 @@ def build():
         ('평형별 표준 물량표', '평형', '방별 바닥·벽 면적, 둘레, 걸레받이 길이, 창·문 개수, 욕실 타일 면적', 'CSV, 엑셀', f'{f(n)}개 평형', NOW),
         ('단지 기본자료', '단지', '주소, 세대수, 동수, 준공일, 난방·관리 방식, 분양·임대. 건축물대장의 구조·층수·연면적', 'CSV', f'{f(ALL)}개 단지<br><small>건축물대장 결합 {f(C["건축물대장_결합"])}개 단지</small>', NOW),
         ('평형별 재작도 도면', '평형', '벽·창·문·방을 층으로 나눈 도면. 바깥 치수와 방 이름 포함', 'DWG, DXF', f'{f(n)}개 평형<br><small>완성 파일 {N["캐드_평형"]}개 평형</small>', CONV),
+        ('스케치업 입체 파일', '주택형', '벽, 문과 창, 주방과 욕실 기구를 세운 입체 모형. 「배치 시안」 등급', '스케치업', '주문한 주택형<br><small>「치수 대조」 등급은 준비 중</small>', CONV),
         ('공정별 공사비 기준표', '항목', '공종별 물량 산식, 자재·노무 단가, 단가의 근거와 표본 수', '엑셀', f'{N["공종"]}개 공종, {N["공종_항목"]}개 항목<br><small>산식이 있는 항목 {N["공종_산식"]}개</small>', MAKE),
         ('공종별 실견적 단가', '항목', '단가의 가운데값과 표본 줄 수. 월별 지수는 아직 없음', '엑셀', f'{N["단가_표본항목"]}개 항목<br><small>실견적 표본이 있는 것</small>', TRY),
         ('노후 단지 분포', '시·군·구', '준공 연도 구간별 단지 수와 세대수', '엑셀', f'{f(N["준공확인_단지"])}개 단지<br><small>준공 연도가 확인된 곳</small>', TRY),
@@ -45,7 +46,7 @@ def build():
         ('단지 관리비', '단지·월', '항목별 관리비, 비슷한 단지 10곳과의 비교 지수', 'CSV', f'{f(N["관리비_단지"])}개 단지<br><small>{m0[:4]}년 {int(m0[4:])}~{int(m1[4:])}월</small>', TRY),
         ('공용부 공사·용역 입찰', '입찰 건', '공고 제목, 공종, 공고일과 마감일, 낙찰·유찰', 'CSV', f'{f(N["입찰_건"])}건<br><small>전국, 2024~2026년</small>', TRY),
         ('단지 건물 입체', '동', '동별 외곽 도형, 층수, 높이', 'JSON', f'{f(N["입체_단지"])}개 단지', TRY),
-        ('연동창구(API)', '호출', '단지·평형을 골라 물량과 도면을 불러오는 기능', 'JSON', '개통 전', NOT),
+        ('연동창구(API)', '호출', '단지를 찾아 방 넓이와 공정별 물량을 불러오는 기능', 'JSON', '개통 전', NOT),
         ('실내 공사 수요 집계', '지역·분기', '의뢰를 지역·평형·예산 구간으로 묶은 집계', '엑셀', '표본 부족', NOT)]
     IN = [r for r in q['방'] if r['종류'] not in ('실외기실', '피트')]; INSUM = sum(r['area'] for r in t['plan']['rooms'] if r['kind'] not in ('발코니', '실외기실', '피트')); dash = '<span class="na">해당 없음</span>'
     x = lambda v: dash if v is None else f'{v:.1f}'
@@ -61,12 +62,12 @@ def build():
     sc = dict(map(tuple, N['점수'])); cnt = lambda v: f'{f(v)}개 ({pc(v)})'
     sido = [(s, f(a), f(o), f(ty)) for s, a, o, ty in N['시도별']] + [('<b>합계</b>', f'<b>{f(ALL)}</b>', f'<b>{f(N["열린_단지"])}</b>', f'<b>{f(n)}</b>')]
     assert not N['시도_미분류'][0] and sum(r[1] for r in N['시도별']) == ALL and sum(r[3] for r in N['시도별']) == n, '시·도 합이 전체와 다름'
-    T, R, A, B, S, X = price_table.blocks(table)
+    T, R, S, A, K, X = price_table.blocks(table)
     body = f'''
 <section class="p first">
   <p class="doc">데이터 카탈로그 <span>기준일 {day}</span></p>
   <h1>수도권 아파트 평형별 도면·물량 자료</h1>
-  <p class="lead">집지니는 서울·경기·인천 아파트의 평면을 다시 그리고, 그 도면에서 방별 바닥·벽·걸레받이 물량을 계산해 단지·평형 단위로 공급합니다. 연동창구는 아직 열지 않았고, 같은 자료를 파일로 먼저 드립니다.</p>
+  <p class="lead">집지니는 서울·경기·인천 아파트의 평면을 다시 그리고, 그 도면에서 방별 바닥·벽·걸레받이 물량을 계산해 단지·평형 단위로 공급합니다. 연동창구는 준비 중이며, 파일은 구입형과 혼합형으로 드립니다.</p>
   {table(['구분', '수', '설명'], [('도면·물량이 있는 단지', f'<b class="g">{f(N["열린_단지"])}</b>', f'수도권 {f(ALL)}개 단지의 {N["열린_단지"] / ALL * 100:.0f}%. 국토교통부 공동주택 목록 기준'), ('도면·물량이 있는 평형', f'<b class="g">{f(n)}</b>', f'원본 맞춤 점수 {N["점수_최저"]}점 이상만 공개'), ('공사비 기준표 공종', f'<b class="g">{N["공종"]}</b>', f'세부 항목 {N["공종_항목"]}개')], 'key', (1,))}
   <p class="nt">축척은 평면의 치수선에 맞춘 평형이 {cnt(N["축척_치수"])}, 전용면적에 맞춘 평형이 {cnt(N["축척_전용면적"])}입니다. 현장 실측 검증 전입니다.<br>원본 맞춤 점수는 원본 평면과 닮은 정도입니다. 실제 집과의 오차가 아닙니다.</p>
 </section>
@@ -131,7 +132,7 @@ def build():
 <section class="p flow">
   <h2>6. 받는 방법</h2>
   {table(['구분', '화면 끼워 넣기', '연동창구', '파일'], [
-      ('<b>방식</b>', '집지니 화면을 상대 누리집 안에 띄움', '상대 프로그램이 자료를 불러감', '정한 범위를 드리고, 이용 기간 동안 더해 드림'),
+      ('<b>방식</b>', '집지니 화면을 상대 누리집 안에 띄움', '상대 프로그램이 자료를 불러감', '정한 범위를 파일로 드림. 구입형과 혼합형'),
       ('<b>맞는 쓰임</b>', '고객에게 도면과 물량을 보여 줌', '견적·주문 프로그램에 붙임', '분석, 내부 검토'),
       ('<b>상대가 할 일</b>', '쪽에 한 줄 넣기', '프로그램 개발', '파일 열기'),
       ('<b>상태</b>', NOT, NOT, '2번 표의 상태를 따름')], 'way')}
@@ -143,11 +144,13 @@ def build():
   {R}
 </section>
 <section class="p flow">
-  {A}
-  {B}
+  {S}
 </section>
 <section class="p flow">
-  {S}
+  {A}
+</section>
+<section class="p flow">
+  {K}
 </section>
 <section class="p flow">
   {X}
@@ -229,7 +232,7 @@ td b{font-weight:600}td small{font-size:13px;color:#6B7067}
 .bars{font-size:14.5px}.bars th{font-weight:400;text-align:left;white-space:nowrap;width:92px;padding:7px 0}.bars td{padding:7px 0}
 .bars .b{padding:0 12px}.bars i{display:block;height:9px;background:#1C1F1B}
 .bars .r{text-align:right;width:52px}.bars .q{color:#6B7067;width:54px}
-.soon{font-size:14px;font-weight:400;color:#6B7067;margin-left:8px;white-space:nowrap}.amt{color:#1F5E2E}.soon.on{color:#1C1F1B;font-weight:600}.on{white-space:nowrap}.off{color:#6B7067;white-space:nowrap}.cm{display:none}.tw .price3 th:nth-child(n+2),.tw .price3 td:nth-child(n+2){width:26%}.tw .price2 th:nth-child(2),.tw .price2 td:nth-child(2){width:40%}.tw .area th:nth-child(2),.tw .area td:nth-child(2){width:52%}.tw .area th:nth-child(3),.tw .area td:nth-child(3){width:20%}.ex small{margin-left:6px;white-space:nowrap}.area small{white-space:nowrap}
+.soon{font-size:14px;font-weight:400;color:#6B7067;margin-left:8px;white-space:nowrap}.amt{color:#1F5E2E}.soon.on{color:#1C1F1B;font-weight:600}.on{white-space:nowrap}.off{color:#6B7067;white-space:nowrap}.cm{display:none}.tw .price3 th:nth-child(n+2),.tw .price3 td:nth-child(n+2){width:26%}.tw .price2 th:nth-child(2),.tw .price2 td:nth-child(2){width:40%}.tw .area th:nth-child(n+2),.tw .area td:nth-child(n+2){width:20%}.ex small{margin-left:6px;white-space:nowrap}.area small{white-space:nowrap}
 figure{margin-top:22px}figure img{width:100%;height:auto;max-height:640px;object-fit:contain;display:block}
 figcaption{font-size:14px;color:#6B7067;margin-top:14px}
 footer{max-width:960px;margin:40px auto 0;padding:20px 24px 48px;border-top:1px solid #DCDFD8;font-size:14px;color:#6B7067}
@@ -244,7 +247,7 @@ footer{max-width:960px;margin:40px auto 0;padding:20px 24px 48px;border-top:1px 
  .goods td br{display:none}.goods td small{grid-column:2}.goods td small::before{content:""}
  .tw .step td{display:block}.tw .goods td:first-child,.tw .spec td:first-child,.tw .meas td:first-child,.tw .way td:first-child,.tw .price td:first-child{display:block;font-size:16px;padding-bottom:5px}
  .goods td:first-child::before,.spec td:first-child::before,.meas td:first-child::before,.way td:first-child::before,.price td:first-child::before{content:none}
- .tw .area th:nth-child(2),.tw .area td:nth-child(2){width:42%}.ex small{display:block;margin-left:0}
+ .tw .area th:nth-child(n+2),.tw .area td:nth-child(n+2){width:23%}.area th small{display:block}.ex small{display:block;margin-left:0}
  .bars.cov .b{display:none}.bars.cov .r,.bars.cov .r.q{width:auto}
  .num,.num thead th{font-size:13.5px}.num td,.num thead th{padding-left:4px;padding-right:4px}.num thead th{white-space:normal!important}.key .r{padding-right:14px}
 }
