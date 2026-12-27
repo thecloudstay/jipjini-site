@@ -586,7 +586,7 @@
         return "drop";
       })
       .then(function(st){ busy=false; logEvent("checkout_card_done",room+"호 "+st);
-        var line = st==="collected" ? '<p>카드가 회수되었습니다.</p>' : '<p>카드는 반납함에 넣어 주세요.</p>';
+        var line = '<p>사용하신 카드는 반납함에 넣어 주세요.</p>';
         $("resultPanel").innerHTML='<h2>체크아웃 되었습니다</h2><p>'+room+'호 · 이용해 주셔서 감사합니다.</p>'+line; show("result");
         setTimeout(function(){ if(current==="result"){ resetAll(); show("idle"); } }, 8000);
       })
@@ -596,7 +596,7 @@
   }
   function doCheckout(){
     logEvent("checkout_start",(curRoom||"")+"호");
-    $("resultPanel").innerHTML='<div class="spin"></div><h2>카드를 투입구에 넣어 주세요</h2><p>'+(curRoom||"")+'호 체크아웃 중입니다 · 카드를 넣으면 회수됩니다.</p>'; show("result");
+    $("resultPanel").innerHTML='<div class="spin"></div><h2>카드를 투입구에 넣어 주세요</h2><p>'+(curRoom||"")+'호 체크아웃 중입니다 · 사용하신 카드는 반납함에 넣어 주세요.</p>'; show("result");
     speak("체크아웃합니다. 사용하신 카드를 투입구에 넣어 주세요.");
     rpc("kiosk_checkout",{p_occ:curOcc})
       .then(function(rows){ var cmd=rows&&rows[0]&&rows[0].command_id;
@@ -604,7 +604,7 @@
         return "drop";
       })
       .then(function(st){ busy=false; logEvent("checkout_done",(curRoom||"")+"호 "+st);
-        var line = st==="collected" ? '<p>카드가 회수되었습니다.</p>' : '<p>카드는 반납함에 넣어 주세요.</p>';
+        var line = '<p>사용하신 카드는 반납함에 넣어 주세요.</p>';
         $("resultPanel").innerHTML='<h2>체크아웃 되었습니다</h2><p>'+(curRoom||"")+'호 · 이용해 주셔서 감사합니다.</p>'+line; show("result");
         setTimeout(function(){ if(current==="result"){ resetAll(); show("idle"); } }, 8000);
       })
