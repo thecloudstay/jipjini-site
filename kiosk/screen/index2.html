@@ -25,19 +25,25 @@
   .screen{position:fixed;inset:0;display:none;flex-direction:column}
   .screen.on{display:flex}
   .inner{width:100%;max-width:620px;margin:0 auto;padding:0 40px}
-  .corner{position:fixed;top:0;left:0;width:96px;height:96px;z-index:50}
   #exitTag{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;
     font-size:13px;color:var(--pencil2);background:transparent;padding:8px 16px;border-radius:999px;
     -webkit-user-select:none;user-select:none;cursor:default;letter-spacing:.2px;touch-action:manipulation}
 
+  /* 인터넷 끊김 띠: 보일 때는 나머지 화면을 그만큼 내린다 */
+  #netBar{display:none;position:fixed;top:0;left:0;right:0;height:52px;z-index:80;align-items:center;justify-content:center;
+    background:var(--red);color:#fff;font-size:18px;font-weight:600}
+  .off #netBar{display:flex}
+  .off .screen{top:52px} .off .topclock{top:68px} .off #exitX{top:64px!important}
+
   /* 상단바 */
-  .top{display:flex;align-items:center;gap:12px;padding:22px 40px;border-bottom:var(--jj-line,1px solid #DCDFD8)}
+  .top{display:flex;align-items:center;gap:12px;padding:22px 80px 22px 40px;border-bottom:var(--jj-line,1px solid #DCDFD8)}
   .top .loc{font-size:var(--jj-fs-sm,15px);color:var(--pencil);letter-spacing:.3px}
   .top .spacer{flex:1}
   .back{display:inline-flex;align-items:center;gap:8px;border:var(--jj-line,1px solid #DCDFD8);background:#fff;
     color:var(--ink);font-family:var(--ff);font-size:16px;padding:12px 18px;border-radius:var(--radius);min-height:48px}
   .back svg{width:18px;height:18px}
-  .body{flex:1;display:flex;flex-direction:column;justify-content:center;overflow:auto;padding:24px 0}
+  .body{flex:1;display:flex;flex-direction:column;overflow:auto;padding:24px 0 48px}
+  .body>.inner{margin:auto}
 
   /* 대기 화면 */
   #idle{align-items:center;justify-content:center;text-align:center;cursor:pointer}
@@ -91,12 +97,19 @@
   /* 객실 목록(현장 입실) */
   .rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:560px;margin:0 auto}
   .rbtn{font-family:var(--ff);background:#fff;border:var(--jj-line,1px solid #DCDFD8);border-radius:var(--radius);
-    min-height:84px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+    min-height:112px;padding:14px 8px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
   .rbtn:active{background:var(--wash)}
   .rbtn .no{font-size:26px;font-weight:700} .rbtn .ty{font-size:13px;color:var(--pencil)}
-  .rbtn[disabled]{opacity:.4}
+  .rbtn .pr{font-size:16px;font-weight:600}
+  /* 예약 고르기 */
+  .picks{display:flex;flex-direction:column;gap:12px;max-width:460px;margin:22px auto 0}
+  .pbtn{font-family:var(--ff);background:#fff;border:var(--jj-line,1px solid #DCDFD8);border-radius:var(--radius);min-height:96px;
+    padding:16px 24px;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .pbtn:active{background:var(--wash)}
+  .pbtn .no{font-size:24px;font-weight:700;text-align:left} .pbtn .ty{font-size:16px;color:var(--pencil);text-align:right;line-height:1.6}
 
   /* 예약/확인 카드 */
+  .note:empty{display:none}
   .rcard{max-width:460px;margin:0 auto;border:var(--jj-line,1px solid #DCDFD8);border-radius:var(--radius);padding:26px 24px}
   .rcard .rm{font-size:40px;font-weight:700;color:var(--ink);margin:0 0 4px;letter-spacing:-.5px}
   .rcard .nm{font-size:17px;color:var(--pencil);margin:0 0 18px}
@@ -113,7 +126,7 @@
   #result,#staff{align-items:center;justify-content:center;text-align:center}
   #result .mark,#staff .mark{width:72px;height:72px;margin:0 auto 24px;display:block;color:var(--g)}
   #result .mark.bad{color:var(--red)}
-  #result .rm{font-size:36px;font-weight:700;margin:0 0 6px}
+  #result .rm{color:var(--ink);font-size:36px;font-weight:700;margin:0 0 6px}
   #result h2,#staff h2{font-size:26px;font-weight:700;margin:0 0 12px;line-height:1.35}
   #result p,#staff p{font-size:17px;color:var(--pencil);margin:0 0 6px;line-height:1.6}
   #result .small{font-size:15px;color:var(--pencil2);margin-top:14px}
@@ -126,7 +139,7 @@
 </head>
 <body>
 <div class="topclock" id="clock"></div>
-<div class="corner" id="corner"></div>
+<div id="netBar">인터넷 연결이 끊겼습니다 · 직원 010-9806-0422</div>
 <div id="exitTag">문의 010-9806-0422</div>
 <button id="exitX" title="프로그램 종료" aria-label="프로그램 종료" style="position:fixed;top:12px;right:12px;z-index:70;width:46px;height:46px;border-radius:10px;border:1px solid #DCDFD8;background:rgba(255,255,255,.72);color:#6B7067;font-size:22px;line-height:1;cursor:pointer">✕</button>
 
@@ -140,7 +153,7 @@
   </div>
 </div>
 
-<!-- 관리자 진입(시계 5회 탭) -->
+<!-- 관리자 암호 -->
 <div class="screen" id="adminGate" style="align-items:center;justify-content:center;text-align:center">
   <div class="inner" style="max-width:360px">
     <svg class="mark" style="width:48px;height:48px;color:var(--pencil)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
@@ -216,16 +229,29 @@
   </div></div>
 </div>
 
+<!-- 예약 고르기(여러 건일 때) -->
+<div class="screen" id="pick">
+  <div class="top">
+    <button class="back" data-go="phoneBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>다시 입력</button>
+    <div class="spacer"></div><span class="loc" id="pickLoc">예약 확인</span>
+  </div>
+  <div class="body"><div class="inner">
+    <p class="lead" id="pickLead">체크인할 예약을 눌러 주세요</p>
+    <div class="picks" id="pickList"></div>
+  </div></div>
+</div>
+
 <!-- 예약 확인 -->
 <div class="screen" id="resv">
   <div class="top">
-    <button class="back" data-go="phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>다시 입력</button>
+    <button class="back" data-go="resvBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span id="resvBack">다시 입력</span></button>
     <div class="spacer"></div><span class="loc" id="resvLoc">예약 확인</span>
   </div>
   <div class="body"><div class="inner">
     <div class="rcard" id="rcard"></div>
+    <p class="note" id="resvNote"></p>
     <div class="btnrow">
-      <button class="bigbtn" data-go="phone">아니요</button>
+      <button class="bigbtn" data-go="resvBack">아니요</button>
       <button class="bigbtn pri" id="doCheckin">체크인하고 카드 받기</button>
     </div>
   </div></div>
@@ -281,16 +307,39 @@
   "use strict";
   // ── 운휴원 자체 서버(muin-os) 전용. 벤디트(api.vendit.co.kr) 경로 전혀 없음. ──
   // 공개 레포이므로 카드키(도어 UID)는 이 파일 어디에도 없음 — 방번호만 명령큐에 넣고,
-  // 실제 카드 발급은 키오스크 PC의 로컬 발급기(C:\jjkiosk)만 수행한다.
+  // 실제 카드 발급·회수는 키오스크 PC의 로컬 발급기(C:\jjkiosk)만 수행한다.
   var SB   = "https://qqjxtdcdwuknzthqveoi.supabase.co";
   var ANON = "sb_publishable_vJoGJLJlFZA7STLh9NawoA_SfKgVh3N";
   var RPC  = SB + "/rest/v1/rpc/";
-  function H(){ return {"apikey":ANON,"authorization":"Bearer "+ANON,"content-type":"application/json"}; }
-  function rpc(fn, body){
-    return fetch(RPC+fn,{method:"POST",headers:H(),body:JSON.stringify(body||{})})
-      .then(function(r){ return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){} if(!r.ok) throw new Error((j&&j.message)||("오류 "+r.status)); return j; }); });
-  }
+  var TEL  = "010-9806-0422";
   var $=function(id){return document.getElementById(id);};
+  function H(){ return {"apikey":ANON,"authorization":"Bearer "+ANON,"content-type":"application/json"}; }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return "&#"+c.charCodeAt(0)+";"; }); }
+
+  // ── 뒤편 호출. 모든 요청에 시간 한도(기본 12초). ──
+  // 오류에는 항상 code(원래 오류 코드)와 net(통신 문제인지)이 붙는다.
+  var RPC_MS=12000;
+  function mkErr(code, net){ var e=new Error(code); e.code=code; e.net=!!net; return e; }
+  function rpc(fn, body, ms){
+    return new Promise(function(ok, no){
+      var over=false, ac=("AbortController" in window)?new AbortController():null;
+      function end(f, v){ if(over) return; over=true; clearTimeout(tm); f(v); }
+      var tm=setTimeout(function(){ setNet(false); end(no, mkErr("timeout",true)); if(ac) ac.abort(); }, ms||RPC_MS);
+      var opt={method:"POST",headers:H(),body:JSON.stringify(body||{})}; if(ac) opt.signal=ac.signal;
+      fetch(RPC+fn, opt).then(function(r){
+        return r.text().then(function(t){
+          if(over) return;
+          setNet(true);
+          var j=null; try{ j=t?JSON.parse(t):null; }catch(e){}
+          if(r.ok) return end(ok, j);
+          var m=String((j&&j.message)||"");
+          if(r.status>=500) return end(no, mkErr("http_"+r.status,true));
+          end(no, mkErr(m?m.slice(0,120):"http_"+r.status,false));
+        });
+      }).catch(function(){ if(over) return; setNet(false); end(no, mkErr("network",true)); });
+    });
+  }
+  function first(rows){ return Array.isArray(rows)?(rows[0]||null):(rows||null); }
 
   // ── 텔레메트리(대표 모니터링용, 불발이어도 흐름엔 영향 없음) ──
   var SID = Math.random().toString(36).slice(2,8);
@@ -302,61 +351,105 @@
     }catch(e){}
   }
 
-  // ── 화면 전환 + 유휴 복귀 ──
-  var IDLE_MS=60000, idleTimer=null, busy=false, current="idle";
-  var SCREENS=["idle","menu","phone","resv","walkRooms","walkConfirm","staff","result","adminGate"];
+  // ── 인터넷 끊김 표시: 기기가 끊김을 알리거나 최근 호출이 통신 실패면 띠를 띄우고, 다시 닿으면 숨긴다 ──
+  var netFail=false, probeT=null;
+  function isDown(){ return navigator.onLine===false||netFail; }
+  function drawNet(){ document.body.classList.toggle("off", isDown()); }
+  function setNet(ok){
+    netFail=!ok; drawNet();
+    if(ok){ clearTimeout(probeT); probeT=null; } else if(!probeT) probe(1500);
+  }
+  function probe(ms){
+    probeT=setTimeout(function(){
+      probeT=null; if(navigator.onLine===false) return;   // 다시 연결되면 online 신호에서 확인
+      loadWalk();
+    }, ms);
+  }
+  window.addEventListener("offline", drawNet);
+  window.addEventListener("online", function(){ drawNet(); loadWalk(); });
+  // 끊긴 동안에는 체크인·체크아웃을 시작하지 않고 직원에게 안내
+  function entryBlocked(){
+    if(!isDown()) return false;
+    logEvent("entry_offline","");
+    staffScreen("인터넷 연결이 끊겼습니다","지금은 기기에서 처리할 수 없습니다.<br>아래 번호로 전화하시면 바로 도와드립니다.");
+    return true;
+  }
+
+  // ── 화면 전환 + 유휴 복귀 + 진행 상태 ──
+  // busy  : 뒤편 응답이나 발급기를 기다리는 중(유휴 복귀를 멈춘다)
+  // gen   : 흐름 번호. 흐름을 버리면 올라가고, 늦게 온 옛 응답은 화면을 건드리지 못한다
+  var IDLE_MS=60000, BUSY_MAX=240000;
+  var idleTimer=null, busyTimer=null, doneTimer=null, busy=false, gen=0, prompting=false, current="idle";
+  var SCREENS=["idle","menu","phone","pick","resv","walkRooms","walkConfirm","staff","result","adminGate"];
+  var STALE={stale:true};
   function show(name){
+    clearTimeout(doneTimer); prompting=false;
+    if(name==="idle") resetAll();
     current=name;
     SCREENS.forEach(function(s){ var el=$(s); if(el) el.classList.toggle("on", s===name); });
     logEvent("screen", name);
     armIdle();
   }
   function armIdle(){
-    if(idleTimer) clearTimeout(idleTimer); idleTimer=null;
+    clearTimeout(idleTimer); idleTimer=null;
     if(current==="idle"||busy) return;
-    idleTimer=setTimeout(function(){ resetAll(); show("idle"); }, IDLE_MS);
+    idleTimer=setTimeout(function(){ show("idle"); }, IDLE_MS);
   }
-  function resetAll(){ tel=""; drawTel(); $("telMsg").className="msg"; $("telMsg").textContent=""; curOcc=null; curRoom=null; walkKind=null; walkRoom=null; coMode=false; }
+  function setBusy(v){
+    busy=v; clearTimeout(busyTimer);
+    if(v) busyTimer=setTimeout(function(){ cancelFlow(); resultFail(mkErr("stuck")); }, BUSY_MAX); // 마지막 안전장치
+    armIdle();
+  }
+  function begin(){ gen++; setBusy(true); return gen; }
+  function live(g, fn){ return function(x){ if(g!==gen) throw STALE; return fn(x); }; }
+  function cancelFlow(){ gen++; prompting=false; if(retSes) retSes.on=null; setBusy(false); }
+  function resetAll(){
+    cancelFlow(); tel=""; drawTel(); telMsg("",""); curOcc=null; curRoom=null; curRow=null; found=[];
+    walkKind=null; walkRoom=null; coMode=false; $("agPin").value=""; $("agMsg").textContent=""; drawAg();
+  }
+  function homeIn(ms){ clearTimeout(doneTimer); doneTimer=setTimeout(function(){ if(current==="result") show("idle"); }, ms); }
   document.addEventListener("click", armIdle, true);
   document.addEventListener("touchstart", armIdle, true);
 
   // 안내음성(키오스크엔 키보드 없음 — 터치 안내). 성우 음성파일 있으면 아래 speak()를 오디오 재생으로 교체.
   function speak(txt){ try{ if(!("speechSynthesis" in window)) return; var u=new SpeechSynthesisUtterance(txt); u.lang="ko-KR"; u.rate=1.0; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }catch(e){} }
-  var GUIDE="예약하신 분은 안내받은 예약번호 네 자리, 또는 휴대폰 번호 뒤 네 자리를 눌러 주세요.";
+  var GUIDE="원하시는 메뉴를 눌러 주세요. 예약하신 분은 예약 체크인, 퇴실하실 분은 체크아웃을 눌러 주세요.";
   $("idle").addEventListener("click", function(){ speak(GUIDE); resetAll(); show("menu"); });
+
+  function staffScreen(h, pHtml){ $("staffH").textContent=h; $("staffP").innerHTML=pHtml; show("staff"); }
 
   // ───────── 전체화면은 런처(--start-fullscreen)로 띄운다 ─────────
   // 요소 전체화면(requestFullscreen)은 쓰지 않음 — 콘솔로 이동할 때 풀리며 창이 반으로 줄어듦.
-  // 하단 전화번호 두 번 탭 → 창 닫고 윈도우로.
-  (function(){ var tag=$("exitTag"), last=0;
-    if(!tag) return;
-    tag.addEventListener("click", function(e){
-      e.stopPropagation();
-      var t=Date.now();
-      if(t-last<600){ last=0; setTimeout(function(){ try{ window.close(); }catch(_){} }, 20); }
-      else { last=t; }
-    });
-  })();
   document.addEventListener("click", function(e){
-    var b=e.target.closest?e.target.closest("[data-go]"):null;
-    if(b){ var g=b.getAttribute("data-go"); if(g==="phone"){ resetAll(); $("phoneLoc").textContent="예약 확인"; $("phoneLead").textContent="예약번호 4자리를 눌러 주세요"; } if(g==="staff"){ $("staffH").textContent="직원에게 연락해 주세요"; $("staffP").textContent="아래 번호로 전화하시면 바로 도와드립니다."; } show(g); return; }
-    var w=e.target.closest?e.target.closest("[data-walk]"):null;
+    if(!e.target.closest) return;
+    var b=e.target.closest("[data-go]");
+    if(b){
+      var g=b.getAttribute("data-go"); cancelFlow();
+      if(g==="phone"){ if(!entryBlocked()) openPhone(false); return; }
+      if(g==="resvBack"){ if(found.length>1) showPick(); else openPhone(coMode); return; }
+      if(g==="phoneBack"){ openPhone(coMode); return; }
+      if(g==="staff"){ staffScreen("직원에게 연락해 주세요","아래 번호로 전화하시면 바로 도와드립니다."); return; }
+      if(g==="menu") resetAll();
+      show(g); return;
+    }
+    var w=e.target.closest("[data-walk]");
     if(w){
+      if(entryBlocked()) return;
       if(!WALK_ON){ // 현장 무인 판매가 꺼져 있으면 전화 안내로
         logEvent("walkin_call", w.getAttribute("data-walk"));
-        $("staffH").textContent="현장 예약은 전화로 도와드립니다";
-        $("staffP").innerHTML="아래 번호로 전화 주시면 바로 객실을 잡아 드립니다.<br>결제 후 안내받은 예약번호 4자리로 체크인하시면 됩니다.";
-        show("staff"); return;
+        staffScreen("현장 예약은 전화로 도와드립니다","아래 번호로 전화 주시면 바로 객실을 잡아 드립니다.<br>결제 후 안내받은 예약번호 4자리로 체크인하시면 됩니다.");
+        return;
       }
       startWalk(w.getAttribute("data-walk"));
     }
   });
 
   // ── 시계(대기화면) ──
+  function p2(n){ return String(n).padStart(2,"0"); }
   function tick(){
-    var d=new Date(), p=function(n){return String(n).padStart(2,"0");};
+    var d=new Date();
     var wd=["일","월","화","수","목","금","토"][d.getDay()];
-    var el=$("clock"); if(el) el.textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+wd+") "+p(d.getHours())+":"+p(d.getMinutes());
+    var el=$("clock"); if(el) el.textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+wd+") "+p2(d.getHours())+":"+p2(d.getMinutes());
   }
   setInterval(tick,1000); tick();
 
@@ -367,39 +460,74 @@
   var PAGE_LOADED=Date.now();
   function maybeAutoRefresh(){
     try{
-      if(current!=="idle") return;              // 대기화면일 때만(사용 중 방해 안 함)
-      if(navigator.onLine===false) return;       // 오프라인이면 건너뜀
+      if(current!=="idle"||busy) return;         // 대기화면일 때만(사용 중 방해 안 함)
+      if(retSes&&!retSes.done) return;           // 카드 투입을 아직 기다리는 중이면 미룸
+      if(isDown()) return;                       // 끊겨 있으면 건너뜀
       if(Date.now()-PAGE_LOADED < 8*60*1000) return;  // 최소 8분 경과 후
       location.reload();
     }catch(e){}
   }
   setInterval(maybeAutoRefresh, 120000);         // 2분마다 확인
 
-  // ── 관리자 진입: 대기화면 시계 5회 빠른 탭 ──
-  var tapN=0, tapT=0;
+  // ── 관리자 암호 화면: 시계 빠른 5번 탭 · 오른쪽 위 X · 하단 전화번호 두 번 탭 ──
+  // 손님이 눌러도 암호 없이는 빠져나갈 수 없다. 처리 중에는 열지 않는다(카드 넣기 안내 중에는 열린다).
+  function openAdmin(){ if(busy&&!prompting) return; resetAll(); show("adminGate"); }
+  var tapN=0, tapT=0, tagT=0;
   $("clock").addEventListener("click", function(e){
     e.stopPropagation(); // 대기화면 '메뉴로' 이동 막기
     var now=Date.now(); if(now-tapT>1500) tapN=0; tapT=now; tapN++;
-    if(tapN>=5){ tapN=0; $("agPin").value=""; $("agMsg").textContent=""; drawAg(); show("adminGate"); }
+    if(tapN>=5){ tapN=0; openAdmin(); }
   });
-  var LOCAL_EMERGENCY="http://127.0.0.1:8765/";
+  $("exitX").addEventListener("click", function(e){ e.stopPropagation(); openAdmin(); });
+  $("exitTag").addEventListener("click", function(e){
+    e.stopPropagation(); var t=Date.now();
+    if(t-tagT<600){ tagT=0; openAdmin(); } else tagT=t;
+  });
+
+  // 마지막으로 맞았던 암호의 해시만 기기에 남긴다 → 인터넷이 끊겨도 「프로그램 종료」 가능
+  var PIN_KEY="muin_exit_hash";
+  function sha(s){
+    if(!(window.crypto&&crypto.subtle)) return Promise.reject(mkErr("no_crypto"));
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function(b){
+      return Array.prototype.map.call(new Uint8Array(b),function(x){ return ("0"+x.toString(16)).slice(-2); }).join(""); });
+  }
+  function rememberPin(p){ return sha(p).then(function(h){ localStorage.setItem(PIN_KEY,h); }).catch(function(){}); }
+  function pinMatchesLast(p){
+    var saved=null; try{ saved=localStorage.getItem(PIN_KEY); }catch(e){}
+    if(!saved||p.length<4) return Promise.resolve(false);
+    return sha(p).then(function(h){ return h===saved; }).catch(function(){ return false; });
+  }
+  function checkPin(p){
+    return rpc("admin_rooms",{p_pin:p}).then(function(rows){
+      if(!Array.isArray(rows)||!rows.length) throw mkErr("pin");
+      return rememberPin(p);
+    });
+  }
+  function pinErr(e){
+    if(e.net) return "인터넷 연결이 필요합니다.";
+    if(e.code==="pin") return "패스코드가 올바르지 않습니다.";
+    if(e.code==="too_many") return "시도가 많습니다. 잠시 뒤 다시 눌러 주세요.";
+    return "패스코드를 확인하지 못했습니다.";
+  }
+  function closeWindow(){ setTimeout(function(){ try{ window.close(); }catch(_){} }, 20); }
+  function adminRun(btn, onOk, onNet){
+    var p=$("agPin").value.trim(); if(!p){ $("agMsg").textContent="패스코드를 입력하세요."; return; }
+    var g=gen; $("agMsg").textContent=""; btn.disabled=true;
+    function say(t){ if(g===gen) $("agMsg").textContent=t; }
+    checkPin(p).then(function(){ if(g===gen) onOk(p); })
+      .catch(function(e){ if(e.net&&onNet) return onNet(p, say); say(pinErr(e)); })
+      .then(function(){ btn.disabled=false; });
+  }
   function adminEnter(){
-    var p=$("agPin").value.trim(); if(!p) return;
-    $("agMsg").textContent=""; $("agGo").disabled=true;
-    rpc("admin_rooms",{p_pin:p})
-      .then(function(rows){
-        if(Array.isArray(rows)&&rows.length){ try{ sessionStorage.setItem("muin_pin", p); }catch(e){} location.href="/console/muin/index.html"; }
-        else { $("agMsg").textContent="패스코드가 올바르지 않습니다."; }
-      })
-      .catch(function(err){
-        // 인터넷이 끊겨 서버에 못 닿으면, 이 컴퓨터 안의 긴급 발권 화면으로 넘긴다(패스코드는 거기서 다시 확인)
-        if((err instanceof TypeError)||navigator.onLine===false){
-          $("agMsg").textContent="인터넷이 끊겼습니다. 긴급 발권 화면으로 넘어갑니다.";
-          setTimeout(function(){ location.href=LOCAL_EMERGENCY; },1200); return;
-        }
-        $("agMsg").textContent=/PGRST202|does not exist/.test(err&&err.message||"")?"콘솔 함수 미설치":"패스코드 확인에 실패했습니다.";
-      })
-      .finally(function(){ $("agGo").disabled=false; });
+    adminRun($("agGo"), function(p){ try{ sessionStorage.setItem("muin_pin", p); }catch(e){} location.href="/console/muin/index.html"; });
+  }
+  function adminExit(){
+    adminRun($("agExit"), closeWindow, function(p, say){
+      return pinMatchesLast(p).then(function(ok){
+        if(ok) return closeWindow();
+        say("인터넷 연결이 필요합니다. 마지막에 쓴 패스코드로만 종료됩니다.");
+      });
+    });
   }
   function drawAg(){
     var el=$("agDisp"), v=$("agPin").value;
@@ -409,30 +537,67 @@
   $("agPad").addEventListener("click", function(e){
     var t=e.target; if(t.tagName!=="BUTTON") return;
     var act=t.getAttribute("data-act");
-    if(act==="go") return;  // id=agGo 전용 리스너가 처리(중복 제출 방지)
+    if(act==="go") return adminEnter();
     if(act==="del"){ $("agPin").value=$("agPin").value.slice(0,-1); drawAg(); return; }
     if($("agPin").value.length<40){ $("agPin").value+=t.textContent; drawAg(); }
   });
-  $("agGo").addEventListener("click", adminEnter);
-  $("agPin").addEventListener("keydown", function(e){ if(e.key==="Enter") adminEnter(); });
-  $("agCancel").addEventListener("click", function(){ $("agPin").value=""; drawAg(); resetAll(); show("idle"); });
-  // 첫 화면 오른쪽 위 X → 관리자 PIN 화면(종료용). 손님이 눌러도 PIN 없이는 못 빠져나감.
-  $("exitX").addEventListener("click", function(e){ e.stopPropagation(); $("agPin").value=""; $("agMsg").textContent=""; drawAg(); show("adminGate"); });
-  // 프로그램 종료: 관리자 PIN 확인 후 창을 닫아 바탕화면으로.
-  function adminExit(){
-    var p=$("agPin").value.trim(); if(!p){ $("agMsg").textContent="패스코드를 입력하세요."; return; }
-    $("agMsg").textContent=""; $("agExit").disabled=true;
-    rpc("admin_rooms",{p_pin:p})
-      .then(function(rows){
-        if(Array.isArray(rows)&&rows.length){ setTimeout(function(){ try{ window.close(); }catch(_){} }, 20); }
-        else { $("agMsg").textContent="패스코드가 올바르지 않습니다."; }
-      })
-      .catch(function(){ $("agMsg").textContent="패스코드 확인에 실패했습니다."; })
-      .finally(function(){ $("agExit").disabled=false; });
-  }
   $("agExit").addEventListener("click", adminExit);
+  $("agCancel").addEventListener("click", function(){ show("idle"); });
 
-  // ── 전화번호 키패드 ──
+  // ── 오류 코드별 안내 ──
+  // [본문] 또는 [본문, 제목]. 「연결이 불안정합니다」는 통신 문제(e.net)일 때만 쓴다.
+  var ASK="\n직원에게 문의해 주세요.";
+  var CHECKUP=["카드 발급기 점검 중입니다.\n직원에게 연락해 주세요."];
+  var ERR={
+    too_many:["시도가 많았습니다.\n잠시 뒤 다시 시도해 주세요."],
+    reservation_not_found:["예약을 찾을 수 없거나 이미 퇴실한 예약입니다."+ASK],
+    checkout_passed:["퇴실 시각이 지난 예약입니다."+ASK],
+    issue_limit:["이 예약으로는 카드를 더 받을 수 없습니다."+ASK],
+    no_room_available:["지금 배정할 수 있는 객실이 없습니다."+ASK],
+    no_room_assigned:["아직 객실이 배정되지 않았습니다."+ASK],
+    room_not_ready:["객실을 준비하고 있습니다."+ASK,"조금만 기다려 주세요"],
+    dispenser_offline:CHECKUP, agent_down:CHECKUP,
+    busy:["카드 발급기를 사용하고 있습니다.\n잠시 뒤 다시 시도해 주세요."],
+    walkin_off:["지금은 현장 판매를 하지 않습니다.\n아래 번호로 전화해 주세요."],
+    room_busy:["방금 다른 손님이 선택한 객실입니다.\n다른 객실을 선택해 주세요."],
+    no_room:["이용할 수 없는 객실입니다.\n다른 객실을 선택해 주세요."],
+    not_kiosk:["이 서비스는 매장 키오스크에서만\n이용할 수 있습니다."],
+    not_checked_in:["입실 중인 예약이 아닙니다.\n이미 체크아웃되었을 수 있습니다."],
+    no_command:["발급기에 요청을 보내지 못했습니다."+ASK],
+    // 발급기가 알려 주는 실패 사유
+    card_empty:["카드가 떨어졌습니다.\n직원에게 연락해 주세요."],
+    no_card_fed:["카드가 떨어졌거나 걸렸습니다.\n직원에게 연락해 주세요."],
+    no_device_response:["카드 발급기가 응답하지 않습니다."+ASK],
+    port_open_failed:["카드 발급기가 응답하지 않습니다."+ASK],
+    write_verify_mismatch:["카드를 제대로 만들지 못했습니다.\n다시 시도하거나 직원에게 문의해 주세요."],
+    issue_mismatch:["카드를 제대로 만들지 못했습니다.\n다시 시도하거나 직원에게 문의해 주세요."],
+    jam:["카드가 걸렸습니다.\n직원에게 연락해 주세요."],
+    op_fail:["카드 발급기가 카드를 처리하지 못했습니다."+ASK],
+    bad_room:["이 객실은 카드를 만들 수 없습니다."+ASK],
+    bad_kind:["이 객실은 카드를 만들 수 없습니다."+ASK],
+    expired:["발급기가 시간 안에 응답하지 않았습니다."+ASK],
+    issue_wait_over:["카드 발급이 늦어지고 있습니다.\n카드가 나오지 않으면 직원에게 문의해 주세요."],
+    issue_failed:["카드 발급에 실패했습니다."+ASK]
+  };
+  function errText(e){
+    if(e.net) return ["연결이 불안정합니다.\n잠시 뒤 다시 시도하거나 직원에게 문의해 주세요."];
+    if(e.before) return CHECKUP;
+    var c=String(e.code||"");
+    if(c==="too_early"){
+      var d=curRow&&curRow.start_at?new Date(curRow.start_at):null;
+      if(!d||isNaN(d)) return ["아직 입실할 수 있는 시각이 아닙니다."+ASK,"아직 입실 시각이 아닙니다"];
+      var day=d.toDateString()===new Date().toDateString()?"":(d.getMonth()+1)+"월 "+d.getDate()+"일 ";
+      return ["입실은 "+day+d.getHours()+"시 "+p2(d.getMinutes())+"분부터 할 수 있습니다.","아직 입실 시각이 아닙니다"];
+    }
+    if(Object.prototype.hasOwnProperty.call(ERR,c)) return ERR[c];
+    if(e.issue){ // 발급기 사유는 뒤에 설명이 붙어 올 수 있다(예: bad_room:201)
+      for(var k in ERR) if(c.indexOf(k)>=0) return ERR[k];
+      return ERR.issue_failed;
+    }
+    return ["처리하지 못했습니다."+ASK];
+  }
+
+  // ── 예약번호 키패드 ──
   var tel="";
   function drawTel(){
     var el=$("telDisp");
@@ -443,8 +608,17 @@
     else if(s.length>7) s=s.slice(0,3)+"-"+s.slice(3,7)+"-"+s.slice(7);
     el.textContent=s;
   }
+  function telMsg(kind, text){ $("telMsg").className="msg"+(kind?" "+kind:""); $("telMsg").textContent=text; }
+  function openPhone(co, notice){
+    resetAll(); coMode=!!co;
+    $("phoneLoc").textContent=co?"체크아웃":"예약 확인";
+    $("phoneLead").textContent=co?"퇴실하실 분은 예약번호 4자리를 눌러 주세요":"예약번호 4자리를 눌러 주세요";
+    if(notice) telMsg("", notice);
+    speak((co?"체크아웃하실 분은 ":"")+"예약번호 네 자리, 또는 휴대폰 번호 뒤 네 자리를 눌러 주세요.");
+    show("phone");
+  }
   $("telPad").addEventListener("click", function(e){
-    var t=e.target; if(t.tagName!=="BUTTON") return;
+    var t=e.target; if(t.tagName!=="BUTTON"||busy) return;
     var act=t.getAttribute("data-act");
     if(act==="go") return telSubmit();
     if(act==="del"){ tel=tel.slice(0,-1); drawTel(); return; }
@@ -453,256 +627,311 @@
 
   function telSubmit(){
     if(busy) return;
-    if(tel.length!==4&&tel.length<10){ $("telMsg").className="msg bad"; $("telMsg").textContent="예약번호 4자리나 전화번호 전체를 눌러 주세요"; return; }
-    busy=true; $("telMsg").className="msg"; $("telMsg").textContent="예약을 확인하고 있습니다…";
-    rpc("kiosk_lookup",{p_phone:tel})
-      .then(function(rows){
-        busy=false;
-        if(Array.isArray(rows)&&rows.length){ logEvent("lookup_ok", tel+" → "+(rows[0].room_no||"?")+"호"); showResv(rows[0]); }
-        else { logEvent("lookup_none", tel); $("telMsg").className="msg bad"; $("telMsg").textContent=(tel.length===4?"오늘 입실 예약을 찾지 못했습니다. 예약하신 휴대폰 번호 전체를 눌러 다시 조회해 주세요.":"해당 번호의 오늘 입실 예약을 찾을 수 없습니다. 번호를 확인하시거나 직원에게 문의해 주세요."); }
-      })
-      .catch(function(e){ busy=false; $("telMsg").className="msg bad"; if(/too_many/.test((e&&e.message)||"")){ $("telMsg").textContent="조회 시도가 너무 많습니다. 10분 뒤 다시 시도하거나 직원("+TEL+")에게 문의해 주세요."; return; } $("telMsg").textContent="연결이 불안정합니다. 잠시 후 다시 시도하거나 직원에게 문의해 주세요."; });
+    if(tel.length!==4&&tel.length<10){ telMsg("bad","예약번호 4자리나 전화번호 전체를 눌러 주세요"); return; }
+    var g=begin(), no=tel; telMsg("","예약을 확인하고 있습니다…");
+    rpc(coMode?"kiosk_lookup_out":"kiosk_lookup",{p_phone:no})
+      .then(live(g,function(rows){
+        setBusy(false); telMsg("","");
+        found=Array.isArray(rows)?rows:[];
+        if(!found.length){
+          logEvent("lookup_none", no);
+          telMsg("bad", coMode?"입실 중인 예약을 찾지 못했습니다. 번호를 확인하시거나 직원에게 문의해 주세요."
+            :no.length===4?"오늘 입실 예약을 찾지 못했습니다. 예약하신 휴대폰 번호 전체를 눌러 다시 조회해 주세요."
+            :"해당 번호의 오늘 입실 예약을 찾을 수 없습니다. 번호를 확인하시거나 직원에게 문의해 주세요.");
+          return;
+        }
+        logEvent("lookup_ok", no+" → "+found.map(function(r){ return r.room_no?r.room_no+"호":"미배정"; }).join(", "));
+        if(found.length>1) showPick(); else showResv(found[0]);
+      }))
+      .catch(function(e){ if(e===STALE) return; setBusy(false); logEvent("lookup_fail", e.code); telMsg("bad", errText(e)[0].replace(/\n/g," ")); });
+  }
+
+  // ── 예약이 여러 건일 때 고르기 ──
+  function roomText(no){ return no?esc(no)+"호":"객실 자동 배정"; }
+  function showPick(){
+    $("pickLoc").textContent=coMode?"체크아웃":"예약 확인";
+    $("pickLead").textContent=coMode?"체크아웃할 객실을 눌러 주세요":"체크인할 예약을 눌러 주세요";
+    var box=$("pickList"); box.innerHTML="";
+    found.forEach(function(r){
+      var b=document.createElement("button"); b.className="pbtn";
+      b.innerHTML='<span class="no">'+roomText(r.room_no)+'</span><span class="ty">'+esc(r.guest_name||"-")+'<br>입실 '+fmt(r.start_at)+(r.status==="checked_in"&&!coMode?" · 입실 완료":"")+'</span>';
+      b.addEventListener("click", function(){ showResv(r); });
+      box.appendChild(b);
+    });
+    show("pick");
   }
 
   // ── 예약 확인 ──
-  var curOcc=null, curRoom=null, coMode=false;
-  function fmt(ts){ try{ var d=new Date(ts); var p=function(n){return String(n).padStart(2,"0");}; return (d.getMonth()+1)+"월 "+d.getDate()+"일 "+p(d.getHours())+":"+p(d.getMinutes()); }catch(e){ return ""; } }
+  var curOcc=null, curRoom=null, curRow=null, found=[], coMode=false;
+  function fmt(ts){ var d=new Date(ts); return isNaN(d)?"":(d.getMonth()+1)+"월 "+d.getDate()+"일 "+p2(d.getHours())+":"+p2(d.getMinutes()); }
   function showResv(r){
-    curOcc=r.occupancy_id; curRoom=r.room_no;
+    curRow=r; curOcc=r.occupancy_id; curRoom=r.room_no||null;
+    var again=!coMode&&r.status==="checked_in";
     $("rcard").innerHTML =
-      '<p class="rm">'+(r.room_no||"-")+'호</p>'+
-      '<p class="nm">'+(r.room_name||"")+'</p>'+
-      '<div class="row"><b>예약자</b><span>'+(r.guest_name||"-")+'</span></div>'+
+      '<p class="rm">'+roomText(r.room_no)+'</p>'+
+      '<p class="nm">'+(r.room_no?esc(r.room_name||""):"체크인하시면 객실이 정해집니다")+'</p>'+
+      '<div class="row"><b>예약자</b><span>'+esc(r.guest_name||"-")+'</span></div>'+
       '<div class="row"><b>입실</b><span>'+fmt(r.start_at)+'</span></div>'+
       '<div class="row"><b>퇴실</b><span>'+fmt(r.end_at)+'</span></div>';
+    $("resvNote").textContent = again ? "이미 입실 처리된 예약입니다. 카드를 다시 받을 수 있습니다." : "";
     $("resvLoc").textContent = coMode ? "체크아웃" : "예약 확인";
-    $("doCheckin").textContent = coMode ? "체크아웃하기" : "체크인하고 카드 받기";
+    $("resvBack").textContent = found.length>1 ? "다시 선택" : "다시 입력";
+    $("doCheckin").textContent = coMode ? "체크아웃하기" : again ? "카드 다시 받기" : "체크인하고 카드 받기";
     show("resv");
   }
   $("doCheckin").addEventListener("click", function(){
     if(busy||!curOcc) return;
-    busy=true;
-    if(coMode){ doCheckout(); return; }
-    logEvent("issue_start", (curRoom||"")+"호 (예약 체크인)"); showIssuing();
-    rpc("kiosk_checkin",{p_occ:curOcc})
-      .then(function(){ return rpc("kiosk_issue",{p_occ:curOcc}); })
-      .then(function(rows){ if(rows&&rows[0]&&rows[0].room_no) curRoom=rows[0].room_no; var cmd=rows&&rows[0]&&rows[0].command_id; if(!cmd) throw new Error("no_command"); return pollIssue(cmd); })
-      .then(function(res){ busy=false; if(res.ok) resultDone(curRoom); else resultFail(res.msg); })
-      .catch(function(e){ busy=false; resultFail(enqErr(e)); });
+    if(coMode) doCheckout(); else doCheckin();
   });
 
-  // ── 현장 입실(숙박/대실 walk-in) ──
-  var walkKind=null, walkRoom=null;
+  // ── 카드 발급 ──
+  // 발급기가 꺼져 있거나 카드가 없으면 입실 처리 전에 멈춘다. 확인 자체가 안 되면 막지 않는다.
+  function checkDispenser(){
+    return rpc("kiosk_health",{},5000).catch(function(){ return null; }).then(function(r){
+      var h=first(r); if(!h) return;
+      if(h.agent_ok===false&&returnBusyUntil()<Date.now()) throw mkErr("agent_down"); // 카드 받는 중에는 소식이 늦을 수 있다
+      if(h.card_empty===true){ var e=mkErr("card_empty"); e.before=true; throw e; }
+    });
+  }
+  function issueCard(g, occ){
+    return rpc("kiosk_issue",{p_occ:occ}).then(live(g,function(rows){
+      var r=first(rows); if(r&&r.room_no) curRoom=r.room_no;
+      if(!r||!r.command_id) throw mkErr("no_command");
+      return pollIssue(g, r.command_id);
+    })).then(live(g,function(){ setBusy(false); resultDone(curRoom); }));
+  }
+  function flowFail(ev, btns){ return function(e){ if(e===STALE) return; setBusy(false); resultFail(e, ev, btns&&btns(e)); }; }
+  function doCheckin(){
+    var g=begin(), occ=curOcc, again=curRow.status==="checked_in"&&!!curRoom;
+    logEvent("issue_start", (curRoom?curRoom+"호":"미배정")+(again?" (카드 다시 받기)":" (예약 체크인)")); showIssuing();
+    checkDispenser()
+      .then(live(g,function(){ return again?null:rpc("kiosk_checkin",{p_occ:occ}); }))
+      .then(live(g,function(rows){ var r=first(rows); if(r&&r.room_no) curRoom=r.room_no; return issueCard(g, occ); }))
+      .catch(flowFail("issue_fail"));
+  }
+  // 발급 상태: queued/claimed/sent 는 진행 중, confirmed 는 성공, failed/expired 는 실패
+  function pollIssue(g, cmd){
+    var until=Math.max(Date.now(), returnBusyUntil())+45000, lastNet=null;
+    return new Promise(function(ok, no){
+      function next(){ if(Date.now()>until) return no(lastNet||mkErr("issue_wait_over")); setTimeout(ask,1500); }
+      function ask(){
+        if(g!==gen) return no(STALE);
+        rpc("kiosk_issue_status",{p_cmd:cmd},8000).then(function(rows){
+          var c=first(rows), st=c&&c.status; lastNet=null;
+          if(st==="confirmed") return ok();
+          if(st==="failed"||st==="expired"){ var e=mkErr(st==="expired"?"expired":String(c.error_code||"issue_failed")); e.issue=true; return no(e); }
+          next();
+        }).catch(function(e){ lastNet=e.net?e:null; next(); });
+      }
+      setTimeout(ask,1500);
+    });
+  }
+
+  // ── 현장 입실(숙박/대실) ──
+  var walkKind=null, walkRoom=null, WALK_ON=false;
+  function loadWalk(){ rpc("kiosk_walkin_on",{}).then(function(r){ WALK_ON=(r===true); }).catch(function(e){ if(!e.net) WALK_ON=false; if(e.net&&!probeT) probe(5000); }); }
+  loadWalk(); setInterval(loadWalk,60000);
+  function kindText(){ return walkKind==="stay"?"숙박":"대실"; }
+  function priceText(r){ var v=Number(walkKind==="stay"?r.stay_price:r.dayuse_price); return v>0?v.toLocaleString("ko-KR")+"원":"요금 문의"; }
   function startWalk(kind){
-    walkKind=kind; walkRoom=null;
-    $("walkTitle").textContent = kind==="stay" ? "숙박 — 현장 입실" : "대실 — 현장 입실";
-    $("walkLead").textContent = (kind==="stay"?"숙박":"대실")+" 이용하실 객실을 선택하세요";
+    cancelFlow(); walkKind=kind; walkRoom=null; var g=gen;
+    $("walkTitle").textContent = kindText()+" · 현장 입실";
+    $("walkLead").textContent = kindText()+" 이용하실 객실을 선택하세요";
     $("walkMsg").className="msg"; $("walkMsg").textContent="빈 객실을 불러오는 중…";
     $("roomList").innerHTML="";
     show("walkRooms");
-    rpc("kiosk_empty_rooms",{})
-      .then(function(rows){
-        if(!Array.isArray(rows)||!rows.length){ $("walkMsg").className="msg"; $("walkMsg").textContent="지금 선택 가능한 빈 객실이 없습니다. 직원에게 문의해 주세요."; return; }
+    rpc("kiosk_empty_rooms2",{})
+      .then(live(g,function(rows){
+        if(!Array.isArray(rows)||!rows.length){ $("walkMsg").textContent="지금 선택 가능한 빈 객실이 없습니다. 직원에게 문의해 주세요."; return; }
         $("walkMsg").textContent="";
-        var box=$("roomList"); box.innerHTML="";
         rows.forEach(function(r){
           var b=document.createElement("button"); b.className="rbtn";
-          b.innerHTML='<span class="no">'+(r.room_no||"")+'</span><span class="ty">'+(r.room_name||"객실")+'</span>';
+          b.innerHTML='<span class="no">'+esc(r.room_no)+'</span><span class="ty">'+esc(r.room_type||r.room_name||"객실")+'</span><span class="pr">'+priceText(r)+'</span>';
           b.addEventListener("click", function(){ pickWalkRoom(r); });
-          box.appendChild(b);
+          $("roomList").appendChild(b);
         });
-      })
-      .catch(function(){ $("walkMsg").className="msg bad"; $("walkMsg").textContent="연결이 불안정합니다. 직원에게 문의해 주세요."; });
+      }))
+      .catch(function(e){ if(e===STALE) return; logEvent("walk_rooms_fail", e.code); $("walkMsg").className="msg bad"; $("walkMsg").textContent=errText(e)[0].replace(/\n/g," "); });
+  }
+  // 퇴실 시각은 서버와 같은 규칙: 숙박은 다음에 오는 오전 11시, 대실은 4시간 뒤
+  function walkEnd(now){
+    var end=new Date(now);
+    if(walkKind==="rent"){ end.setTime(now.getTime()+4*3600*1000); return end; }
+    if(now.getHours()>=11) end.setDate(end.getDate()+1);
+    end.setHours(11,0,0,0); return end;
   }
   function pickWalkRoom(r){
-    walkRoom=r;
-    var now=new Date();
-    var end;
-    if(walkKind==="stay"){ end=new Date(now); end.setDate(end.getDate()+1); end.setHours(11,0,0,0); }
-    else { end=new Date(now.getTime()+4*3600*1000); }
+    walkRoom=r; var now=new Date();
     $("wcard").innerHTML =
-      '<p class="rm">'+(r.room_no||"-")+'호</p>'+
-      '<p class="nm">'+(r.room_name||"")+' · '+(walkKind==="stay"?"숙박":"대실")+'</p>'+
+      '<p class="rm">'+esc(r.room_no)+'호</p>'+
+      '<p class="nm">'+esc(r.room_type||r.room_name||"객실")+' · '+kindText()+'</p>'+
       '<div class="row"><b>입실</b><span>'+fmt(now)+'</span></div>'+
-      '<div class="row"><b>퇴실</b><span>'+fmt(end)+(walkKind==="rent"?" (4시간)":"")+'</span></div>';
+      '<div class="row"><b>퇴실</b><span>'+fmt(walkEnd(now))+(walkKind==="rent"?" (4시간)":"")+'</span></div>'+
+      '<div class="row"><b>요금</b><span>'+priceText(r)+'</span></div>';
     show("walkConfirm");
   }
   $("doWalkin").addEventListener("click", function(){
     if(busy||!walkRoom) return;
-    busy=true; logEvent("issue_start", (walkRoom.room_no||"")+"호 (현장 "+(walkKind==="stay"?"숙박":"대실")+")"); showIssuing();
-    rpc("kiosk_walkin",{p_room_no:walkRoom.room_no,p_kind:walkKind})
-      .then(function(rows){
-        var occ=rows&&rows[0]&&rows[0].occupancy_id; if(!occ) throw new Error("no_occ");
-        curRoom=walkRoom.room_no;
-        return rpc("kiosk_issue",{p_occ:occ});
-      })
-      .then(function(rows){ var cmd=rows&&rows[0]&&rows[0].command_id; if(!cmd) throw new Error("no_command"); return pollIssue(cmd); })
-      .then(function(res){ busy=false; if(res.ok) resultDone(curRoom); else resultFail(res.msg); })
-      .catch(function(e){ busy=false; resultFail(enqErr(e)); });
+    var g=begin(), room=walkRoom.room_no, kind=walkKind;
+    logEvent("issue_start", room+"호 (현장 "+kindText()+")"); showIssuing();
+    checkDispenser()
+      .then(live(g,function(){ return rpc("kiosk_walkin",{p_room_no:room,p_kind:kind}); }))
+      .then(live(g,function(rows){
+        var r=first(rows); if(!r||!r.occupancy_id) throw mkErr("no_occupancy");
+        curRoom=r.room_no||room; return issueCard(g, r.occupancy_id);
+      }))
+      .catch(flowFail("issue_fail", function(e){
+        return /^(room_busy|no_room|room_not_ready)$/.test(e.code)?[{t:"다른 객실 선택",pri:1,fn:function(){ startWalk(kind); }}]:null;
+      }));
   });
 
-  // ── 키 수거(카드 반납): 콘솔에서 ON일 때만 버튼 표시 ──
-  var WALK_ON=false;
-  function loadWalk(){ rpc("kiosk_walkin_on",{}).then(function(r){ WALK_ON=(r===true); }).catch(function(){ WALK_ON=false; }); }
-  loadWalk(); setInterval(loadWalk,60000);
-  function loadCfg(){ /* 체크아웃(카드 반납)은 항상 표시. 키 수거 여부는 콘솔 설정에서 관리. */ }
-  loadCfg(); setInterval(loadCfg,60000);
-  // 체크아웃: 전화 조회 화면을 체크아웃 모드로 재사용 → 조회 → 공실 처리(+키 수거 시 회수)
-  // 체크아웃: 기본은 카드 삽입 자동 인식(키 수거), 안 되면 예약번호 조회로
-  $("retBtn").addEventListener("click", function(){
-    if(busy) return; coMode=true; logEvent("checkout_typed_start","");
-    startTypedCheckout();
-  });
-  function startTypedCheckout(){
-    busy=false; resetAll(); coMode=true;
-    $("phoneLoc").textContent="체크아웃";
-    $("phoneLead").textContent="퇴실하실 분은 예약번호 4자리를 눌러 주세요";
-    speak("체크아웃하실 분은 예약번호 네 자리, 또는 휴대폰 번호 뒤 네 자리를 눌러 주세요.");
-    show("phone");
+  // ── 카드 회수(체크아웃) ──
+  // 발급기의 「카드 받기」 한 세션. 손님이 화면을 떠나도 발급기는 최대 1분쯤 카드를 기다리므로
+  // 세션은 화면과 따로 끝까지 확인한다(뒤편은 이 확인을 받아야 퇴실 처리를 한다).
+  var RETURN_MAX=100000, retSes=null;
+  function returnBusyUntil(){ return retSes&&!retSes.done?retSes.t0+80000:0; }
+  function openReturn(){
+    if(retSes&&!retSes.done) return Promise.resolve(retSes);
+    return rpc("kiosk_return_start",{}).then(function(rows){
+      var r=first(rows); if(!r||!r.command_id) throw mkErr("no_command");
+      var s={cmd:r.command_id,t0:Date.now(),done:false,doneAt:0,res:null,on:null};
+      retSes=s; pollReturn(s); return s;
+    });
   }
+  function pollReturn(s){
+    var lim=setTimeout(function(){ end({collected:false,reason:"wait_over"}); }, RETURN_MAX);
+    function end(res){
+      if(s.done) return; s.done=true; s.doneAt=Date.now(); s.res=res; clearTimeout(lim);
+      logEvent("return_result", (res.room_no?res.room_no+"호 ":"")+(res.reason||"")+(res.checked_out?" · 퇴실 처리":""));
+      var on=s.on; s.on=null;
+      if(on) return on(res);
+      // 안내 화면을 떠난 뒤에 카드를 넣은 경우: 다른 손님을 방해하지 않는 화면일 때만 결과를 보여 준다
+      if(res.collected&&!busy&&(current==="idle"||current==="menu"||(coMode&&/^(phone|pick|resv)$/.test(current)))) showReturn(res);
+    }
+    (function next(){
+      setTimeout(function(){
+        if(s.done) return;
+        rpc("kiosk_return_finish",{p_cmd:s.cmd},8000)
+          .then(function(r){ r=first(r); if(r&&r.state==="done") end(r); else next(); })
+          .catch(next);
+      },1000);
+    })();
+  }
+  // 회수 결과를 이 흐름에 잇는다
+  function onReturn(g, s, fn){
+    var f=function(res){ if(g!==gen) return; setBusy(false); fn(res); };
+    if(s.done) f(s.res); else s.on=f;
+  }
+
+  $("retBtn").addEventListener("click", function(){ if(!busy&&!entryBlocked()) cardCheckout(); });
   function cardCheckout(){
-    speak("체크아웃하실 분은 카드를 넣어 주세요.");
-    $("resultPanel").innerHTML='<div class="spin"></div><h2>카드를 넣어 주세요</h2><p>사용하신 카드를 투입구에 넣어 주세요.<br>자동으로 확인됩니다.</p><button class="bigbtn" id="coTyped" style="margin-top:18px">예약번호로 체크아웃</button>'; show("result");
-    var tb=$("coTyped"); if(tb) tb.addEventListener("click", startTypedCheckout);
-    rpc("kiosk_read_card",{})
-      .then(function(rows){ var cmd=rows&&rows[0]&&rows[0].command_id; if(!cmd) throw new Error("no_command"); return pollRead(cmd); })
-      .then(function(res){
-        var m=(res.out||"").match(/CARD_ROOM=([0-9A-Za-z]+)/); var room=m&&m[1];
-        if(!room || room==="?"){ busy=false; coCardFail(); return; }
-        curRoom=room; coByRoom(room);
-      })
-      .catch(function(e){ busy=false; if(/busy/.test(e&&e.message||"")){ resultFail("발급기가 사용 중입니다. 잠시 후 다시 눌러 주세요."); return; } coCardFail(); });
+    resetAll(); coMode=true; var g=begin();
+    logEvent("checkout_card_start","");
+    panel({icon:"spin",h:"체크아웃을 준비하고 있습니다",p:"잠시만 기다려 주세요."});
+    openReturn().then(live(g,function(s){
+      cardPrompt({p:"카드를 한 장만 천천히 넣고 잠시 기다려 주세요.",btns:[{t:"예약번호로 체크아웃",fn:function(){ typedCheckout(); }},{t:"처음으로",go:"idle"}]});
+      onReturn(g, s, showReturn);
+    })).catch(function(e){
+      if(e===STALE) return; setBusy(false);
+      logEvent("checkout_card_fail", e.code);
+      if(e.code==="busy") return typedCheckout("카드 투입구를 사용 중입니다. 예약번호로 체크아웃해 주세요.");
+      if(e.code==="dispenser_offline") return typedCheckout("카드 투입구를 점검 중입니다. 예약번호로 체크아웃해 주세요.");
+      resultFail(e, null);
+    });
   }
-  function coCardFail(){
-    $("resultPanel").innerHTML='<h2>카드를 인식하지 못했어요</h2><p>카드를 다시 넣어 주시거나,<br>예약번호로 체크아웃하세요.</p><button class="bigbtn pri" id="coRetry" style="margin-top:16px">카드 다시 넣기</button><button class="bigbtn" id="coTyped2" style="margin-top:10px">예약번호로 체크아웃</button>'; show("result");
-    var r=$("coRetry"); if(r) r.addEventListener("click", function(){ if(busy)return; busy=true; cardCheckout(); });
-    var t=$("coTyped2"); if(t) t.addEventListener("click", startTypedCheckout);
+  function typedCheckout(notice){ logEvent("checkout_typed_start",""); openPhone(true, notice); }
+  function cardPrompt(o){
+    speak("카드를 투입구에 넣어 주세요.");
+    panel({icon:"card",rm:o.rm,h:"카드를 투입구에 넣어 주세요",p:o.p,btns:o.btns});
+    prompting=true;
   }
-  function coByRoom(room){
-    $("resultPanel").innerHTML='<div class="spin"></div><h2>체크아웃 처리 중입니다</h2><p>'+room+'호 · 잠시만 기다려 주세요.</p>'; show("result");
-    rpc("kiosk_checkout_by_room",{p_room:room})
-      .then(function(rows){ var cmd=rows&&rows[0]&&rows[0].command_id;
-        if(cmd) return pollIssue(cmd).then(function(r){ return r.ok?"collected":"drop"; });
-        return "drop";
-      })
-      .then(function(st){ busy=false; logEvent("checkout_card_done",room+"호 "+st);
-        var line = '<p>사용하신 카드는 반납함에 넣어 주세요.</p>';
-        $("resultPanel").innerHTML='<h2>체크아웃 되었습니다</h2><p>'+room+'호 · 이용해 주셔서 감사합니다.</p>'+line; show("result");
-        setTimeout(function(){ if(current==="result"){ resetAll(); show("idle"); } }, 8000);
-      })
-      .catch(function(e){ busy=false; var m=(e&&e.message)||"";
-        if(/no_checked_in_in_room/.test(m)){ resultFail(room+"호에 체크인 중인 예약이 없습니다.\n이미 체크아웃되었거나 직원("+TEL+")에게 문의해 주세요."); return; }
-        resultFail(enqErr(e)); });
+  function showReturn(res){
+    var byNo={t:"예약번호로 체크아웃",fn:function(){ typedCheckout(); }}, home={t:"처음으로",go:"idle"}, staff={t:"직원 문의",go:"staff"};
+    if(res.collected){
+      logEvent("checkout_card_done",(res.room_no?res.room_no+"호 ":"")+(res.checked_out?"퇴실":"카드만 회수"));
+      speak(res.checked_out?"체크아웃 되었습니다. 이용해 주셔서 감사합니다.":"카드가 회수되었습니다. 감사합니다.");
+      if(res.checked_out) panel({icon:"ok",rm:res.room_no,h:"체크아웃 되었습니다",p:"카드가 회수되었습니다.\n이용해 주셔서 감사합니다."});
+      else panel({icon:"ok",h:"카드가 회수되었습니다",p:"감사합니다."});
+      homeIn(8000); return;
+    }
+    logEvent("checkout_card_fail", res.reason);
+    if(res.reason==="not_inserted"){
+      panel({icon:"bad",h:"카드가 들어오지 않았습니다",p:"카드를 다시 넣어 주시거나\n예약번호로 체크아웃해 주세요.",
+        btns:[byNo,{t:"카드 다시 넣기",pri:1,fn:function(){ if(!busy&&!entryBlocked()) cardCheckout(); }},home]});
+    }else if(res.reason==="unknown_card"||res.reason==="read_fail"){
+      panel({icon:"bad",h:"이 카드는 확인할 수 없어\n돌려 드렸습니다",p:"카드를 가져가신 뒤 예약번호로 체크아웃해 주세요.",
+        btns:[staff,{t:byNo.t,pri:1,fn:byNo.fn},home]});
+    }else{
+      panel({icon:"bad",h:"카드를 처리하지 못했습니다",p:(res.reason==="jam"||res.reason==="card_still_inside"?"카드가 기기 안에 걸렸을 수 있습니다.":"카드 투입구가 응답하지 않습니다.")+"\n직원에게 연락해 주세요.",
+        small:1,btns:[byNo,{t:"처음으로",pri:1,go:"idle"}]});
+    }
   }
+  // 예약번호 체크아웃: 퇴실 처리를 먼저 끝내고, 카드 회수는 덤으로 한다(회수가 안 돼도 체크아웃은 완료)
   function doCheckout(){
-    logEvent("checkout_start",(curRoom||"")+"호");
-    $("resultPanel").innerHTML='<div class="spin"></div><h2>카드를 투입구에 넣어 주세요</h2><p>'+(curRoom||"")+'호 체크아웃 중입니다 · 사용하신 카드는 반납함에 넣어 주세요.</p>'; show("result");
-    speak("체크아웃합니다. 사용하신 카드를 투입구에 넣어 주세요.");
-    rpc("kiosk_checkout",{p_occ:curOcc})
-      .then(function(rows){ var cmd=rows&&rows[0]&&rows[0].command_id;
-        if(cmd) return pollIssue(cmd).then(function(res){ return res.ok?"collected":"drop"; });
-        return "drop";
-      })
-      .then(function(st){ busy=false; logEvent("checkout_done",(curRoom||"")+"호 "+st);
-        var line = '<p>사용하신 카드는 반납함에 넣어 주세요.</p>';
-        $("resultPanel").innerHTML='<h2>체크아웃 되었습니다</h2><p>'+(curRoom||"")+'호 · 이용해 주셔서 감사합니다.</p>'+line; show("result");
-        setTimeout(function(){ if(current==="result"){ resetAll(); show("idle"); } }, 8000);
-      })
-      .catch(function(e){ busy=false; var m=(e&&e.message)||"";
-        if(/not_checked_in/.test(m)){ resultFail("체크인 중인 예약이 아닙니다.\n이미 체크아웃되었거나, 직원("+TEL+")에게 문의해 주세요."); return; }
-        resultFail(enqErr(e)); });
+    var g=begin(), t0=Date.now(), occ=curOcc, room=curRoom;
+    logEvent("checkout_start",(room||"")+"호");
+    panel({icon:"spin",h:"체크아웃 처리 중입니다",p:"잠시만 기다려 주세요."});
+    rpc("kiosk_checkout",{p_occ:occ}).then(live(g,function(rows){
+      var r=first(rows); if(r&&r.room_no) room=r.room_no;
+      logEvent("checkout_done",(room||"")+"호");
+      if(retSes&&retSes.done&&retSes.doneAt>=t0&&retSes.res.collected){ setBusy(false); return checkoutDone(room,true); }
+      return openReturn().then(live(g,function(s){
+        cardPrompt({rm:room,p:"체크아웃 되었습니다. 사용하신 카드를 넣어 주세요.",
+          btns:[{t:"카드 없이 마치기",fn:function(){ cancelFlow(); checkoutDone(room,false); }}]});
+        onReturn(g, s, function(res){ checkoutDone(room, !!res.collected); });
+      }),function(e){ // 회수를 시작하지 못해도 체크아웃은 끝났다
+        if(g!==gen) throw STALE;
+        logEvent("checkout_card_fail", e.code); setBusy(false); checkoutDone(room,false);
+      });
+    })).catch(flowFail("checkout_fail"));
+  }
+  function checkoutDone(room, collected){
+    speak("체크아웃 되었습니다. "+(collected?"":"카드는 반납함에 넣어 주세요. ")+"이용해 주셔서 감사합니다.");
+    panel({icon:"ok",rm:room,h:"체크아웃 되었습니다",p:(collected?"카드가 회수되었습니다.":"카드는 반납함에 넣어 주세요.")+"\n이용해 주셔서 감사합니다."});
+    homeIn(8000);
   }
 
-  // ── 오류별 안내 매핑 ──
-  var TEL="010-9806-0422";
-  function enqErr(e){
-    var m=(e&&e.message)||"";
-    if(/reservation_not_found/.test(m)) return "예약을 찾을 수 없거나 이미 퇴실된 예약입니다.\n직원("+TEL+")에게 문의해 주세요.";
-    if(/room_not_ready/.test(m)) return "객실을 준비하고 있습니다.\n직원("+TEL+")에게 전화 주시면 바로 안내해 드립니다.";
-    if(/issue_limit/.test(m)) return "이 예약으로는 오늘 카드를 더 발급할 수 없습니다.\n직원("+TEL+")에게 문의해 주세요.";
-    if(/no_room|invalid_room/.test(m))  return "선택한 객실을 사용할 수 없습니다. 직원("+TEL+")에게 문의해 주세요.";
-    if(/duplicate|already/i.test(m))     return "이미 발급이 진행 중입니다. 잠시 후 다시 시도해 주세요.";
-    if(/no_command/.test(m))             return "발급 요청을 보내지 못했습니다. 잠시 후 다시 시도하거나 직원("+TEL+")에게 문의해 주세요.";
-    return "연결이 불안정합니다. 잠시 후 다시 시도하거나 직원("+TEL+")에게 문의해 주세요.";
-  }
-  function codeMsg(code){
-    var c=String(code||"");
-    if(/no_card_fed/.test(c))         return "발급기에 넣을 카드가 없습니다.\n공카드가 떨어졌거나 걸렸을 수 있습니다 — 직원을 호출해 주세요.";
-    if(/no_device_response|port_open_failed/.test(c)) return "발급기가 응답하지 않습니다.\n직원("+TEL+")에게 문의해 주세요.";
-    if(/write_verify_mismatch/.test(c)) return "카드 기록 검증에 실패했습니다.\n다시 시도하거나 직원을 호출해 주세요.";
-    if(/issue_mismatch/.test(c))      return "카드 인식에 실패했습니다.\n카드를 빼고 다시 시도하거나 직원을 호출해 주세요.";
-    if(/op_fail|dispenser|jam/i.test(c)) return "발급기에서 카드를 처리하지 못했습니다.\n공카드가 없거나 걸렸을 수 있습니다 — 직원을 호출해 주세요.";
-    if(/expired|stale/i.test(c))      return "발급이 취소되었습니다. 다시 시도하거나 직원을 호출해 주세요.";
-    if(/bad_room|bad_kind/.test(c))   return "이 객실은 발급할 수 없습니다. 직원을 호출해 주세요.";
-    return "카드 발급에 실패했습니다. 직원("+TEL+")에게 문의해 주세요.";
-  }
-
-  // ── 발급 상태 폴링 ──
-  // 카드 읽기 결과 폴링 — 결과 문자열(CARD_ROOM 포함)을 돌려준다
-  function pollRead(cmd){
-    var t0=Date.now();
-    return new Promise(function(resolve){
-      (function poll(){
-        setTimeout(function(){
-          rpc("kiosk_issue_status",{p_cmd:cmd})
-            .then(function(rows){
-              var c=rows&&rows[0]; var st=c&&c.status;
-              var out=(c&&c.result&&(c.result.output||c.result.out))||"";
-              if(st==="confirmed"||st==="done"||st==="succeeded"||st==="failed"||st==="error"){ return resolve({out:String(out)}); }
-              if(Date.now()-t0>30000) return resolve({out:""});
-              poll();
-            })
-            .catch(function(){ if(Date.now()-t0>30000) return resolve({out:""}); poll(); });
-        }, 1500);
-      })();
+  // ── 결과 화면 ──
+  var SVG='viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
+  var ICON={
+    spin:'<div class="spin"></div>',
+    ok:'<svg class="mark" '+SVG+'<rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 10h18"/><path d="M8.5 15.5l2 2 4-4.5"/></svg>',
+    card:'<svg class="mark" '+SVG+'<rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 10h18"/></svg>',
+    bad:'<svg class="mark bad" '+SVG+'<circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>'
+  };
+  function br(s){ return esc(s).replace(/\n/g,"<br>"); }
+  // o: icon, rm(객실 번호), h(제목), p(본문), small(직원 연락처 줄), btns[{t,pri,go|fn}] — 단추는 한 줄에 둘씩
+  function panel(o){
+    var el=$("resultPanel"), row=null;
+    el.innerHTML=ICON[o.icon]+(o.rm?'<p class="rm">'+esc(o.rm)+'호</p>':'')+'<h2>'+br(o.h)+'</h2><p>'+br(o.p)+'</p>'+
+      (o.small?'<p class="small">'+(o.small===1?"직원 연락처":esc(o.small))+' · '+TEL+'</p>':'');
+    (o.btns||[]).forEach(function(b,i){
+      if(i%2===0){ row=document.createElement("div"); row.className="btnrow"; if(i) row.style.marginTop="12px"; el.appendChild(row); }
+      var t=document.createElement("button"); t.className="bigbtn"+(b.pri?" pri":""); t.textContent=b.t;
+      if(b.go) t.setAttribute("data-go",b.go); else t.addEventListener("click",b.fn);
+      row.appendChild(t);
     });
-  }
-  function pollIssue(cmd){
-    var t0=Date.now();
-    return new Promise(function(resolve){
-      (function poll(){
-        setTimeout(function(){
-          rpc("kiosk_issue_status",{p_cmd:cmd})
-            .then(function(rows){
-              var c=rows&&rows[0]; var st=c&&c.status;
-              if(st==="confirmed"||st==="done"||st==="succeeded") return resolve({ok:true});
-              if(st==="failed"||st==="error"||st==="expired") return resolve({ok:false,msg:codeMsg(c&&c.error_code)});
-              if(Date.now()-t0>45000) return resolve({ok:false,msg:"응답 지연 — 직원에게 문의해 주세요."});
-              poll();
-            })
-            .catch(function(){ if(Date.now()-t0>45000) return resolve({ok:false,msg:"연결 지연 — 직원에게 문의해 주세요."}); poll(); });
-        }, 1500);
-      })();
-    });
-  }
-
-  function showIssuing(){
-    $("resultPanel").innerHTML='<div class="spin"></div><h2>처리 중입니다</h2><p>잠시만 기다려 주세요.<br>카드를 발급하고 있습니다.</p>';
     show("result");
+  }
+  function showIssuing(){
+    panel({icon:"spin",h:"처리 중입니다",p:returnBusyUntil()>Date.now()
+      ?"발급기가 앞 작업을 마치면 카드가 나옵니다.\n1분 남짓 걸릴 수 있습니다."
+      :"잠시만 기다려 주세요.\n카드를 발급하고 있습니다."});
   }
   function resultDone(room){
     logEvent("issue_done", (room||"")+"호");
-    $("resultPanel").innerHTML =
-      '<svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 10h18"/><path d="M8.5 15.5l2 2 4-4.5"/></svg>'+
-      (room?'<p class="rm">'+room+'호</p>':'')+
-      '<h2>카드가 곧 나옵니다</h2>'+
-      '<p>아래 배출구에서 카드를 뽑아<br>객실 문에 대면 열립니다.</p>'+
-      '<p class="small">카드가 나오지 않으면 직원에게 연락해 주세요 · 010-9806-0422</p>';
-    show("result");
-    setTimeout(function(){ if(current==="result"){ resetAll(); show("idle"); } }, 18000);
+    speak((room?room+"호 ":"")+"카드가 나옵니다. 배출구에서 카드를 뽑아 "+(room?room+"호 ":"")+"객실 문에 대 주세요.");
+    panel({icon:"ok",rm:room,h:"카드가 곧 나옵니다",p:"아래 배출구에서 카드를 뽑아\n객실 문에 대면 열립니다.",small:"카드가 나오지 않으면 직원에게 연락해 주세요"});
+    homeIn(18000);
   }
-  function resultFail(msg){
-    logEvent("issue_fail", msg);
-    $("resultPanel").innerHTML =
-      '<svg class="mark bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>'+
-      '<h2>잠시 문제가 있었습니다</h2>'+
-      '<p>'+String(msg||"다시 시도하거나 직원에게 문의해 주세요.").replace(/\n/g,"<br>")+'</p>'+
-      '<p class="small">직원 연락처 · 010-9806-0422</p>'+
-      '<div class="btnrow" style="margin-top:22px"><button class="bigbtn pri" data-go="idle">처음으로</button></div>';
-    show("result");
+  // 기록에는 화면 문구가 아니라 원래 오류 코드를 남긴다
+  function resultFail(e, ev, btns){
+    if(ev!==null) logEvent(ev||"issue_fail", e.code);
+    var t=errText(e);
+    panel({icon:"bad",h:t[1]||"잠시 문제가 있었습니다",p:t[0],small:1,btns:(btns?[{t:"처음으로",go:"idle"}].concat(btns):[{t:"처음으로",pri:1,go:"idle"}])});
   }
 
-  drawTel();
+  drawTel(); drawNet();
 })();
 </script>
 </body>
