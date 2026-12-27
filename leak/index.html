@@ -164,7 +164,7 @@
 (function () {
   var F = JJFix, $ = function (id) { return document.getElementById(id); };
   var APT = null, PLAN = null, ROOMS = [], LAST = null, H = 2.3;
-  var SKIP = /피트|발코니|실외기/;
+  var SKIP = /피트|발코니|실외기|대피|세대 밖/;
   // 2026-11-16 사무소용(손해사정 사무소·관리사무소·시공 업체) — 주소 끝에 ?pro=1. 고객 안내(정액표·상담 신청)를 접고 산정서 머리에 사무소·사건 번호를 찍는다.
   var PRO = /[?&]pro=1/.test(location.search);
   if (PRO) {

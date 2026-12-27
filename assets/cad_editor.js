@@ -159,7 +159,7 @@
       var ux = (x2 - x1) / L, uy = (y2 - y1) / L, side = (w.cx != null && ((w.cx - (x1 + x2) / 2) * -uy + (w.cy - (y1 + y2) / 2) * ux) < 0) ? -1 : 1, pickd = null;
       // 2026-11-12 대표 지시 「방문은 무조건 들어가는 공간 안으로」: 문 양쪽 공간을 보고, 방·욕실·드레스룸·발코니 쪽으로 연다(거실·주방·복도 쪽이 아니라). 현관문은 집 밖으로 연다.
       var kAt = function (sd) { var mx = (x1 + x2) / 2 + -uy * sd * Math.max(L * 0.5, 6), my = (y1 + y2) / 2 + ux * sd * Math.max(L * 0.5, 6), k = null; sh.forEach(function (q) { if (q.t === 'room' && inPoly([mx, my], q.pts)) k = q.kind || kindOf(q.name); }); return k; };
-      var rk = function (k) { return k == null ? 0 : /^(방|욕실|드레스룸|발코니|실외기실|피트)$/.test(k) ? 2 : 1; }, kP = kAt(1), kM = kAt(-1), forced = 0;
+      var rk = function (k) { return k == null ? 0 : /^(방|욕실|드레스룸|발코니|실외기실|피트|알파룸|수납|다용도실|대피공간)$/.test(k) ? 2 : 1; }, kP = kAt(1), kM = kAt(-1), forced = 0;
       if ((kP == null && kM === '현관') || (kM == null && kP === '현관')) { pickd = [kP == null ? 1 : -1, 0]; forced = 2; }
       else if (rk(kP) !== rk(kM)) { side = rk(kP) > rk(kM) ? 1 : -1; forced = 1; }
       if (!pickd) [side].concat(forced ? [] : [-side]).some(function (sd) { return [0, 1].some(function (sw) { var hx = sw ? x2 : x1, hy = sw ? y2 : y1, tx = hx + -uy * sd * L * 0.9, ty = hy + ux * sd * L * 0.9; if (inRoom(tx, ty)) { pickd = [sd, sw]; return true; } return false; }); }); if (!pickd && forced === 1) pickd = [side, 0];
@@ -468,9 +468,9 @@
   //   자동으로 놓은 기호에는 au: '항목' 꼬리표가 붙고, 체크를 끄면 그 꼬리표의 기호만 지운다. 손으로 옮기거나 고쳐도 된다.
   var pick = {}, solo = '';
   function rk(r) { return r.kind || kindOf(r.name); }
-  function isDry(r) { return /^(방|거실|주방|드레스룸)$/.test(rk(r)); }
+  function isDry(r) { return /^(방|거실|주방|드레스룸|복도|알파룸)$/.test(rk(r)); }
   function isBath(r) { return rk(r) === '욕실'; }
-  function isBal(r) { return /^(발코니|실외기실)$/.test(rk(r)); }
+  function isBal(r) { return /^(발코니|실외기실|대피공간|다용도실)$/.test(rk(r)); }
   function rM2(r) { var mm = mmpp(); return mm ? pxArea(r.pts) * mm * mm / 1e6 : 0; }
   function ptsIn(r, n) {   // 방 안에 n 개를 고르게
     var xs = r.pts.map(function (p) { return p[0]; }), ys = r.pts.map(function (p) { return p[1]; }), x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys), bw = x1 - x0, bh = y1 - y0, out = [];
@@ -999,7 +999,7 @@
   function bgData() {
     var mm = mmpp(), rs = shapes.filter(function (q) { return q.t === 'room' && q.pts && q.pts.length >= 3; }).map(function (q) { var nm = String(q.name || '공간'), o = { name: nm, kind: kindOf(nm), pts: q.pts }, xs = q.pts.map(function (p) { return p[0]; }), ys = q.pts.map(function (p) { return p[1]; }), bw = Math.max.apply(null, xs) - Math.min.apply(null, xs), bh = Math.max.apply(null, ys) - Math.min.apply(null, ys), m = polyMeasure(q, mm);
       if (q.a0 && q.a0.area) { o.area = q.a0.area; o.w = q.a0.w; o.d = q.a0.d; } else if (m) { o.area = R2(m.area); o.w = Math.round(Math.sqrt(o.area * Math.max(bw, 1) / Math.max(bh, 1)) * 10) / 10; o.d = o.w ? Math.round(o.area / o.w * 10) / 10 : 0; } return o; });
-    var cnt = function (k) { return rs.filter(function (r) { return r.kind === k; }).length; }, sum = { 방: cnt('방'), 욕실: cnt('욕실'), 발코니: cnt('발코니') }; if (mm) sum.전용합 = Math.round(rs.filter(function (r) { return r.kind !== '발코니' && r.kind !== '실외기실'; }).reduce(function (s, r) { return s + (r.area || 0); }, 0) * 10) / 10;
+    var cnt = function (k) { return rs.filter(function (r) { return r.kind === k; }).length; }, sum = { 방: cnt('방'), 욕실: cnt('욕실'), 발코니: cnt('발코니') }; if (mm) sum.전용합 = Math.round(rs.filter(function (r) { return !/^(발코니|실외기실|대피공간|세대 밖)$/.test(r.kind); }).reduce(function (s, r) { return s + (r.area || 0); }, 0) * 10) / 10;
     var sc = shapes.filter(function (q) { return q.t === 'scale'; })[0], out = { rooms: rs, mmpp: mm, sum: sum, 척도: { 방식: sc ? (sc.by || '치수') : '없음' } };
     out.창 = hide['창·문'] ? [] : shapes.filter(function (q) { return q.t === 'win'; }).map(function (q) { return { x1: q.x1, y1: q.y1, x2: q.x2, y2: q.y2, 종류: String(q.name || '창').split(' ')[0], w_m: mm ? Math.round(Math.hypot(q.x2 - q.x1, q.y2 - q.y1) * mm / 10) / 100 : 0 }; });
     if (baseOk && base) { if (base.그림) out.그림 = base.그림; if (base.기구) out.기구 = base.기구; if (base.외곽) out.외곽 = base.외곽; if (base.치수줄) out.치수줄 = base.치수줄; }
