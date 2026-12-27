@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>도면에서 넓이 고르기</title>
+<link rel="stylesheet" href="plan.css">
+</head>
+<body>
+<main id="app" hidden>
+  <section id="s1">
+    <form id="ff" role="search">
+      <label for="q">아파트 이름이나 도로명 주소</label>
+      <div class="row"><input id="q" type="search" autocomplete="off" enterkeyhint="search" maxlength="60" placeholder="예: 청학로68번길 23"><button type="submit" class="main">찾기</button></div>
+    </form>
+    <p id="fm" class="note" role="status"></p>
+    <ul id="hits"></ul>
+  </section>
+
+  <section id="s2" hidden>
+    <div class="picked"><p><b id="an"></b><span id="aa"></span></p><button type="button" id="re1">단지 바꾸기</button></div>
+    <div id="tb"><h2 id="th" tabindex="-1">주택형을 고르세요</h2><ul id="types"></ul></div>
+    <div class="picked" id="tp" hidden><p><b id="tn"></b><span id="ta"></span></p><button type="button" id="re2">주택형 바꾸기</button></div>
+  </section>
+
+  <section id="s3" hidden>
+    <div id="left">
+      <p id="pend" class="pend" hidden><b>검수 전</b> 사람이 확인하기 전 도면입니다. 방 구성이 실제와 다를 수 있습니다.</p>
+      <h2 id="ph" tabindex="-1">깔 곳을 누르세요</h2>
+      <div class="row acts"><button type="button" id="all">마루 까는 곳 모두</button><button type="button" id="none">모두 풀기</button></div>
+      <div id="plan"><canvas id="cv" role="img"></canvas><div id="labs" aria-hidden="true"></div></div>
+    </div>
+    <div id="right">
+      <div id="sum" role="status" aria-live="polite" aria-atomic="true"><p><span>고른 넓이</span><b id="area"></b></p><p id="moneyp" hidden><span>자재비</span><b id="money"></b></p></div>
+      <p id="how" class="note"></p>
+      <p id="gn" class="note tight"></p>
+      <div id="goodsp" hidden><label for="goods">자재</label><select id="goods"></select></div>
+      <div id="list"></div>
+      <button type="button" id="done" class="main big"></button>
+      <p id="dm" class="note" role="status"></p>
+      <p class="note">넓이는 벽 안쪽 기준이며 현장 실측과 다를 수 있습니다.</p>
+    </div>
+  </section>
+</main>
+<p id="off" class="note" role="status">불러오는 중</p>
+<script src="plan.js"></script>
+</body>
+</html>
