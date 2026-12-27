@@ -21,13 +21,14 @@ PACK_OFF = .2                      # 묶음 할인. 월 결제 상품의 연간 
 CAD_ONE, LIGHT_ONE, EST_ONE, MTG_ONE = 30000, 50000, 50000, 100000     # 캐드 도면 · 조명 계산(열 때 적용) · 우리 단지 공사비 미리 계산 · 입주자대표회의 보고서 (원)
 MTG_SET, MTG_PACK = [(20, 150), (50, 300), (100, 500)], 70000          # 보고서 여러 곳(만 원) · 묶음 고객의 한 건(원)
 MONTH = {'입찰': 125000, '공사비': 62500, '시방': 62500}                 # 월 결제(원)
+MONTH_MIN = 3                                                          # 공사비 기준표·시방 규칙 묶음 월 결제의 최소 이용 개월(건당 이용과 같음)
 TRY, TRY_MIN, TRY_DAYS = .1, 10, 30                                    # 시범: 연 값의 몫 · 최소(만 원) · 본계약 때 빼 주는 기한(일)
 REG = [a.split()[0] for a, _ in WHOLE]
 line = lambda r: [round(v * r) for _, v in WHOLE]
 # 범위 자료: 부호 → (이름, 줄, 연/한 번, 상태, 쪽)
 AREA_GOODS = {
     '외벽': ('외벽 도장 자료', BIG, '연', W.NOW, 'data-works.html'), '승강기': ('승강기 교체 자료', BIG, '연', W.days(7), 'data-works.html#ev'),
-    '대장': ('단지 대장', SMALL, '한 번', W.NOW, 'data-building.html'), '옥상': ('옥상 방수·지하주차장 낙찰 목록', SMALL, '연', W.NOW, 'data-works.html#roof'),
+    '대장': ('단지 대장', SMALL, '한 번', W.days(5), 'data-building.html'), '옥상': ('옥상 방수·지하주차장 낙찰 목록', SMALL, '연', W.NOW, 'data-works.html#roof'),
     '점검': ('방수·배관 점검 순서표', SMALL, '연', W.days(5), 'data-fee.html#check'), '관리비': ('관리비 비교표', SMALL, '한 번', W.days(5), 'data-fee.html')}
 PACKS = [('도장·방수 업체용', ('외벽', '옥상', '점검', '대장'), ''), ('승강기 업체용', ('승강기', '대장'), '입찰 대장의 승강기 공종분'),
          ('위탁관리·입주자대표회의용', ('관리비', '점검', '대장'), f'보고서는 건당&nbsp;{MTG_PACK // 10000}만&nbsp;원')]
@@ -71,7 +72,7 @@ def rules():
 def state(table):
     """상품별로 지금 쓸 수 있는지. 상태가 바뀌면 여기만 고친다"""
     on, off, op = f'<b class="on">{W.ON}</b>', f'<span class="off">{W.SOON}</span>', W.OPEN
-    half = '방별 면적표 이용 가능<span class="cm">, </span><br><span class="off">좌표·도면 그림 준비 중</span>'
+    half = '방별 면적표 지금 제공<span class="cm">, </span><br><span class="off">좌표·도면 그림 준비 중</span>'
     return table(['상품', '상태', '이용료'], [
         ('<b>건당 이용</b>', op, f'월 {w1(BASE)}부터'), ('<b>범위 구독</b>', op, f'연 {won(WHOLE[0][1])}부터'), ('<b>구입형, 혼합형</b>', half, f'{won(WHOLE[0][1] * BUY)}부터'),
         ('<b>스케치업 배치 시안</b>', on, f'월 {w1(SKP[0][1])}부터'), ('<b>스케치업 원본 치수 반영</b>', off, '열 때 안내'),
@@ -100,7 +101,7 @@ def goods_blocks(table, h='h3', up=''):
         f'<{h}>범위로 고르는 자료</{h}>\n  ' + table(['자료 <small>만 원</small>', *REG], [row(k) for k in AREA_GOODS], 'num four', (1, 2, 3, 4))
         + f'\n  <p class="nt">평면 자료와 같은 네 범위입니다. 「연」은 최소 {MIN_MONTHS}개월이며 그동안 나온 갱신본이 들어 있습니다. 「한 번」은 기준일 판을 사시는 것이고, {MIN_MONTHS}개월 안에 갱신본이 나오면 1회 무상으로 드립니다.</p>\n  <p class="nt">연 이용 자료({yr})는 기한 없이 쓰는 구입형으로도 드립니다. 연 값의 {BUY}배를 한 번 내시고, 2년째부터 연 값의 {KEEP * 100:.0f}%를 더 내시면 추가·수정분을 이어 받는 혼합형이 됩니다.</p>',
         f'<{h}>달마다 내는 자료</{h}>\n  ' + table(['자료', '월', '연간 선결제'], [('공용부 입찰 대장 <small>전국, 달마다 갱신</small>', w1(MONTH['입찰']), won(year(MONTH['입찰']))), ('공정별 공사비 기준표 <small>반기 갱신</small>', w1(MONTH['공사비']), won(year(MONTH['공사비']))), ('시방 규칙 묶음 <small>반기 갱신</small>', w1(MONTH['시방']), won(year(MONTH['시방'])))], 'num price3', (1, 2))
-        + f'\n  <p class="nt">연간 선결제는 {YEAR_OFF * 100:.0f}% 할인한 값입니다.</p>',
+        + f'\n  <p class="nt">연간 선결제는 {YEAR_OFF * 100:.0f}% 할인한 값입니다. 공사비 기준표와 시방 규칙 묶음의 최소 이용 기간은 {MONTH_MIN}개월입니다.</p>',
         f'<{h}>낱개와 보고서</{h}>\n  ' + table(['상품', '이용료'], [('우리 단지 공사비 미리 계산 <small>단지 1곳</small>', won(EST_ONE / 10000)), ('입주자대표회의 보고서 <small>단지 1곳</small>', won(MTG_ONE / 10000)), *((f'입주자대표회의 보고서 <small>{a}곳</small>', won(v)) for a, v in MTG_SET),
             ('캐드 도면 <small>1개, 1회 무상 정정</small>', won(CAD_ONE / 10000)), ('조명 배치 계산 <small>주택형 1개, 준비 중</small>', f'{won(LIGHT_ONE / 10000)} <small>열 때 적용</small>')], 'num price2', (1,)) + '\n  <p class="nt">캐드 도면이 20개를 넘으면 따로 견적을 드립니다.</p>',
         f'<{h}>묶음</{h}>\n  ' + table(['묶음 <small>연, 만 원</small>', *REG], [(f'<b>{a}</b><small class="in">{", ".join(AREA_GOODS[k][0] for k in ks)}{". " + x if x else ""}</small>', *pack(ks)[:-1], g(pack(ks)[-1])) for a, ks, x in PACKS]

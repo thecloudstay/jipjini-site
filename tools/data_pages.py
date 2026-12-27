@@ -136,7 +136,7 @@ def price_rows():
     return tb(['상품', '받는 것', '요금', '상태'], [
         ('건당 이용', W.GET_USE, f'<b class="g">월 {w1(P.BASE)}</b><small>{P.FREE}건 포함. {P.FREE + 1}건부터 건당 {st[0][1]}원, {st[0][0] + 1:,}건부터 {st[1][1]}원, {st[1][0] + 1:,}건부터 {st[2][1]}원. 매월 선불이고 연간 선결제는 {P.YEAR_OFF * 100:.0f}% 할인</small>', W.OPEN),
         ('범위 구독', W.GET_SUB, f'<b class="g">연 {won(P.WHOLE[0][1])}부터</b><small>{sub} 원. 건수와 관계없이 같은 요금, 최소 {P.MIN_MONTHS}개월</small>', W.OPEN),
-        ('구입형', W.GET_BUY + '. 기준일 자료를 기한 없이 사용', f'<b class="g">연 이용료의 {P.BUY}배</b><small>한 번 냅니다. 그 뒤 추가·수정분은 들어 있지 않습니다</small>', '방별 면적표 이용 가능<small>좌표·도면 그림은 준비 중</small>'),
+        ('구입형', W.GET_BUY + '. 기준일 자료를 기한 없이 사용', f'<b class="g">연 이용료의 {P.BUY}배</b><small>한 번 냅니다. 그 뒤 추가·수정분은 들어 있지 않습니다</small>', '방별 면적표 지금 제공<small>좌표·도면 그림은 준비 중</small>'),
         ('혼합형', '구입형 파일과 해마다 추가·수정분', f'<b class="g">구입형 + 연 이용료의 {P.KEEP * 100:.0f}%</b><small>연 이용료의 {P.KEEP * 100:.0f}%는 2년째부터 냅니다</small>', '구입형과 같음'),
         ('<a href="/sketchup.html">스케치업 입체 파일</a>', '벽, 문과 창, 주방과 욕실 기구를 세운 입체 모형', f'<b class="g">월 {w1(P.SKP[0][1])}</b><small>월 {P.SKP[0][0]}개까지. 월 {P.SKP[1][0]}개까지는 {w1(P.SKP[1][1])}, 낱개는 1개 {won(P.SKP_ONE / 10000)}</small>', f'「배치 시안」 {W.ON}<small>「원본 치수 반영」 {W.SOON}</small>')])
 
@@ -316,7 +316,7 @@ def api():
 </section>
 <section>
   <h2>방식마다 받는 것</h2>
-  {tb(['방식', '받는 것', '상태'], [('건당 이용', W.GET_USE, W.OPEN), ('범위 구독', W.GET_SUB, W.OPEN), ('구입형, 혼합형', W.GET_BUY + ' 드립니다. 연동창구로 보내는 방별 물량은 준비 중입니다', '방별 면적표 이용 가능'), W.USAGE])}
+  {tb(['방식', '받는 것', '상태'], [('건당 이용', W.GET_USE, W.OPEN), ('범위 구독', W.GET_SUB, W.OPEN), ('구입형, 혼합형', W.GET_BUY + ' 드립니다. 연동창구로 보내는 방별 물량은 준비 중입니다', '방별 면적표 지금 제공'), W.USAGE])}
   <p class="nt">{W.ACC} {W.GRADE}</p>
 </section>
 <section id="price">
@@ -485,7 +485,7 @@ def check():
         s = open(os.path.join(ROOT, p), encoding='utf-8').read(); s = re.sub(r'base64,[^"]+', '', s)
         bad += [f'{p}: {v} 없음' for v in ([w1(P.BASE), w1(P.SKP[0][1]), w1(P.SKP[1][1])] if p[:4] in ('data', 'ir/i') and p not in ('data-api.html', 'data-faq.html') else []) if v not in s]
         bad += [f'{p}: 「{w}」' for w in ('월 30만 원', '55,000원', '치수 대조', '구독 전환', '500개까지', '24시간까지', '2,000개', '7,453', '35,641', '31,661', '47,981', '5% 안', '보통 하루 안', 'jipjini-ir.pdf', '반값') if w in s]
-        if p in ('data-api.html', 'sketchup.html') and '지금 제공' in s or re.search(r'(건당 이용|범위 구독|연동창구)\s*(은|는)?\s*지금 제공', re.sub('<[^>]+>', ' ', s)): bad.append(f'{p}: 연동창구에 「지금 제공」')     # 2026-12-27 단지·공사 자료에는 「지금 제공」 을 쓴다. 연동창구만 막는다
+        if re.search(r'(건당 이용|범위 구독|연동창구)\s*(은|는)?\s*지금 제공', re.sub('<[^>]+>', ' ', s)): bad.append(f'{p}: 연동창구에 「지금 제공」')     # 2026-12-27 단지·공사 자료에는 「지금 제공」 을 쓴다. 연동창구만 막는다
     if not W.WALL_ON and re.search(r'벽 넓이는 \d|<th>벽 ㎡', open(os.path.join(ROOT, 'data.html'), encoding='utf-8').read()): bad.append('data.html: 내려 두기로 한 벽 넓이 숫자')
     GD().check()
     if bad: sys.exit('자료 쪽에 고칠 말이 있음\n' + '\n'.join(bad))

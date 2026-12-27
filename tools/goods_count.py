@@ -2,13 +2,18 @@
 """새 상품군(단지·건물, 공용부 공사, 관리비·운영, 공사비·시방) 쪽에 쓸 수를 세어 data/catalog/goods.json 에 적는다 (2026-12-27).
    판매 파일은 저장소에 없다. 그 파일이 있는 곳에서 손으로 한 번 돌리고, 쪽은 goods.json 만 읽는다.
    goods.json 은 누구나 볼 수 있다 → 낙찰 금액은 앞 한 자리와 자릿수만, 단지 이름은 앞 두 글자만 남긴 글자로 바꿔 적는다. 응찰 업체·관리 업체 이름은 적지 않는다.
-   쓰는 법: python3 tools/goods_count.py --facade <외벽 판매본 폴더> --base <단지기본자료.csv> --rules <시방 규칙 rules.json> --docs <근거 문서 register.json> --plan <방별 면적표 견본.csv>"""
+   쓰는 법: python3 tools/goods_count.py --facade <외벽 판매본 폴더> --base <단지기본자료.csv> --rules <시방 규칙 rules.json> --docs <근거 문서 register.json> --plan <방별 면적표 견본.csv> --samples <견본 단지 번호 셋> --fee <관리비 견본 단지 번호>
+   견본 단지의 번호는 이 저장소에 적지 않는다. 구, 준공 연도, 세대수를 함께 적으면 한 곳으로 좁혀지므로 범위로만 적는다(2026-12-27 바깥 감사)"""
 import argparse, collections as C, csv, glob, gzip, json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A = os.path.join(ROOT, 'data', 'acb')
 rd = lambda f: list(csv.DictReader(open(f, encoding='utf-8-sig')))
 J = lambda *p: json.load(open(os.path.join(ROOT, 'data', *p), encoding='utf-8'))
 at = lambda L, p: sorted(L)[int(len(L) * p)]                                   # 아래에서 p 자리
 hide = lambda v: re.sub(r'\d', '■', f'{int(v):,}'.replace(f'{int(v):,}'[0], '\0', 1)).replace('\0', f'{int(v):,}'[0]) + '원'
+era = lambda y: f'{int(y) // 10 * 10}년대 ' + ('초' if int(y) % 10 < 5 else '말')                    # 준공 연도 → 2000년대 초
+band = lambda h: (lambda lo: f'{lo:,}~{lo + 200:,}세대')((int(h) - 100) // 200 * 200 + 100)     # 세대수 → 500~700세대
+empty = lambda v: str(v if v is not None else '').strip() in ('', '0', '0.0')                  # 빈칸 한 글자와 0 은 값이 아니다
+NOFIRM = ('자치', '자치관리', '없음', '관리소장', '입주자대표회의', 'shy', 'csk')                  # 관리 업체 칸에 적혔지만 업체 이름이 아닌 것
 two = lambda s: s.replace(' ', '')[:2] + '■■■'
 SIDO = {'서울특별시': '서울', '경기도': '경기', '인천광역시': '인천'}
 # 입찰 제목으로 나눈 종류. 위에서부터 먼저 맞는 것 하나
@@ -21,7 +26,7 @@ PICK = ('demo-03', 'plumb-02', 'elec-05', 'carp-02', 'wp-03', 'tile-02', 'paint-
 
 
 def main():
-    a = argparse.ArgumentParser(); [a.add_argument('--' + k, required=True) for k in ('facade', 'base', 'rules', 'docs', 'plan')]; a = a.parse_args(); F = lambda n: rd(os.path.join(a.facade, n + '.csv')); O = {'센_날': '2026-12-27'}
+    a = argparse.ArgumentParser(); [a.add_argument('--' + k, required=True) for k in ('facade', 'base', 'rules', 'docs', 'plan', 'samples', 'fee')]; a = a.parse_args(); F = lambda n: rd(os.path.join(a.facade, n + '.csv')); O = {'센_날': '2026-12-27'}
     # ── 외벽 ──
     U, D = F('물량표_단지별'), F('물량표_동별'); area = next(k for k in U[0] if k.startswith('주거동외벽겉넓이')); num = lambda v: float(v or 0)
     fit = [float(r[area]) for r in U if r['단가계산사용'] == '가능' and 450 <= num(r['세대수_세대']) <= 550]
@@ -35,10 +40,10 @@ def main():
         if m: dg[m[1]] = [int(m[2].replace(',', '')), int(m[3].replace(',', '')), float(m[4])]
     assert len(dg) == 5 and sum(v[1] for v in dg.values()) == len(U); O['외벽']['연대'] = [[k, *v] for k, v in dg.items()]
     O['견본단지'] = []
-    for code in ('A13785008', 'A42980007', 'A40530010'):
+    for z, code in enumerate(a.samples.split(',')):
         u = next(r for r in U if r['단지부호'] == code); ds = [r for r in D if r['단지부호'] == code and r['동구분'] == '주거동']; w = next(k for k in D[0] if k.startswith('외벽겉넓이')); o = next(k for k in D[0] if k.startswith('옥상자리')); dl = next(k for k in D[0] if k.startswith('둘레')); oo = next(k for k in U[0] if k.startswith('주거동옥상'))
-        O['견본단지'].append({'시도': u['시도'], '시군구': u['시군구'], '이름': two(u['단지이름']), '준공': u['준공연도'], '세대': int(num(u['세대수_세대'])), '동수': len(ds), '겉넓이': int(num(u[area])), '옥상': int(num(u[oo])),
-                             '동': [[r['동이름'].removesuffix('동') + '동', int(num(r['층수_층'])), num(r['높이_m']), num(r[dl]), int(num(r[w])), int(num(r[o]))] for r in sorted(ds, key=lambda r: r['동이름'])]})
+        hh = num(u['세대수_세대']); O['견본단지'].append({'시도': u['시도'], '준공': era(u['준공연도']), '세대': band(hh), '겉넓이_만': round(num(u[area]) / 1e4, 1), '세대당_십': round(num(u[area]) / hh / 10) * 10, **({} if z else {'동수': len(ds), '겉넓이': int(num(u[area])), '옥상': int(num(u[oo])),
+                             '동': [[r['동이름'].removesuffix('동') + '동', int(num(r['층수_층'])), num(r['높이_m']), num(r[dl]), int(num(r[w])), int(num(r[o]))] for r in sorted(ds, key=lambda r: r['동이름'])]})})
     # ── 받는 모습에 쓸 것: 폴더의 파일 이름과 크기, 방별 면적표 견본의 앞 줄(벽 넓이 칸은 싣지 않는다) ──
     FN = ('물량표_단지별.csv', '물량표_동별.csv', '외벽_단가표.csv', '외벽_묶음공고_금액참고.csv', '건별낙찰목록_외벽.csv', '설명.txt')
     WHAT = {'물량표_단지별.csv': f'{len(U):,}개 단지', '물량표_동별.csv': f'{len(D):,}개 동', '외벽_단가표.csv': '낙찰 참고 시세', '외벽_묶음공고_금액참고.csv': '여러 공사를 묶은 공고의 금액', '건별낙찰목록_외벽.csv': '낙찰 한 건이 한 줄', '설명.txt': '파일 내용, 계산식, 한계'}
@@ -60,9 +65,9 @@ def main():
     O['승강기'] = {'단지': len(J('acb', 'bid', 'out', 'ev_est.json')), '공고': ev['전체 승강기 교체 공고'], '낙찰': ev['낙찰'], '표본': ev['단가 계산된 건'], '대당_만': round(ev['대당 가운데값'] / 1e4), '유찰단지': len(ev['유찰 많은 단지']), '예측': len(ev['예측']),
                    '유찰줄': [[SIDO[bc[c]['시·도']], bc[c]['시·군·구'], two(n), k] for c, n, k in ev['유찰 많은 단지'] if c in bc and n][:5]}
     # ── 단지·건물 ──
-    un = J('acb', 'units.json'); has = lambda k: sum(v.get(k) not in (None, '', 0, '0') for v in un.values()); col = lambda k: sum(bool(r[k].strip()) for r in base)
-    O['단지'] = {'기본': len(base), '시설': len(un), '칸': [['난방 방식', has('heat')], ['관리 업체', has('mgr')], ['동수', has('dong')], ['주차 대수', has('park')], ['감시 카메라', has('cctv')], ['수전 용량', has('kw')], ['승강기 대수', has('ev')]],
-                 '기본칸': [['세대수', col('세대수')], ['사용승인일', col('사용승인일')], ['난방·관리 방식', min(col('난방 방식'), col('관리 방식'))], ['건축물대장 구조·층수', col('최고 층수')]]}
+    un = J('acb', 'units.json'); has = lambda k: sum(not empty(v.get(k)) and str(v.get(k)).strip() not in (NOFIRM if k == 'mgr' else ()) for c, v in un.items() if c in bc); col = lambda k: sum(not empty(r[k]) for r in base)
+    O['단지'] = {'기본': len(base), '시설': sum(c in bc for c in un), '세대채움': sum(empty(r['세대수']) and not empty(un.get(r['단지 번호'], {}).get('h')) for r in base), '칸': [['난방 방식', has('heat')], ['관리 업체', has('mgr')], ['동수', has('dong')], ['주차 대수', has('park')], ['감시 카메라', has('cctv')], ['수전 용량', has('kw')], ['승강기 대수', has('ev')]],
+                 '기본칸': [['세대수', col('세대수')], ['사용승인일', col('사용승인일')], ['난방·관리 방식', min(col('난방 방식'), col('관리 방식'))], ['건축물대장 결합', sum(r['동 정보 있음'] == '예' for r in base)]]}
     sp = os.path.join(ROOT, 'files', 'data-samples', '03-complex-base-sample.csv'); S = rd(sp); f0 = lambda v: v if v not in (None, '', 0, '0') else ''
     for r in S:
         v = un.get(r['단지 번호'], {}); r.update({'승강기 대수': f0(v.get('ev')), '주차 대수': f0(v.get('park')), '감시 카메라 대수': f0(v.get('cctv')), '수전 용량(kW)': f0(v.get('kw')), '관리 업체': '■■■' if v.get('mgr') else ''})
@@ -78,9 +83,9 @@ def main():
     # ── 관리비 ──
     X = [x for f in glob.glob(os.path.join(A, '*_*.json')) if os.path.basename(f)[:2] in ('서울', '경기', '인천') for x in json.load(open(f, encoding='utf-8'))]
     R = [max(L) / min(L) for L in ([q[5] for q in x['pl'] if q[5]] for x in X) if len(L) >= 10]
-    x = next(x for x in sorted(X, key=lambda x: x['c']) if 1994 <= x['y'] <= 2008 and 400 <= x['h'] <= 700 and 108 <= x['ix'] <= 114 and all(x['b'].values()) and all(x['pb'].values()))
+    x = next(x for x in X if x['c'] == a.fee)
     lk = J('acb', 'leak.json'); mt = J('acb', 'meta.json')
-    O['관리비'] = {'단지': len(X), '기준월': mt['기준월'], '벌어짐': round(at(R, .5), 1), '벌어짐_단지': len(R), '보고서_단지': len(J('acb', 'bidref.json')), '견본': {'이름': two(x['n']), '구': x['g'], '준공': x['y'], '세대': x['h'], '지수': [[k, round(v / x['pb'][k] * 100)] for k, v in x['b'].items()]}}
+    O['관리비'] = {'단지': len(X), '기준월': mt['기준월'], '벌어짐': round(at(R, .5), 1), '벌어짐_단지': len(R), '보고서_단지': len(J('acb', 'bidref.json')), '견본': {'시도': '서울', '준공': era(x['y']), '세대': band(x['h']), '지수': [[k, round(v / x['pb'][k] * 100)] for k, v in x['b'].items()]}}
     O['점검'] = {'단지': len(lk['단지']), '종류': [[{'roof': '옥상', 'wall': '외벽', 'pipe': '배관', 'park': '지하주차장', 'leak': '누수 보수'}[k], v['n'], v['q1'], v['med'], v['q3']] for k, v in lk['통계'].items()]}
     # ── 공사비·시방 ──
     tk = J('takeoff-map.json'); rp = J('repair-prices.json'); rl = json.load(open(a.rules, encoding='utf-8'))['rules']; dc = {d['id']: d for d in json.load(open(a.docs, encoding='utf-8'))['docs']}; TN = {'prep': '사전 준비', 'demo': '철거', 'plumb': '설비', 'elec': '전기', 'carp': '목공', 'masonry': '조적·미장', 'wp': '방수', 'tile': '타일', 'bath': '욕실', 'paint': '도장', 'film': '필름', 'paper': '도배', 'floor': '바닥', 'window': '창호', 'kitchen': '주방', 'finish': '마감'}
