@@ -55,7 +55,7 @@ section .f1,section.f1{padding-left:0;padding-right:0}
 .jt li span{margin-left:12px;color:var(--pencil)}
 .jt .no th,.jt .no td,.jt .no th b{color:var(--pencil)}
 /* 옆으로 넘기는 화면 */
-.slw{margin:32px 0 0}
+.slw{margin:32px 0 0}.slw.trn{margin:48px 0 0}
 .sld{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 24px)/2);gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
 .sld figure{margin:0;scroll-snap-align:start}
 .sld img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--rule);border-radius:4px}
@@ -554,7 +554,17 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
       <p class="qc">재고 정확도 75% → 90%<small>바코드 관리 도입</small></p>
     </article>
   </div>
-  <p class="src">각 업체 훈련 결과보고서(2025년)에서 옮겼습니다.</p>
+    <div class="slw trn">
+     <div class="sld" tabindex="0" role="region" aria-label="훈련 업체의 현장 사진, 옆으로 넘겨 보기">
+      <figure><img src="files/ph-101.jpg" alt="위생모를 쓴 직원이 컴퓨터 앞에 앉은 뒷모습" width="1000" height="750" loading="lazy"><figcaption><b>일공일오컴퍼니</b>컴퓨터로 자료 정리</figcaption></figure>
+      <figure><img src="files/ph-jw1.jpg" alt="붉은색 절곡기에 판이 놓여 있는 모습" width="1000" height="750" loading="lazy"><figcaption><b>진웅스틸</b>철판을 접는 절곡기</figcaption></figure>
+      <figure><img src="files/ph-jw2.jpg" alt="작업자들이 긴 철재를 다루는 모습" width="1000" height="750" loading="lazy"><figcaption><b>진웅스틸</b>긴 자재 다루기</figcaption></figure>
+      <figure><img src="files/ph-jw3.jpg" alt="가공 설비와 자재가 놓인 작업장" width="1000" height="750" loading="lazy"><figcaption><b>진웅스틸</b>작업장</figcaption></figure>
+      <figure><img src="files/ph-md.jpg" alt="작업자가 재단기 앞에서 판재를 다루는 뒷모습" width="1000" height="750" loading="lazy"><figcaption><b>모두건축자재</b>판재 재단</figcaption></figure>
+     </div>
+     <p class="slb"><button type="button" data-d="-1">이전 사진</button><button type="button" data-d="1">다음 사진</button></p>
+    </div>
+  <p class="src">수치와 사진은 각 업체 훈련 결과보고서(2025년)에서 옮겼습니다. 사진은 업체 동의를 받아 실었고, 얼굴은 흐리게 했습니다.</p>
 </section>
 
 <!-- ⑧ 묻고 답하기 -->
