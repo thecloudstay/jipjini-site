@@ -7,6 +7,7 @@
 import json, glob, os, sys, collections, statistics, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+KINDS = json.load(open(os.path.join(ROOT, 'tools', 'harness', 'room_kinds.json'), encoding='utf-8'))['종류']      # 종류마다: 합에 넣는지·마루를 까는지
 
 
 def main():
@@ -19,7 +20,7 @@ def main():
             except ValueError: A = 0
             c = collections.Counter(r.get('kind') for r in rs)
             B = A * float((p.get('척도') or {}).get('보정') or 1)      # 넓이 합과 견줄 값. 축척을 보정한 확장형은 방 합이 전용보다 그 배수만큼 큰 것이 맞다
-            inside = sum(r.get('area', 0) for r in rs if r.get('kind') not in ('발코니', '실외기실', '피트'))
+            inside = sum(r.get('area', 0) for r in rs if KINDS.get(r.get('kind'), {}).get('합', True))
             rows.append(dict(code=code, nm=t.get('이름'), A=A, B=B, c=c, score=t.get('점수') or 0,
                              gita=[r.get('area', 0) for r in rs if r.get('kind') == '기타']))
             rows[-1].update(liv=max([r.get('area', 0) for r in rs if r.get('kind') == '거실'] or [0]), kit=sum(r.get('area', 0) for r in rs if r.get('kind') == '주방'))
