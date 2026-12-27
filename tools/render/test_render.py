@@ -75,6 +75,9 @@ if skp:
     # 등급: 크기 근거가 전용면적 하나면 1986~2011년 준공만 배치 시안. 전용면적 기준은 입주 2000년까지 중심선, 그 뒤 안쪽
     import plan_wall; eq((plan_wall.basis(1999), plan_wall.basis(2000), plan_wall.basis(2001), plan_wall.basis(None)), ('중심선', '중심선', '안쪽', '안쪽'), '전용면적 기준')
     for y_, w_ in ((2005, '배치 시안'), (2018, '제공 불가'), (1980, '제공 불가'), (None, '제공 불가')): J2 = plan_read.finish(plan_read.read(b, '시험', '60', 40., [], y_)); eq(J2['판정']['판매 등급'], w_, f'전용면적만 있는 {y_}년 평면도'); eq({o['폭'] for o in J2['개구부'] if o['종류'] == '욕실문'} <= {800, 750, 700}, True, '욕실문 표준 폭')
+    # 집 밖 턱: 발코니 창 밖에 흰 칸을 두른 그림은 칸을 만들지 않고 창으로. 같은 자리가 회색이면 집 안 수납 칸 그대로
+    for col_, led_ in ((255, True), (228, False)):
+        b2 = b.copy(); cv2.rectangle(b2, (290, 478), (610, 510), K, -1); cv2.rectangle(b2, (298, 480), (602, 502), (col_,)*3, -1); P2 = plan_read.finish(plan_read.read(b2, '시험', '60', None, TX)); eq((any(z['용도'].startswith('난간') for z in P2['칸']), sum(o['종류'] == '창' and '바깥' in o['잇는곳'] for o in P2['개구부'])), (led_, int(led_)), f'발코니 밖 칸(바탕 {col_})')
     # 고객이 잰 길이 하나로 축척: 모형에서 같은 자리를 재면 넣은 값과 같고, 크기 근거가 없던 그림이 배치 시안이 됨. 터무니없는 값은 막음
     Q = plan_read.finish(plan_read.read(b, '시험', '60', 40., [], 2018)); w0 = plan_read.inner(Q, '거실', '폭')[0]; J2 = plan_read.finish(plan_read.read(b, '시험', '60', 40., [], 2018), None, ('거실', '폭', round(w0*1.05))); assert abs(J2['실측']['모형에서_잰값']-w0*1.05) < 8 and J2['판정']['판매 등급'] == '배치 시안', (J2['실측'], J2['판정'])
     J2 = plan_read.finish(plan_read.read(b, '시험', '60', 40., [], 2018), None, ('거실', '폭', round(w0*1.6))); assert J2['판정']['판매 등급'] == '제공 불가' and any('다시 재야' in x for x in J2['판정']['탈락']), J2['판정']

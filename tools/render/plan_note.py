@@ -9,6 +9,7 @@ AXIS = {'가로': '가로 방향', '세로': '세로 방향'}
 def head(P):
     """첫머리. 이 장에서 실제로 맞는 말만 씀"""
     g, b, z = P['판정'].get('판매 등급', ''), basis(P), str(P['축척']['쓴근거'])
+    if g == '사람이 볼 것': return ['아직 내보내지 않는 파일입니다. 전용면적과 크게 달라 사람이 확인해야 합니다.']
     if g not in HEAD_ACC: return ['내보내지 않는 파일입니다. 아래 까닭으로 원본과 다르거나 크기를 믿을 수 없습니다.']
     if b == 'num': t = '숫자가 적힌 벽 사이는 원본 숫자에 맞췄고, 나머지는 그림의 비율대로입니다.' if g == '원본 치수 반영' else '집 전체 크기는 원본 숫자에 맞춰 대체로 5% 안이지만, 벽 하나하나는 10% 넘게 다를 수 있습니다.'
     elif b == 'meas': t = '고객이 잰 길이 하나로 크기를 맞췄습니다. 그 길이가 틀리면 집 전체가 같은 비율로 틀립니다.'
@@ -63,13 +64,13 @@ def cautions(P):
     seen = []; [seen.append(z) for z in map(plain, out) if z not in seen]; return seen
 def notice(P):
     q, J, w = P['검사'], P['판정'], P['벽두께']; g = J.get('판매 등급', ''); h = P.get('높이') or {'천장': 2300}; b = basis(P); dm, cp, con, no = compare(P); ok = sum(abs(d['오차mm']) <= 50 for d in cp); S = plan_wall.STD['판매등급']; ex = q.get('전용대비%'); N = P.get('치수숫자') or {}
-    T = [*head(P), '', f"{P['단지']} {P['평형']}형", f"구분: {g}", *([S[g]['뜻'], DIFF] if g in HEAD_ACC else []), '']
+    T = [*head(P), '', f"{P['단지']} {P['평형']}형", f"구분: {g}", *([S[g]['뜻'], *([DIFF] if len(S['열린_등급']) > 1 else [])] if g in HEAD_ACC else []), '']
     why = [plain(re.sub(r'\((안쪽|중심선) 기준\)', '', x)) for x in J['탈락']]
-    if g not in HEAD_ACC: return [t for t in [*T, '제공하지 않는 까닭', *['  '+x for x in why], ''] if t is not None]
+    if g not in HEAD_ACC: return [t for t in [*T, '확인할 것' if g == '사람이 볼 것' else '제공하지 않는 까닭', *['  '+x for x in why or [f"집 안 넓이가 전용면적과 {P['검사']['전용대비%']:+}% 다름. 다른 주택형의 그림이 아닌지, 발코니를 튼 집인지 볼 것"]], ''] if t is not None]
     T += ['1. 크기를 어떻게 잡았나']
     if b == 'num':
         T += [f"평면도에 적힌 치수 숫자로 잡았습니다. 원본에 보이는 숫자 {N.get('원본에_보임', len(dm))}개 가운데 {N.get('씀', len(dm))}개를 읽었고, 그중 모형의 벽 사이와 견줄 수 있는 {len(cp)+len(con)}개에서 {ok}개가 50㎜ 안입니다."+(f' {len(con)}개는 원본의 두 치수선이 서로 다른 숫자를 적고 있어 맞출 수 없었습니다.' if con else '')]
-        if g == '배치 시안': T += ['숫자를 읽었지만 벽 사이와 맞지 않는 곳이 있어 「원본 치수 반영」으로 치지 않았습니다. 다른 곳은 아래 「조심할 곳」에 적었습니다.']
+        if g == '배치 시안' and not J.get('원본 치수 반영 조건'): T += ['숫자를 읽었지만 벽 사이와 맞지 않는 곳이 있습니다. 다른 곳은 아래 「조심할 곳」에 적었습니다.']
         if ex is not None and abs(ex) <= 5: T += [f"전용면적 {P['전용']}㎡와는 {ex:+}% 차이입니다."]
     elif b == 'meas': T += [f"고객이 잰 길이 하나로 집 전체 크기를 맞췄습니다: {P['축척']['쓴근거'][4:-1]}㎜. 잰 자리가 아닌 벽은 이만큼 정확하지 않습니다."]
     else:
@@ -90,7 +91,9 @@ def notice(P):
     U = {}
     for z in P['칸']:
         if z['갈래'] in ('딸린칸', '막힌칸') or z['갈래'] == '세대안' and re.search('미확인|추정', z['용도']): U.setdefault(plain(z['용도']), []).append(f"{z['넓이']}㎡")
+    if any(z['갈래'] in ('세대안', '딸린칸', '막힌칸') for z in P['칸']): T += ['※ 발코니에 딸린 칸, 수납 칸, 설비 칸은 원본 그림의 색과 무늬로 미루어 넣은 것입니다. 쓰임과 문은 현장에서 확인하십시오.', '']
     if U: T += [('7' if q['창없는방'] else '6')+'. 쓰임을 알 수 없는 칸과 설비 칸', *[f"  {k}: {', '.join(v)}" for k, v in U.items()], '']
+    T += ['잘못된 모형을 받으셨을 때', '  방이나 발코니가 빠지거나 합쳐짐, 집 밖 자리가 집 안으로 들어옴, 문과 창이 뒤바뀜처럼 크게 틀린 곳이 있으면 다시 만들어 드리거나 받은 값을 돌려드립니다.', '']
     return [t for i, t in enumerate(T) if t or i and T[i-1]]
 WALL = {'외벽': '바깥 벽', '경계벽': '옆집·복도 쪽 벽', '발코니바깥벽': '발코니 바깥 벽', '욕실벽': '욕실 벽', '안벽': '집 안 벽', '가벽': '얇은 칸막이벽'}
 HEAD_ACC = {k: plan_wall.STD['판매등급'][k]['길이'] for k in ('원본 치수 반영', '배치 시안')}

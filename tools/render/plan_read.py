@@ -870,7 +870,15 @@ def finish_(R, tk):
         else: use = '현관문 바깥(전실·복도)' if front and i in [p[0] for p in front['옆']] else '계단실·승강기·복도'
         if green[m].mean() > .5: kind, use = '세대밖', '화단'
         cells.append({'곳': i, '갈래': kind, '용도': use, 'px': a})
-    kd = {z['곳']: z for z in cells}
+    LEDGE, VAGUE = set(), []; G9 = plan_wall.STD['판매등급']['집밖_턱']
+    for z in cells:      # 집 밖 턱(난간·화단 자리, 빈 곳): 드나드는 길이 창 띠 하나뿐이고, 문 부채꼴이 없고, 바탕이 희거나 가위표가 있고, 둘레가 집 밖에 닿은 칸은 칸이 아니라 창 바깥
+        i = z['곳']; tt = [o for o in ops if i in (o['옆'][0][0], o['옆'][1][0])]
+        if z['갈래'] != '세대안' or len(tt) != 1 or tt[0]['호'] or tt[0].get('접이문') or tt[0].get('버린호') or any(at(sl, x, y) == i for _, x, y in names): continue
+        m = sl == i; w_, g_ = (c[m] == 8).mean(), (c[m] == 7).mean(); d_ = (cv2.dilate(m.astype(np.uint8), el(int(th*2+3))) > 0) & ~m & ~block; e_ = np.isin(sl[d_], list(outer)).mean() if d_.any() else 1.
+        if not (w_ >= G9['흰_바탕'] and g_ < .1 or crossed(i)) or e_ < G9['못_가름']: continue
+        if e_ < G9['집밖에_닿음']: VAGUE.append(f"{z['용도']} {A(m.sum()):.1f}㎡"); continue
+        z.update({'갈래': '세대밖', '용도': '난간·화단 자리(집 밖)'}); LEDGE.add(i); seen.discard(i); tt[0].pop('칸문', None)
+    kd = {z['곳']: z for z in cells if z['곳'] not in LEDGE}
     for o in ops:
         for p, u in (o['옆'], o['옆'][::-1]):
             if p[0] in kd and kd[p[0]]['갈래'] in ('막힌칸', '딸린칸') and u[0] in kd and kd[u[0]]['갈래'] == '세대밖' and '가위표' not in kd[p[0]]['용도']: kd[p[0]].update({'갈래': '세대밖', '용도': '전실·복도에 딸린 칸'})
@@ -917,7 +925,7 @@ def finish_(R, tk):
         if i is None: return '바깥'
         co = {inn[k] for k in ids if sp[k] == i}
         if co: return '발코니' if co == {'발코니'} else '욕실' if co == {'욕실'} else '방'
-        z = kc_.get(i); return '공용' if z is None or z['갈래'] == '세대밖' and z['용도'] != '화단' else '바깥' if z['갈래'] == '세대밖' else '칸'
+        z = kc_.get(i); return '공용' if z is None or z['갈래'] == '세대밖' and z['용도'] != '화단' and i not in LEDGE else '바깥' if z['갈래'] == '세대밖' else '칸'
     kd_ = [kind_(i) for i in of_]; FAC = []
     for o in ops:      # 바깥으로 난 창과 현관문이 있는 벽 줄. 같은 줄의 벽은 같은 종류로 봄
         so_ = [p_[0] for p_ in o['옆']]
@@ -945,7 +953,7 @@ def finish_(R, tk):
         if dz: D = dz[1]-dz[0]; m0, m1 = (m0, sum(dz)/2) if hz else (sum(dz)/2, m1)
         L2, D2 = r10(L), max(30, r10(D))
         if L2 < 250: un.append(f'{L2}밀리 틈(문·창 여부)'); continue
-        g = [m0-L2/2, m1-D2/2, m0+L2/2, m1+D2/2] if hz else [m0-D2/2, m1-L2/2, m0+D2/2, m1+L2/2]; nm = [rooms[k-1].get('이름') if k else None for k in r]; ck = [next((z['용도'] for z in cells if z['곳'] == a), '바깥') for a in s]; nm = [a or b for a, b in zip(nm, ck)]; kin = [inn.get(k) for k in r]
+        g = [m0-L2/2, m1-D2/2, m0+L2/2, m1+D2/2] if hz else [m0-D2/2, m1-L2/2, m0+D2/2, m1+L2/2]; nm = [rooms[k-1].get('이름') if k else None for k in r]; ck = [next((z['용도'] for z in cells if z['곳'] == a and a not in LEDGE), '바깥') for a in s]; nm = [a or b for a, b in zip(nm, ck)]; kin = [inn.get(k) for k in r]
         # 화면 위쪽(또는 왼쪽)이 옆[0]. 안쪽 = 현관문은 집 안, 창은 방 쪽, 그 밖은 문이 열려 들어가는 쪽
         inside = 0 if r[0] and not r[1] else 1 if r[1] and not r[0] else (0 if kin[1] == '발코니' else 1 if kin[0] == '발코니' else None); hinge = swing = None
         if o['호']:
@@ -1363,6 +1371,7 @@ def finish_(R, tk):
     for a_, f in enumerate(bt_):
         for k in bt_[:a_]:
             if k['방'] == f['방'] and k['종류'] != f['종류'] and box(*k['자리']).intersection(box(*f['자리'])).area > 5000: SC.append(f"{f['방']} {k['종류']}와 {f['종류']}가 겹침(표준 크기를 넣을 자리가 모자람)")
+    if VAGUE: SF.append('집 안 칸인지 집 밖 턱인지 가르지 못한 자리: '+', '.join(VAGUE))
     if NODOOR: SF.append('드나드는 문이 없는 방: '+', '.join(NODOOR))
     SN = ['원본에 창이 그려져 있지 않은 방: '+', '.join(NOWIN)] if NOWIN else []
     big_c = [f"{z['용도']} {z['넓이']}㎡" for z in CE if z['갈래'] in ('딸린칸', '막힌칸') and z['넓이'] >= .5 and '가위표' not in z['용도']]
@@ -1433,7 +1442,10 @@ def finish_(R, tk):
     SF[:] = list(dict.fromkeys(SF)); SC[:] = list(dict.fromkeys(SC)); dimF, dimC = list(V_['탈락']), list(V_['주의'])
     g1 = '탈락' if SF else '주의' if SC else '통과'; g2 = {1: '원본 치수 반영', 2: '배치 시안', 3: '제공 불가'}[rank_]; dimF, dimC = [z for z in dimF if z not in D2_]+D2_, dimC+[z for z in D1 if z not in D2_]
     V_['탈락'][:] = SF+dimF; V_['주의'][:] = SC+dimC
-    R['판정'] = {'결과': '탈락' if SF else '형태 참고용(크기 근거 부족)' if g2 == '제공 불가' else '주의' if V_['주의'] else '통과', '판매 등급': '제공 불가' if SF or rank_ == 3 else {1: '원본 치수 반영', 2: '배치 시안'}[rank_], '구조 등급': g1, '치수 등급': g2, '납품 구조': {'통과': '구조 확인', '주의': '구조 주의', '탈락': '자동 변환 대상 아님'}[g1], '납품 치수': {1: '원본 치수 반영', 2: '배치 시안', 3: '제공 불가'}[rank_], '참고': SN, '구조 탈락 사유': SF, '치수 탈락 사유': D2_, '원본 치수 반영이 아닌 까닭': D1, '공통 미확인': ['문 폭', '문·창·천장 높이', '벽 두께', '기구 크기'], **V_}
+    far_ = exp_ is not None and abs(exp_) > plan_wall.STD['판매등급']['사람이_볼_전용차이%']; only_ = all('세대 안 넓이가 전용면적과' in z for z in D2_)
+    GR = '사람이 볼 것' if far_ and not SF and only_ else '제공 불가' if SF or rank_ == 3 else {1: '원본 치수 반영', 2: '배치 시안'}[rank_]
+    if GR == '원본 치수 반영' and GR not in plan_wall.STD['판매등급']['열린_등급']: GR = '배치 시안'      # 아직 열지 않은 등급: 조건을 채워도 배치 시안으로만 냄
+    R['판정'] = {'결과': '탈락' if SF else '형태 참고용(크기 근거 부족)' if g2 == '제공 불가' else '주의' if V_['주의'] else '통과', '판매 등급': GR, '원본 치수 반영 조건': rank_ == 1 and not SF, '구조 등급': g1, '치수 등급': g2, '납품 구조': {'통과': '구조 확인', '주의': '구조 주의', '탈락': '자동 변환 대상 아님'}[g1], '납품 치수': {1: '원본 치수 반영', 2: '배치 시안', 3: '제공 불가'}[rank_], '참고': SN, '구조 탈락 사유': SF, '치수 탈락 사유': D2_, '원본 치수 반영이 아닌 까닭': D1, '공통 미확인': ['문 폭', '문·창·천장 높이', '벽 두께', '기구 크기'], **V_}
     R['검사'] = {'방수': len(out), '세대안_바닥_㎡': round(dry_.area/1e6, 2), '세대안_벽포함_㎡': round(exb, 2), '전용대비%': pc(exb), '전용기준': bs_, '전용대비%_안목': pc(ex), '전용대비%_중심선': pc(exc), '거실주방_합': SUMT, '표기_기준': '벽 중심선' if lb else '표기 없음', '방별': EV, '방별오차%': {k_: e['오차%'] for k_, e in EV.items()}, '치수대조': dm, '치수_잰개수': [len(dv), len(dm)], '치수_가장큰오차mm': max(dv, default=None), '치수_가운데오차mm': float(np.median(dv)) if dv else None, '빼고잰_가운데오차mm': float(np.median(hv)) if hv else None, '빼고잰_가장큰오차mm': max(hv, default=None), '못읽은치수': lost_, '문폭_읽은값과_적용값': badw, '창없는방': NOWIN, '문없는방': NODOOR, '개구부': {k: sum(1 for o in OPS if o['종류'] == k) for k in sorted({o['종류'] for o in OPS})}}
     for r in out: r.pop('_g')
     kn = lambda f, n_, o_, sg: [[a, round(float(sg*(f(a)-o_)), 1)] for a in range(0, n_+1, 4)]; R['_변환'] = {'x': kn(fx_, X+4, ox, 1), 'y': kn(fy_, H+4, oy, -1), 'mm': mm}; R['미확인'] = list(dict.fromkeys(un)); R['없음'] = list(dict.fromkeys(no)); return R
