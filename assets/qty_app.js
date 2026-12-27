@@ -22,20 +22,21 @@
     var q = $('q').value.trim(), say = $('qSay');
     if (q.replace(/\s/g, '').length < 2) { $('hit').innerHTML = ''; say.textContent = '두 글자 이상 쓰면 찾아 드립니다.'; return; }
     say.textContent = '찾는 중입니다…';
-    loadIndex().then(function (rows) {
+    Promise.all([loadIndex(), root.JJSearch.needTypes(q, '')]).then(function (a) {
       if ($('q').value.trim() !== q) return;
-      var hit = root.JJSearch ? root.JJSearch.rank(q, rows, function (r) { return { n: r.n, g: r.g, d: r.d }; }, 8) : rows.filter(function (r) { return r.n.indexOf(q) > -1; }).slice(0, 8);
+      var hit = root.JJSearch.find(q, a[0], function (r) { return { n: r.n, g: r.g, d: r.d, h: r.h }; }, function (r) { return r.c; }, a[1], 8);
       say.textContent = hit.length ? '단지를 누르면 평형이 나옵니다.' : '찾지 못했습니다. 동 이름을 붙이거나 아래에 평면도 그림을 올려 주세요.';
-      $('hit').innerHTML = hit.map(function (r, i) { return '<li><button type="button" data-i="' + i + '">' + esc(r.n) + '<small>' + esc((r.g || '') + ' ' + (r.d || '') + (r.y ? ' · ' + r.y + '년 준공' : '') + (r.h ? ' · ' + r.h + '세대' : '')) + '</small></button></li>'; }).join('');
-      $('hit').onclick = function (e) { var b = e.target.closest('button[data-i]'); if (b) openApt(hit[+b.getAttribute('data-i')]); };
+      $('hit').innerHTML = hit.map(function (h, i) { var r = h.r; return '<li><button type="button" data-i="' + i + '">' + esc(r.n) + (h.t ? ' ' + esc(h.t.이름) + '<small>' + esc(root.JJUnit.sub(h.t)) + '</small>' : '') + '<small>' + esc((r.g || '') + ' ' + (r.d || '') + (r.y ? ' · ' + r.y + '년 준공' : '') + (r.h ? ' · ' + r.h + '세대' : '')) + '</small></button></li>'; }).join('');
+      $('hit').onclick = function (e) { var b = e.target.closest('button[data-i]'); if (b) { var h = hit[+b.getAttribute('data-i')]; openApt(h.r, h.t && h.t.이름); } };
     }, function () { say.textContent = '단지 목록을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'; });
   }
-  function openApt(r) {
+  function openApt(r, want) {
     $('sz').innerHTML = '<span class="small">평형을 불러오는 중입니다…</span>';
     root.fetch('data/plans/' + r.c + '.json').then(function (x) { if (!x.ok) throw 0; return x.json(); }).then(function (j) {
       if (!j || !j.평형 || !j.평형.length) throw 0;
-      $('sz').innerHTML = '<p class="small" style="width:100%;margin:0">' + esc(j.단지 || r.n) + ' — 우리 집 평형을 누르세요.</p>' + j.평형.map(function (t, i) { return '<button type="button" class="btn" data-i="' + i + '">' + esc(t.이름) + (t.전용 ? ' · ' + esc(t.전용) + '㎡' : '') + '</button>'; }).join('');
-      $('sz').onclick = function (e) { var b = e.target.closest('button[data-i]'); if (!b) return; var t = j.평형[+b.getAttribute('data-i')]; if (!t || !t.plan) return; ev('qty_apt_open'); start(t.plan, (j.단지 || r.n) + ' ' + t.이름, r.c, t.등급); };
+      $('sz').innerHTML = '<p class="small" style="width:100%;margin:0">' + esc(j.단지 || r.n) + ' — 우리 집 평형을 누르세요.</p>' + j.평형.map(function (t, i) { return '<button type="button" class="btn" data-i="' + i + '">' + '<b>' + esc(t.이름) + '</b>' + root.JJUnit.html(t) + '</button>'; }).join('');
+      $('sz').onclick = function (e) { var b = e.target.closest('button[data-i]'); if (!b) return; var t = j.평형[+b.getAttribute('data-i')]; if (!t || !t.plan) return; ev('qty_apt_open'); start(t.plan, (j.단지 || r.n) + ' ' + root.JJUnit.label(t), r.c, t.등급); };
+      if (want) j.평형.some(function (t, i) { if (String(t.이름) === want) { $('sz').querySelector('button[data-i="' + i + '"]').click(); return true; } });   // 「헬리오시티 84」 처럼 주택형까지 고른 경우
     }).catch(function () { $('sz').innerHTML = '<span class="small">이 단지는 아직 평면이 없습니다. 오른쪽에 평면도 그림을 올려 주세요.</span>'; });
   }
 
@@ -68,7 +69,7 @@
   function start(plan, name, apt, grade) {
     S.grade = grade || ''; S.plan = plan; S.name = name; S.apt = apt; S.proc = ''; S.row = -1;
     $('credit').hidden = !apt; $('pick').style.display = 'none'; $('work').classList.add('on'); $('nm').textContent = name;
-    $('cadGo').href = apt ? 'cad.html?apt=' + encodeURIComponent(apt) + '&n=' + encodeURIComponent(name.replace(/\s+\S+$/, '')) : 'cad.html';
+    $('cadGo').href = apt ? 'cad.html?apt=' + encodeURIComponent(apt) + '&n=' + encodeURIComponent(name.replace(/\s+\S+(?: · 전용.*)?$/, '')) : 'cad.html';
     compute(); draw(); try { root.scrollTo(0, 0); } catch (e) {}
   }
   function compute() {

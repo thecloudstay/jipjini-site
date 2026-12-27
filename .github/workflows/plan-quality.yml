@@ -25,7 +25,7 @@ jobs:
         run: |
           git config user.name "jipjini-bot"
           git config user.email "thecloudstay@gmail.com"
-          git add data/plans/quality.json data/plans/open.json
+          git add data/plans/quality.json data/plans/open.json data/plans/types.json
           git commit -m "도면 품질 검사 갱신 [skip ci]" || echo "바뀐 것 없음"
           for i in 1 2 3 4 5; do git pull --rebase -q && git push && exit 0; sleep 10; done   # 숫자 채우기 작업과 겹치면 조용히 버려졌다(2026-12-26)
           exit 1

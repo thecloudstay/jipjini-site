@@ -7,7 +7,7 @@ import argparse, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import live_numbers as LN
 from apt_pages import plan_svg, plan_alt, esc
-import plan_img, price_table
+import plan_img, price_table, unit_name as U
 NOW, CONV, MAKE, TRY, NOT = '지금 제공', '주문 뒤 변환', '주문 뒤 제작', '시험 제공', '준비 중'
 
 
@@ -51,7 +51,7 @@ def build():
     x = lambda v: dash if v is None else f'{v:.1f}'
     rooms = [(r['이름'], x(r['바닥']), x(r['둘레']), x(r['벽_전체']), x(r['벽_순']), x(r['걸레받이']), str(r['문'])) for r in IN]
     first, bal = IN[0], next(r for r in IN if r['종류'] == '발코니'); z = lambda k: f'{first["이름"]} {first[k]:.1f}'
-    spec = [('단지 번호', '국토교통부 공동주택 단지 번호', '글자', LN.SAMPLE[0]), ('평형 이름', '단지 안에서 평형을 가르는 이름', '글자', t['이름']),
+    spec = [('단지 번호', '국토교통부 공동주택 단지 번호', '글자', LN.SAMPLE[0]), ('평형 이름', '단지 안에서 평형을 가르는 이름. 숫자는 공급면적(㎡)', '글자', t['이름']),
             ('전용면적', '세대 전용면적', '㎡', t['전용']), ('원본 맞춤 점수', '다시 그린 도면이 원본 평면과 닮은 정도', '점', t['점수']),
             ('공간 이름·종류', '거실, 방, 주방, 욕실, 현관, 드레스룸, 발코니, 실외기실, 피트, 기타', '글자', '안방, 방'),
             ('바닥 면적', '벽 안쪽을 잰 넓이', '㎡', z('바닥')), ('둘레', '공간 테두리 길이', 'm', z('둘레')),
@@ -86,8 +86,8 @@ def build():
 </section>
 <section class="p">
   <h2>3. 견본 한 평형</h2>
-  <p>{esc(loc)} {esc(name)} {esc(t['이름'])}, 전용 {t['전용']}㎡. 도면과 표는 같은 자료입니다.</p>
-  <figure>{plan(t['plan'], name, t['이름'])}<figcaption>그림 1. 집지니가 다시 그린 도면. 원본 평면 그림은 제공하지 않으며, 다시 그린 도면과 계산값을 드립니다.</figcaption></figure>
+  <p>{esc(loc)} {esc(name)} {esc(U.label(t))}. 도면과 표는 같은 자료입니다.</p>
+  <figure>{plan(t['plan'], name, U.paren(t))}<figcaption>그림 1. 집지니가 다시 그린 도면. 원본 평면 그림은 제공하지 않으며, 다시 그린 도면과 계산값을 드립니다.</figcaption></figure>
 </section>
 <section class="p flow">
   <h3>방별 물량표</h3>

@@ -3,7 +3,7 @@ name: 아파트별 공사비 쪽
 on:
   push:
     branches: [main]
-    paths: ["data/plans/open.json", "data/repair-prices.json", "data/real-quotes.json", "data/apt/rooms_fix.json", "tools/apt_pages.py", "tools/plan_img.py"]
+    paths: ["data/plans/open.json", "data/repair-prices.json", "data/real-quotes.json", "data/apt/rooms_fix.json", "tools/apt_pages.py", "tools/unit_name.py", "tools/plan_img.py"]
   workflow_dispatch:
     inputs:
       rebake: { description: "평면도 그림을 전부 다시 굽기(평소엔 바뀐 평형만)", type: boolean, default: false }

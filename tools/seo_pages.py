@@ -10,6 +10,7 @@
 """
 import os, re, json, html, datetime, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import unit_name as U
 from gen_real_quotes import CSS, head, faq_ld, crumb_ld, won, man, esc, ROMA, norm_region, region_slug, SITE, ROOT, TODAY, pyt
 
 YEAR = TODAY.year
@@ -153,7 +154,7 @@ def apt_block(p, rows):
         if r["단지번호"] in seen: continue
         seen.add(r["단지번호"]); top.append(r)
         if len(top) >= 30: break
-    tr = "".join(f'<tr><td><a href="../apt/{esc(r["단지번호"])}/">{esc(r["단지"])} {esc(r["평형"])}</a><br><span style="color:#6B6B6B;font-size:12px">{esc(r.get("지역") or "")}{(" · " + str(r["사용승인"]) + "년") if r.get("사용승인") else ""}{(" · " + format(r["세대"], ",") + "세대") if r.get("세대") else ""}</span></td><td class="r">{man(r["올수리기본"])}</td><td class="r">{man(r.get("샷시포함") or 0)}</td></tr>' for r in top)
+    tr = "".join(f'<tr><td><a href="../apt/{esc(r["단지번호"])}/">{esc(r["단지"])} {esc(r["평형"])}</a><br><span style="color:#6B6B6B;font-size:12px">{esc(U.sub({"이름": r["평형"], "전용": r["전용"]}))}<br>{esc(r.get("지역") or "")}{(" · " + str(r["사용승인"]) + "년") if r.get("사용승인") else ""}{(" · " + format(r["세대"], ",") + "세대") if r.get("세대") else ""}</span></td><td class="r">{man(r["올수리기본"])}</td><td class="r">{man(r.get("샷시포함") or 0)}</td></tr>' for r in top)
     n_apt = len({r["단지번호"] for r in rows})
     return (f'<h2>{p}평 아파트별 올수리 예상 공사비</h2><p>집지니 도면이 있는 {p}평대 아파트 {n_apt:,}곳({len(rows):,}개 평형) 가운데 세대가 많은 순 {len(top)}곳입니다. 단지를 누르면 평형별 도면과 공종별 금액이 나옵니다.</p>'
             f'<table><tr><th>단지 · 평형</th><th class="r">올수리 기본</th><th class="r">샷시 포함</th></tr>{tr}</table>')

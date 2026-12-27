@@ -8,7 +8,7 @@ P = os.path.join(ROOT, 'data', 'plans')
 def main():
     try: find = {r[0]: r for r in json.load(open(os.path.join(ROOT, 'data', 'apt', 'find.json'), encoding='utf-8'))}
     except Exception: find = {}
-    out, types = [], 0
+    out, types, units = [], 0, {}
     for fn in sorted(os.listdir(P)):
         if not (fn.startswith('A') and fn.endswith('.json')): continue
         try: d = json.load(open(os.path.join(P, fn), encoding='utf-8'))
@@ -16,10 +16,11 @@ def main():
         n = len(d.get('평형') or [])
         if not n: continue
         c, r = fn[:-5], find.get(fn[:-5])
-        types += n
+        types += n; units[c] = [[str(t.get('이름') or ''), t.get('전용') or 0] for t in d['평형']]
         out.append([c, d.get('단지') or (r[1] if r else ''), r[2] if r else '', r[3] if r else '', r[4] if r else '', r[5] if r else 0, n])
     out.sort(key=lambda x: (-(x[5] or 0), x[1]))
     day = (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).strftime('%Y-%m-%d')
     json.dump({'만든날': day, '단지': len(out), '평형': types, '목록': out}, open(os.path.join(P, 'open.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    json.dump({r[0]: units[r[0]] for r in out}, open(os.path.join(P, 'types.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))   # 「84」 「34평」 으로 주택형 찾기(assets/aptsearch.js)
     print('열린 단지', len(out), '평형', types)
 if __name__ == '__main__': main()

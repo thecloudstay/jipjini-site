@@ -58,6 +58,7 @@
 </script>
 <title>집지니 인테리어 정밀 의뢰서</title>
 <!-- 2026-05-29 박 대표 fix: Alpine.js 두 번 로드되어 x-for 두 번 렌더링 + 클릭 무반응. 한 번만 로드. -->
+<script src="../assets/aptsearch.js?v=20261227d"></script>
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.5/dist/cdn.min.js" defer></script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
@@ -262,7 +263,7 @@
         <span style="font-size:12px;color:var(--sub);">이 단지의 평형 타입 (최근 1년 실거래) — 우리 집 타입을 누르면 전용면적이 들어갑니다</span>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
           <template x-for="t in (pv.r ? pv.r.타입 : [])" :key="t.전용면적">
-            <button type="button" @click="pickType(t)" :style="'padding:6px 12px;border-radius:999px;font-size:12.5px;cursor:pointer;font-family:inherit;border:1px solid ' + (t.같은타입 || Number(data.areaM2) === Number(t.전용면적) ? '#1f2421;background:#1f2421;color:#fff' : '#d6d0c2;background:#fff;color:#1f2421')" x-text="t.전용면적 + '㎡ (' + t.전용평 + '평)'"></button>
+            <button type="button" @click="pickType(t)" :style="'padding:6px 12px;border-radius:999px;font-size:12.5px;cursor:pointer;font-family:inherit;border:1px solid ' + (t.같은타입 || Number(data.areaM2) === Number(t.전용면적) ? '#1f2421;background:#1f2421;color:#fff' : '#d6d0c2;background:#fff;color:#1f2421')" x-text="'전용 ' + t.전용면적 + '㎡ (전용 ' + t.전용평 + '평)'"></button>
           </template>
         </div>
       </div>
@@ -272,7 +273,7 @@
         <div x-show="!ap.busy && ap.msg" x-text="ap.msg"></div>
         <div x-show="!ap.busy && ap.r && ap.r.평형목록 && ap.r.평형목록.length > 1" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">
           <template x-for="t in (ap.r && ap.r.평형목록 ? ap.r.평형목록 : [])" :key="t.이름">
-            <button type="button" @click="aptPlan(t.이름)" :style="'padding:5px 10px;font-size:12.5px;border:1px solid ' + (t.고른평형 ? 'var(--ink,#222)' : 'var(--line,#ccc)') + ';background:' + (t.고른평형 ? 'var(--ink,#222)' : '#fff') + ';color:' + (t.고른평형 ? '#fff' : 'var(--ink,#222)') + ';border-radius:4px;cursor:pointer;'" x-text="'전용 ' + t.전용면적 + '㎡' + (t.이름 ? ' · ' + t.이름 : '')"></button>
+            <button type="button" @click="aptPlan(t.이름)" :style="'padding:5px 10px;font-size:12.5px;border:1px solid ' + (t.고른평형 ? 'var(--ink,#222)' : 'var(--line,#ccc)') + ';background:' + (t.고른평형 ? 'var(--ink,#222)' : '#fff') + ';color:' + (t.고른평형 ? '#fff' : 'var(--ink,#222)') + ';border-radius:4px;cursor:pointer;'" x-text="JJUnit.label({ 이름: t.이름 || '', 전용: t.전용면적 }).replace(/^ · /, '')"></button>
           </template>
         </div>
       </div>
