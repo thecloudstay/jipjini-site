@@ -47,7 +47,7 @@ def build():
         ('단지 건물 입체', '동', '동별 외곽 도형, 층수, 높이', 'JSON', f'{f(N["입체_단지"])}개 단지', TRY),
         ('연동창구(API)', '호출', '단지·평형을 골라 물량과 도면을 불러오는 기능', 'JSON', '개통 전', NOT),
         ('실내 공사 수요 집계', '지역·분기', '의뢰를 지역·평형·예산 구간으로 묶은 집계', '엑셀', '표본 부족', NOT)]
-    IN = [r for r in q['방'] if r['종류'] not in ('실외기실', '피트')]; INSUM = sum(r['바닥'] for r in IN if r['종류'] != '발코니'); dash = '<span class="na">해당 없음</span>'
+    IN = [r for r in q['방'] if r['종류'] not in ('실외기실', '피트')]; INSUM = sum(r['area'] for r in t['plan']['rooms'] if r['kind'] not in ('발코니', '실외기실', '피트')); dash = '<span class="na">해당 없음</span>'
     x = lambda v: dash if v is None else f'{v:.1f}'
     rooms = [(r['이름'], x(r['바닥']), x(r['둘레']), x(r['벽_전체']), x(r['벽_순']), x(r['걸레받이']), str(r['문'])) for r in IN]
     first, bal = IN[0], next(r for r in IN if r['종류'] == '발코니'); z = lambda k: f'{first["이름"]} {first[k]:.1f}'
