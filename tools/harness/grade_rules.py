@@ -10,7 +10,7 @@ import glob, json, os
 PENDING = '검수 전'
 OUTSIDE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pending_outside.json'), encoding='utf-8'))
 AREA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pending_area.json'), encoding='utf-8'))
-AREA_WORD = {'축척 다시 잡을 것(작음)': '방 넓이 합이 전용면적에 견줘 작아 축척을 다시 맞추는 중', '방 합 과대': '방 넓이 합이 전용면적보다 많이 커 확인하는 중'}
+AREA_WORD = {'축척 다시 잡을 것(작음)': '방 넓이 합이 전용면적에 견줘 작아 축척을 다시 맞추는 중', '방 합 과대': '방 넓이 합이 전용면적보다 많이 커 확인하는 중', '축척 보정 다시 볼 것(기본형인데 확장형 보정)': '기본형 도면에 확장형 축척 보정이 들어 있어 방 넓이를 다시 맞추는 중'}
 
 
 def why(rooms, area):
