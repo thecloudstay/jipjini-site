@@ -6,7 +6,7 @@ param([string]$mode='run')
 $ErrorActionPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 
-$AGENT_VERSION='2026.12.25.2'
+$AGENT_VERSION='2026.12.27.3'
 $HERE=Split-Path -Parent $PSCommandPath
 $READY=Join-Path $HERE 'agent.ready'
 
@@ -28,7 +28,9 @@ $SB_URL=$cfg['SB_URL']; $ANON=$cfg['ANON']; $DEVICE=$cfg['DEVICE']; $TOKEN=$cfg[
 $ISSUER=$cfg['ISSUER']; if(-not $ISSUER){ $ISSUER='C:\jjkiosk\jjkiosk-issuer.ps1' }
 $LOG=Join-Path 'C:\jjkiosk' 'agent.log'
 $ALLOWED=@('101','201','202','203','204','205','206','207','208','301','302','303','304','401','402','403','404','405','406','407','408')
-$OPMODE=@{ status='status'; read_uid='read_uid'; selftest='selftest'; eject='eject'; collect='collect'; find='find'; proto='proto'; master='master' }
+$OPMODE=@{ status='status'; read_uid='read_uid'; selftest='selftest'; eject='eject'; collect='collect'; find='find'; proto='proto'; master='master'; return_card='return'; reset='reset' }
+$RETURN_WAIT_SEC='60'        # 카드 받기: 손님이 카드를 넣을 때까지 기다리는 시간(발급기 자체 마감 = +20초)
+$RETURN_LIMIT_MS=90000       # 카드 받기 프로세스 한도. 나머지 명령은 40초
 # 발급기 암호문(.enc) 공개 경로 — 열쇠(key/iv)는 서버 함수 agent_keymeta 로만 받는다(이 파일에 비밀 없음).
 $ENC_URL='https://jipjini.com/kiosk/agent/issuer.enc'
 $script:IssuerNote=''
@@ -36,7 +38,18 @@ $script:IssuerNote=''
 function Log($m){ try{ "$("{0:yyyy-MM-dd HH:mm:ss}" -f (Get-Date))  [v$AGENT_VERSION] $m" | Out-File -Append -Encoding utf8 $LOG }catch{} }
 function Mark-Ready { try{ Set-Content -Path $READY -Value ("$AGENT_VERSION $("{0:yyyy-MM-dd HH:mm:ss}" -f (Get-Date)) $script:IssuerNote") -Encoding utf8 }catch{} }
 
-function Run-IssuerAt([string]$path,[string]$m,[string]$arg){
+# 발급기 모드 → 결과 줄 이름
+function Get-ResultKey([string]$m){
+  switch($m){
+    'return'   { return 'COLLECT_RESULT' }
+    'collect'  { return 'COLLECT_RESULT' }
+    'status'   { return 'STATUS_RESULT' }
+    'reset'    { return 'RESET_RESULT' }
+    'read_uid' { return 'READ_RESULT' }
+    default    { return 'ISSUE_RESULT' }
+  }
+}
+function Run-IssuerAt([string]$path,[string]$m,[string]$arg,[int]$limitMs=40000){
   $a="-NoProfile -ExecutionPolicy Bypass -File `"$path`" $m"; if($arg){ $a="$a $arg" }
   $psi=New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName='powershell.exe'; $psi.Arguments=$a
@@ -50,16 +63,50 @@ function Run-IssuerAt([string]$path,[string]$m,[string]$arg){
   $eO=Register-ObjectEvent -InputObject $p -EventName OutputDataReceived -Action $act -MessageData $sbO
   $eE=Register-ObjectEvent -InputObject $p -EventName ErrorDataReceived  -Action $act -MessageData $sbE
   $p.BeginOutputReadLine(); $p.BeginErrorReadLine()
-  $exited=$p.WaitForExit(40000)
+  $exited=$p.WaitForExit($limitMs)
   if(-not $exited){ try{ $p.Kill() }catch{} ; Start-Sleep -Milliseconds 400 }
   Start-Sleep -Milliseconds 200
   try{ Unregister-Event -SourceIdentifier $eO.Name }catch{}
   try{ Unregister-Event -SourceIdentifier $eE.Name }catch{}
   $txt=$sbO.ToString()+"`n"+$sbE.ToString()
-  if(-not $exited){ $txt=$txt+"`nISSUE_RESULT=FAIL (timeout_killed)" }
+  if(-not $exited -and $txt -notmatch "(?m)^$(Get-ResultKey $m)=OK"){ $txt=$txt+"`n$(Get-ResultKey $m)=FAIL (timeout_killed)" }
   return $txt
 }
-function Run-Issuer([string]$m,[string]$arg){ return (Run-IssuerAt $ISSUER $m $arg) }
+function Run-Issuer([string]$m,[string]$arg,[int]$limitMs=40000){ return (Run-IssuerAt $ISSUER $m $arg $limitMs) }
+
+# ── 결과 가공: 발급기 출력 → kv(「키=값」 줄 모음) · output(결과 줄 먼저, 240자) · 성공 판정 ──
+function Get-Kv([string]$out){
+  $kv=@{}
+  foreach($ln in ($out -split "[\r\n]+")){ if($ln.Trim() -cmatch '^([A-Z_]+)=(.*)$'){ $kv[$matches[1]]=[string]$matches[2].Trim() } }
+  return $kv
+}
+function Format-Output([string]$out){
+  if(-not $out){ return '' }
+  $raw=($out -replace '[^\u0020-\u007E\uAC00-\uD7A3\u0009\r\n]',' ')
+  $head=@(); $rest=@()
+  foreach($ln in ($raw -split "[\r\n]+")){ $t=$ln.Trim(); if(-not $t){ continue }; if($t -cmatch '^[A-Z_]+=.*$'){ $head+=$t } else { $rest+=$t } }
+  $o=((($head+$rest) -join ' ') -replace '\s+',' ').Trim()
+  if($o.Length -gt 240){ $o=$o.Substring(0,240) }
+  return $o
+}
+# 종류별 성공 판정. 실패면 err 에 괄호 안 사유.
+function Get-Verdict([string]$kind,[string]$out,$kv){
+  $miss=@{ issue_key='issue_mismatch'; master='issue_mismatch'; read_uid='read_fail'; return_card='no_result'; collect='no_result'; status='no_result'; reset='no_result' }
+  $keys=@{ issue_key='ISSUE_RESULT'; master='ISSUE_RESULT'; read_uid='READ_RESULT'; return_card='COLLECT_RESULT'; collect='COLLECT_RESULT'; status='STATUS_RESULT'; reset='RESET_RESULT' }
+  if($keys.ContainsKey($kind)){
+    $v=[string]$kv[$keys[$kind]]
+    if($v -eq 'OK'){ return @{ ok=$true; err=$null } }
+    if($v -match '^FAIL \(([^)]+)\)'){ return @{ ok=$false; err=$matches[1] } }
+    return @{ ok=$false; err=$miss[$kind] }
+  }
+  if($out -match '응답 없음' -or $out -match 'Error' -or $out -match '불일치'){ return @{ ok=$false; err='op_fail' } }
+  return @{ ok=$true; err=$null }
+}
+# 상태로 보낼 거리가 있는지(상태 줄 또는 상태 조회 결과)
+function Test-HasStatus($kv){
+  foreach($k in @('ST_BYTES','BOX_FULL','CARD_LOW','CARD_EMPTY','JAM')){ if($kv.ContainsKey($k)){ return $true } }
+  return $false
+}
 
 # ── 발급기 자가갱신(암호문은 git, 열쇠는 DB) ──
 # 비밀(key/iv)은 런타임에 agent_keymeta 로만 받는다. 실패하면 기존 발급기 유지(회귀 없음).
@@ -137,18 +184,29 @@ if($mode -eq 'selftest'){
 
 # ── 발급 루프 ──
 $H=@{ apikey=$ANON; Authorization="Bearer $ANON"; 'Content-Type'='application/json' }
-function Rpc($name,$obj){ Invoke-RestMethod -Method Post -Uri "$SB_URL/rest/v1/rpc/$name" -Headers $H -Body ($obj|ConvertTo-Json -Compress) -TimeoutSec 20 }
-function Finish($cmd,$ok,$err,$out){
-  $okb=[bool]$ok; $o=''
-  if($out){ $raw=($out -replace '[^\u0020-\u007E\uAC00-\uD7A3\u0009\r\n]',' '); $keys=@(); foreach($ln in ($raw -split "[\r\n]+")){ if($ln -match '(RESULT=|CARD_ROOM=|\[uid\]|\[read\])'){ $keys += $ln.Trim() } }; $o=((($keys -join ' ')+' '+$raw) -replace '\s+',' ').Trim(); if($o.Length -gt 240){ $o=$o.Substring(0,240) } }
-  try{ Rpc 'agent_finish' @{p_device=$DEVICE;p_token=$TOKEN;p_cmd=$cmd;p_ok=$okb;p_result=@{matched=$okb;output=$o};p_error=$err}|Out-Null }
-  catch{ try{ Rpc 'agent_finish' @{p_device=$DEVICE;p_token=$TOKEN;p_cmd=$cmd;p_ok=$okb;p_result=@{matched=$okb};p_error=$err}|Out-Null }catch{ Log "완료보고 실패 cmd=${cmd}: $($_.Exception.Message)" } }
+function Rpc($name,$obj){ Invoke-RestMethod -Method Post -Uri "$SB_URL/rest/v1/rpc/$name" -Headers $H -Body ($obj|ConvertTo-Json -Compress -Depth 6) -TimeoutSec 20 }
+function Finish($cmd,$ok,$err,$out,$kv){
+  $okb=[bool]$ok; if($null -eq $kv){ $kv=@{} }
+  # 통째로 → 안 되면 결과 줄만 → 그래도 안 되면 성공 여부만
+  $tries=@( @{matched=$okb;output=(Format-Output $out);kv=$kv}, @{matched=$okb;kv=$kv}, @{matched=$okb} )
+  $last=''
+  foreach($res in $tries){
+    try{ Rpc 'agent_finish' @{p_device=$DEVICE;p_token=$TOKEN;p_cmd=$cmd;p_ok=$okb;p_result=$res;p_error=$err} | Out-Null; return }
+    catch{ $last=$_.Exception.Message }
+  }
+  Log "완료보고 실패 cmd=${cmd}: $last"
+}
+# 기기 상태 보고 — 실패해도 발급에 영향 없음
+function Send-Status($kv){
+  try{ Rpc 'agent_status' @{p_device=$DEVICE;p_token=$TOKEN;p_status=$kv} | Out-Null }catch{}
 }
 
 Log "에이전트 시작 device=$DEVICE"; Mark-Ready
 try{ Update-Issuer }catch{}
 $lastBeat=(Get-Date).AddMinutes(-10)
 $lastIssuer=Get-Date
+$lastVer=Get-Date
+$lastStatus=(Get-Date).AddMinutes(-9)     # 켜지고 1분쯤 뒤 첫 상태 보고, 그 뒤 한가할 때 10분마다
 while($true){
   try{
     if(((Get-Date)-$lastBeat).TotalSeconds -ge 30){ try{ Rpc 'agent_beat' @{p_device=$DEVICE;p_token=$TOKEN}|Out-Null; $lastBeat=Get-Date; Mark-Ready }catch{} }
@@ -159,34 +217,32 @@ while($true){
       if(-not $kind){ $kind='issue_key' }
       Log "명령 집음 cmd=$cmd kind=$kind room=$room"
       try{
-        if($kind -eq 'issue_key'){
-          if($ALLOWED -notcontains $room){ Finish $cmd $false ("bad_room:"+$room) $null; Log "허용안됨 room=$room" }
-          else{
-            $o=Run-Issuer 'room' $room
-            $ok=($o -match 'ISSUE_RESULT=OK'); $errv=$null
-            if(-not $ok){ if($o -match 'ISSUE_RESULT=FAIL \(([^)]+)\)'){ $errv=$matches[1] } else { $errv='issue_mismatch' } }
-            Finish $cmd $ok $errv $o; Log "발급 cmd=$cmd room=$room ok=$ok"
-          }
+        if($kind -eq 'issue_key' -and $ALLOWED -notcontains $room){ Finish $cmd $false ("bad_room:"+$room) $null $null; Log "허용안됨 room=$room" }
+        elseif($kind -eq 'issue_key' -or $OPMODE.ContainsKey($kind)){
+          if($kind -eq 'issue_key'){ $o=Run-Issuer 'room' $room }
+          elseif($kind -eq 'return_card'){ $o=Run-Issuer 'return' $RETURN_WAIT_SEC $RETURN_LIMIT_MS }
+          else{ $o=Run-Issuer $OPMODE[$kind] $null }
+          $kv=Get-Kv $o; $v=Get-Verdict $kind $o $kv
+          Finish $cmd $v.ok $v.err $o $kv
+          Log "명령 끝 cmd=$cmd kind=$kind room=$room ok=$($v.ok) err=$($v.err)"
+          if(Test-HasStatus $kv){ Send-Status $kv; if($kind -eq 'status'){ $lastStatus=Get-Date } }
         }
-        elseif(@('master','clean','multi') -contains $kind){
-          $o=Run-Issuer $OPMODE[$kind] $null
-          $ok=($o -match 'ISSUE_RESULT=OK'); $errv=$null
-          if(-not $ok){ if($o -match 'ISSUE_RESULT=FAIL \(([^)]+)\)'){ $errv=$matches[1] } else { $errv='issue_mismatch' } }
-          Finish $cmd $ok $errv $o; Log "카드명령 cmd=$cmd kind=$kind ok=$ok"
-        }
-        elseif($OPMODE.ContainsKey($kind)){
-          $o=Run-Issuer $OPMODE[$kind] $null
-          if($kind -eq 'read_uid'){
-            $ok=($o -match 'READ_RESULT=OK'); $errv=$null
-            if(-not $ok){ if($o -match 'READ_RESULT=FAIL \(([^)]+)\)'){ $errv=$matches[1] } else { $errv='read_fail' } }
-            Finish $cmd $ok $errv $o; Log "장치명령 cmd=$cmd kind=read_uid ok=$ok"
-          } else {
-            $fail=($o -match '응답 없음' -or $o -match 'Error' -or $o -match '불일치'); $errv=$null; if($fail){ $errv='op_fail' }
-            Finish $cmd (-not $fail) $errv $o; Log "장치명령 cmd=$cmd kind=$kind ok=$(-not $fail)"
-          }
-        }
-        else{ Finish $cmd $false ("bad_kind:"+$kind) $null; Log "알수없는 kind=$kind" }
-      }catch{ Finish $cmd $false ("agent_exc:"+$_.Exception.Message) $null; Log "명령 예외 cmd=${cmd}: $($_.Exception.Message)" }
+        else{ Finish $cmd $false ("bad_kind:"+$kind) $null $null; Log "알수없는 kind=$kind" }
+      }catch{ Finish $cmd $false ("agent_exc:"+$_.Exception.Message) $null $null; Log "명령 예외 cmd=${cmd}: $($_.Exception.Message)" }
+    }
+    elseif(((Get-Date)-$lastStatus).TotalMinutes -ge 10){
+      $lastStatus=Get-Date                                   # 실패해도 10분 뒤에 다시
+      Send-Status (Get-Kv (Run-Issuer 'status' $null))
+    }
+    elseif(((Get-Date)-$lastVer).TotalMinutes -ge 10){
+      # 새 에이전트 판이 올라왔으면 스스로 끝낸다 — 런처가 검증 뒤 교체해 다시 띄운다(재부팅을 기다리지 않게)
+      $lastVer=Get-Date; $newer=$false
+      try{
+        $vj=Invoke-RestMethod -Uri 'https://jipjini.com/kiosk/agent/version.json' -TimeoutSec 15
+        $mine=(Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLower()
+        if($vj.sha256 -and ([string]$vj.sha256).Length -eq 64 -and ([string]$vj.sha256).ToLower() -ne $mine){ $newer=$true }
+      }catch{}
+      if($newer){ Log "새 에이전트 판($($vj.version)) 발견 — 종료, 런처가 교체"; exit 0 }
     }
   }catch{ Log "루프 오류: $($_.Exception.Message)" }
   Start-Sleep -Seconds 2

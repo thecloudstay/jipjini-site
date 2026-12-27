@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.27.1",
-  "sha256": "3ea9d1c3473038923b6ac3163193d6720d0f4e949e2c08d423e1bfaec14d0414",
+  "version": "2026.12.27.3",
+  "sha256": "1b820aecce0e7e32799cc1cf13c298891e422a5cdd48c277a0290002f1cc1b92",
   "url": "https://jipjini.com/kiosk/agent/jjkiosk-agent.ps1",
-  "note": "완료보고 개선: 결과 핵심줄(RESULT=·CARD_ROOM=·[uid]·[read])을 앞으로 당겨 180→240자 안에서 안 잘리게. read_uid 성공판정을 READ_RESULT=OK 기준으로 교정(no_card를 성공으로 오보하던 것 수정)."
+  "note": "반납 카드 받기(return_card 90초)·초기화(reset) 종류 추가, 결과 줄 기준 성공 판정, 키=값 묶음 보고, 10분마다 발급기 상태 보고. 새 판이 올라오면 10분 안에 스스로 재시작해 교체."
 }
