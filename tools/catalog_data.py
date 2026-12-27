@@ -35,6 +35,7 @@ def main():
             n += 1; a = float(t.get('전용') or 0); band[next(nm for lim, nm in BANDS if a <= lim) if a else '확인 안 됨'] += 1
             s = t.get('점수') or 0; scores.append(s); score['95점 이상' if s >= 95 else '90~94점' if s >= 90 else '85~89점' if s >= 85 else '85점 미만'] += 1
             R = t['plan'].get('rooms') or []; B = [r for r in R if r.get('kind') == '발코니']
+            # 주의(2026-12-27): 컴퓨터 일괄 변환분은 치수선으로 축척을 잡은 것도 「면적」으로 적혀 있다(publish_pc.py). 방식별 수를 쪽에 쓰지 않는다
             pend += t.get('등급') == '검수 전'; by_dim += (t['plan'].get('척도') or {}).get('방식') == '치수'
             k = collections.Counter(r.get('kind') for r in R); gita = [r.get('area') or 0 for r in R if r.get('kind') == '기타']
             for nm in ('거실', '주방', '현관', '욕실'): miss[nm] += not k[nm]
