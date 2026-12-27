@@ -9,6 +9,7 @@
 import json, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import unit_name as U
+import data_words as DW
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = ['index.html', 'apt.html', 'about.html', 'data.html', 'ir/index.html', 'classic.html']
 J = lambda *p: json.load(open(os.path.join(ROOT, 'data', *p), encoding='utf-8'))
@@ -39,7 +40,7 @@ def sample_html():
 {rows}
         </tbody>
         <tfoot><tr><td>실내 합계</td><td>{A:.1f}</td><td>{W:.1f}</td><td>{B:.1f}</td></tr></tfoot>
-        <caption>벽 면적은 천장 높이 2.3m에서 문·창을 뺀 값입니다. 문 폭은 표준값(방 900㎜, 욕실 750㎜)입니다. 발코니 {len(bal)}곳, 창 {q['창']}개, 문 {q['문']}개가 자료에 함께 들어 있습니다. 도면 축척은 평면의 치수선이나 전용면적에 맞춰 잡은 값이라, 자재를 주문하기 전에는 현장에서 재야 합니다.</caption>
+        <caption>벽 면적은 천장 높이 2.3m에서 문·창을 뺀 값입니다. 문 폭은 표준값(방 900㎜, 욕실 750㎜)입니다. 발코니 {len(bal)}곳, 창 {q['창']}개, 문 {q['문']}개가 자료에 함께 들어 있습니다. 자재를 주문하기 전에는 현장에서 재야 합니다.</caption>
       </table></div><!--/SAMPLE-->"""
 
 
@@ -48,20 +49,20 @@ def quality_html(N, table):
        2026-12-27 대표 지시: 하는 일만 적는다. 내린 수·틀린 수는 적지 않는다"""
     return table(['단계', '하는 일'], [
         ('<b>1. 자동 변환</b>', '평면을 집지니 도면으로 다시 그리고, 원본과 닮은 정도를 점수로 매깁니다.'),
-        ('<b>2. 원본 대조</b>', '원본 그림과 겹쳐 봅니다. 검수&nbsp;전 평형은 바닥색, 방 수, 방 넓이도 맞춰 봅니다. 여러 단지가 같은 평면을 쓰면 그 단지에 있는 넓이인지 봅니다.'),
+        ('<b>2. 원본 대조</b>', '원본 그림과 겹쳐 봅니다. 검수&nbsp;전 주택형은 바닥색, 방 수, 방 넓이도 맞춰 봅니다. 여러 단지가 같은 평면을 쓰면 그 단지에 있는 넓이인지 봅니다.'),
         ('<b>3. 독립 감사</b>', '만든 쪽과 따로 합니다. 새로 연 묶음에서 표본을 뽑아 원본과 하나씩 맞춰 봅니다.'),
-        ('<b>4. 공개</b>', f'{N["점수_최저"]}점 이상이고 공개 기준을 통과한 평형만 올립니다. 수시로 추가하며 주택형마다 등급(정식 / 검수 전)을 표시합니다.')])
+        ('<b>4. 공개</b>', f'{N["점수_최저"]}점 이상이고 공개 기준을 통과한 주택형만 올립니다. 수시로 추가하며 {DW.GRADE}')])
 
 
 def area_note(N):
-    """방 넓이를 재는 기준. 비율은 공개 평형 전부의 가운데값(plan_quality.py 가 계산)"""
-    return (f'방 넓이는 벽 안쪽을 잰 값입니다. 전용면적에는 세대 안 칸막이벽이 들어가므로, 방 넓이를 모두 더하면 보통 전용면적의 약 {N["방넓이합_비율"]}%입니다. '
-            '비율은 평형마다 다르고, 발코니를 넓혀 그린 평면은 전용면적을 넘기도 합니다. '
-            '바닥재와 도배처럼 벽 안쪽에 시공하는 물량은 이 값으로 계산합니다.')
+    """방 넓이를 재는 기준. 비율은 공개 주택형 전부의 가운데값(plan_quality.py 가 계산)"""
+    return (f'{DW.ACC} 전용면적에는 세대 안 칸막이벽이 들어가므로, 방 넓이를 모두 더하면 보통 전용면적의 약 {N["방넓이합_비율"]}%입니다. '
+            '비율은 주택형마다 다르고, 발코니를 넓혀 그린 평면은 전용면적을 넘기도 합니다. '
+            '')
 
 
 def quality_note(N):
-    return ('자동 변환본이며 현장 실측과 차이가 있을 수 있습니다.', area_note(N),
+    return (DW.ACC, area_note(N).replace(DW.ACC + ' ', ''),
             '「검수&nbsp;전」은 사람이 한 장씩 확인하기 전이라는 표시입니다. 견적에 쓰면 현장 실측 뒤 정산합니다.')
 
 
@@ -77,17 +78,17 @@ def quality_page():
 
 
 def cover(N):
-    """수도권 전체 단지 가운데 보유·공개 비율(%)"""
-    A = N['단지_원천']; return '%.1f' % (N['보유_단지'] / A * 100), '%.1f' % (N['열린_단지'] / A * 100)
+    """수도권 전체 단지 가운데 평면 자료가 있는 비율(%)"""
+    return '%.1f' % (N['열린_단지'] / N['단지_원천'] * 100)
 
 
 def values():
     t = J('apt', 'index.json')['합계']; log = J('plans', 'opened.json'); last, prev = log[-1], log[-2]; N = J('catalog', 'numbers.json')
-    have, op = N['보유_단지'], max(t[2], last['단지'])
-    live = {'all': f'{sum(t):,}', 'have': f'{have:,}', 'open': f'{op:,}', 'types': f"{last['평형']:,}", 'today': f"{max(0, last['평형'] - prev['평형']):,}",
-            'pct': '%.1f' % (op / have * 100), 'pctAll': '%.1f' % (op / sum(t) * 100), 'date': day(last['날']), 'grew': day(N['마지막_공개'])}
+    op, al = max(t[2], last['단지']), N['단지_원천']
+    live = {'all': f'{al:,}', 'open': f'{op:,}', 'types': f"{last['평형']:,}", 'today': f"{max(0, last['평형'] - prev['평형']):,}",
+            'pctAll': '%.1f' % (op / al * 100), 'date': day(last['날']), 'grew': day(N['마지막_공개'])}
     num = {k: f'{v:,}' for k, v in N.items() if isinstance(v, int)}
-    num['보유율'], num['공개율'] = cover(N); num['공개_전'] = f"{N['보유_단지'] - N['열린_단지']:,}"
+    num['공개율'] = cover(N)
     num['건축물대장'] = f"{N['따로_확인한_값']['건축물대장_결합']:,}"
     return live, num
 

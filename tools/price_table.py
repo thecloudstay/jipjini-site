@@ -2,7 +2,9 @@
 """이용 가격 한 벌 (2026-12-27 대표 확정, 같은 날 21시 24분 확정본으로 다시 고침). 카탈로그의 「이용 방식과 가격」 토막과 인쇄용 가격표가 같은 값을 쓴다. 가격은 이 파일에서만 고친다.
    쓰는 법: python3 tools/catalog_page.py                     카탈로그 쪽
             python3 tools/price_table.py --out <파일.html>     인쇄용 가격표(A4 세 쪽). 크롬으로 피디에프를 만든다"""
-import argparse, json, os
+import argparse, json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import data_words as W
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MIN_MONTHS, SAMPLES = 12, 1        # 범위 구독 최소 계약 개월 · 무료 견본 주택형 수
 # 범위 구독: 연 이용료(만 원, 좌표 포함). 시·도 단위 보유분만 있다
@@ -36,15 +38,15 @@ def types():
 
 def rules():
     return [('<b>계약 기간</b>', f'범위 구독은 최소 {MIN_MONTHS}개월입니다. 건당 이용의 최소 이용 기간은 계약서에 적습니다.'),
-            ('<b>이용 기간 동안</b>', '새 주택형과 고친 자료를 수시로 추가하며 주택형마다 등급(정식 / 검수 전)을 표시합니다.'),
+            ('<b>이용 기간 동안</b>', '새 주택형과 고친 자료를 수시로 추가합니다. ' + W.GRADE),
             ('<b>기간이 끝나면</b>', '받은 자료는 지웁니다. 견적서 총액과 건 번호, 시각, 주택형 부호만 남길 수 있습니다.'),
-            ('<b>공정 이용</b>', '공정 이용 기준이 있습니다.'),
+            ('<b>공정 이용</b>', W.FAIR),
             ('<b>견본</b>', f'주택형 {SAMPLES}개를 무료로 드립니다. 견본 제공 확인서를 받은 뒤 보냅니다.')]
 
 
 def state(table):
     """상품별로 지금 쓸 수 있는지. 상태가 바뀌면 여기만 고친다"""
-    on, off, op = '<b class="on">지금 이용 가능</b>', '<span class="off">준비 중</span>', '계약 뒤 개통'
+    on, off, op = f'<b class="on">{W.ON}</b>', f'<span class="off">{W.SOON}</span>', W.OPEN
     half = '방별 면적표 이용 가능<span class="cm">, </span><br><span class="off">좌표·도면 그림 준비 중</span>'
     return table(['상품', '상태', '이용료'], [
         ('<b>건당 이용</b>', op, f'월 {w1(BASE)}부터'), ('<b>범위 구독</b>', op, f'연 {won(WHOLE[0][1])}부터'), ('<b>구입형, 혼합형</b>', half, f'{won(WHOLE[0][1] * BUY)}부터'),
@@ -52,8 +54,9 @@ def state(table):
         ('<b>화면 끼워 넣기</b>', off, '연동 방식은 협의'), ('<b>기본형·확장형 구분</b>', off, '열 때 안내')], 'num price3 state', (2,))
 
 
-def blocks(table, h='h3'):
-    """(상품과 상태, 이용 방식, 건당 이용, 범위 구독·구입형·혼합형, 스케치업, 예시) 토막. table(머리, 줄, 꼴, 오른쪽 맞춤 칸)"""
+def blocks(table, h='h3', public=True):
+    """(상품과 상태, 이용 방식, 건당 이용, 범위 구독·구입형·혼합형, 스케치업, 예시) 토막. table(머리, 줄, 꼴, 오른쪽 맞춤 칸).
+       public=True 는 누리집에 싣는 판이라 하루 한도와 저장 시간을 숫자로 적지 않는다(2026-12-27)"""
     C = types(); g = lambda v: f'<b class="amt">{v}</b>'; pc = lambda v: f'{v * 100:.0f}%'; last = WHOLE[-1][0]
     rows = [(f'{"<b>" if a == last else ""}{a}{"</b>" if a == last else ""}<br><small>주택형 {C[a]:,}개</small>', g(won(v)) if a == last else won(v), won(v * BUY), won(v * KEEP)) for a, v in WHOLE]
     lo, steps = FREE, [(f'월 기본료 <small>{FREE}건 포함</small>', w1(BASE))]
@@ -63,11 +66,11 @@ def blocks(table, h='h3'):
         state(table) + '\n  <p class="nt">단지 기본자료, 공사비 기준표, 캐드 파일은 별도로 문의해 주세요.</p>',
         f'<{h}>이용 방식</{h}>\n  ' + table(['구분', '내용'], rules(), 'step'),
         f'<{h}>건당 이용 <span class="soon">계약 뒤 개통</span></{h}>\n  ' + table(['한 달 건수', '이용료'], steps, 'num price2', (1,))
-        + '\n  <p class="nt">수도권 보유분 전체를 연동창구로 쓰시며, 기본료는 매월 선불입니다. 1건은 같은 고객사가 주택형 하나의 면적·물량 값을 받아 간 것입니다. 단지 찾기와 목록 보기, 앞서 센 때부터 30분 안에 같은 주택형을 다시 받은 것, 시험용 열쇠로 받은 것은 세지 않습니다.</p>\n  <p class="nt">연동창구로 방별 넓이와 집 전체 물량 합계(바닥, 벽, 걸레받이, 타일 등)를 드립니다. 방별 물량은 준비 중이며, 방 경계 좌표는 범위 구독부터 드립니다.</p>',
+        + '\n  <p class="nt">수도권 보유분 전체를 연동창구로 쓰시며, 기본료는 매월 선불입니다. ' + W.ONE + ' ' + W.ONE_NOT + '</p>\n  <p class="nt">연동창구로 방별 넓이와 집 전체 물량 합계(바닥, 벽, 걸레받이, 타일 등)를 드립니다. 방별 물량은 준비 중이며, 방 경계 좌표는 범위 구독부터 드립니다.</p>',
         f'<{h}>범위 구독, 구입형, 혼합형</{h}>\n  ' + table(['범위', '구독 <small>연</small>', '구입형 <small>한 번</small>', '혼합형 <small>2년째부터 연</small>'], rows, 'num area', (1, 2, 3))
-        + f'\n  <p class="nt">구독은 연동창구로 드리며 계약 뒤 개통합니다. 건수와 관계없이 같은 요금이고 방 경계 좌표가 들어 있습니다. 하루에 새로 받는 주택형은 500개까지, 받은 값 저장은 24시간까지입니다.</p>\n  <p class="nt">구입형은 연 이용료의 {BUY}배이며, 기준일의 자료를 기간 제한 없이 쓰십니다. 이후 추가되거나 고친 자료는 들어 있지 않습니다. 혼합형은 구입형 금액을 낸 뒤 2년째부터 연 이용료의 <span style="white-space:nowrap">{pc(KEEP)}로</span> 추가·수정 자료를 이어 받습니다. 두 방식은 파일로 드립니다.</p>',
+        + f'\n  <p class="nt">구독은 연동창구로 드리며 계약 뒤 개통합니다. 건수와 관계없이 같은 요금이고 방 경계 좌표가 들어 있습니다. {W.FAIR if public else "하루에 새로 받는 주택형은 500개까지, 받은 값 저장은 24시간까지입니다."}</p>\n  <p class="nt">구입형은 연 이용료의 {BUY}배이며, 기준일의 자료를 기간 제한 없이 쓰십니다. 이후 추가되거나 고친 자료는 들어 있지 않습니다. 혼합형은 구입형 금액을 낸 뒤 2년째부터 연 이용료의 <span style="white-space:nowrap">{pc(KEEP)}로</span> 추가·수정 자료를 이어 받습니다. 두 방식은 파일로 드립니다.</p>',
         f'<{h}>스케치업 입체 파일</{h}>\n  ' + table(['이용 방법', '이용료'], [(f'정액 <small>월 {n}개까지</small>', f'월 {w1(v)}') for n, v in SKP] + [('낱개', f'1개 {won(SKP_ONE / 10000)}'), ('그보다 많을 때', '따로 견적')], 'num price2', (1,))
-        + '\n  <p class="nt">「배치 시안」 등급은 지금 이용 가능합니다. 집 전체 크기는 대체로 5% 안이며 벽 하나하나는 그보다 더 다를 수 있습니다. 변환 검사를 통과한 주택형만 제공합니다. 「원본 치수 반영」 등급은 준비 중입니다.</p>\n  <p class="nt">정액은 한 사업자에 계정 하나이고 남은 개수는 다음 달로 넘기지 않습니다. 받은 파일은 정액이 끝나도 가입한 사업자 안에서 계속 쓰실 수 있습니다.</p>',
+        + '\n  <p class="nt">' + W.SKP_GRADE + ' ' + W.SKP_SCOPE + '</p>\n  <p class="nt">' + W.SKP_HONEST + '</p>\n  <p class="nt">정액은 한 사업자에 계정 하나이고 남은 개수는 다음 달로 넘기지 않습니다. 받은 파일은 정액이 끝나도 가입한 사업자 안에서 계속 쓰실 수 있습니다. 낱개는 1회 무상으로 정정해 드립니다.</p>',
         f'<{h}>이용 예시</{h}>\n  ' + table(['쓰는 경우', '이용료'], [(f'건당 이용, 한 달 {n:,}건', g(f'월 {w1(per_use(n))}')) for n in (200, 500, 1000, 2000, 6000)] + [
             (f'구독, {WHOLE[0][0]} <small>{MIN_MONTHS}개월</small>', g(won(WHOLE[0][1]))), (f'구입형, {WHOLE[0][0]} <small>{WHOLE[0][1]} × {BUY}</small>', g(won(WHOLE[0][1] * BUY))),
             (f'혼합형, {WHOLE[0][0]} <small>첫해 {won(WHOLE[0][1] * BUY)}</small>', g(f'2년째부터 연 {won(WHOLE[0][1] * KEEP)}'))], 'num price2 ex', (1,))]
@@ -76,7 +79,7 @@ def blocks(table, h='h3'):
 def sheet():
     """인쇄용 가격표. 꾸밈은 카탈로그(catalog_page.py)와 같은 문서 양식"""
     import catalog_page as C, live_numbers as LN
-    N = LN.J('catalog', 'numbers.json'); d = N['기준일']; day = f'{d[:4]}년 {int(d[5:7])}월 {int(d[8:])}일'; T, R, S, A, K, X = blocks(C.table, 'h2')
+    N = LN.J('catalog', 'numbers.json'); d = N['기준일']; day = f'{d[:4]}년 {int(d[5:7])}월 {int(d[8:])}일'; T, R, S, A, K, X = blocks(C.table, 'h2', public=False)
     return f'''<!DOCTYPE html>
 <html lang="ko"><head><meta charset="UTF-8"><meta name="author" content="집지니"><title>집지니 자료 이용 가격표</title>
 <style>

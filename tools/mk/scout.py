@@ -81,8 +81,8 @@ if L84:
 
 # 6) 도면 — 단지 이름만 넣으면 우리 집 도면
 try:
-    fd = J("data", "apt", "find.json")
-    add("plans", "도면", f"수도권 {len(fd):,}단지 중 {sum(1 for r in fd if r[6]):,}단지는 도면이 이미 준비", {"단지수": len(fd), "도면단지": sum(1 for r in fd if r[6]), "평형쪽": len(c)}, "https://jipjini.com/genie-plan/")
+    nb = J("data", "catalog", "numbers.json")   # 누리집과 같은 값
+    add("plans", "도면", f"수도권 {nb['단지_원천']:,}단지 중 {nb['열린_단지']:,}단지는 도면이 이미 준비", {"단지수": nb["단지_원천"], "도면단지": nb["열린_단지"], "평형쪽": nb["열린_평형"]}, "https://jipjini.com/genie-plan/")
 except Exception as e:
     print("도면 자료 건너뜀", e)
 

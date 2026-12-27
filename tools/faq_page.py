@@ -33,6 +33,7 @@ def main():
     items = "".join(f'<div class="q" id="q{i+1}">{esc(q)}</div><div class="a">{esc(a)}' + (f' <a href="{esc(f["link"]["url"])}">{esc(f["link"]["label"])}</a>' if f.get("link") else "") + "</div>" for i, ((q, a), f) in enumerate(zip(qas, faq)))
     body = f"""<p>집지니에 가장 많이 묻는 질문과 답입니다. 사이트 오른쪽 아래 「상담 도우미」나 카톡 채널에서도 같은 답을 바로 받으실 수 있습니다.</p>
 <h2>질문 {len(qas)}가지</h2><div class="faq">{items}</div>
+<p>업체에서 쓰실 아파트 평면 자료와 스케치업 파일은 <a href="data-faq.html">집지니 데이터 질문과 답</a>에 따로 모았습니다.</p>
 <div class="cta"><div style="font-size:17px;font-weight:600">더 궁금한 점은 코디가 직접 답해 드립니다</div>
 <a href="https://jipjini.com/request.html">무료 견적 신청 (5분)</a><a href="https://pf.kakao.com/_NjpxhC/chat">카톡 문의</a><a href="faq.html?chat=1">상담 도우미 열기</a></div>
 <p class="note">※ 이 쪽은 챗봇 답과 같은 자료로 매일 자동 갱신됩니다 (갱신 {TODAY.strftime('%Y-%m-%d')}).</p>"""

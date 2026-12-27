@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://jipjini.com/"
 SKIP_DIRS = ("admin", "console", "assets", "q", "node_modules", ".github", "cards", "data")
 SKIP_FILES = {"quote.html", "client-input.html", "schedule.html", "sign.html", "contract.html", "payment.html"}
-PRIO = [("index.html", "1.0"), ("request.html", "0.9"), ("interior-price-table.html", "0.9"), ("pricing.html", "0.8"), ("py/index.html", "0.8"), ("trade/index.html", "0.8")]
+PRIO = [("index.html", "1.0"), ("request.html", "0.9"), ("interior-price-table.html", "0.9"), ("pricing.html", "0.8"), ("py/index.html", "0.8"), ("trade/index.html", "0.8"), ("data.html", "0.9"), ("sketchup.html", "0.9"), ("data-api.html", "0.8"), ("data/catalog/index.html", "0.8"), ("data-faq.html", "0.8")]
 
 DIRTY = set()
 try:
@@ -27,6 +27,7 @@ def content_date(rel, fallback):
     try: t = open(os.path.join(ROOT, rel), encoding="utf-8", errors="ignore").read()
     except Exception: return fallback
     t = re.sub(r"\d{4}-\d{2}-\d{2}|\d{4}\. ?\d{1,2}\. ?\d{1,2}\.?", "", t)
+    t = re.sub(r"<!--DATALINK-->.*?<!--/DATALINK-->", "", t, flags=re.S)   # 2026-12-27 단지 쪽에 붙인 자료 소개 줄은 「내용이 바뀐 날」이 아니다(5,600여 쪽이 한꺼번에 「오늘 수정」으로 나가 새 쪽 차례를 막는 것 방지)
     if rel.startswith("apt/"): t = re.sub(r"\?v=[0-9a-z]+", "", t)   # 2026-12-26 평면도 그림·꾸밈 파일의 판 번호만 바뀐 것은 「내용이 바뀐 날」이 아니다
     h = hashlib.md5(t.encode("utf-8")).hexdigest()[:16]
     old = HS.get(rel)

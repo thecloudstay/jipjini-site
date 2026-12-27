@@ -5,7 +5,7 @@ on:
   schedule: [{cron: "50 21 * * *"}]   # 한국 06:50
   push:
     branches: [main]
-    paths: ["data/plans/opened.json", "tools/catalog_data.py", "tools/catalog_count.js", "tools/live_numbers.py", "tools/catalog_page.py", "tools/price_table.py", "tools/plan_img.py"]
+    paths: ["data/plans/opened.json", "tools/catalog_data.py", "tools/catalog_count.js", "tools/live_numbers.py", "tools/catalog_page.py", "tools/price_table.py", "tools/data_words.py", "tools/data_pages.py", "tools/plan_img.py"]
   workflow_dispatch:
 permissions: {contents: write}
 concurrency: {group: site-numbers, cancel-in-progress: false}
@@ -26,12 +26,13 @@ jobs:
           make_all() {
             python3 tools/open_list.py && python3 tools/catalog_data.py && python3 tools/live_numbers.py || return 1
             if [ -f tools/catalog_page.py ]; then python3 tools/catalog_page.py || return 1; fi
+            python3 tools/data_pages.py || return 1   # 2026-12-27 집지니 데이터 쪽(스케치업·연동창구·질문·면적표 견본)
             git checkout -q -- data/plans/open.json   # 이 파일은 도면 품질 검사 작업이 올린다
           }
           for i in 1 2 3; do
             git fetch -q origin main; git reset -q --hard origin/main
             make_all || exit 1
-            git add -u; git add data/catalog
+            git add -u; git add data/catalog plan
             git diff --cached --quiet && { echo "바뀐 것 없음"; exit 0; }
             git commit -q -m "사이트 숫자 채움"
             git push -q origin HEAD:main && exit 0

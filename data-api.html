@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>인테리어 견적 프로그램 도면 연동 — 아파트 방별 면적 자동 입력 | 집지니 데이터</title>
+<meta name="description" content="견적 프로그램에서 단지와 주택형을 고르면 방별 넓이와 집 전체 물량 합계가 들어옵니다. 수도권 5,673단지 15,406 주택형, 월 94,500원에 200건 포함. 계약 뒤 개통합니다.">
+<link rel="canonical" href="https://jipjini.com/data-api.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="집지니"><meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="인테리어 견적 프로그램 도면 연동 — 아파트 방별 면적 자동 입력"><meta property="og:description" content="견적 프로그램에서 단지와 주택형을 고르면 방별 넓이와 집 전체 물량 합계가 들어옵니다. 수도권 5,673단지 15,406 주택형, 월 94,500원에 200건 포함. 계약 뒤 개통합니다."><meta property="og:url" content="https://jipjini.com/data-api.html">
+<meta property="og:image" content="https://jipjini.com/assets/data/og-data.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/home/home.css?v=20261122d">
+<link rel="stylesheet" href="assets/home/dpage.css?v=20261227a">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-35EM7T3M9W"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());(function(){try{if(/[?&]jj_staff=1/.test(location.search))localStorage.setItem('jj_staff','1');if(/[?&]jj_staff=0/.test(location.search))localStorage.removeItem('jj_staff');if(localStorage.getItem('jj_staff'))window['ga-disable-G-35EM7T3M9W']=true}catch(e){}})();gtag('config','G-35EM7T3M9W');</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://jipjini.com/#data", "name": "집지니", "url": "https://jipjini.com/", "logo": "https://jipjini.com/og-cover.png", "email": "thecloudstay@gmail.com", "founder": {"@type": "Person", "name": "박찬영"}, "sameAs": ["https://blog.naver.com/cloudstay_"]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "집지니", "item": "https://jipjini.com/"}, {"@type": "ListItem", "position": 2, "name": "집지니 데이터", "item": "https://jipjini.com/data.html"}, {"@type": "ListItem", "position": 3, "name": "연동창구", "item": "https://jipjini.com/data-api.html"}]}, {"@type": "Service", "@id": "https://jipjini.com/data-api.html#service", "name": "아파트 평면 자료 연동창구", "serviceType": "아파트 방별 넓이와 물량 자료 연동", "provider": {"@id": "https://jipjini.com/#data"}, "areaServed": ["서울특별시", "경기도", "인천광역시"], "description": "단지와 주택형을 고르면 방별 넓이와 집 전체 물량 합계를 받는 창구. 계약 뒤 개통.", "offers": [{"@type": "Offer", "name": "건당 이용 월 기본료", "price": 94500, "priceCurrency": "KRW", "url": "https://jipjini.com/data.html#price", "seller": {"@id": "https://jipjini.com/#data"}, "priceSpecification": {"@type": "UnitPriceSpecification", "price": 94500, "priceCurrency": "KRW", "unitText": "월", "valueAddedTaxIncluded": false}, "description": "200건 포함, 매월 선불"}, {"@type": "Offer", "name": "범위 구독 인천", "price": 5000000, "priceCurrency": "KRW", "url": "https://jipjini.com/data.html#price", "seller": {"@id": "https://jipjini.com/#data"}, "priceSpecification": {"@type": "UnitPriceSpecification", "price": 5000000, "priceCurrency": "KRW", "unitText": "연", "valueAddedTaxIncluded": false}, "description": "방별 넓이와 집 전체 물량 합계, 방 경계 좌표"}, {"@type": "Offer", "name": "범위 구독 서울", "price": 12000000, "priceCurrency": "KRW", "url": "https://jipjini.com/data.html#price", "seller": {"@id": "https://jipjini.com/#data"}, "priceSpecification": {"@type": "UnitPriceSpecification", "price": 12000000, "priceCurrency": "KRW", "unitText": "연", "valueAddedTaxIncluded": false}, "description": "방별 넓이와 집 전체 물량 합계, 방 경계 좌표"}, {"@type": "Offer", "name": "범위 구독 경기", "price": 14000000, "priceCurrency": "KRW", "url": "https://jipjini.com/data.html#price", "seller": {"@id": "https://jipjini.com/#data"}, "priceSpecification": {"@type": "UnitPriceSpecification", "price": 14000000, "priceCurrency": "KRW", "unitText": "연", "valueAddedTaxIncluded": false}, "description": "방별 넓이와 집 전체 물량 합계, 방 경계 좌표"}, {"@type": "Offer", "name": "범위 구독 수도권 보유분 전체", "price": 24000000, "priceCurrency": "KRW", "url": "https://jipjini.com/data.html#price", "seller": {"@id": "https://jipjini.com/#data"}, "priceSpecification": {"@type": "UnitPriceSpecification", "price": 24000000, "priceCurrency": "KRW", "unitText": "연", "valueAddedTaxIncluded": false}, "description": "방별 넓이와 집 전체 물량 합계, 방 경계 좌표"}]}]}</script>
+</head>
+<body class="dp">
+<header class="top">
+  <a href="./" class="brand"><span class="mark">집</span>집지니<small class="btag">집에서 나가는 돈을 줄입니다</small></a>
+  <nav class="links"><a href="data.html">집지니 데이터</a><a href="data.html#buy" class="go">구입 문의</a></nav>
+</header>
+<nav class="dl" aria-label="집지니 데이터"><a href="data.html">자료 소개</a><a href="data.html#price">상품과 가격</a><a href="sketchup.html">스케치업 파일</a><a href="data-api.html" aria-current=page>연동창구</a><a href="data/catalog/">카탈로그</a><a href="data-faq.html">자주 묻는 질문</a><a href="data.html#buy">구입 문의</a></nav>
+<main>
+<section>
+  <h1>견적 프로그램에 아파트 방별 넓이를 바로 넣습니다</h1>
+  <p class="ld">고객이 단지와 주택형을 고르면 방별 넓이와 집 전체 물량 합계가 견적 화면에 들어갑니다. 방문 실측 전에 첫 견적을 내실 수 있습니다.</p>
+  <div class="hb"><a class="btn" href="data.html#buy-api">연동 문의</a><a class="btn ghost" href="#price">요금 보기</a></div>
+</section>
+<section>
+  <h2>평수로 낸 견적은 집마다 어긋납니다</h2>
+  <p class="tx">같은 전용 84㎡라도 열 집 가운데 여덟 집의 벽 넓이가 190㎡에서 246㎡ 사이에 흩어집니다. 벽지 물량도 그만큼 달라집니다.</p>
+  <div class="sp" role="img" aria-label="집지니 도면에서 잰 전용 84제곱미터대 1,304개 주택형의 벽 넓이. 아래위 10퍼센트를 뺀 낮은 쪽 190, 가운데 213, 높은 쪽 246제곱미터"><div class="ax"><i style="left:26.1%;width:48.7%"></i><u style="left:26.1%"></u><span style="left:26.1%"><b>190㎡</b>아래 10%</span><u style="left:46.1%"></u><span style="left:46.1%"><b>213㎡</b>가운데</span><u style="left:74.8%"></u><span style="left:74.8%"><b>246㎡</b>위 10%</span></div><p>집지니 도면, 천장 2.3m 기준. 도면 치수로 크기를 잡은 전용 84㎡대 1,304개 주택형(욕실 둘)에서 아래위 10%를 뺀 폭입니다.</p></div>
+</section>
+<section>
+  <h2>세 번 주고받으면 끝납니다</h2>
+  <ol class="st">
+    <li><i>1</i><b>단지 찾기</b><span>이름, 도로명, 지번으로 찾습니다. 건수로 세지 않습니다.</span></li>
+    <li><i>2</i><b>주택형 고르기</b><span>전용면적, 방과 욕실 수, 등급이 함께 나옵니다. 건수로 세지 않습니다.</span></li>
+    <li><i>3</i><b>값 받기</b><span>방별 넓이와 집 전체 물량 합계를 받습니다. 여기서 1건으로 셉니다.</span></li>
+  </ol>
+  <h2 style="margin-top:72px">이렇게 들어옵니다</h2>
+  <p class="tx">잠실파크리오 108A(전용 84.97㎡, 공급 약 33평)의 실제 값입니다.</p>
+  <table class="pt "><thead><tr><th>공간</th><th class="r">넓이</th><th class="r">둘레</th></tr></thead><tbody><tr><td>거실</td><td class="r" data-h="넓이">25.8㎡</td><td class="r" data-h="둘레">24.1m</td></tr><tr><td>안방</td><td class="r" data-h="넓이">14.5㎡</td><td class="r" data-h="둘레">15.2m</td></tr><tr><td>방2</td><td class="r" data-h="넓이">10.2㎡</td><td class="r" data-h="둘레">12.8m</td></tr><tr><td>주방</td><td class="r" data-h="넓이">9.6㎡</td><td class="r" data-h="둘레">12.4m</td></tr><tr><td>방3</td><td class="r" data-h="넓이">7.4㎡</td><td class="r" data-h="둘레">10.9m</td></tr><tr><td>욕실1</td><td class="r" data-h="넓이">3.7㎡</td><td class="r" data-h="둘레">7.9m</td></tr><tr><td>드레스룸</td><td class="r" data-h="넓이">3.5㎡</td><td class="r" data-h="둘레">7.8m</td></tr><tr><td>욕실2</td><td class="r" data-h="넓이">3.2㎡</td><td class="r" data-h="둘레">7.4m</td></tr><tr><td>현관</td><td class="r" data-h="넓이">2.7㎡</td><td class="r" data-h="둘레">6.6m</td></tr></tbody></table>
+  <p class="nt">집 전체 합계는 벽 206.8㎡, 걸레받이 76.3m, 욕실 벽 타일 32.0㎡입니다. <a href="plan/A13824006-108a.html">방별 벽 물량까지 보기</a></p>
+</section>
+<section>
+  <h2>방식마다 받는 것</h2>
+  <table class="pt s"><thead><tr><th>방식</th><th>받는 것</th><th>상태</th></tr></thead><tbody><tr><td>건당 이용</td><td data-h="받는 것">방별 넓이와 집 전체 물량 합계</td><td data-h="상태">계약 뒤 개통</td></tr><tr><td>범위 구독</td><td data-h="받는 것">방별 넓이와 집 전체 물량 합계, 방 경계 좌표</td><td data-h="상태">계약 뒤 개통</td></tr><tr><td>구입형, 혼합형</td><td data-h="받는 것">파일로 방별 물량까지 드립니다. 연동창구로 보내는 방별 물량은 준비 중입니다</td><td data-h="상태">방별 면적표 이용 가능</td></tr></tbody></table>
+  <p class="nt">방 넓이는 벽 안쪽 기준입니다. 도면에 치수가 적힌 주택형은 그 치수로 크기를 잡았고, 치수가 없는 주택형은 전용면적에 맞춘 추정값입니다. 발주 전 현장 실측을 권합니다. 주택형마다 등급(정식 / 검수 전)을 표시합니다.</p>
+</section>
+<section id="price">
+  <h2>쓴 만큼 내는 요금</h2>
+  <p class="tx">월 기본료 94,500원에 200건이 들어 있습니다. 매월 선불이고, 연간 선결제는 20% 할인해 연 907,200원입니다.</p>
+  <table class="pt hbar"><thead><tr><th>한 달 건수</th><th></th><th class="r">한 달 요금</th></tr></thead><tbody><tr><td class="w">200건</td><td class="b"><i style="width:5.0%"></i></td><td class="r">94,500원</td></tr><tr><td class="w">500건</td><td class="b"><i style="width:12.9%"></i></td><td class="r">244,500원</td></tr><tr><td class="w">1,000건</td><td class="b"><i style="width:26.1%"></i></td><td class="r">494,500원</td></tr><tr><td class="w">2,000건</td><td class="b"><i style="width:41.9%"></i></td><td class="r">794,500원</td></tr><tr><td class="w">6,000건</td><td class="b"><i style="width:100.0%"></i></td><td class="r">1,894,500원</td></tr></tbody></table>
+  <p class="nt">1건은 같은 고객사가 주택형 하나의 면적·물량 값을 받아 간 것입니다. 단지 찾기와 목록 보기, 앞서 센 때부터 30분 안에 같은 주택형을 다시 받은 것, 시험용 열쇠로 받은 것은 세지 않습니다.</p>
+  <p class="nt">한 달에 6,500건쯤을 넘기시면 수도권 보유분 전체 구독(연 2,400만 원)이 더 낫습니다. 공정 이용 기준이 있습니다. 부가세 별도입니다.</p>
+</section>
+<section>
+  <h2>여는 순서</h2>
+  <ol class="st">
+    <li><i>1</i><b>문의</b><span>쓰실 곳과 한 달 건수를 알려 주십니다.</span></li>
+    <li><i>2</i><b>견본</b><span>주택형 1개를 무료로 드립니다. 견본 제공 확인서를 먼저 받습니다.</span></li>
+    <li><i>3</i><b>계약과 첫 달 기본료</b><span>입금을 확인한 뒤 접속 열쇠와 설명서를 드립니다.</span></li>
+    <li><i>4</i><b>개통</b><span>값을 받을 때마다 이번 달 몇 번째 건인지 함께 알려 드립니다.</span></li>
+  </ol>
+  <div class="hb"><a class="btn" href="data.html#buy-api">연동 문의</a><a class="btn ghost" href="data-faq.html">자주 묻는 질문</a></div>
+</section>
+</main>
+<footer class="foot" style="margin-top:96px">
+  <p class="fid"><b>집지니 데이터</b> · 수도권 아파트 평면을 방별 숫자와 입체 파일로 공급합니다.</p>
+  <p>© 2026 집지니. 대표 박찬영, 사업자등록번호 874-10-00088, thecloudstay@gmail.com</p>
+</footer>
+<!--SITENAV--><style>.jj-map{max-width:900px;margin:32px auto 0;padding:22px 16px 26px;border-top:1px solid #1C1F1B;font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1C1F1B;word-break:keep-all;line-height:1.7}.jj-map .ttl{font-size:15px;font-weight:700;color:#1C1F1B;margin-bottom:14px}.jj-map .grp{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:8px 0;border-top:1px solid #DCDFD8;font-size:15px}.jj-map .grp b{min-width:84px;color:#6B7067;font-weight:600;font-size:14px}.jj-map .grp a{display:inline-block;padding:2px 0;color:#1C1F1B;text-decoration:underline;text-decoration-color:#C9CDC4;text-underline-offset:3px;font-size:15px;font-weight:400}.jj-map .grp a:hover{color:#1F5E2E;text-decoration-color:#1F5E2E}.jj-map .grp a[aria-current=page]{color:#1F5E2E;font-weight:700;text-decoration:none}.jj-map .grp a[aria-current=page]::after{content:" (지금 보는 쪽)";font-size:13px;font-weight:400;color:#6B7067}.jj-map .ft{font-size:14px;color:#6B7067;margin-top:14px;padding-top:12px;border-top:1px solid #DCDFD8;line-height:1.8}.jj-where{max-width:1200px;margin:0 auto;padding:8px 16px;font-size:14px;color:#2a2a2a;background:#fff;border-bottom:1px solid #DCDFD8;display:flex;gap:6px;align-items:center;flex-wrap:wrap;word-break:keep-all}.jj-where a{color:#1F5E2E;text-decoration:none;font-weight:600}.jj-where .now{color:#1C1F1B;font-weight:700;font-size:14px}.nav-item.is-current>.nav-top{color:#1e4d3a!important;font-weight:800!important;box-shadow:inset 0 -3px 0 #1e4d3a}.nav-dropdown a.is-current{background:#e6efe9!important;color:#1e4d3a!important;font-weight:700!important}@media(max-width:640px){.jj-map .grp b{min-width:100%}}</style><div class="jj-map"><div class="ttl">집지니 사이트 지도</div><div class="grp"><b>시작하기</b><a href="index.html">홈</a><a href="self-interior-agency.html">셀인대행이란</a><a href="request.html">무료 견적 신청</a><a href="prepare.html">사전 준비</a></div><div class="grp"><b>집지니 데이터</b><a href="data.html">아파트 평면 자료 소개</a><a href="sketchup.html">스케치업 입체 파일</a><a href="data-api.html">견적 프로그램 연동</a><a href="data/catalog/">자료 카탈로그·가격표</a><a href="data-faq.html">자료 질문과 답</a></div><div class="grp"><b>집지니 CAD</b><a href="cad.html">집지니 CAD — 무료 공사 계획 도면</a></div><div class="grp"><b>현장 도구</b><a href="pro/">현장 도구 전체</a><a href="pro/daily/">작업일보</a><a href="pro/photo/">사진대지</a><a href="pro/plan/">공정표 작성기</a><a href="calc/">물량 계산</a><a href="pro/terms/">현장 용어</a></div><div class="grp"><b>샘플실</b><a href="showroom.html">가양동 샘플실 · 상담 예약</a></div><div class="grp"><b>진행 방식</b><a href="workflow.html">진행 방식 8단계</a><a href="interior-coordinator.html">코디네이터란</a></div><div class="grp"><b>가격·견적</b><a href="pricing.html">가격·코디비</a><a href="interior-price-table.html">실견적 시세표</a><a href="cases/">견적 사례</a><a href="portfolio/">시공 사진</a><a href="py/">평형별 비용</a><a href="trade/">공종별 비용</a></div><div class="grp"><b>가이드</b><a href="banself-interior.html">반셀프 코디</a><a href="jikyoung-interior.html">직영 인테리어</a><a href="interior-margin-30.html">마진 30%</a><a href="interior-estimate-compare.html">견적서 비교</a><a href="apt-olsuri-cost.html">32평 올수리</a><a href="bathroom-remodel-cost.html">욕실 리모델링</a><a href="interior-scam-types.html">사기 유형</a></div><div class="grp"><b>회사</b><a href="about.html">회사소개</a><a href="faq.html">자주 묻는 질문</a><a href="ai-answers.html">AI에게 물어볼 때</a><a href="sitemap.html">사이트 지도</a></div><div class="ft">서울·경기·인천 수도권 전역 · 자재상·기술자 직거래 · 정찰제 코디비 · 부가세 10% 별도<br>샘플실: <a href="showroom.html" style="color:#1F5E2E;font-weight:600">서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 (가양동)</a> · 상담 예약 010-9806-0422</div></div><script>(function(){try{
+var here=location.pathname.replace(/\/index\.html$/,"/");
+var norm=function(h){var a=document.createElement("a");a.href=h;return a.pathname.replace(/\/index\.html$/,"/");};
+var isCur=function(h){var p=norm(h);return p===here||(p!=="/"&&p.slice(-1)==="/"&&here.indexOf(p)===0);};
+var map=document.querySelector(".jj-map"),curName="",grpName="";
+if(map){map.querySelectorAll(".grp").forEach(function(g){g.querySelectorAll("a").forEach(function(a){if(isCur(a.getAttribute("href"))){a.setAttribute("aria-current","page");if(!curName){curName=a.textContent;var b=g.querySelector("b");grpName=b?b.textContent.replace(/\s*[·:]\s*$/,""):"";}}});});}
+document.querySelectorAll(".nav-item").forEach(function(it){var top=it.querySelector(".nav-top"),hit=false;it.querySelectorAll("a").forEach(function(a){var h=a.getAttribute("href")||"";if(h.indexOf("http")===0)return;if(norm(h)===here){hit=true;if(a!==top)a.classList.add("is-current");}});it.classList.remove("active");if(hit)it.classList.add("is-current");});
+if(here!=="/"&&!document.querySelector(".jj-where")){var ttl=curName||(document.title.split(/[|—–]/)[0]||"").trim();var up=location.pathname.split("/").length>2?"../":"";
+var bar=document.createElement("div");bar.className="jj-where";bar.innerHTML='<a hr'+'ef="'+up+'index.html">홈</a><span>›</span>'+(grpName?'<span>'+grpName+'</span><span>›</span>':'')+'<span class="now">지금 보는 쪽 · '+ttl+'</span>';
+var hdr=document.querySelector("header, .site-header, nav.site-nav, .navbar, .nav");if(hdr)hdr.insertAdjacentElement("afterend",bar);else document.body.insertBefore(bar,document.body.firstChild);}
+}catch(e){}})();</script><!--/SITENAV-->
+<script src="assets/chatbot.js" defer></script>
+</body>
+</html>
