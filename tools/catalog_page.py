@@ -61,12 +61,12 @@ def build():
     sc = dict(map(tuple, N['점수'])); cnt = lambda v: f'{f(v)}개 ({pc(v)})'
     sido = [(s, f(a), f(o), f(ty)) for s, a, o, ty in N['시도별']] + [('<b>합계</b>', f'<b>{f(ALL)}</b>', f'<b>{f(N["열린_단지"])}</b>', f'<b>{f(n)}</b>')]
     assert not N['시도_미분류'][0] and sum(r[1] for r in N['시도별']) == ALL and sum(r[3] for r in N['시도별']) == n, '시·도 합이 전체와 다름'
-    T, R, A, S, X = price_table.blocks(table)
+    T, R, A, B, S, X = price_table.blocks(table)
     body = f'''
 <section class="p first">
   <p class="doc">데이터 카탈로그 <span>기준일 {day}</span></p>
   <h1>수도권 아파트 평형별 도면·물량 자료</h1>
-  <p class="lead">집지니는 서울·경기·인천 아파트의 평면을 다시 그리고, 그 도면에서 방별 바닥·벽·걸레받이 물량을 계산해 단지·평형 단위로 공급합니다. 연동창구는 아직 열지 않았고, 같은 자료를 파일 이용권으로 먼저 드립니다.</p>
+  <p class="lead">집지니는 서울·경기·인천 아파트의 평면을 다시 그리고, 그 도면에서 방별 바닥·벽·걸레받이 물량을 계산해 단지·평형 단위로 공급합니다. 연동창구는 아직 열지 않았고, 같은 자료를 파일로 먼저 드립니다.</p>
   {table(['구분', '수', '설명'], [('도면·물량이 있는 단지', f'<b class="g">{f(N["열린_단지"])}</b>', f'수도권 {f(ALL)}개 단지의 {N["열린_단지"] / ALL * 100:.0f}%. 국토교통부 공동주택 목록 기준'), ('도면·물량이 있는 평형', f'<b class="g">{f(n)}</b>', f'원본 맞춤 점수 {N["점수_최저"]}점 이상만 공개'), ('공사비 기준표 공종', f'<b class="g">{N["공종"]}</b>', f'세부 항목 {N["공종_항목"]}개')], 'key', (1,))}
   <p class="nt">축척은 평면의 치수선에 맞춘 평형이 {cnt(N["축척_치수"])}, 전용면적에 맞춘 평형이 {cnt(N["축척_전용면적"])}입니다. 현장 실측 검증 전입니다.<br>원본 맞춤 점수는 원본 평면과 닮은 정도입니다. 실제 집과의 오차가 아닙니다.</p>
 </section>
@@ -144,6 +144,7 @@ def build():
 </section>
 <section class="p flow">
   {A}
+  {B}
 </section>
 <section class="p flow">
   {S}
@@ -155,8 +156,8 @@ def build():
   <h2>8. 이용 조건과 진행 순서</h2>
   <p>상업 이용 허락 범위와 재배포 조건은 계약서에서 정합니다.</p>
   {table(['순서', '내용'], [
-      ('<b>1. 문의</b>', '필요한 자료, 지역, 쓰실 곳을 알려 주십니다.'), ('<b>2. 비밀유지 약정</b>', '요청하신 평형의 견본을 드리기 전에 맺습니다.'), ('<b>3. 견본</b>', f'주택형 {price_table.SAMPLES}개까지 물량표와 도면을 무료로 드립니다.'),
-      ('<b>4. 계약</b>', f'이용 범위와 기간을 정합니다. 최소 {price_table.MIN_MONTHS}개월입니다.')], 'step')}
+      ('<b>1. 문의</b>', '필요한 자료, 지역, 쓰실 곳을 알려 주십니다.'), ('<b>2. 견본 제공 확인서</b>', '견본을 드리기 전에 받습니다.'), ('<b>3. 견본</b>', f'주택형 {price_table.SAMPLES}개의 물량표와 도면을 무료로 드립니다.'),
+      ('<b>4. 계약</b>', f'이용 방식과 범위를 정합니다. 범위 구독은 최소 {price_table.MIN_MONTHS}개월입니다.')], 'step')}
 </section>
 <section class="p flow">
   <h2>9. 문의처</h2>
@@ -172,7 +173,7 @@ def page(body, apts='', types=''):
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>집지니 데이터 카탈로그 — 수도권 아파트 평형별 도면·물량 자료</title>
-<meta name="description" content="서울·경기·인천 {apts}개 단지, {types}개 평형의 재작도 도면과 방별 물량 자료. 자료 목록, 보유 범위, 견본, 품질 기준, 한계, 이용권 가격.">
+<meta name="description" content="서울·경기·인천 {apts}개 단지, {types}개 평형의 재작도 도면과 방별 물량 자료. 자료 목록, 보유 범위, 견본, 품질 기준, 한계, 이용 가격.">
 <link rel="canonical" href="https://jipjini.com/data/catalog/">
 <meta property="og:type" content="website"><meta property="og:title" content="집지니 데이터 카탈로그"><meta property="og:description" content="수도권 아파트 평형별 도면·물량 자료의 항목, 범위, 견본, 한계"><meta property="og:url" content="https://jipjini.com/data/catalog/"><meta property="og:image" content="https://jipjini.com/og-cover.png">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -228,7 +229,7 @@ td b{font-weight:600}td small{font-size:13px;color:#6B7067}
 .bars{font-size:14.5px}.bars th{font-weight:400;text-align:left;white-space:nowrap;width:92px;padding:7px 0}.bars td{padding:7px 0}
 .bars .b{padding:0 12px}.bars i{display:block;height:9px;background:#1C1F1B}
 .bars .r{text-align:right;width:52px}.bars .q{color:#6B7067;width:54px}
-.soon{font-size:14px;font-weight:400;color:#6B7067;margin-left:8px;white-space:nowrap}.amt{color:#1F5E2E}.soon.on{color:#1C1F1B;font-weight:600}.on{white-space:nowrap}.off{color:#6B7067;white-space:nowrap}.tw .price3 th:nth-child(n+2),.tw .price3 td:nth-child(n+2){width:26%}.tw .price2 th:nth-child(2),.tw .price2 td:nth-child(2){width:40%}.tw .ex th:nth-child(2),.tw .ex td:nth-child(2){width:20%}.tw .ex th:nth-child(3),.tw .ex td:nth-child(3){width:22%}
+.soon{font-size:14px;font-weight:400;color:#6B7067;margin-left:8px;white-space:nowrap}.amt{color:#1F5E2E}.soon.on{color:#1C1F1B;font-weight:600}.on{white-space:nowrap}.off{color:#6B7067;white-space:nowrap}.tw .price3 th:nth-child(n+2),.tw .price3 td:nth-child(n+2){width:26%}.tw .price2 th:nth-child(2),.tw .price2 td:nth-child(2){width:40%}.tw .area th:nth-child(2),.tw .area td:nth-child(2){width:52%}.tw .area th:nth-child(3),.tw .area td:nth-child(3){width:20%}.ex small{margin-left:6px;white-space:nowrap}.area small{white-space:nowrap}
 figure{margin-top:22px}figure img{width:100%;height:auto;max-height:640px;object-fit:contain;display:block}
 figcaption{font-size:14px;color:#6B7067;margin-top:14px}
 footer{max-width:960px;margin:40px auto 0;padding:20px 24px 48px;border-top:1px solid #DCDFD8;font-size:14px;color:#6B7067}
@@ -243,6 +244,7 @@ footer{max-width:960px;margin:40px auto 0;padding:20px 24px 48px;border-top:1px 
  .goods td br{display:none}.goods td small{grid-column:2}.goods td small::before{content:""}
  .tw .step td{display:block}.tw .goods td:first-child,.tw .spec td:first-child,.tw .meas td:first-child,.tw .way td:first-child,.tw .price td:first-child{display:block;font-size:16px;padding-bottom:5px}
  .goods td:first-child::before,.spec td:first-child::before,.meas td:first-child::before,.way td:first-child::before,.price td:first-child::before{content:none}
+ .tw .area th:nth-child(2),.tw .area td:nth-child(2){width:42%}.ex small{display:block;margin-left:0}
  .bars.cov .b{display:none}.bars.cov .r,.bars.cov .r.q{width:auto}
  .num,.num thead th{font-size:13.5px}.num td,.num thead th{padding-left:4px;padding-right:4px}.num thead th{white-space:normal!important}.key .r{padding-right:14px}
 }

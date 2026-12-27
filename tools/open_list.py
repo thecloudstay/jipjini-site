@@ -5,6 +5,10 @@
 import json, os, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = os.path.join(ROOT, 'data', 'plans')
+# 지도 구역에 못 들어가 find.json 에 없는 단지의 [이름, 시도 구, 동, 사용승인 연도, 세대수] — 국토교통부 공동주택 기본정보에서 옮김(2026-12-27)
+EXTRA = {'A10019837': ['A10019837', '힐스테이트 등촌역 아파트', '서울 강서구', '등촌동', 2026, 543]}
+
+
 def main():
     try: find = {r[0]: r for r in json.load(open(os.path.join(ROOT, 'data', 'apt', 'find.json'), encoding='utf-8'))}
     except Exception: find = {}
@@ -15,7 +19,7 @@ def main():
         except Exception: continue
         n = len(d.get('평형') or [])
         if not n: continue
-        c, r = fn[:-5], find.get(fn[:-5])
+        c = fn[:-5]; r = find.get(c) or EXTRA.get(c)
         types += n; units[c] = [[str(t.get('이름') or ''), t.get('전용') or 0] for t in d['평형']]
         out.append([c, d.get('단지') or (r[1] if r else ''), r[2] if r else '', r[3] if r else '', r[4] if r else '', r[5] if r else 0, n])
     out.sort(key=lambda x: (-(x[5] or 0), x[1]))
