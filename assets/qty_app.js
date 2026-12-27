@@ -37,9 +37,8 @@
       $('sz').innerHTML = '<p class="small" style="width:100%;margin:0">' + esc(j.단지 || r.n) + ' — 우리 집 평형을 누르세요.</p>' + j.평형.map(function (t, i) { return '<button type="button" class="btn" data-i="' + i + '">' + '<b>' + esc(t.이름) + '</b>' + root.JJUnit.html(t) + '</button>'; }).join('');
       $('sz').onclick = function (e) { var b = e.target.closest('button[data-i]'); if (!b) return; var i = +b.getAttribute('data-i'), t = j.평형[i]; if (!t || b.disabled) return; ev('qty_apt_open'); b.disabled = true;
         root.JJPlans.qty(r.c, i, S.ceil).then(function (v) { b.disabled = false; S.srv = v; S.i = i; start(null, (j.단지 || r.n) + ' ' + root.JJUnit.label(t), r.c, t.등급); }, function (x) { b.disabled = false; toast(root.JJPlans.why(x)); }); };
-    }).catch(function (e) { $('sz').innerHTML = '<span class="small">' + esc(root.JJPlans.why(e || { st: 404 })) + ' 오른쪽에 평면도 그림을 올려 주세요.</span>'; });
       if (want) j.평형.some(function (t, i) { if (String(t.이름) === want) { $('sz').querySelector('button[data-i="' + i + '"]').click(); return true; } });   // 「헬리오시티 84」 처럼 주택형까지 고른 경우
-    }).catch(function () { $('sz').innerHTML = '<span class="small">이 단지는 아직 평면이 없습니다. 오른쪽에 평면도 그림을 올려 주세요.</span>'; });
+    }).catch(function (e) { $('sz').innerHTML = '<span class="small">' + esc(root.JJPlans.why(e || { st: 404 })) + ' 오른쪽에 평면도 그림을 올려 주세요.</span>'; });
   }
 
   // ── 그림 올리기: cad.html 과 같은 읽기 도구
