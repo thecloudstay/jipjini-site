@@ -86,6 +86,22 @@
     return a ? (a.two ? [a.one.r, a.two.r] : [a.one.r]) : near1 >= 0 ? [near1] : [];
   }
 
+  // 창 높이(m)는 종류별 가정값이다(2026-12-27 정함). 평면도에는 높이가 없어, 자료에 적힌 높이(h_mm)가 있을 때만 그것을 먼저 쓴다. 값은 여기서만 바꾼다
+  //   전에는 창에서 몇 화소 더 가까운 공간이 발코니면 2.1, 아니면 1.2 라 같은 창이 도면마다 갈렸다
+  //   작은 창 폭 1.1: 욕실 바깥 창 폭은 0.8 과 1.4m 둘레로 갈리고 그 사이 골이 1.1m 다. 분합창 폭 1.8: 침실·발코니 창 폭은 봉우리가 하나라 골이 없어 정한 값 그대로
+  var WIN_H = { 분합창: 2.1, 허리창: 1.2, 작은창: 0.6, 발코니바깥: 2.1, 분합창_폭: 1.8, 작은창_폭: 1.1 };
+  function winHeight(w, width, rr, rs) {
+    if (Number(w.h_mm) > 300) return Number(w.h_mm) / 1000;
+    var R = rr.map(function (i) { return rs[i]; }), ut = function (r) { return /다용도/.test(r.name); }, out = function (r) { return r.kind === '발코니' || r.kind === '실외기실'; }, liv = function (r) { return r.kind === '거실' || /거실/.test(r.name); };
+    var inn = R.filter(function (r) { return !out(r); }), bal = R.filter(out); if (!inn.length && bal.some(ut)) { inn = bal.filter(ut).slice(0, 1); bal = bal.filter(function (r) { return r !== inn[0]; }); }
+    if (!R.length) return WIN_H.허리창;
+    if (!inn.length) return bal.some(function (r) { return r.kind === '발코니'; }) ? WIN_H.발코니바깥 : WIN_H.허리창;      // 발코니·실외기실의 바깥 창은 전과 같다
+    if (inn.length > 1) return WIN_H.허리창;
+    if (liv(inn[0])) return WIN_H.분합창;
+    if (inn[0].kind === '욕실' || ut(inn[0])) return width < WIN_H.작은창_폭 ? WIN_H.작은창 : WIN_H.허리창;
+    return bal.length && width >= WIN_H.분합창_폭 ? WIN_H.분합창 : WIN_H.허리창;
+  }
+
   function calc(plan, ceilMm) {
     var mm = Number(plan && plan.mmpp) || 0, H = (Number(ceilMm) || 2300) / 1000, rs = [], i, j;
     ((plan && plan.rooms) || []).forEach(function (m) { if (!m.pts || m.pts.length < 3) return; rs.push({ i: rs.length, name: m.name || '공간', kind: KIND(m), pts: m.pts, a0: Number(m.area) || 0 }); });
@@ -103,7 +119,7 @@
       return !a || !b || /발코니|실외기실/.test(a + b); });
     var wins = winSrc.map(function (w, wi) { var mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2, wpx = Math.max(Math.abs(w.x2 - w.x1), Math.abs(w.y2 - w.y1)), wm = Number(w.w_m) > 0 ? Number(w.w_m) : (mm ? wpx * mm / 1000 : 1.5), best = -1, bd = 1e12;
       rs.forEach(function (r) { var d = polyDist(mx, my, r.pts); if (d < bd) { bd = d; best = r.i; } }); if (best < 0 || bd > near * 2.5) best = -1;
-      var out = best >= 0 && rs[best].kind === '발코니', h = Number(w.h_mm) > 300 ? Number(w.h_mm) / 1000 : (out ? 2.1 : 1.2), o = { w: Math.max(0.3, Math.min(6, wm)), h: h, r: best, rr: winRooms(w, rs, mm, best) }; o.rr.forEach(function (q) { rs[q].wins.push(o); }); return o; });
+      var rr = winRooms(w, rs, mm, best), ww = Math.max(0.3, Math.min(6, wm)), o = { w: ww, h: winHeight(w, ww, rr, rs), r: best, rr: rr }; o.rr.forEach(function (q) { rs[q].wins.push(o); }); return o; });
     var doors = ((plan && plan.문) || []).map(function (d, di) {
       var o = { w: doorWidth(d, rs), h: 2.1, rr: dAt[di].rr }; o.rr.forEach(function (q) { rs[q].doors.push(o); }); return o; });
     rs.forEach(function (r) { r.winW = 0; r.winA = 0; r.wins.forEach(function (o) { r.winW += o.w; r.winA += o.w * o.h; }); r.doorW = 0; r.doorA = 0; r.doors.forEach(function (o) { r.doorW += o.w; r.doorA += o.w * o.h; });
@@ -130,7 +146,7 @@
     P.창호 = [
       L('창(샷시)', winN, '개', '도면에서 센 창', []),
       L('창 폭 합계', R1(ww), 'm', '창마다 잰 폭의 합', []),
-      L('창 넓이', R1(wa), '㎡', '폭 × 높이(도면에 높이가 없으면 실내 1.2m · 발코니 2.1m)', []),
+      L('창 넓이', R1(wa), '㎡', '폭 × 높이(높이는 종류별 가정: 거실 창·폭 ' + WIN_H.분합창_폭 + 'm 이상 발코니 쪽 창·발코니 바깥 창 ' + WIN_H.분합창 + 'm, 욕실·다용도실의 폭 ' + WIN_H.작은창_폭 + 'm 미만 창 ' + WIN_H.작은창 + 'm, 그 밖 ' + WIN_H.허리창 + 'm)', []),
       L('방충망', winN, '개', '창 한 개에 한 벌', [])];
     // ── 설비
     P.설비 = [
@@ -193,6 +209,6 @@
     return { 방: rs, mm: mm, H: H, 공정: ORDER.map(function (k) { return { k: k, 이름: k, 색: COL[k], 줄: P[k].filter(function (x) { return x.q > 0 || x.rs.length; }) }; }),
       합계: { 공간: rs.length, 바닥: R1(sum(rs, 'A')), 창: winN, 문: allDoorN, 욕실: wet.length, 척도: !!mm } };
   }
-  var api = { calc: calc, doorRooms: doorRooms, winRooms: winRooms, ORDER: ORDER, COL: COL };
+  var api = { calc: calc, doorRooms: doorRooms, winRooms: winRooms, WIN_H: WIN_H, ORDER: ORDER, COL: COL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.JJQty = api;
 })(typeof window !== 'undefined' ? window : this);

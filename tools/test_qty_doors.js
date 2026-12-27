@@ -33,6 +33,11 @@ assert.strictEqual(at({ x1: 322, y1: 298, x2: 410, y2: 298, cx: 322, cy: 210 }),
   assert.strictEqual(r.합계.창, 1, '창 수는 그대로 하나'); assert.strictEqual(r.공정.find((g) => g.k === '창호').줄.find((l) => l.n === '창 넓이').q, Math.round(o.w * o.h * 10) / 10, '창 넓이는 두 번 세지 않는다');
   assert.strictEqual(win({ x1: 400, y1: -20, x2: 520, y2: 0 })[0], '방2', '바깥 창은 한 곳'); assert.strictEqual(win({ x1: -20, y1: 60, x2: 0, y2: 200 })[0], '안방', '세로 바깥 창도 한 곳'); }
 
+// 창 높이: 어느 쪽이 가까운가가 아니라 창의 종류로 정한다(값은 Q.WIN_H 한 곳)
+{ const K = Q.WIN_H, h = (a, b, wide, w) => { const RM = [box(a[0], a[1], 0, 0, 500, 300)]; if (b) RM.push(box(b[0], b[1], 0, 320, 500, 420)); const x = Math.round(wide * 100), one = (dy) => { const r = Q.calc({ mmpp: 10, rooms: RM, 창: [{ x1: 50, y1: 300 + dy, x2: 50 + x, y2: 320 + dy, ...w }] }, 2300), L = r.방.map((q) => q.wins[0]).filter(Boolean); assert.strictEqual(L.length, b ? 2 : 1); assert.ok(L.every((q) => q.h === L[0].h), '두 공간에서 같은 높이'); return L[0].h; }; const v = one(0); assert.strictEqual(one(-6), v); assert.strictEqual(one(6), v, '몇 화소 옮겨도 높이는 같다'); return v; };
+  const B = ['발코니1', '발코니'], L = ['거실', '거실'], R = ['방2', '방'], T = ['욕실1', '욕실'], U = ['다용도실', '발코니'], C = ['주방', '주방'];
+  for (const [a, b, wide, want, w] of [[L, B, 1.0, K.분합창], [L, null, 2.4, K.분합창], [R, B, 1.8, K.분합창], [R, B, 1.7, K.허리창], [C, B, 1.2, K.허리창], [R, null, 2.4, K.허리창], [C, null, 2.4, K.허리창], [T, null, 1.0, K.작은창], [T, null, 1.1, K.허리창], [U, null, 0.8, K.작은창], [B, null, 3.0, K.발코니바깥], [R, B, 2.4, 1.5, { h_mm: 1500 }], [L, null, 2.4, 1.8, { h_mm: 1800 }]]) assert.strictEqual(h(a, b, wide, w), want, a[0] + (b ? '·' + b[0] : '·바깥') + ' 폭 ' + wide); }
+
 // 고치기 전 규칙(문 가운데점에서 450mm 안의 모든 공간)과 견줘, 벽 넓이 차이가 문 넓이로 다 설명되는지
 const sd = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0; return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); };
 let wins = 0, n = 0, doors = 0, over = 0, many = 0, lost = 0;
