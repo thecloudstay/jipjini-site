@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.27.2",
-  "sha256": "a13cd8e49640c1eaa4b41a3922148f03d2310ea05c22cfe6503f847ab7381f4d",
+  "version": "2026.12.27.3",
+  "sha256": "1b820aecce0e7e32799cc1cf13c298891e422a5cdd48c277a0290002f1cc1b92",
   "url": "https://jipjini.com/kiosk/agent/jjkiosk-agent.ps1",
-  "note": "반납 카드 받기(return_card 90초)·초기화(reset) 종류 추가, 결과 줄 기준 성공 판정, 키=값 묶음 보고, 10분마다 발급기 상태 보고."
+  "note": "반납 카드 받기(return_card 90초)·초기화(reset) 종류 추가, 결과 줄 기준 성공 판정, 키=값 묶음 보고, 10분마다 발급기 상태 보고. 새 판이 올라오면 10분 안에 스스로 재시작해 교체."
 }

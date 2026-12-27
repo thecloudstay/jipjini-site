@@ -6,7 +6,7 @@ param([string]$mode='run')
 $ErrorActionPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 
-$AGENT_VERSION='2026.12.27.2'
+$AGENT_VERSION='2026.12.27.3'
 $HERE=Split-Path -Parent $PSCommandPath
 $READY=Join-Path $HERE 'agent.ready'
 
@@ -205,6 +205,7 @@ Log "에이전트 시작 device=$DEVICE"; Mark-Ready
 try{ Update-Issuer }catch{}
 $lastBeat=(Get-Date).AddMinutes(-10)
 $lastIssuer=Get-Date
+$lastVer=Get-Date
 $lastStatus=(Get-Date).AddMinutes(-9)     # 켜지고 1분쯤 뒤 첫 상태 보고, 그 뒤 한가할 때 10분마다
 while($true){
   try{
@@ -232,6 +233,16 @@ while($true){
     elseif(((Get-Date)-$lastStatus).TotalMinutes -ge 10){
       $lastStatus=Get-Date                                   # 실패해도 10분 뒤에 다시
       Send-Status (Get-Kv (Run-Issuer 'status' $null))
+    }
+    elseif(((Get-Date)-$lastVer).TotalMinutes -ge 10){
+      # 새 에이전트 판이 올라왔으면 스스로 끝낸다 — 런처가 검증 뒤 교체해 다시 띄운다(재부팅을 기다리지 않게)
+      $lastVer=Get-Date; $newer=$false
+      try{
+        $vj=Invoke-RestMethod -Uri 'https://jipjini.com/kiosk/agent/version.json' -TimeoutSec 15
+        $mine=(Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLower()
+        if($vj.sha256 -and ([string]$vj.sha256).Length -eq 64 -and ([string]$vj.sha256).ToLower() -ne $mine){ $newer=$true }
+      }catch{}
+      if($newer){ Log "새 에이전트 판($($vj.version)) 발견 — 종료, 런처가 교체"; exit 0 }
     }
   }catch{ Log "루프 오류: $($_.Exception.Message)" }
   Start-Sleep -Seconds 2
