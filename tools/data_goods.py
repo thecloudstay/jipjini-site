@@ -56,7 +56,7 @@ def data_ld(path, name, desc, keys, more=(), kw=()):
 
 # ── 실물 예시와 받는 모습 (2026-12-27 대표 「예시 사진 등 시각자료가 부족하다, 어떻게 받는지 예시같은것도 같이 보여주자」) ──
 #   표는 좁은 화면에서도 읽히게 진짜 표로 넣고, 그림은 도면·건물 외곽·문서에만 쓴다. 그림은 tools/goods_shots.py 가 실제 자료로 그린다(금액과 이름은 가린 뒤에 그림)
-IMG = {'plan': ('ex-plan', 1400, 1173), 'site': ('ex-site', 1300, 1138), 'est': ('ex-est', 1100, 1712), 'order': ('ex-order', 1100, 1702), 'guide': ('ex-guide', 1100, 1455), 'mtg': ('ex-mtg', 1100, 1605), 'skp': ('sketchup-iso', 962, 710)}
+IMG = {'rooms': ('ex-open-rooms', 1400, 760), 'base': ('ex-open-base', 1500, 608), 'dong': ('ex-open-dong', 1500, 653), 'plan': ('ex-plan', 1400, 1173), 'site': ('ex-site', 1300, 1138), 'est': ('ex-est', 1100, 1712), 'order': ('ex-order', 1100, 1702), 'guide': ('ex-guide', 1100, 1455), 'mtg': ('ex-mtg', 1100, 1605), 'skp': ('sketchup-iso', 962, 710)}
 
 
 MV = '<span class="mv"> 옆으로 밀면 이어집니다.</span>'
@@ -115,12 +115,25 @@ ORDER_FIG = lambda: fig('order', '한 장짜리 자료 주문서. 주문하시�
 def step(n, t, s, v): return f'<li><div><i>{n}</i><h3>{t}</h3><p>{s}</p></div><div>{v}</div></li>'
 
 
-def get_file(sample, pay='외벽'):
-    v = P.line(K[pay][1])[0] * 10000; files = tb(['파일', '내용', '크기'], [(esc(n), esc(w), kb(z)) for n, w, z in G['받는파일']], 'fls', (2,))
-    return ('<ol class="get">' + step(1, '견본 받기', '문의 양식에서 자료를 고르시면 견본 제공 확인서 한 장을 받은 뒤 견본 파일을 보내 드립니다.', sample)
-            + step(2, '주문서', '상품과 범위에 표시해 보내 주십니다.', ORDER_FIG())
-            + step(3, '입금', f'주문서에 적힌 금액을 입금하십니다. 예로 {K[pay][0]} {P.REG[0]}분을 셈했습니다.', tb(['구분', '금액'], [('공급가액', w1(v)), ('부가세 10%', w1(v // 10)), ('합계', f'<b>{w1(v + v // 10)}</b>')], '', (1,)))
-            + step(4, '파일과 설명서 받기', f'표 파일과 설명서를 받으십니다. 표는 외벽 도장 자료의 실제 파일 목록입니다.', files + fig('guide', '외벽 도장 자료 설명서. 파일 목록, 계산식, 한계', '함께 드리는 설명서의 앞부분을 문서로 옮긴 것입니다. 누르면 크게 보입니다.', 'docf')) + '</ol>')
+def get_file(sample, name=None, won_=None, files=True, days=None, send='문의 양식에서 자료를 고르시면 견본 제공 확인서 한 장을 받은 뒤 견본 파일을 보내 드립니다.'):
+    """파일 상품을 받는 네 걸음. files 는 실제로 드리는 폴더의 (이름, 내용, 크기). True 면 외벽 도장 자료의 것"""
+    v = won_ or P.line(K['외벽'][1])[0] * 10000; name = name or f'{K["외벽"][0]} {P.REG[0]}분'; own = files is True; L = G['받는파일'] if own else files
+    got = (tb(['파일', '내용', '크기'], [(esc(n), esc(w), kb(z)) for n, w, z in L], 'fls', (2,)) if L else '') + (fig('guide', '외벽 도장 자료 설명서. 파일 목록, 계산식, 한계', '함께 드리는 설명서의 앞부분을 문서로 옮긴 것입니다. 누르면 크게 보입니다.', 'docf') if own else '')
+    last = (f'{W.days(days)}에 ' if days else '') + '파일과 설명서를 드립니다.' + (' 표는 ' + ('외벽 도장 자료의 ' if own else '') + '실제 파일 목록입니다.' if L else '')
+    return ('<ol class="get">' + step(1, '견본 받기', send, sample) + step(2, '주문서', '상품과 범위에 표시해 보내 주십니다.', ORDER_FIG())
+            + step(3, '입금', f'주문서에 적힌 금액을 입금하십니다. 예로 {name}을 셈했습니다.', tb(['구분', '금액'], [('공급가액', w1(v)), ('부가세 10%', w1(v // 10)), ('합계', f'<b>{w1(v + v // 10)}</b>')], '', (1,)))
+            + step(4, '파일과 설명서 받기', last, got) + '</ol>')
+
+
+LEDGER = [('단지_대장.csv', '10,245개 단지. 시설 칸은 9,918개 단지에 붙음', 2533305), ('노후_단지_분포표.csv', '82개 시·군·구', 4418), ('설명.txt', '파일 내용과 알아 두실 점', 664)]     # 2026-12-27 만든 판매본의 실제 크기
+
+
+def xl_cost():
+    t = D.J('takeoff-map.json'); rows, seen = [], set()
+    for k, v in t['items'].items():
+        if v['work'] in seen or not v.get('unit') or not v.get('measure'): continue
+        seen.add(v['work']); rows.append([t['works'][v['work']], v['label'].replace('LED ', ''), v['unit'], v['measure'], '■■■', '■■■'])
+    return xl('공정별 공사비 기준표', [['공종', '항목', '단위', '물량 기준', '자재비', '노무비']] + rows[:12], '표에 들어가는 칸을 공종마다 한 항목씩 옮겼습니다. 단가 칸은 가렸고, 견본 엑셀에는 첫 줄 산식이 열려 있습니다.')
 
 
 def get_doc(doc, days, name):
@@ -186,13 +199,15 @@ def works():
 <section>
   <h2>동마다 이렇게 들어 있습니다</h2>
   <p class="tx">{a["시도"]} {a["시군구"]} {c(a["세대"])}세대 단지의 주거동 {a["동수"]}개입니다.</p>
-  {tb(["동", "층수", "높이", "둘레", "외벽 겉넓이", "옥상 자리"], [(d[0], d[1], f"{d[2]:.1f}m", f"{d[3]:.1f}m", f"{c(d[4])}㎡", f"{c(d[5])}㎡") for d in a["동"]] + [("합계", "", "", "", f"<b>{c(a['겉넓이'])}㎡</b>", f"<b>{c(a['옥상'])}㎡</b>")], "dong", (1, 2, 3, 4, 5))}
+  <div class="ex2 ev">{fig('site', SITE_ALT, SITE_CAP, 'wd')}
+  {tb(["동", "층수", "높이", "둘레", "외벽 겉넓이", "옥상 자리"], [(d[0], d[1], f"{d[2]:.1f}m", f"{d[3]:.1f}m", f"{c(d[4])}㎡", f"{c(d[5])}㎡") for d in a["동"]] + [("합계", "", "", "", f"<b>{c(a['겉넓이'])}㎡</b>", f"<b>{c(a['옥상'])}㎡</b>")], "dong", (1, 2, 3, 4, 5))}</div>
   {btn(("data.html#buy-works", "견본 3단지 받기"))}
   {nt("서울, 경기, 인천 한 곳씩 동별 물량과 지난 낙찰을 요약한 문서입니다. 견본 제공 확인서를 받은 뒤 금액을 가리지 않고 드립니다.")}
 </section>
 <section>
   <h2>외벽 재도장 낙찰, 겉넓이 ㎡당 가운데 {w1(pr["외벽겉넓이㎡"][1])}</h2>
   <p class="tx">수도권 {pr["건"]}건입니다. 절반이 {c(pr["외벽겉넓이㎡"][0])}~{w1(pr["외벽겉넓이㎡"][2])} 사이에 있습니다.</p>
+  {range_bar()}
   {tb(["나눈 기준", "아래 25%", "가운데", "위 25%"], [("겉넓이 1㎡당", *V("외벽겉넓이㎡")), ("1세대당", *V("세대")), ("연면적 1㎡당", *V("연면적㎡"))], "", (1, 2, 3))}
   <h3>지역, 준공 연대, 세대수로 나눈 칸</h3>
   {tb(["칸", "건수", "아래 25%", "가운데", "위 25%"], [(k, f"{n}건", sh, sh, sh) for _, k, n in F["가린칸"]], "msk", (1, 2, 3, 4))}
@@ -241,6 +256,11 @@ def works():
   {nt(AREA_RULE + " " + W.PUB, f"외벽 도장 자료와 승강기 교체 자료는 시·군·구 한 곳분을 한 달 먼저 써 보실 수 있습니다. 연 값의 {P.TRY * 100:.0f}%, 최소 {won(P.TRY_MIN)}이며 {P.TRY_DAYS}일 안에 본계약하시면 전액을 뺍니다. " + PRICE_LINK)}
   {btn(("data.html#buy-try", "시범 신청"), ("data.html#buy-works", "구입 문의"))}
 </section>
+<section id="get">
+  <h2>견본부터 파일까지 네 걸음입니다</h2>
+  {get_file(xl_dong())}
+  {nt(f"승강기 교체 자료는 {W.days(7)}, 공용부 입찰 대장과 공사비 미리 계산은 {W.days(3)}입니다.")}
+</section>
 <section id="limit">
   <h2>외벽 자료를 쓰시기 전에</h2>
   <ol class="lim">{"".join(f"<li>{x}</li>" for x in LIMIT)}</ol>
@@ -287,6 +307,10 @@ def building():
   {price(["대장"])}
   {nt(ONCE_RULE, "승강기, 주차, 자재 업체의 영업 명단과 지역 배분에 쓰십니다. 지금 어느 업체가 관리하는지 확인하는 용도로는 맞지 않습니다. " + PRICE_LINK)}
   {btn(("data.html#buy-base", "단지 대장 구입 문의"))}
+</section>
+<section id="get">
+  <h2>견본은 바로, 파일은 주문서와 입금 뒤에 드립니다</h2>
+  {get_file(xl_base(), f"단지 대장 {P.REG[-1]}분", P.line(P.SMALL)[-1] * 10000, LEDGER, send="견본 10줄은 이 쪽에서 바로 내려받으실 수 있습니다.")}
 </section>'''
     desc = f'수도권 아파트 {c(CX["기본"])}단지의 세대수, 준공, 난방, 건축물대장에 승강기, 주차, 감시 카메라, 수전 용량을 붙인 단지 대장. 견본 10줄을 바로 내려받으실 수 있습니다.'
     D.page('data-building.html', '아파트 단지 목록 자료 — 건축물대장·승강기·주차 한 표 | 집지니 데이터', desc + f' {won(P.line(P.SMALL)[0])}부터.', body,
@@ -322,6 +346,7 @@ def fee():
   {tb(["차례", "들어가는 것"], [("1. 관리비 비교", "항목 9가지와 비슷한 단지 10곳의 지수"), ("2. 공용부 공사 이력", "지난 입찰과 낙찰 참고값"), ("3. 외벽과 옥상 물량", "건물 도형이 있는 단지만 동별로"), ("4. 방수·배관 점검", "공사 이력과 준공 연도로 본 순서"), ("5. 다음 공사 시기 어림", "비슷한 단지가 공사를 낸 해"), ("덤. 지원 사업 목록", "신청할 수 있는 사업을 한 쪽으로")])}
   {nt(f"단지 1곳 {won(P.MTG_ONE / 10000)}, {W.days(5)}. {W.MTG}")}
   {btn(("data.html#buy-mtg", "우리 단지로 주문"))}
+  <div class="mt">{MTG_FIG()}</div>
 </section>
 <section id="check">
   <h2>옥상 {CK["종류"][0][3]}년, 외벽 {CK["종류"][1][3]}년, 배관 {CK["종류"][2][3]}년</h2>
@@ -337,6 +362,11 @@ def fee():
   {price(["관리비", "점검"], [("입주자대표회의 보고서", "문서 한 부", W.days(5), f"1곳 {won(P.MTG_ONE / 10000)}<small>" + ", ".join(f"{a}곳 {won(v)}" for a, v in P.MTG_SET) + "</small>")])}
   {nt(f"관리비 비교표는 {W.FEE_NEW}입니다. {ONCE_RULE}", AREA_RULE.replace("「연」은", "점검 순서표는 연 이용이고") + " " + W.PUB + " " + PRICE_LINK)}
   {btn(("data.html#buy-fee", "구입 문의"))}
+</section>
+<section id="get">
+  <h2>단지 이름부터 보고서까지 세 걸음입니다</h2>
+  {get_doc(MTG_FIG(), 5, "입주자대표회의 보고서")}
+  {nt(f"관리비 비교표와 점검 순서표는 주문서와 입금을 확인하고 {W.days(5)}에 표 파일로 드립니다.")}
 </section>'''
     body = body.replace('이고 최소', '이고, 최소')
     desc = f'수도권 {c(FE["단지"])}단지의 관리비를 비슷한 단지 10곳과 항목 9가지로 견준 표, 입주자대표회의 보고서, 방수·배관 점검 순서표.'
@@ -379,6 +409,10 @@ def cost():
   {price([], [("공정별 공사비 기준표", "엑셀. 반기마다 갱신", W.days(5), f"월 {w1(P.MONTH['공사비'])}<small>연간 선결제 {won(P.year(P.MONTH['공사비']))}</small>"), ("시방 규칙 묶음", "엑셀. 반기마다 갱신", W.days(5), f"월 {w1(P.MONTH['시방'])}<small>연간 선결제 {won(P.year(P.MONTH['시방']))}</small>")])}
   {nt("부가세 별도입니다. 분쟁의 손해액을 정하는 근거로는 쓰지 마십시오. " + PRICE_LINK)}
   {btn(("data.html#buy-cost", "구입 문의"))}
+</section>
+<section id="get">
+  <h2>견본은 바로, 파일은 주문 뒤에 만들어 드립니다</h2>
+  {get_file(xl_cost(), "공정별 공사비 기준표 한 달분", P.MONTH["공사비"], [], 5, "견본 엑셀은 이 쪽에서 바로 내려받으실 수 있습니다.")}
 </section>'''
     desc = f'인테리어 {CO["공종"]}공종 {CO["항목"]}항목의 물량 산식과 자재·노무 단가, 근거와 표본 수를 담은 공사비 기준표. 시방 규칙 {CO["규칙"]}개 묶음도 있습니다.'
     D.page('data-cost.html', '인테리어 공사비 기준표 — 공정별 단가표와 시방 규칙 | 집지니 데이터', desc + f' 각 월 {w1(P.MONTH["공사비"])}.', body,
@@ -396,11 +430,8 @@ def report():
 </section>
 <section id="est">
   <h2>우리 단지 공사비 미리 계산</h2>
-  <div class="sheet1"><p class="sh"><b>{a["이름"]} 외벽·옥상 요약</b><span>{a["시도"]} {a["시군구"]} · {a["준공"]}년 준공 · {c(a["세대"])}세대 · 주거동 {a["동수"]}개</span></p>
-  {tb(["1. 물량", ""], [("외벽 겉넓이", f"{c(a['겉넓이'])}㎡"), ("옥상 자리", f"{c(a['옥상'])}㎡")], "", (1,))}
-  {tb(["2. 지난 낙찰", ""], [("외벽 재도장, 2026년 8월", "4■■,■■■,■■■원"), ("지하주차장 바닥, 2026년 11월", "5■■,■■■,■■■원")], "", (1,))}
-  {tb(["3. 비슷한 단지의 외벽 재도장", ""], [("서울, 준공 앞뒤 7년, 세대수 0.5~2배", "37건"), ("겉넓이 1㎡당 가운데값", "■,■■■원")], "", (1,))}</div>
-  {nt(f"견본 문서에서 옮겼고 단지 이름과 금액을 가렸습니다. 건물 도형이 있는 {c(F['단지'])}단지에서 됩니다. {W.EST}")}
+  <div class="mt">{EST_FIG()}</div>
+  {nt(f"건물 도형이 있는 {c(F['단지'])}단지에서 됩니다. {W.EST}")}
 </section>
 <section id="mtg">
   <h2>입주자대표회의 보고서</h2>
@@ -408,6 +439,7 @@ def report():
   {tb(["단지 수", "값"], [("1곳", won(P.MTG_ONE / 10000))] + [(f"{n}곳", won(v)) for n, v in P.MTG_SET], "", (1,))}
   {nt(W.MTG + " " + W.PUB)}
   {btn(("data.html#buy-mtg", "우리 단지로 주문"), ("data-fee.html#report", "들어가는 것 보기"))}
+  <div class="mt">{MTG_FIG()}</div>
 </section>
 <section id="svc">
   <h2>도면과 견적을 대신 만들어 드립니다</h2>
@@ -417,7 +449,8 @@ def report():
 </section>
 <section id="how">
   <h2>받는 순서</h2>
-  <ol class="st"><li><i>1</i><b>단지 이름 적기</b><span>문의 양식의 「지역·범위」 칸에 단지 이름을 적습니다.</span></li><li><i>2</i><b>입금</b><span>되는 단지인지 확인해 드린 뒤 입금하십니다.</span></li><li><i>3</i><b>받기</b><span>공사비 미리 계산은 영업일 3일, 입주자대표회의 보고서는 영업일 5일입니다.</span></li></ol>
+  {get_doc(EST_FIG(), 3, "우리 단지 공사비 미리 계산")}
+  {nt(f"입주자대표회의 보고서는 {W.days(5)}입니다.")}
   {btn(("data.html#buy-est", "단지 이름으로 주문"))}
 </section>'''
     D.page('data-report.html', '아파트 공사비 미리 계산·입주자대표회의 보고서·누수 복구비 근거 | 집지니 데이터',
@@ -447,7 +480,8 @@ def prices():
 </section>''' + sec(A, S, SK) + sec(g[0], i='area') + sec(g[1], g[2]) + sec(g[3], i='pack') + sec(g[4], i='try') + sec(R, X) + f'''
 <section>
   <h2>주문에서 받기까지</h2>
-  {tb(["종류", "걸음"], [("파일 상품", "견본 받기, 주문서, 입금, 파일과 설명서 받기"), ("보고서", "단지 이름 적기, 입금, 받기")])}
+  {get_file(xl_rooms())}
+  {nt("보고서는 단지 이름 적기, 입금, 받기 세 걸음입니다. " + '<a href="data-report.html#how">보고서 받는 순서</a>')}
   {btn(("data.html#buy", "주문서 받기"), ("data-price-print.html", "가격표 인쇄본"))}
 </section>'''
     body = body.replace('「단지·공사 자료」 표에 따로 적었습니다', '위 표에 따로 적었습니다')
@@ -461,6 +495,11 @@ def prices():
 
 
 # ── 견본 모음 ──
+def gallery():
+    L = [('plan', '주택형 도면', 'data.html#real'), ('rooms', '방별 면적표', 'data.html#real'), ('skp', '스케치업 파일', 'sketchup.html'), ('base', '단지 대장', 'data-building.html#sample'), ('site', '외벽 물량', 'data-works.html'), ('dong', '동별 물량표', 'data-works.html'), ('est', '공사비 미리 계산', 'data-report.html'), ('mtg', '입주자대표회의 보고서', 'data-report.html#mtg')]
+    return ''.join(f'<figure><a href="{h}"><img src="assets/data/{IMG[k][0]}.webp" width="{IMG[k][1]}" height="{IMG[k][2]}" alt="{t} 견본" loading="lazy"></a><figcaption>{t}</figcaption></figure>' for k, t, h in L)
+
+
 def samples():
     f = lambda n: f'<a href="files/data-samples/{n}" download>바로 받기</a>'; ask = lambda k, t='견본 받기': f'<a href="data.html#buy-{k}">{t}</a>'; see = lambda h: f'<a href="{h}">화면에서 보기</a>'; rq = '견본 요청'
     U = D.SAMPLES[0]; GR = [
@@ -474,6 +513,7 @@ def samples():
 <section>
   <h1>견본 {n}가지를 확인서 한 장으로 받습니다</h1>
   <p class="ld">{now}가지는 지금 바로 내려받으실 수 있습니다. 나머지는 문의 양식을 보내 주시면 견본 제공 확인서 한 장을 받은 뒤 드립니다.</p>
+  <div class="gal">{gallery()}</div>
 </section>
 ''' + '\n'.join(f'<section>\n  <h2>{g}</h2>\n  {tb(["견본", "들어 있는 것", "받는 법"], x, "smp")}\n</section>' for g, x in GR) + f'''
 <section>
@@ -535,7 +575,7 @@ PAGES = ('data-works.html', 'data-building.html', 'data-fee.html', 'data-cost.ht
 
 def check():
     """새 쪽에 쓰지 않기로 한 말과 가리지 않은 낙찰 금액이 있는지 본다. 원 금액과 하나씩 맞춰 보는 검사는 goods_mask.py"""
-    ok = {w1(v) for v in [P.BASE, P.SKP_ONE, round(P.BASE * 12 * (1 - P.YEAR_OFF)), *P.MONTH.values(), *(v for _, v in P.SKP), *(P.per_use(n) for n in (200, 500, 1000, 2000, 6000)), *(v for L in list(F['시세'].values())[1:] for v in L), *(r[2] for r in CO['단가견본'])]} | {'15,100원'}; bad = []
+    ok = {w1(v) for v in [P.BASE, P.SKP_ONE, round(P.BASE * 12 * (1 - P.YEAR_OFF)), *P.MONTH.values(), *(v for _, v in P.SKP), *(P.per_use(n) for n in (200, 500, 1000, 2000, 6000)), *(v for L in list(F['시세'].values())[1:] for v in L), *(r[2] for r in CO['단가견본'])]} | {'15,100원'} | {w1(x) for v in (P.line(P.BIG)[0] * 10000, P.line(P.SMALL)[-1] * 10000, P.MONTH['공사비']) for x in (v, v // 10, v + v // 10)}; bad = []
     for p in PAGES:
         s = open(os.path.join(D.ROOT, p), encoding='utf-8').read(); m = s.split('<!--SITENAV-->')[0]; t = re.sub(r'<style.*?</style>|<[^>]+>', ' ', m, flags=re.S)
         bad += [f'{p}: 「{w}」' for w in ('반값', '상주', '시공 상담 연결', '누수 위험', '500개까지', '24시간까지', '2,000개', '벽 넓이는', '이용 가능하며 5%', '5% 안') if w in t]
