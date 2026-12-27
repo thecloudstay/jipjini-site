@@ -13,7 +13,7 @@ r"""대표 컴퓨터 일괄 변환 결과를 누리집에 올린다 (2026-11-13 
    결과: data/plans/<단지코드>.json · index.json · opened.json(날마다 열린 수)"""
 import collections, csv, json, os, subprocess, sys, time
 import cv2, numpy as np
-import plan_form, scale_ledger
+import grade_rules, plan_form, scale_ledger
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 PL = os.path.join(ROOT, 'data', 'plans')
@@ -182,6 +182,8 @@ def main(cdir, listf):
     json.dump({'없는 넓이(막음)': nowhere, '넓이 자료가 비었거나 의심스러움(막지 않음)': doubt}, open(os.path.join(cdir, '넓이대조.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     codes = sorted(os.path.basename(x)[:-5] for x in os.listdir(PL) if x.startswith('A') and x.endswith('.json'))
     json.dump(codes, open(os.path.join(PL, 'index.json'), 'w', encoding='utf-8'))
+    low = grade_rules.sweep(PL)      # 새 판으로 바꿔 끼우며 등급이 사라져도 규칙에 걸리면 다시 「검수 전」
+    if low: print('방 구성이 덜 나뉘어 「검수 전」으로 둔 평형', len(low), low[:20])
     nt = sum(len(json.load(open(os.path.join(PL, c + '.json'), encoding='utf-8'))['평형']) for c in codes)
     lf = os.path.join(PL, 'opened.json'); log = json.load(open(lf, encoding='utf-8')) if os.path.exists(lf) else []
     day = time.strftime('%Y-%m-%d'); log = [x for x in log if x['날'] != day] + [{'날': day, '단지': len(codes), '평형': nt}]

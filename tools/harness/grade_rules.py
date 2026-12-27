@@ -1,0 +1,37 @@
+# -*- coding: utf-8 -*-
+"""방 구성이 덜 나뉜 주택형을 「검수 전」으로 두는 규칙 (2026-12-27 바깥 감사). publish_pc.py 가 도면을 올릴 때마다 전체에 다시 적용한다.
+   원인: 공개 기준은 원본과 닮은 점수만 보아, 거실 하나로 뭉친 평면이나 방 전체가 욕실로 읽힌 평면도 「정식」으로 열렸다.
+   사람이 확인해 정식으로 올릴 때는 그 주택형에 "확인": "날짜" 를 적으면 이 규칙이 건너뛴다.
+   쓰는 법: python3 tools/harness/grade_rules.py   → data/plans 전체에 적용하고 바뀐 주택형을 찍는다"""
+import glob, json, os
+PENDING = '검수 전'
+
+
+def why(rooms, area):
+    S = [r for r in rooms or [] if r.get('kind') != '피트']; K = {r.get('kind') for r in S}; o = []
+    if float(area or 0) > 60 and len(S) <= 3: o.append('전용 60㎡가 넘는데 나뉜 공간이 3개 이하')
+    if len(S) <= 3 and not K & {'거실', '방'}: o.append('거실과 방이 나뉘지 않음')
+    if any(r.get('kind') == '욕실' and (r.get('area') or 0) > 12 for r in S): o.append('12㎡가 넘는 욕실이 있음')
+    return o
+
+
+def mark(P):
+    """단지 자료 하나에 적용. 새로 「검수 전」이 된 주택형 이름을 돌려준다"""
+    new = []
+    for t in P.get('평형') or []:
+        if t.get('등급') or t.get('확인'): continue
+        w = why(t['plan'].get('rooms'), t.get('전용'))
+        if w: t.update(등급=PENDING, 등급사유='방 구성 확인 필요: ' + ', '.join(w)); new.append(t['이름'])
+    return new
+
+
+def sweep(PL):
+    out = []
+    for f in sorted(glob.glob(os.path.join(PL, 'A*.json'))):
+        P = json.load(open(f, encoding='utf-8')); n = mark(P)
+        if n: json.dump(P, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); out += [os.path.basename(f)[:-5] + ' ' + x for x in n]
+    return out
+
+
+if __name__ == '__main__':
+    R = sweep(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'data', 'plans')); print(len(R), '개'); print('\n'.join(R))

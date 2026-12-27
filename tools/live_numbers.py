@@ -40,7 +40,7 @@ def sample_html():
 {rows}
         </tbody>
         <tfoot><tr><td>실내 합계</td><td>{A:.1f}</td><td>{W:.1f}</td><td>{B:.1f}</td></tr></tfoot>
-        <caption>벽 면적은 천장 높이 2.3m에서 문·창을 뺀 값입니다. 문 폭은 표준값(방 900㎜, 욕실 750㎜)입니다. 발코니 {len(bal)}곳, 창 {q['창']}개, 문 {q['문']}개가 자료에 함께 들어 있습니다. {DW.ACC}</caption>
+        <caption>벽 면적은 천장 높이 2.3m에서 문·창을 뺀 값입니다. 문 폭은 표준값(방 900㎜, 욕실 750㎜)입니다. 발코니 {len(bal)}곳, 창 {q['창']}개, 문 {q['문']}개가 자료에 함께 들어 있습니다. 자재를 주문하기 전에는 현장에서 재야 합니다.</caption>
       </table></div><!--/SAMPLE-->"""
 
 
@@ -78,17 +78,17 @@ def quality_page():
 
 
 def cover(N):
-    """수도권 전체 단지 가운데 보유·공개 비율(%)"""
-    A = N['단지_원천']; return '%.1f' % (N['보유_단지'] / A * 100), '%.1f' % (N['열린_단지'] / A * 100)
+    """수도권 전체 단지 가운데 평면 자료가 있는 비율(%)"""
+    return '%.1f' % (N['열린_단지'] / N['단지_원천'] * 100)
 
 
 def values():
     t = J('apt', 'index.json')['합계']; log = J('plans', 'opened.json'); last, prev = log[-1], log[-2]; N = J('catalog', 'numbers.json')
-    have, op = N['보유_단지'], max(t[2], last['단지'])
-    live = {'all': f'{sum(t):,}', 'have': f'{have:,}', 'open': f'{op:,}', 'types': f"{last['평형']:,}", 'today': f"{max(0, last['평형'] - prev['평형']):,}",
-            'pct': '%.1f' % (op / have * 100), 'pctAll': '%.1f' % (op / sum(t) * 100), 'date': day(last['날']), 'grew': day(N['마지막_공개'])}
+    op, al = max(t[2], last['단지']), N['단지_원천']
+    live = {'all': f'{al:,}', 'open': f'{op:,}', 'types': f"{last['평형']:,}", 'today': f"{max(0, last['평형'] - prev['평형']):,}",
+            'pctAll': '%.1f' % (op / al * 100), 'date': day(last['날']), 'grew': day(N['마지막_공개'])}
     num = {k: f'{v:,}' for k, v in N.items() if isinstance(v, int)}
-    num['보유율'], num['공개율'] = cover(N); num['공개_전'] = f"{N['보유_단지'] - N['열린_단지']:,}"
+    num['공개율'] = cover(N)
     num['건축물대장'] = f"{N['따로_확인한_값']['건축물대장_결합']:,}"
     return live, num
 
