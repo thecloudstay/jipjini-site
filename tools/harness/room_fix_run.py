@@ -12,8 +12,8 @@ for j,k in enumerate(L[i::n]):
     v=S[k]
     try:
         im=cv2.imdecode(np.fromfile(v['img'],np.uint8),1);K=[];w=T.get(k);w=w if isinstance(w,list) else None
-        d,log=r.fix(im,v['plan'],w,K);s=K[0] if K else None
-        o[k]={'plan':d,'log':log,'a':v['area'],'전':r.measure(im,v['plan'],s),'후':r.measure(im,d,s),'글자':w is not None}
+        d,log=r.fix(im,v['plan'],w,K);s,at=K if K else (None,None)
+        o[k]={'plan':d,'log':log,'a':v['area'],'전':r.measure(im,v['plan'],s,at),'후':r.measure(im,d,s,at),'글자':w is not None}
     except Exception as e:
         import traceback;o[k]={'오류':traceback.format_exc()[-600:]}
     if j%100==0: print(j,round(time.time()-t0),flush=True)

@@ -175,8 +175,36 @@ class Plan:
 
 
 def fix(im, d, T=None, keep=None):
+    """집이 그려진 자리만 잘라 돌린다(빈 바탕까지 셈하지 않게)"""
+    if im is None or not d.get('mmpp') or im.shape[:2] != (d['H'], d['W']): return copy.deepcopy(d), ['원본 그림 크기 다름 — 손대지 않음']
+    P = [p for q in d['rooms'] for p in q.get('pts') or []]; B = (d['그림'].get('틀') or [0, 0, 0, 0]); X = [p[0] for p in P] + [B[0], B[2]] * (B[2] > 0); Y = [p[1] for p in P] + [B[1], B[3]] * (B[3] > 0); g = 26
+    x0, y0, x1, y1 = max(0, int(min(X)) - g), max(0, int(min(Y)) - g), min(d['W'], int(max(X)) + g), min(d['H'], int(max(Y)) + g)
+    e = move(dict(d, W=x1 - x0, H=y1 - y0), -x0, -y0); T = [[t, s, [b[0] - x0, b[1] - y0, b[2] - x0, b[3] - y0]] for t, s, b in T or []]
+    n, log = fix_(im[y0:y1, x0:x1], e, T, keep)
+    o = copy.deepcopy(d); o['sum'] = n['sum']; o['rooms'] = [dict(q, pts=[[x + x0, y + y0] for x, y in q['pts']]) if q.get('pts') else q for q in n['rooms']]
+    if n['그림'].get('칸') is not None:
+        o['그림']['칸'] = [dict(c, d=shift(c['d'], x0, y0)) for c in n['그림']['칸']]
+    if keep is not None: keep.append((x0, y0, x1, y1))
+    return o, log
+
+
+def shift(p, x, y): return re.sub(r'(-?[\d.]+)[ ,](-?[\d.]+)', lambda m: '%.1f %.1f' % (float(m[1]) + x, float(m[2]) + y), p)
+
+
+def move(d, x, y):
+    """도면 자료에서 이 규칙이 쓰는 좌표만 옮긴 사본"""
+    G = d['그림']; H = dict(G)
+    H['벽선'] = [[a, p + (x if a == 'h' else y), q + (x if a == 'h' else y), c + (y if a == 'h' else x), t] for a, p, q, c, t in G.get('벽선') or []]
+    H['샷시'] = [[a, x0 + x, y0 + y, x1 + x, y1 + y] for a, x0, y0, x1, y1 in G.get('샷시') or []]
+    H['문'] = [dict(q, x1=q['x1'] + x, x2=q['x2'] + x, y1=q['y1'] + y, y2=q['y2'] + y) for q in G.get('문') or [] if isinstance(q, dict)]
+    for k in ('사선벽', '사선창'): H[k] = [[a + x, b + y, c + x, e + y, t] for a, b, c, e, t in G.get(k) or []]
+    H['벽윤곽'] = [[[a + x, b + y] for a, b in P] for P in G.get('벽윤곽') or []]
+    if G.get('칸') is not None: H['칸'] = [dict(c, d=shift(c['d'], x, y)) for c in G['칸'] if c.get('d')]
+    return dict(d, 그림=H, rooms=[dict(q, pts=[[a + x, b + y] for a, b in q.get('pts') or []]) for q in d['rooms']])
+
+
+def fix_(im, d, T=None, keep=None):
     d = copy.deepcopy(d); mm = d.get('mmpp') or 0; log = []
-    if im is None or not mm or im.shape[:2] != (d['H'], d['W']): return d, ['원본 그림 크기 다름 — 손대지 않음']
     s = Plan(im, d, T); H, W = s.H, s.W; px = s.px
     if keep is not None: keep.append(s)
     rooms = d['rooms']; ok = lambda q: len(q.get('pts') or []) >= 3
@@ -507,8 +535,12 @@ def width(z):
 
 
 def pieces(m, a):
-    n, l, st, _ = comp(m)
-    return [(l == j, int(st[j, 4])) for j in range(1, n) if st[j, 4] >= a]
+    x, y, w, h = cv2.boundingRect(m.astype(np.uint8))
+    if w * h < a: return []
+    n, l, st, _ = comp(m[y:y + h, x:x + w]); o = []
+    for j in range(1, n):
+        if st[j, 4] >= a: z = np.zeros(m.shape, bool); z[y:y + h, x:x + w] = l == j; o.append((z, int(st[j, 4])))
+    return o
 
 
 def halve(s, own, i, k, other, add):
@@ -533,7 +565,7 @@ def tally(d):
                     마루합=round(sum(q['area'] for q in R if KINDS['종류'].get(q.get('kind'), {}).get('마루')), 1))
 
 
-def measure(im, d, s=None):
+def measure(im, d, s=None, at=None):
     """평형 하나의 잣대(고치기 전후를 같은 자로 잰다): 겹침·이름 없는 칸·합 비율·마루 넓이·원본 바닥 무늬와 어긋난 마루 넓이(㎡)"""
     mm = d['mmpp']; H, W = im.shape[:2]; R = [q for q in d['rooms'] if len(q.get('pts') or []) >= 3]; K = KINDS['종류']; f = lambda q: fill(q['pts'], H, W); k = mm * mm / 1e6
     ins = [q for q in R if K.get(q['kind'], {}).get('합')]; cnt = np.zeros((H, W), np.uint8); allc = np.zeros((H, W), np.uint8); maru = np.zeros((H, W), bool)
@@ -545,5 +577,6 @@ def measure(im, d, s=None):
          '합': round(sum(q['area'] for q in ins), 2), '마루': round(sum(q['area'] for q in R if K.get(q['kind'], {}).get('마루')), 2), '세대밖': sum(q['kind'] == OUTSIDE for q in R)}
     for kk in ('거실', '주방', '현관', '방', '욕실', '기타'): o[kk] = sum(q['kind'] == kk for q in R)
     if s is not None:
+        x0, y0, x1, y1 = at; maru = maru[y0:y1, x0:x1]
         w = np.isin(s.R, (WOOD, BED)) & ~s.outcell; o['무늬빠짐'] = round(float((w & ~dil(maru, 5)).sum()) * k, 2); o['무늬넘침'] = round(float((ero(maru, 5) & ~s.wall & np.isin(s.R, (CREAM, BLUE, CHECK, NEU))).sum()) * k, 2)
     return o
