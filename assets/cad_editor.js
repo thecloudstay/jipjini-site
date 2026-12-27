@@ -96,13 +96,13 @@
     if (a && b) return true; return (a === '현관' && !b) || (b === '현관' && !a); }
   function fromPlan(p) {
     var sh = [], xs = [], ys = [];
-    (p.rooms || []).forEach(function (m) { if (!m.pts || m.pts.length < 3) return; m.pts.forEach(function (q) { xs.push(q[0]); ys.push(q[1]); });
+    (p.rooms || []).forEach(function (m) { if (!m.pts || m.pts.length < 3 || m.kind === '세대 밖') return; m.pts.forEach(function (q) { xs.push(q[0]); ys.push(q[1]); });
       var o = { t: 'room', c: '#4F6B2C', name: m.name || '공간', pts: m.pts.map(function (q) { return [Math.round(q[0]), Math.round(q[1])]; }), auto: true, kind: m.kind || kindOf(m.name) }; if (m.area) o.a0 = { area: m.area, w: m.w || 0, d: m.d || 0 }; sh.push(o); });
     if (!xs.length) return null;
     var Wd = p.W || Math.max.apply(null, xs) + Math.min.apply(null, xs), Ht = p.H || Math.max.apply(null, ys) + Math.min.apply(null, ys);
     // 2026-11-12 대표 지적 「주방 쪽 발코니에도 창이 분명히 있을 텐데 못 잡았다」: 발코니의 바깥쪽 벽은 거의 전부 샷시다(네이버 평면도 그렇게 그린다).
     //   학습 인식기가 일부만 잡은 경우가 많아, 발코니 바깥벽(바깥에 방이 없는 변, 1m 넘는 것)에 창이 절반도 안 걸려 있으면 양 끝 150mm 를 남기고 샷시를 채운다.
-    if (p.mmpp > 0) { var RW = (p.rooms || []).filter(function (m) { return m.pts && m.pts.length >= 3; }), W0 = (p.창 || []).slice(), off = 450 / p.mmpp, mg = 150 / p.mmpp;
+    if (p.mmpp > 0) { var RW = (p.rooms || []).filter(function (m) { return m.pts && m.pts.length >= 3 && m.kind !== '세대 밖'; }), W0 = (p.창 || []).slice(), off = 450 / p.mmpp, mg = 150 / p.mmpp;
       var anyIn = function (x, y) { return RW.some(function (m) { return inPoly([x, y], m.pts); }); };
       RW.forEach(function (m) { var k = m.kind || kindOf(m.name); if (k !== '발코니') return; var ct = centroid(m.pts), longE = 0; m.pts.forEach(function (A, e) { var B = m.pts[(e + 1) % m.pts.length]; longE = Math.max(longE, Math.hypot(B[0] - A[0], B[1] - A[1])); });
         for (var e = 0; e < m.pts.length; e++) { var A = m.pts[e], B = m.pts[(e + 1) % m.pts.length], hz = Math.abs(A[1] - B[1]) < 1, vt = Math.abs(A[0] - B[0]) < 1; if (!hz && !vt) continue; var L = hz ? Math.abs(B[0] - A[0]) : Math.abs(B[1] - A[1]); if (L * p.mmpp < 1000 || L < longE * 0.4) continue;   /* 발코니 옆 짧은 벽은 보통 막힌 벽 */

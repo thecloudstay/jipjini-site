@@ -8,6 +8,8 @@ import json, glob, os, sys, collections, statistics, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+KINDS = json.load(open(os.path.join(ROOT, 'tools', 'harness', '방종류.json'), encoding='utf-8'))['종류']      # 종류마다: 합에 넣는지·마루를 까는지
+
 
 def main():
     rows = []
@@ -18,7 +20,7 @@ def main():
             try: A = float(t.get('전용') or 0)
             except ValueError: A = 0
             c = collections.Counter(r.get('kind') for r in rs)
-            inside = sum(r.get('area', 0) for r in rs if r.get('kind') not in ('발코니', '실외기실', '피트'))
+            inside = sum(r.get('area', 0) for r in rs if KINDS.get(r.get('kind'), {}).get('합', True))
             rows.append(dict(code=code, nm=t.get('이름'), A=A, c=c, score=t.get('점수') or 0,
                              gita=[r.get('area', 0) for r in rs if r.get('kind') == '기타']))
             rows[-1].update(liv=max([r.get('area', 0) for r in rs if r.get('kind') == '거실'] or [0]), kit=sum(r.get('area', 0) for r in rs if r.get('kind') == '주방'))

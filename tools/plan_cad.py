@@ -13,7 +13,7 @@ LAYERS = [('A-WALL-EXTR', 7, 50), ('A-WALL-STRC', 7, 50), ('A-WALL-PRTN', 8, 35)
           ('A-FLOR-STRS', 8, 18), ('A-FLOR-EVTR', 8, 18), ('A-AREA-PUBL', 9, 13)]
 WALL_LAYER = {250: 'A-WALL-EXTR', 200: 'A-WALL-STRC', 120: 'A-WALL-PRTN'}
 FONT = 'Malgun Gothic'
-STD_DOOR = {'욕실': 750, '현관': 1000, '드레스룸': 800, '피트': 600, '발코니': 900, '다용도': 800}   # 집지니 표준 문 폭(mm)
+STD_DOOR = {'욕실': 750, '현관': 1000, '드레스룸': 800, '피트': 600, '발코니': 900, '다용도': 800, '다용도실': 800, '수납': 800, '알파룸': 900}   # 집지니 표준 문 폭(mm)
 
 def inpoly(x, y, pts):
     c = False; n = len(pts)
@@ -33,7 +33,7 @@ def outer_sash(plan):
     for q in G.get('샷시', []):
         ax, x0, y0, x1, y1 = q; cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
         a, b = (side_kind(plan, cx, y0 - off), side_kind(plan, cx, y1 + off)) if ax == 'h' else (side_kind(plan, x0 - off, cy), side_kind(plan, x1 + off, cy))
-        if a is None or b is None or '발코니' in (a, b): out.append(q)
+        if a is None or b is None or {a, b} & {'발코니', '실외기실', '대피공간', '다용도실', '세대 밖'}: out.append(q)
     return out
 
 def kor(t, b=False):
