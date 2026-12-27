@@ -30,6 +30,7 @@ LIST = os.path.join(DATA, "원본_목록.csv")
 SECOND = "--둘째" in sys.argv   # 2026-12-27 주택형의 둘째 그림(대부분 기본형·확장형의 짝)을 따로 바꾼다. 결과는 자료\변환_둘째 에만 두고, 자동 공개(publish_auto)는 이 폴더를 보지 않는다
 OUT = os.path.join(DATA, "변환_둘째" if SECOND else "변환")
 TOOL_DIR = os.path.join(CODE, "도구")
+NATIVE = os.environ.get("CROLL_NATIVE_ASSETS", "") if SECOND else ""      # 누리집 assets 폴더 사본(ocr·vendor). 있으면 방 읽기의 추론을 이 컴퓨터 추론 실행기로 돌린다
 TOOL_FILES = ("plan_auto.js", "plan_tools.js", "plan_style.js")
 PAGE = os.environ.get("CROLL_CONVERT_PAGE", "https://jipjini.com/404.html")   # 시험할 때만 바꾼다
 sys.path.insert(0, TOOLS); sys.path.insert(0, HERE)
@@ -313,6 +314,10 @@ def run_items(n, shard, busy):
         if pw["page"]:
             return pw["page"]
         pw["p"] = sync_playwright().start(); pw["b"] = pw["p"].chromium.launch(headless=True); page = pw["b"].new_page(viewport={"width": 1200, "height": 900})
+        if NATIVE:      # 글자 인식 추론만 파이썬 추론 실행기로(결과는 같고 빠르다 — native_ort.py)
+            import native_ort
+            pw["n"] = pw.get("n") or native_ort.Native([NATIVE], 1); pw["n"].page(page, [os.path.join(TOOL_DIR, x) for x in TOOL_FILES])
+            pw["teach"] = None if os.path.exists(TEACHER) else False; pw["page"] = page; return page
         mdir = os.path.join(TOOL_DIR, "models")
         if os.path.isdir(mdir):
             def give(route):
