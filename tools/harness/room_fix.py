@@ -378,6 +378,7 @@ def fix_(im, d, T=None, keep=None):
         if guess: ab = open_to(m)
         if CREAM in ab and not ab & {WOOD, BED}: return ('대피공간', '대피공간(추정)') if a <= 4.5 else ('기타', name[i])
         if CREAM in ab and not WOOD in ab and (a <= 2.5 or not shelf and a <= 4.5): return '대피공간', '대피공간(추정)'
+        if CHECK in ab and not ab & {WOOD, BED} and a > 4 and i not in src: return OUTSIDE, '공용(계단실·승강기 앞)'      # 현관문 바깥의 4㎡ 넘는 칸은 수납이 아니라 승강기 앞이다
         if CHECK in ab and not ab & {WOOD, BED}: return '수납', '현관 수납(추정)'
         if guess and src.get(i) == '방' and a < 2.5: return '수납', '붙박이 수납(추정)'      # 방에서 떼어 낸, 문 줄 없는 작은 회색 칸 = 붙박이장
         if BED in ab and not ab & {BLUE, WOOD} and a <= 2.6 and g > .5 and w < .25 and window_out(m): return '대피공간', '대피공간(추정)'      # 방에서 여닫이로 들어가고 바깥 창이 있는 작은 회색 칸
