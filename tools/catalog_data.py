@@ -56,7 +56,7 @@ def main():
            '캐드_평형': sum(v >= {'dxf', 'dwg'} for v in cad.values()), '공종': len(tk['works']), '공종_항목': len(tk['items']), '공종_산식': sum(bool(v.get('mats') or v.get('labor')) for v in tk['items'].values()),
            '관리비_단지': acb['단지'], '관리비_기준월': acb['기준월'], '입찰_건': len(bids), '입체_단지': len(glob.glob(os.path.join(D, 'acb', 'd3', 'A*.json'))),
            '실견적_건': rq['count'], '단가_항목': len(rp), '단가_표본항목': sum(v['n'] > 0 for v in rp.values()), '단가_기준일': J('repair-prices.json')['updated'], '준공확인_단지': sum(str(r[4])[:4].isdigit() for r in find), '세대확인_단지': sum(bool(r[5]) for r in find),
-           '구성검사': {x['이름']: [x['수'], x['비율']] for x in q['걸림']}, '구성검사_때': q['때'], '따로_확인한_값': CHECKED}
+           '방넓이합_비율': round(q['면적합']['가운데값'] * 100), '구성검사': {x['이름']: [x['수'], x['비율']] for x in q['걸림']}, '구성검사_때': q['때'], '따로_확인한_값': CHECKED}
     os.makedirs(os.path.join(D, 'catalog'), exist_ok=True)
     json.dump(out, open(os.path.join(D, 'catalog', 'numbers.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('카탈로그 숫자', out['기준일'], '단지', len(lst), '평형', n)
