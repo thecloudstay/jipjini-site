@@ -140,7 +140,7 @@ $H=@{ apikey=$ANON; Authorization="Bearer $ANON"; 'Content-Type'='application/js
 function Rpc($name,$obj){ Invoke-RestMethod -Method Post -Uri "$SB_URL/rest/v1/rpc/$name" -Headers $H -Body ($obj|ConvertTo-Json -Compress) -TimeoutSec 20 }
 function Finish($cmd,$ok,$err,$out){
   $okb=[bool]$ok; $o=''
-  if($out){ $o=($out -replace '[^\u0020-\u007E\uAC00-\uD7A3\u0009]',' '); $o=($o -replace '\s+',' '); if($o.Length -gt 180){ $o=$o.Substring(0,180) } }
+  if($out){ $raw=($out -replace '[^\u0020-\u007E\uAC00-\uD7A3\u0009\r\n]',' '); $keys=@(); foreach($ln in ($raw -split "[\r\n]+")){ if($ln -match '(RESULT=|CARD_ROOM=|\[uid\]|\[read\])'){ $keys += $ln.Trim() } }; $o=((($keys -join ' ')+' '+$raw) -replace '\s+',' ').Trim(); if($o.Length -gt 240){ $o=$o.Substring(0,240) } }
   try{ Rpc 'agent_finish' @{p_device=$DEVICE;p_token=$TOKEN;p_cmd=$cmd;p_ok=$okb;p_result=@{matched=$okb;output=$o};p_error=$err}|Out-Null }
   catch{ try{ Rpc 'agent_finish' @{p_device=$DEVICE;p_token=$TOKEN;p_cmd=$cmd;p_ok=$okb;p_result=@{matched=$okb};p_error=$err}|Out-Null }catch{ Log "완료보고 실패 cmd=${cmd}: $($_.Exception.Message)" } }
 }
@@ -176,8 +176,14 @@ while($true){
         }
         elseif($OPMODE.ContainsKey($kind)){
           $o=Run-Issuer $OPMODE[$kind] $null
-          $fail=($o -match '응답 없음' -or $o -match 'Error' -or $o -match '불일치'); $errv=$null; if($fail){ $errv='op_fail' }
-          Finish $cmd (-not $fail) $errv $o; Log "장치명령 cmd=$cmd kind=$kind ok=$(-not $fail)"
+          if($kind -eq 'read_uid'){
+            $ok=($o -match 'READ_RESULT=OK'); $errv=$null
+            if(-not $ok){ if($o -match 'READ_RESULT=FAIL \(([^)]+)\)'){ $errv=$matches[1] } else { $errv='read_fail' } }
+            Finish $cmd $ok $errv $o; Log "장치명령 cmd=$cmd kind=read_uid ok=$ok"
+          } else {
+            $fail=($o -match '응답 없음' -or $o -match 'Error' -or $o -match '불일치'); $errv=$null; if($fail){ $errv='op_fail' }
+            Finish $cmd (-not $fail) $errv $o; Log "장치명령 cmd=$cmd kind=$kind ok=$(-not $fail)"
+          }
         }
         else{ Finish $cmd $false ("bad_kind:"+$kind) $null; Log "알수없는 kind=$kind" }
       }catch{ Finish $cmd $false ("agent_exc:"+$_.Exception.Message) $null; Log "명령 예외 cmd=${cmd}: $($_.Exception.Message)" }
