@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """칸 바로잡기(room_fix.py) 결과를 공개 자료에 넣을지 정하고 넣는 한 곳 (2026-12-27 바깥 감사 뒤).
    한꺼번에 넣기(python3 tools/harness/room_apply.py <결과 폴더>)와 날마다 올리기(publish_pc.py)가 같은 기준을 쓴다.
-   보류 = 고치기 전 값 그대로 둔다: 세대 밖 칸이 있음(축척을 다시 잡아야 함) · 방·거실·주방·현관·욕실이 없어짐 · 방 개수가 늘어남 ·
+   보류 = 고치기 전 값 그대로 둔다: 세대 밖 칸이 있음(축척을 다시 잡아야 함) · 방·거실·주방·현관·욕실이 없어짐 · 방 개수가 늘어남 · 욕실이 3개 이상으로 늘어남 ·
          방 넓이 합이 전용면적에 견주어 너무 작거나 큼 · 이름 없는 칸이 5㎡ 넘게 남음
    방마다 더한 칸: 근거(글자 / 바닥 무늬 / 기호 / 추정), 경계(「임의」 = 벽 없이 이어진 거실·주방·복도를 갈라 낱개 넓이를 따로 쓰면 안 됨)
    sum 에 더한 값: 마루합(마루를 까는 방 넓이 합), 마루합_추정뺌(근거가 추정인 방을 뺀 합)"""
@@ -18,6 +18,7 @@ def why(code, name, area, old, new):
     if n(new, '세대 밖') or name in OUTSIDE.get(code, ()): w.append('세대 밖 칸이 있어 축척을 다시 잡아야 함')
     w += [k + '이 없어짐' for k in ('방', '거실', '주방', '현관', '욕실') if n(old, k) and not n(new, k)]
     if n(new, '방') > n(old, '방'): w.append('방 개수가 늘어남')
+    if n(new, '욕실') >= 3 and n(new, '욕실') > n(old, '욕실'): w.append('욕실이 3개 이상으로 늘어남')
     base = float(area or 0) * float((new.get('척도') or {}).get('보정') or 1); s = sum(r['area'] for r in new['rooms'] if KINDS.get(r.get('kind'), {}).get('합'))
     if base and s / base < LOW: w.append('방 넓이 합이 작음')
     if base and s / base > HIGH: w.append('방 넓이 합이 큼')

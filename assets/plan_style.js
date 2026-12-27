@@ -124,7 +124,7 @@
     h.push('<line x1="' + m0.toFixed(1) + '" y1="' + (m0 + head * 0.82).toFixed(1) + '" x2="' + (VW - m0).toFixed(1) + '" y2="' + (m0 + head * 0.82).toFixed(1) + '" stroke="' + INK + '" stroke-width="' + (D / 500).toFixed(2) + '"/>');
     }
     // 바닥을 먼저 칠하고, 벽은 모든 방 둘레를 같은 굵기의 먹선 한 줄로 긋는다(맞닿은 변은 같은 자리라 겹쳐 보이지 않는다)
-    var outer = function (k) { return k === '발코니' || k === '실외기실' || k === '대피공간'; }, TW = Math.max(D * 0.006, Math.min(D * 0.0092, T * 0.55));   // 2026-11-12 대표 지적 「굵은 벽이 너무 두껍다」 — 벽선을 3할쯤 가늘게
+    var outer = function (k) { return k === '발코니' || k === '실외기실'; }, TW = Math.max(D * 0.006, Math.min(D * 0.0092, T * 0.55));   // 2026-11-12 대표 지적 「굵은 벽이 너무 두껍다」 — 벽선을 3할쯤 가늘게
     var G = r.그림 && r.그림.벽 ? r.그림 : null;   // 2026-11-12 대표 지시 「네이버 도면을 그대로 가져와 우리 장점만 얹어라」: 원본을 따라 그린 벽·선이 있으면 벽·문·창·기구는 그것으로 그린다
     if (hull && !G) h.push('<polygon points="' + pts(hull) + '" fill="' + (FL.피트 || '#ddd') + '"/><polygon points="' + pts(hull) + '" fill="url(#' + id + 'b)"/><polygon points="' + pts(hull) + '" fill="none" stroke="' + INK + '" stroke-width="' + (TW * 1.2).toFixed(2) + '" stroke-linejoin="miter" stroke-miterlimit="3"/>');   // 외곽선을 먼저 긋고 그 안에 방을 놓는다 — 방을 못 찾은 자리도 집 모양은 남는다
     var Gc = r.그림 && r.그림.칸 && r.그림.칸.length ? r.그림.칸 : null, done = {};
@@ -214,7 +214,7 @@
     var placed = [], hit = function (b) { return placed.some(function (q) { return b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]; }); };
     var order = rooms.map(function (o, k) { return k; }).sort(function (a, b) { return (Number(rooms[b].m.area) || 0) - (Number(rooms[a].m.area) || 0); });
     if (!opt.noLabels) order.forEach(function (k) { var o = rooms[k], m = o.m, L = labelAt(o.p), f1 = fs * 0.9, cx = L.x + ox, cy = L.y + oy;
-      var lines = [[m.name, f1, 700, INK]]; if (m.area && m.kind !== '피트') lines.push([m.area + '㎡', f1 * 0.8, 500, SUBT]); if (m.w && m.d && !/^(발코니|피트|실외기실|대피공간|다용도실|수납)$/.test(m.kind)) lines.push([m.w + ' × ' + m.d + ' m', f1 * 0.66, 400, SUBT]);
+      var lines = [[m.name, f1, 700, INK]]; if (m.area && m.kind !== '피트') lines.push([m.area + '㎡', f1 * 0.8, 500, SUBT]); if (m.w && m.d && !/^(발코니|피트|실외기실)$/.test(m.kind)) lines.push([m.w + ' × ' + m.d + ' m', f1 * 0.66, 400, SUBT]);
       var aw = Math.max(L.room * 2, Math.min(L.w, L.h) * 0.6) * 0.95, ah = Math.max(L.room * 2, L.h * 0.5) * 0.95;
       var size = function () { return [Math.max.apply(null, lines.map(function (l) { return tw(l[0], l[1]); })), lines.reduce(function (s0, l) { return s0 + l[1] * 1.28; }, 0)]; };
       while (lines.length > 1 && (size()[0] > aw || size()[1] > ah)) lines.pop();
