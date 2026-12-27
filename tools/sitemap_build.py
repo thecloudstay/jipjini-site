@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://jipjini.com/"
 SKIP_DIRS = ("admin", "console", "assets", "q", "node_modules", ".github", "cards", "data")
 SKIP_FILES = {"quote.html", "client-input.html", "schedule.html", "sign.html", "contract.html", "payment.html"}
-PRIO = [("index.html", "1.0"), ("request.html", "0.9"), ("interior-price-table.html", "0.9"), ("pricing.html", "0.8"), ("py/index.html", "0.8"), ("trade/index.html", "0.8"), ("data.html", "0.9"), ("sketchup.html", "0.9"), ("data-api.html", "0.8"), ("data/catalog/index.html", "0.8"), ("data-faq.html", "0.8")]
+PRIO = [("index.html", "1.0"), ("request.html", "0.9"), ("interior-price-table.html", "0.9"), ("pricing.html", "0.8"), ("py/index.html", "0.8"), ("trade/index.html", "0.8"), ("data.html", "0.9"), ("sketchup.html", "0.9"), ("data-api.html", "0.8"), ("data/catalog/index.html", "0.8"), ("data-faq.html", "0.8"), ("data-works.html", "0.9"), ("data-building.html", "0.8"), ("data-fee.html", "0.8"), ("data-cost.html", "0.8"), ("data-report.html", "0.8"), ("data-price.html", "0.8"), ("data-sample.html", "0.7")]
 
 DIRTY = set()
 try:
