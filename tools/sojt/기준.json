@@ -122,7 +122,7 @@
   "제목·큰숫자": "h1,h2,h3,h4,.num,.fnum,em",
   "숨긴_것": ".hp",
   "동작_폭": [1200, 390],
-  "옆으로_미는_상자": []
+  "옆으로_미는_상자": [".sld"]
  },
  "숫자": {
   "설명": "단원마다 화면에 나오는 차례대로. 글 = 그 숫자가 든 덩이 전체. 출처 = 아래 출처 표의 이름. 새 숫자·없어진 숫자·차례·옆 글이 달라지면 실패. 출처의 상태는 확인(공식 자료 주소가 있음)·대표 자료·미확인·차례·예시. 유효 기한이 지나면 알림으로 올린다.",
@@ -552,7 +552,7 @@
  },
  "꾸밈글_허용": ["", "회사", "강사", "기한"],
  "바깥_파일": {
-  "내려받기": {"files/forms-2025.hwp": "96cbf4b4d7f59b74a869f3baa12b2b56af0c0bddffe26d9fb15a70df2565332a", "files/qr-guide.pdf": "958556585fc72dee1ba54ed9172129aa019db150145f07694bca823d4b519cb8", "files/work24-manual.pdf": "7eecd41e3f8c1c836f43ead70f011c00064931f6ca9ac44c0121fb032348a29b"},
+  "내려받기": {"files/sys-bakssi.jpg": "39b3587afbc9f7cc139041fbd3ef8dfa84320295d39c27723e223f67de722520", "files/sys-haerunak.jpg": "ff5591d77b8f9354689421ccc3b9bde1e16c5c95cc08ef043d5db3d7c7993520", "files/sys-jipjini.jpg": "5952f8c68d21fa2656d4c6f2fc68e23bd7611311f5257b4c8851cb007112acea", "files/sys-kiosk1.jpg": "0aa963430d92dc033cf54c88c04c95c27d65c46b314d2fb90d57478fe1413d0c", "files/sys-kiosk2.jpg": "a3833c4aad27d8eb9a13b70fb94dfaeb69e0fc860406d5d2a42a85e8710dae22", "files/sys-yomi.jpg": "a27ebe63b002155f94ca45d1850185920fe93eb71c1a93bcbb3f58e7c6793ae9", "files/forms-2025.hwp": "96cbf4b4d7f59b74a869f3baa12b2b56af0c0bddffe26d9fb15a70df2565332a", "files/qr-guide.pdf": "958556585fc72dee1ba54ed9172129aa019db150145f07694bca823d4b519cb8", "files/work24-manual.pdf": "7eecd41e3f8c1c836f43ead70f011c00064931f6ca9ac44c0121fb032348a29b"},
   "설명": "쪽이 불러와도 되는 것 전부. 여기 없는 스크립트·양식·바깥 연결·요청은 실패다.",
   "스크립트": [],
   "양식": ["https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap", "../assets/home/home.css", "../assets/home/first.css", "../assets/home/docform.css"],

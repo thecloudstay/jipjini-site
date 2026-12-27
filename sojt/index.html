@@ -54,6 +54,16 @@ section .f1,section.f1{padding-left:0;padding-right:0}
 .jt ul{list-style:none;margin:0;padding:0}.jt li+li{margin-top:4px}
 .jt li span{margin-left:12px;color:var(--pencil)}
 .jt .no th,.jt .no td,.jt .no th b{color:var(--pencil)}
+/* 옆으로 넘기는 화면 */
+.slw{margin:32px 0 0}
+.sld{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 24px)/2);gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
+.sld figure{margin:0;scroll-snap-align:start}
+.sld img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--rule);border-radius:4px}
+.sld figcaption{margin-top:12px;font-size:15px;line-height:1.7;color:var(--pencil)}
+.sld figcaption b{display:block;font-size:16px;font-weight:600;color:var(--ink)}
+.slb{display:flex;gap:12px;margin:12px 0 0}
+.slw.two .slb{display:none}
+.slb button{min-height:44px;padding:8px 18px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--rule);border-radius:4px;cursor:pointer}
 .tch{margin-top:88px;scroll-margin-top:96px}
 .tch dl{margin:24px 0 0;border-top:1px solid var(--ink)}
 .tch dl>div{display:grid;grid-template-columns:190px 1fr;padding:20px 0;border-bottom:1px solid var(--rule);line-height:1.9}
@@ -246,6 +256,8 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
   .res2{grid-template-columns:1fr;gap:32px}
   .res2 .pk{flex-direction:row;gap:36px;margin-top:20px}
   .css{grid-template-columns:1fr}
+  .sld{grid-auto-columns:86%;gap:14px}
+  .slw.two .slb{display:flex}
   .csh{margin-top:64px}
   details.fd .fd-body{padding-right:0}
   .app{grid-template-columns:1fr;gap:48px}
@@ -483,6 +495,15 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
       <li><a href="https://thecloudstay.github.io/bakssifarm/" target="_blank" rel="noopener"><span><b>박씨팜</b><small>농축수산물 유통 · 수입과 국산의 값 차이를 날마다 비교</small></span><em>보기</em></a></li>
       <li><a href="https://nihongocards.fyi/" target="_blank" rel="noopener"><span><b>요미</b><small>일본어 학습 · 일본 책을 후리가나, 번역, 음성과 함께 읽기</small></span><em>보기</em></a></li>
     </ul>
+    <div class="slw">
+     <div class="sld" tabindex="0" role="region" aria-label="직접 만든 시스템 화면, 옆으로 넘겨 보기">
+      <figure><img src="files/sys-jipjini.jpg" alt="집지니가 그린 아파트 평면도. 방마다 이름과 면적이 적혀 있다" width="1000" height="750" loading="lazy"><figcaption><b>집지니</b>아파트 이름으로 찾는 평면도와 방별 면적</figcaption></figure>
+      <figure><img src="files/sys-haerunak.jpg" alt="해루낚 물때표. 날짜마다 물때와 해루질 추천 별점, 물흐름이 보인다" width="1000" height="750" loading="lazy"><figcaption><b>해루낚</b>날짜별 물때와 해루질 추천</figcaption></figure>
+      <figure><img src="files/sys-bakssi.jpg" alt="박씨팜 첫 화면. 수입이냐 국산이냐, 사기 전에 값 차이를 견주어 보라는 안내" width="1000" height="750" loading="lazy"><figcaption><b>박씨팜</b>수입과 국산의 값 차이</figcaption></figure>
+      <figure><img src="files/sys-yomi.jpg" alt="요미 첫 화면. 오늘 읽을 일본 책과 단계별 서재가 보인다" width="1000" height="750" loading="lazy"><figcaption><b>요미</b>단계별로 고르는 일본 책</figcaption></figure>
+     </div>
+     <p class="slb"><button type="button" data-d="-1">이전 화면</button><button type="button" data-d="1">다음 화면</button></p>
+    </div>
     <h3 class="st sy" id="kiosk">강사가 직접 푼 사례, 숙소 키오스크 자동화</h3>
     <p class="note">훈련 실적이 아니라, 강사가 자기 숙소에 2026년 12월부터 시범 적용한 일입니다.</p>
     <dl>
@@ -491,6 +512,13 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
       <div><dt>달라진 것</dt><dd>매달 내는 구독료<br><b class="fnum" style="font-size:28px;line-height:1.5;color:var(--g)">약 33만 원 → 0원</b><small>처음 한 번 드는 비용과 문자 요금은 따로 듭니다.</small></dd></div>
       <div><dt>훈련에서는</dt><dd>대표님 회사에서 되풀이되는 일을 과제로 골라, 줄일 방법을 함께 찾습니다.</dd></div>
     </dl>
+    <div class="slw two">
+     <div class="sld" tabindex="0" role="region" aria-label="숙소 키오스크 화면, 옆으로 넘겨 보기">
+      <figure><img src="files/sys-kiosk1.jpg" alt="키오스크 첫 메뉴. 예약 체크인과 현장 숙박 단추가 있다" width="1000" height="750" loading="lazy"><figcaption><b>첫 메뉴</b>예약한 손님은 바로 입실로</figcaption></figure>
+      <figure><img src="files/sys-kiosk2.jpg" alt="키오스크 예약번호 입력 화면. 숫자판과 입실 단추가 있다" width="1000" height="750" loading="lazy"><figcaption><b>예약번호 입력</b>문자로 받은 네 자리를 누르는 화면</figcaption></figure>
+     </div>
+     <p class="slb"><button type="button" data-d="-1">이전 화면</button><button type="button" data-d="1">다음 화면</button></p>
+    </div>
     <p class="src"><a href="../stay/">무인 숙소 운영 프로그램 자세히 보기</a></p>
   </div>
 
@@ -634,6 +662,12 @@ details.fd .fd-body p{max-width:38em;color:var(--pencil)}
   }
   ['cH', 'cN', 'cP'].forEach(function (i) { $(i).addEventListener('input', calc); });
   calc();
+  Array.prototype.forEach.call(document.querySelectorAll('.slb button'), function (b) {
+    b.addEventListener('click', function () {
+      var s = b.closest('.slw').querySelector('.sld');
+      s.scrollBy({ left: b.dataset.d * (s.firstElementChild.offsetWidth + 14), behavior: 'smooth' });
+    });
+  });
 })();
 </script>
 <script>
