@@ -51,8 +51,15 @@ def quality_html(N, table):
         ('<b>4. 공개</b>', f'{N["점수_최저"]}점 이상이고 공개 기준을 통과한 평형만 올립니다. 매일 갱신합니다.')])
 
 
-QUALITY_NOTE = ('자동 변환본이며 현장 실측과 차이가 있을 수 있습니다.',
-                '「검수&nbsp;전」은 사람이 한 장씩 확인하기 전이라는 표시입니다. 견적에 쓰면 현장 실측 뒤 정산합니다.')
+def area_note(N):
+    """방 넓이를 재는 기준. 비율은 공개 평형 전부의 가운데값(plan_quality.py 가 계산)"""
+    return (f'방 넓이는 벽 안쪽을 잰 값입니다. 전용면적에는 세대 안 칸막이벽이 들어가므로, 방 넓이를 모두 더하면 전용면적의 약 {N["방넓이합_비율"]}%가 됩니다. '
+            '바닥재와 도배처럼 벽 안쪽에 시공하는 물량은 이 값으로 계산합니다.')
+
+
+def quality_note(N):
+    return ('자동 변환본이며 현장 실측과 차이가 있을 수 있습니다.', area_note(N),
+            '「검수&nbsp;전」은 사람이 한 장씩 확인하기 전이라는 표시입니다. 견적에 쓰면 현장 실측 뒤 정산합니다.')
 
 
 def quality_page():
@@ -62,7 +69,7 @@ def quality_page():
     return f"""<!--QUALITY-->
   <h3 class="qmh" id="quality">품질 관리</h3>
   {quality_html(N, tb)}
-  <p class="qmn">{'</p>' + chr(10) + '  <p class="qmn">'.join(QUALITY_NOTE)}</p>
+  <p class="qmn">{('</p>' + chr(10) + '  <p class="qmn">').join(quality_note(N))}</p>
   <!--/QUALITY-->"""
 
 
