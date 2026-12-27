@@ -11,8 +11,8 @@
   function perim(p) { var s = 0, n = p.length; for (var i = 0; i < n; i++) { var a = p[i], b = p[(i + 1) % n]; s += Math.hypot(b[0] - a[0], b[1] - a[1]); } return s; }
   function segDist(x, y, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0; return Math.hypot(x - (a[0] + dx * t), y - (a[1] + dy * t)); }
   function polyDist(x, y, p) { var d = 1e12, n = p.length; for (var i = 0; i < n; i++) d = Math.min(d, segDist(x, y, p[i], p[(i + 1) % n])); return d; }
-  var DRY = { '거실': 1, '방': 1, '주방': 1, '드레스룸': 1 };           // 벽지·마루·천장 마감을 하는 공간
-  var KIND = function (m) { var k = m.kind || ''; if (DRY[k] || k === '욕실' || k === '발코니' || k === '현관' || k === '실외기실') return k; var n = m.name || ''; if (/욕실|화장실/.test(n)) return '욕실'; if (/발코니|베란다/.test(n)) return '발코니'; if (/현관/.test(n)) return '현관'; if (/주방|부엌|식당/.test(n)) return '주방'; if (/거실/.test(n)) return '거실'; if (/드레스/.test(n)) return '드레스룸'; if (/실외기|다용도/.test(n)) return '실외기실'; if (/방/.test(n)) return '방'; return k || '기타'; };
+  var DRY = { '거실': 1, '방': 1, '주방': 1, '드레스룸': 1, '복도': 1, '알파룸': 1 };           // 벽지·마루·천장 마감을 하는 공간(2026-12-28 복도·알파룸 더함. 「세대 밖」은 세지 않고, 다용도실·대피공간은 실외기실과 같이, 수납은 마감 없이 센다)
+  var KIND = function (m) { var k = m.kind || ''; if (k === '다용도실' || k === '대피공간') return '실외기실'; if (k === '수납') return k; if (DRY[k] || k === '욕실' || k === '발코니' || k === '현관' || k === '실외기실') return k; var n = m.name || ''; if (/욕실|화장실/.test(n)) return '욕실'; if (/발코니|베란다/.test(n)) return '발코니'; if (/현관/.test(n)) return '현관'; if (/주방|부엌|식당/.test(n)) return '주방'; if (/거실/.test(n)) return '거실'; if (/드레스/.test(n)) return '드레스룸'; if (/실외기|다용도/.test(n)) return '실외기실'; if (/방/.test(n)) return '방'; return k || '기타'; };
   var COL = { 철거: '#b4232a', 창호: '#1f6f8b', 설비: '#0e7490', 전기: '#b45309', 목공: '#7c4a1e', 타일: '#4d7c0f', 도장: '#6d28d9', 도배: '#9d3f7a', 바닥: '#8a6a12', 가구: '#334155' };
   var ORDER = ['철거', '창호', '설비', '전기', '목공', '타일', '도장', '도배', '바닥', '가구'];   // 공사 순서
 
@@ -108,7 +108,7 @@
 
   function calc(plan, ceilMm) {
     var mm = Number(plan && plan.mmpp) || 0, H = (Number(ceilMm) || 2300) / 1000, rs = [], i, j;
-    ((plan && plan.rooms) || []).forEach(function (m) { if (!m.pts || m.pts.length < 3) return; rs.push({ i: rs.length, name: m.name || '공간', kind: KIND(m), pts: m.pts, a0: Number(m.area) || 0 }); });
+    ((plan && plan.rooms) || []).forEach(function (m) { if (!m.pts || m.pts.length < 3 || m.kind === '세대 밖') return; rs.push({ i: rs.length, name: m.name || '공간', kind: KIND(m), pts: m.pts, a0: Number(m.area) || 0 }); });
     rs.forEach(function (r) { r.A = mm ? area(r.pts) * mm * mm / 1e6 : r.a0; r.P = mm ? perim(r.pts) * mm / 1000 : 0; r.wins = []; r.doors = []; });
     var near = Math.max(14, mm ? 450 / mm : 14);
     // 창도 문도 그 벽을 사이에 둔 두 공간에, 바깥으로 난 것은 한 공간에만 붙인다(winRooms · doorRooms)
