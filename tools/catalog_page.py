@@ -71,6 +71,8 @@ def build():
 </section>
 <section class="p flow">
   <h2>1. 보유 범위</h2>
+  <table class="bars cov">{''.join(f'<tr><th>{k}</th><td class="b"><i style="width:{v / ALL * 100:.1f}%"></i></td><td class="r">{f(v)}단지</td><td class="r q">{v / ALL * 100:.1f}%</td><td class="r q">{w}</td></tr>' for k, v, w in (('수도권 전체', ALL, ''), ('평면도 보유', N['보유_단지'], f(N['보유_평형']) + '평형'), ('도면 공개', N['열린_단지'], f(n) + '평형')))}</table>
+  <p class="nt">보유하고 아직 공개하지 않은 {f(N['보유_단지'] - N['열린_단지'])}단지는 업데이트 중입니다.</p>
   {table(['시·도', '전체 단지', '도면이 있는 단지', '도면이 있는 평형'], sido, 'num', (1, 2, 3))}
   <div class="two"><div><h3>전용면적별 평형 수</h3>{bars(N['면적대'], '')}</div><div><h3>준공 연대별 단지 수</h3>{bars(N['준공'], '')}</div></div>
   <p class="nt">시·군·구별 세부표는 계약 협의 때 드립니다.</p>
@@ -97,7 +99,12 @@ def build():
 </section>
 <section class="p flow">
   <h2>4. 만드는 방법과 품질 기준</h2>
-  {table(['단계', '하는 일'], [('<b>자료 맞추기</b>', '평형별 평면과 단지 공개 자료를 단지 번호로 맞춥니다.'), ('<b>인식</b>', '벽, 창, 문, 방을 찾아 집지니 도면으로 다시 그립니다.'), ('<b>채점</b>', '다시 그린 도면을 원본 평면과 겹쳐 100점 만점으로 잽니다.'), ('<b>공개</b>', '85점 이상인 평형을 올립니다. 주방 크기, 창 없는 방, 욕실 수를 자동으로 검사하지만 놓치는 것이 있어 5번에 적었습니다. 원본 평면도에 창이 없는 방이 있는 평형은 바닥색까지 대조한 뒤 「검수 전」으로 표시해 올립니다(지금 %s개).' % f(N['검수전_평형']))], 'step')}
+  {table(['단계', '하는 일'], [('<b>자료 맞추기</b>', '평형별 평면과 단지 공개 자료를 단지 번호로 맞춥니다.'), ('<b>인식</b>', '벽, 창, 문, 방을 찾아 집지니 도면으로 다시 그립니다.'), ('<b>채점</b>', '다시 그린 도면을 원본 평면과 겹쳐 100점 만점으로 잽니다.'), ('<b>공개</b>', '85점 이상인 평형을 올립니다. 주방 크기, 창 없는 방, 욕실 수를 자동으로 검사하지만 놓치는 것이 있어 5번에 적었습니다.')], 'step')}
+</section>
+<section class="p flow">
+  <h3>품질 관리</h3>
+  {LN.quality_html(N, lambda head, rows: table(head, rows, 'step'))}
+  <div class="qn">{''.join(f'<p>{x}</p>' for x in LN.QUALITY_NOTE)}</div>
 </section>
 <section class="p flow">
   <h3>측정값</h3>
@@ -197,7 +204,7 @@ td b{font-weight:600}td small{font-size:13px;color:#6B7067}
 .st{white-space:nowrap;color:#6B7067;font-weight:500}.st.on{color:#1C1F1B;font-weight:700}
 .goods td:nth-child(1){width:19%}.goods td:nth-child(2){width:9%}.goods td:nth-child(4){width:14%}.goods td:nth-child(5){width:19%}.goods td:nth-child(6){width:10%}
 .step td:first-child{width:22%}.spec td:nth-child(1){width:22%}.spec td:nth-child(3){width:9%}.spec td:nth-child(4){width:22%}
-.meas td:first-child{width:36%}.meas td:nth-child(2){width:26%}.way td:first-child{width:18%}.way td{width:27%}
+.cov{margin:22px 0 14px}.bars.cov th{width:104px}.bars.cov .r{width:104px}.bars.cov .r.q{width:88px}.qn{margin-top:20px}.qn p{font-size:15px;max-width:none;margin-bottom:8px}.meas td:first-child{width:36%}.meas td:nth-child(2){width:26%}.way td:first-child{width:18%}.way td{width:27%}
 .num th:not(:first-child),.num td:not(:first-child){width:15%}.rooms th:not(:first-child),.rooms td:not(:first-child){width:13.5%}.rooms th:last-child,.rooms td:last-child{width:7%!important}.tight td{padding-top:7px;padding-bottom:7px}.tight td:first-child{width:28%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:12px}
 .bars{font-size:14.5px}.bars th{font-weight:400;text-align:left;white-space:nowrap;width:92px;padding:7px 0}.bars td{padding:7px 0}
@@ -217,6 +224,7 @@ footer{max-width:960px;margin:40px auto 0;padding:20px 24px 48px;border-top:1px 
  .goods td br{display:none}.goods td small{grid-column:2}.goods td small::before{content:""}
  .tw .step td{display:block}.tw .goods td:first-child,.tw .spec td:first-child,.tw .meas td:first-child,.tw .way td:first-child,.tw .price td:first-child{display:block;font-size:16px;padding-bottom:5px}
  .goods td:first-child::before,.spec td:first-child::before,.meas td:first-child::before,.way td:first-child::before,.price td:first-child::before{content:none}
+ .bars.cov .b{display:none}.bars.cov .r,.bars.cov .r.q{width:auto}
  .num,.num thead th{font-size:13.5px}.num td,.num thead th{padding-left:4px;padding-right:4px}.num thead th{white-space:normal!important}.key .r{padding-right:14px}
 }
 @page{size:A4;margin:17mm 17mm 18mm}

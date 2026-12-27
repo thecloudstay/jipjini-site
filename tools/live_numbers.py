@@ -41,12 +41,43 @@ def sample_html():
       </table></div><!--/SAMPLE-->"""
 
 
+def quality_html(N, table):
+    """「품질 관리」 표 — 자료 판매 쪽과 카탈로그가 같은 글을 쓴다. table(머리, 줄) 은 쪽마다 다른 표 그리기.
+       2026-12-27 대표 지시: 하는 일만 적는다. 내린 수·틀린 수는 적지 않는다"""
+    return table(['단계', '하는 일'], [
+        ('<b>1. 자동 변환</b>', '평면을 집지니 도면으로 다시 그리고, 원본과 닮은 정도를 점수로 매깁니다.'),
+        ('<b>2. 원본 대조</b>', '원본 그림과 겹쳐 봅니다. 검수&nbsp;전 평형은 바닥색, 방 수, 방 넓이도 맞춰 봅니다. 여러 단지가 같은 평면을 쓰면 그 단지에 있는 넓이인지 봅니다.'),
+        ('<b>3. 독립 감사</b>', '만든 쪽과 따로 합니다. 새로 연 묶음에서 표본을 뽑아 원본과 하나씩 맞춰 봅니다.'),
+        ('<b>4. 공개</b>', f'{N["점수_최저"]}점 이상이고 공개 기준을 통과한 평형만 올립니다. 매일 갱신합니다.')])
+
+
+QUALITY_NOTE = ('자동 변환본이며 현장 실측과 차이가 있을 수 있습니다.',
+                '「검수&nbsp;전」은 사람이 한 장씩 확인하기 전이라는 표시입니다. 견적에 쓰면 현장 실측 뒤 정산합니다.')
+
+
+def quality_page():
+    """data.html 의 「품질 관리」 토막"""
+    N = J('catalog', 'numbers.json')
+    tb = lambda head, rows: '<table class="qmt"><thead><tr>' + ''.join(f'<th>{h}</th>' for h in head) + '</tr></thead><tbody>\n' + '\n'.join('    <tr>' + ''.join(f'<td>{c}</td>' for c in r) + '</tr>' for r in rows) + '\n  </tbody></table>'
+    return f"""<!--QUALITY-->
+  <h3 class="qmh" id="quality">품질 관리</h3>
+  {quality_html(N, tb)}
+  <p class="qmn">{'</p>' + chr(10) + '  <p class="qmn">'.join(QUALITY_NOTE)}</p>
+  <!--/QUALITY-->"""
+
+
+def cover(N):
+    """수도권 전체 단지 가운데 보유·공개 비율(%)"""
+    A = N['단지_원천']; return '%.1f' % (N['보유_단지'] / A * 100), '%.1f' % (N['열린_단지'] / A * 100)
+
+
 def values():
     t = J('apt', 'index.json')['합계']; log = J('plans', 'opened.json'); last, prev = log[-1], log[-2]; N = J('catalog', 'numbers.json')
-    have, op = t[1] + t[2], max(t[2], last['단지'])
+    have, op = N['보유_단지'], max(t[2], last['단지'])
     live = {'all': f'{sum(t):,}', 'have': f'{have:,}', 'open': f'{op:,}', 'types': f"{last['평형']:,}", 'today': f"{max(0, last['평형'] - prev['평형']):,}",
             'pct': '%.1f' % (op / have * 100), 'pctAll': '%.1f' % (op / sum(t) * 100), 'date': day(last['날']), 'grew': day(N['마지막_공개'])}
     num = {k: f'{v:,}' for k, v in N.items() if isinstance(v, int)}
+    num['보유율'], num['공개율'] = cover(N); num['공개_전'] = f"{N['보유_단지'] - N['열린_단지']:,}"
     num['건축물대장'] = f"{N['따로_확인한_값']['건축물대장_결합']:,}"
     return live, num
 
@@ -61,7 +92,9 @@ def main():
     for p in PAGES:
         fp = os.path.join(ROOT, p); s = o = open(fp, encoding='utf-8', newline='').read()
         if '<!--SAMPLE-->' in s: s = re.sub(r'<!--SAMPLE-->.*?<!--/SAMPLE-->', lambda m: sample_html(), s, flags=re.S)
+        if '<!--QUALITY-->' in s: s = re.sub(r'<!--QUALITY-->.*?<!--/QUALITY-->', lambda m: quality_page(), s, flags=re.S)
         s = fill('data-num', num)(fill('data-live', live)(s))
+        s = re.sub(r'(data-num-bar="([^"]+)" style="width:)[\d.]+%', lambda m: m.group(1) + num[m.group(2)] + '%', s)
         s = re.sub(r'(data-live-bar="(\w+)" style="width:)[\d.]+%', lambda m: m.group(1) + live[m.group(2)] + '%', s)
         if s != o: open(fp, 'w', encoding='utf-8', newline='').write(s); print('고침', p)
     for p in ('llms.txt', 'llms-full.txt'):   # 인공지능 검색 안내 글

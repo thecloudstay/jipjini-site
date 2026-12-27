@@ -28,21 +28,23 @@
   // 금액 세어 올라가기 — "3,450만 원" 같은 글을 숫자만 굴린다
   function parse(t) { var m = String(t || '').replace(/\s/g, '').match(/^([\d,]+(?:\.\d+)?)(.*)$/); return m ? { n: Number(m[1].replace(/,/g, '')), d: (m[1].split('.')[1] || '').length, rest: m[2] } : null; }
   function roll(el, from, to, dec, render, ms) {
-    var t0 = performance.now(); el.__jmBusy = 1;
+    var t0 = performance.now(), me = el.__jmRun = (el.__jmRun || 0) + 1;
     (function step(t) {
+      if (el.__jmRun !== me) return;   // 새 값이 들어오면 앞의 움직임은 그만둔다
       var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3), v = from + (to - from) * e;
       render(v.toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec }));
-      if (k < 1) requestAnimationFrame(step); else el.__jmBusy = 0;
+      if (k < 1) requestAnimationFrame(step);
     })(t0);
   }
-  var big = $('f1-cbig'), last = 0, first = true;
+  var big = $('f1-cbig'), last = 0, first = true, mine = '';
   if (big) new MutationObserver(function () {
-    if (big.__jmBusy) return;
+    if (big.innerHTML === mine) return;   // 여기서 적은 글자. 2026-12-27: 움직이는 중에 평형을 바꾸면 앞 평형 금액이 남던 것을 고침
+    big.__jmRun = (big.__jmRun || 0) + 1;
     var small = big.querySelector('small'), num = parse(big.firstChild && big.firstChild.nodeType === 3 ? big.firstChild.nodeValue : '');
     if (!num || !num.n) return;
     var to = num.n, from = first ? 0 : last, sm = small ? small.outerHTML : '';
     last = to; if (from === to) return;
-    roll(big, from, to, num.d, function (s) { big.innerHTML = s + num.rest + sm; }, first ? 1100 : 450);
+    roll(big, from, to, num.d, function (s) { big.innerHTML = s + num.rest + sm; mine = big.innerHTML; }, first ? 1100 : 450);
     if (first) { var bars = document.querySelector('.f1 .bars'); if (bars) bars.classList.add('jm-grow'); }
     first = false;
   }).observe(big, { childList: true, characterData: true, subtree: true });
