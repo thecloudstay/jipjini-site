@@ -259,9 +259,14 @@ def static(src, R, r, root_dir, remote=False):
                           ("바깥_연결", sorted({n.a["href"] for n in root.find("a") if re.match(r"(?:[a-z]+:)?//|mailto:|javascript:|data:", n.a.get("href", ""))}))):
             if now != X[what]: bad.append(f"{what} {now}, 기준 {X[what]}")
         if len(scripts) != X["안쪽_스크립트_수"]: bad.append(f"안쪽 스크립트 {len(scripts)}개, 기준 {X['안쪽_스크립트_수']}개")
-        bad += [f"쓰지 않는 꼬리표 <{n.tag}>" for n in root.walk() if n.tag in ("iframe", "object", "embed", "base", "frame", "portal", "img", "svg", "picture", "canvas", "video", "audio", "marquee")]
+        bad += [f"쓰지 않는 꼬리표 <{n.tag}>" for n in root.walk() if n.tag in ("iframe", "object", "embed", "base", "frame", "portal", "svg", "picture", "canvas", "video", "audio", "marquee")]
+        # 그림은 기준의 내려받기 표에 지문이 있는 sojt/files 안 사진만, 정해진 꼴 그대로 (2026-12-27)
+        for g in re.findall(r"<(?:img|image)\b[^>]*>?", src, re.I):
+            m = re.fullmatch(r'<img src="(files/[\w-]+\.jpg)" alt="[^"<>]*[가-힣][^"<>]*" width="\d+" height="\d+" loading="lazy">', g)
+            if not m or m.group(1) not in X.get("내려받기", {}): bad.append(f"허용하지 않은 그림 {g[:60]}")
+        bad += [f"<{n.tag} {k}>" for n in root.walk() for k in n.a if k in ("background", "poster", "srcset") or n.tag == "input" and k == "type" and n.a[k].lower() == "image"]
         bad += [f"<{n.tag} {k}>" for n in root.walk() for k in n.a if k.startswith("on") or k in ("ping", "srcdoc", "formaction")] + [f"meta {n.a['http-equiv']}" for n in root.find("meta") if n.a.get("http-equiv")]
-        bad += ["CSS 안 주소 " + x[:60] for x in re.findall(r"url\([^)]*\)|@import[^;]*", css)]
+        bad += ["CSS 안 주소 " + x[:60] for x in re.findall(r"url\([^)]*\)|image-set\([^)]*\)|@import[^;]*", css)]
         for s in scripts: bad += ["스크립트의 " + x for x in re.findall(r"sendBeacon|WebSocket|EventSource|RTCPeer\w*|XMLHttpRequest|\bimport\s*\(|\beval\s*\(|new\s+Function|document\.write|\batob\b|fromCharCode|new\s+Image|createElement|insertAdjacent\w+", s)]
         if sum(len(re.findall(r"\bfetch\s*\(", s)) for s in scripts) != 1: bad.append("보내는 명령이 한 개가 아님")
         return bad
