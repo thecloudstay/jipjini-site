@@ -46,3 +46,25 @@
   .sp .ax b{font-size:18px}.sp .ax span{font-size:13px}
 }
 .ga h1{font-size:clamp(33px,3.7vw,46px)}.hbar td{vertical-align:middle}
+
+/* 2026-12-27 단지·공용부 공사·관리비·공사비 자료 쪽, 가격표, 견본 모음 */
+.dp h3{font-size:19px;line-height:1.5;font-weight:600;letter-spacing:-.3px;margin-top:56px}.dp h3+.pt{margin-top:14px}.dp .fh{margin-top:72px;font-size:24px}
+.pt i{display:block;height:9px;background:var(--g)}.pt i.q{background:#B4BAAF}.pt.hbar td:first-child{font-weight:400;width:11em}.pt.hbar .b{width:auto}.pt.hbar td:nth-child(2){width:auto}.pt.hbar .r{width:1%}
+.pt.four th:nth-child(n+2){width:12%}.pt.four small,.pt.price2 small,.pt.price3 td:first-child small{display:inline;margin-left:6px}.pt.four .in{display:block;margin:2px 0 0;max-width:34em}.pt .amt{color:var(--g)}
+.pt.lst td:nth-child(3),.pt.dong td{white-space:nowrap}.pt.msk td:nth-child(n+3){color:var(--pencil)}.pt.smp td:nth-child(1){width:32%}.pt.smp td:nth-child(3){width:24%;white-space:nowrap}.pt.step td:first-child{width:22%}
+.soon{margin-left:10px;font-size:15px;font-weight:400;color:var(--pencil);letter-spacing:0}.pt .on{font-weight:600}.pt .off{color:var(--pencil)}.pt .cm{display:none}.pt.area small{display:inline;margin-left:4px}.pt.area td:first-child small{display:block;margin:0}.pt.area td br{display:none}
+.lim{margin:28px 0 0;padding:0;list-style:none;counter-reset:n;border-top:1px solid var(--ink)}.lim li{counter-increment:n;display:grid;grid-template-columns:2.4em 1fr;padding:15px 0;border-bottom:1px solid var(--rule);line-height:1.8}.lim li::before{content:counter(n);color:var(--pencil)}
+.fx{margin-top:28px;padding:22px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);font-size:20px;line-height:1.7}.fx b{color:var(--g);font-weight:600}
+.rg{margin-top:32px;border-top:1px solid var(--ink)}.rg>div{display:grid;grid-template-columns:7em 1fr 9em;gap:20px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}.rg b{font-weight:600}.rg .ax{position:relative;height:22px}.rg i{position:absolute;top:7px;height:8px;background:#B4BAAF}.rg u{position:absolute;top:0;width:3px;height:22px;margin-left:-1px;background:var(--g)}.rg .v{text-align:right;color:var(--pencil);font-size:15px;white-space:nowrap}.rg .v b{color:var(--g);font-size:17px;margin-right:6px}
+.sheet1{max-width:760px;margin-top:32px;padding:32px 36px 36px;border:1px solid var(--rule)}.sheet1 .sh b{display:block;font-size:21px}.sheet1 .sh span{color:var(--pencil);font-size:15px}
+.six{display:grid;grid-template-columns:repeat(3,1fr);gap:48px 40px;margin-top:40px}.six>div{border-top:1px solid var(--ink);padding-top:18px}.six h3{font-size:17px;font-weight:600;line-height:1.5}.six .n{margin-top:10px;font-size:15px;color:var(--pencil)}.six .n b{font-size:38px;font-weight:300;letter-spacing:-1px;line-height:1.25;color:var(--g);margin-right:4px;font-variant-numeric:tabular-nums}.six p{font-size:16px;line-height:1.8}.six .go{margin-top:12px;display:flex;gap:20px;font-size:15px}.six .go a{color:var(--g);text-decoration:underline;text-underline-offset:3px}
+.dt .gh{font-size:16px;font-weight:600;padding:52px 0 14px;border-bottom:1px solid var(--rule);color:var(--g);letter-spacing:0}.dt .gh:first-child{padding-top:26px}#list .sub a{color:var(--g);text-decoration:underline;text-underline-offset:3px}
+.pt .r small{white-space:normal}.dp .hb .btn{height:auto;min-height:52px;padding-top:8px;padding-bottom:8px;text-align:center;line-height:1.4}
+.dp h1{word-break:keep-all}.pt.old th{white-space:normal}
+@media (max-width:860px){
+  .six{grid-template-columns:1fr;gap:36px}.pt.hbar td:first-child{width:7.6em}.rg>div{grid-template-columns:1fr auto;gap:4px 12px}.rg .ax{grid-column:1/-1;grid-row:2}
+  .pt.four{font-size:14.5px}.pt.four th,.pt.four td{padding-right:6px}.pt.four th:nth-child(n+2){width:13%}.pt.four td:first-child small:not(.in){display:block;margin-left:0}
+  .pt.dong,.pt.msk,.pt.msk2{font-size:13px}.pt.dong th,.pt.dong td,.pt.msk th,.pt.msk td{padding-right:5px}.pt.dong th,.pt.msk th,.pt.msk2 th{font-size:12.5px;padding-right:5px}.pt.msk2 td{padding-right:5px}.pt.msk2 th{white-space:normal}.pt.wide td[data-h]{padding-left:6.4em}.pt.lst tr{display:grid;grid-template-columns:auto auto auto 1fr;gap:2px 10px;padding:12px 0;font-size:14.5px}.pt.s.lst td{white-space:nowrap}.pt.s.lst td[data-h]{padding:0}.pt.s.lst td:nth-child(6){text-align:right}.pt.s.lst td[data-h]::before{content:none}.pt.lst td:nth-child(5){grid-column:1/3;color:var(--pencil)}.pt.lst td:nth-child(6){grid-column:3/5;text-align:right}.sheet1{padding:22px 18px 26px}.fx{font-size:17px}
+  .pt.state .r{white-space:normal}.pt.state th:nth-child(2){width:36%}.pt.state th:nth-child(3){width:30%}
+  .pt.area{font-size:14px}.pt.area th,.pt.area td{padding-right:6px}.pt.smp td:nth-child(3){white-space:normal}
+}
