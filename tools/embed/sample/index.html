@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>본보기 마루 · 자재비 계산</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#231d18;font:16px/1.65 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif;word-break:keep-all}
+header{border-bottom:1px solid #ddd6cd;padding:16px 20px;font-weight:700;font-size:18px}
+main{max-width:1120px;margin:0 auto;padding:26px 16px 70px}h1{font-size:24px;line-height:1.4;margin:0 0 20px}h2{font-size:19px;margin:0 0 12px}
+#ask{margin-top:36px;padding-top:26px;border-top:1px solid #ddd6cd;max-width:560px}
+table{width:100%;border-collapse:collapse;margin-bottom:20px}td{padding:9px 0;border-bottom:1px solid #e8e2da;vertical-align:top}td:last-child{text-align:right}tr:last-child td{font-weight:700}
+label{display:block;font-weight:600;margin-top:14px}input{display:block;width:100%;min-height:48px;margin-top:6px;padding:8px 12px;border:1px solid #97897a;border-radius:4px;font:inherit}
+button{width:100%;min-height:52px;margin-top:22px;border:0;border-radius:4px;background:#7a4a1e;color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}:focus-visible{outline:3px solid #7a4a1e;outline-offset:2px}h2:focus{outline:0}
+</style>
+</head>
+<body>
+<header>본보기 마루</header>
+<main>
+<h1>우리 집 마루 자재비</h1>
+
+<!-- 설치 조각 시작 -->
+<div id="jj-plan"></div>
+<script src="http://127.0.0.1:8801/embed/jj-embed.js"></script>
+<script>
+var 도면 = JJEmbed({
+  자리: '#jj-plan',
+  열쇠: 'local-sample-key',
+  모양: { 색: '#7a4a1e' },
+  단가: { 안내: '부가세 포함, 시공비 별도', 상품: [
+    { 번호: 'OAK-07', 이름: '강마루 오크', 단가: 45000, 여유율: 5, 상자넓이: 1.93 },
+    { 번호: 'WAL-12', 이름: '원목마루 월넛', 단가: 98000, 여유율: 7, 상자넓이: 1.44 },
+    { 번호: 'LAM-03', 이름: '강화마루 내추럴', 단가: 28000, 여유율: 5 } ] },
+  확정: function (값) { 받기(값); },
+  안됨: function (까닭) { console.warn('도면 화면:', 까닭); }
+});
+</script>
+<!-- 설치 조각 끝 -->
+
+<section id="ask" hidden>
+<h2 tabindex="-1">견적 접수</h2>
+<table id="t"></table>
+<form><label>이름<input name="n" autocomplete="name" required></label><label>전화번호<input name="p" type="tel" autocomplete="tel" required></label><button>견적 접수</button></form>
+<p id="ok" role="status"></p>
+</section>
+</main>
+<script>
+var 받은값 = null;
+function 받기(값) {
+  받은값 = 값; var t = document.getElementById('t'), 줄 = [['단지', 값.단지], ['주택형', 값.주택형 + ' (전용 ' + 값.전용면적.toFixed(2) + '㎡)'], ['깔 곳', 값.방.concat(값.발코니).map(function (r) { return r.이름; }).join(', ')], ['넓이', 값.넓이합.toFixed(2) + '㎡']];
+  if (값.자재) 줄.push([값.자재.이름 + (값.자재.상자 ? ' ' + 값.자재.상자 + '상자' : ''), 값.자재.금액.toLocaleString('ko-KR') + '원']);
+  t.replaceChildren.apply(t, 줄.map(function (z) { var r = document.createElement('tr'); z.forEach(function (x) { r.insertCell().textContent = x; }); return r; }));
+  document.getElementById('ok').textContent = ''; document.getElementById('ask').hidden = false; document.querySelector('#ask h2').focus(); document.getElementById('ask').scrollIntoView({ block: 'start' });
+}
+// 본보기라 어디로도 보내지 않는다. 실제로는 여기서 자기 서버로 받은값과 연락처를 보내고, 금액은 서버에서 다시 계산한다
+document.querySelector('#ask form').onsubmit = function (e) { e.preventDefault(); document.getElementById('ok').textContent = '접수했습니다. (본보기)'; };
+</script>
+</body>
+</html>
