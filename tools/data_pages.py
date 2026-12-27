@@ -87,7 +87,7 @@ def page(path, title, desc, body, ld, og='og-data.png', ogt=None):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{up}assets/home/home.css?v=20261122d">
-<link rel="stylesheet" href="{up}assets/home/dpage.css?v=20261227b">
+<link rel="stylesheet" href="{up}assets/home/dpage.css?v=20261227c">
 {GA}
 {ld_tag(ORG, *ld)}
 </head>
@@ -452,7 +452,7 @@ def fill():
         if s != o: open(fp, 'w', encoding='utf-8', newline='').write(s); print('채움', path)
     samp = '<!--UNITS-->' + ' · '.join(f'<a href="plan/{slug(c, n)}.html">{esc(J("plans", c + ".json")["단지"])} {esc(n)}</a>' for c, n in SAMPLES) + '<!--/UNITS-->'
     nav = '<!--NAV-->' + ''.join(f'<a href="{h}"{" aria-current=page" if h == "data.html" else ""}>{t}</a>' for h, t in LINKS) + '<!--/NAV-->'
-    put('data.html', NAV=nav, WHO=GD().who_block(), PRICE=price_block(), WHY=why_block(), LD=data_ld(), UNITS=samp); put('index.html', DATAHOME=home_block()); put('ai-answers.html', DATAQ=ai_block())
+    put('data.html', NAV=nav, REAL=GD().real_block(), GET=GD().get_block(), WHO=GD().who_block(), PRICE=price_block(), WHY=why_block(), LD=data_ld(), UNITS=samp); put('index.html', DATAHOME=home_block()); put('ai-answers.html', DATAQ=ai_block())
     for p in ('llms.txt', 'llms-full.txt'): put(p, DATA=llms_block())
 
 
