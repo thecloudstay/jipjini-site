@@ -39,6 +39,18 @@ def held(HOLD, code, name):
     h = HOLD.get(code); return bool(h) and ('평형' not in h or name in h['평형'])
 
 
+def scale_kind(cdir, k, d):
+    """축척을 무엇으로 잡았는지: 치수(원본의 치수선) · 면적(전용면적). 2026-12-27 까지 늘 「면적」으로 적어 절반(치수선 7,303평형)이 틀려 있었다.
+       변환 도면에 적혀 있으면 그대로, 없으면 방 읽기 기록에서 찾는다. 기록의 축척이 이 도면의 축척과 다르면 다른 판이라 쓰지 않는다"""
+    s = (d.get('척도') or {}).get('방식')
+    if s: return s
+    f = os.path.join(os.path.dirname(os.path.realpath(os.path.join(cdir, '도면'))), '방읽기', k + '.json')
+    try: r = json.load(open(f, encoding='utf-8')).get('읽기') or {}
+    except (OSError, ValueError): return '확인 안 됨'
+    if not r.get('mmpp'): return '면적'      # 방 읽기가 축척을 못 잡으면 변환이 전용면적으로 잡는다(pc_convert.py)
+    return r.get('척도') or '확인 안 됨' if abs(r['mmpp'] - d['mmpp']) < 1e-6 * d['mmpp'] else '확인 안 됨'
+
+
 class Pending:
     """「검수 전」으로 열어도 되는지. 판정은 변환 판마다 한 번만 하고 cdir/창없는방_판정.json 에 남긴다"""
     def __init__(self, cdir, listf, rows):
@@ -133,7 +145,7 @@ def main(cdir, listf):
         plan = {'W': d['W'], 'H': d['H'], 'mmpp': mm,
                 'sum': {'방': cnt('방'), '욕실': cnt('욕실'), '발코니': cnt('발코니'),
                         '전용합': round(sum(q['area'] for q in rooms if q.get('kind') not in ('발코니', '공용', '피트')), 1)},
-                '척도': {'방식': '면적'}, 'rooms': rooms,
+                '척도': {'방식': scale_kind(cdir, k, d)}, 'rooms': rooms,
                 '창': [{'x1': s[1], 'y1': s[2], 'x2': s[3], 'y2': s[4]} for s in G.get('샷시') or []],
                 '문': [q for q in G.get('문') or [] if isinstance(q, dict)],
                 '외곽': None, '치수줄': None, '기구': G.pop('기구', None), '그림': {kk: vv for kk, vv in G.items() if kk not in ('점검',)}}

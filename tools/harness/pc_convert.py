@@ -363,7 +363,7 @@ def run_items(n, shard, busy):
                 elif a.get("회전"):
                     rec.update(판정="예외", 남은규칙="R0 돌린 그림(%s)" % a["회전"])   # 방 좌표가 돌린 그림 기준이라 원본 위 변환은 다음 판에서
                 else:
-                    plan = {"W": a["W"], "H": a["H"], "mmpp": a["mmpp"], "rooms": a["rooms"], "전용": area}
+                    plan = {"W": a["W"], "H": a["H"], "mmpp": a["mmpp"], "rooms": a["rooms"], "전용": area, "척도": {"방식": a.get("척도") or "면적"}}   # 척도: 치수선으로 잡았는지 전용면적으로 잡았는지(2026-12-27, 공개할 때 그대로 적는다)
                     if not plan["mmpp"] and area:
                         plan_trace.fix_kinds(plan_trace.imread_u(f), plan["rooms"])   # 2026-11-12 방 종류 바로잡기를 축척 계산보다 먼저
                         px = sum(abs(cv2.contourArea(np.array(q["pts"], np.float32))) for q in plan["rooms"] if len(q["pts"]) >= 3 and q.get("kind") not in ("발코니", "공용", "피트"))

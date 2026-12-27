@@ -29,14 +29,13 @@ def main():
         sido[s] += 1; stype[s] += r[6]
         y = str(r[4] or '')[:4]
         year['확인 안 됨' if not y.isdigit() else '1989년 이전' if int(y) < 1990 else '%s년대' % (y[:3] + '0')] += 1
-    band = collections.Counter(); score = collections.Counter(); scores = []; balcony = bal_area = xy = n = by_dim = pend = 0; miss = collections.Counter()
+    band = collections.Counter(); score = collections.Counter(); scores = []; balcony = bal_area = xy = n = by_dim = by_area = pend = 0; miss = collections.Counter()
     for f in glob.glob(os.path.join(D, 'plans', 'A*.json')):
         for t in json.load(open(f, encoding='utf-8')).get('평형') or []:
             n += 1; a = float(t.get('전용') or 0); band[next(nm for lim, nm in BANDS if a <= lim) if a else '확인 안 됨'] += 1
             s = t.get('점수') or 0; scores.append(s); score['95점 이상' if s >= 95 else '90~94점' if s >= 90 else '85~89점' if s >= 85 else '85점 미만'] += 1
             R = t['plan'].get('rooms') or []; B = [r for r in R if r.get('kind') == '발코니']
-            # 주의(2026-12-27): 컴퓨터 일괄 변환분은 치수선으로 축척을 잡은 것도 「면적」으로 적혀 있다(publish_pc.py). 방식별 수를 쪽에 쓰지 않는다
-            pend += t.get('등급') == '검수 전'; by_dim += (t['plan'].get('척도') or {}).get('방식') == '치수'
+            pend += t.get('등급') == '검수 전'; way = (t['plan'].get('척도') or {}).get('방식'); by_dim += way == '치수'; by_area += way == '면적'
             k = collections.Counter(r.get('kind') for r in R); gita = [r.get('area') or 0 for r in R if r.get('kind') == '기타']
             for nm in ('거실', '주방', '현관', '욕실'): miss[nm] += not k[nm]
             miss['문'] += not t['plan'].get('문'); miss['기타5'] += sum(gita) > 5; miss['둘째욕실'] += a >= 75 and k['욕실'] <= 1 and any(2 <= g <= 6.5 for g in gita)
@@ -54,7 +53,7 @@ def main():
     out = {'기준일': last['날'], '마지막_공개': grew, '열린_단지': len(lst), '열린_평형': n, '전체_단지': len(find), 
            '시도별': [[s, CHECKED['단지_원천_시도'][s], sido[s], stype[s]] for s in ('경기', '서울', '인천')], '시도_미분류': [sido['미분류'], stype['미분류']],
            '면적대': od(band, [b for _, b in BANDS] + ['확인 안 됨']), '준공': od(year, ['1989년 이전', '1990년대', '2000년대', '2010년대', '2020년대', '확인 안 됨']),
-           '없음': dict(miss), '축척_치수': by_dim, '축척_전용면적': n - by_dim, '단지_원천': CHECKED['단지_원천'],
+           '없음': dict(miss), '축척_치수': by_dim, '축척_전용면적': by_area, '축척_확인안됨': n - by_dim - by_area, '단지_원천': CHECKED['단지_원천'],
            '점수': od(score, ['95점 이상', '90~94점', '85~89점', '85점 미만']), '점수_가운데': scores[n // 2], '점수_최저': scores[0],
            '물량': qty, '검수전_평형': pend, '정식_평형': n - pend, **HAVE, '방경계_평형': xy, '발코니_평형': balcony, '발코니_없음': n - balcony, '발코니_면적값': bal_area,
            '캐드_평형': sum(v >= {'dxf', 'dwg'} for v in cad.values()), '공종': len(tk['works']), '공종_항목': len(tk['items']), '공종_산식': sum(bool(v.get('mats') or v.get('labor')) for v in tk['items'].values()),
