@@ -28,12 +28,56 @@
     return (r && STD_DOOR[r.kind]) || 0.9;
   }
 
+  // 문 하나가 붙는 공간(많아야 두 곳, 2026-12-27). 전에는 문 가운데점에서 450mm 안의 공간 모두에 붙여, 모서리 근처 문이 옆방·건넛방 벽에서도 빠졌다.
+  //   ① 문과 나란하고 문 폭의 절반 넘게 겹치는 공간 변 가운데 가장 가까운 것 = 문이 난 벽의 한 면(450mm 안)
+  //   ② 그 벽 너머에서 등을 맞댄 다른 공간의 변(벽 두께 450mm 안) = 반대쪽 면. 없으면 바깥이나 이름 없는 칸이라 한 곳
+  //   ③ 적힌 선분이 문 구멍이 아니라 열린 문짝 쪽인 도면이 있다. 그 자리가 막힌 벽이거나 벽이 없으면 문 네모의 나머지 세 변에서, 벽선이 실제로 뚫린 변을 찾는다
+  //   현관문(현관 표시)은 한 곳, 마주 본 둘 가운데 현관이 있으면 현관. 어느 변에서도 벽을 못 찾으면(방 한가운데) 그 둘레에 문 자리가 없으므로 빼지 않는다
+  //   450mm: 공개 평형 15,406개에서 두 거리 모두 여기서 끊긴다(벽 두께는 거의 100~250mm)
+  var WALL_MM = 450, LAP_MM = 100, OTHER_MM = 250;
+  // 벽 한 곳: 선분 q 가 놓인 벽을 사이에 둔 공간 변 { one, two, far(벽까지), open(벽선이 뚫렸나 — 벽선이 없는 평면은 null), snug(뚫린 자리 양끝에 벽이 바로 붙었나) }
+  function wallAt(q, rs, mm, walls) {
+    var dx = q[2] - q[0], dy = q[3] - q[1], L = Math.hypot(dx, dy); if (!(L > 0)) return null;
+    var ux = dx / L, uy = dy / L, lim = mm ? WALL_MM / mm : 14, lap = mm ? LAP_MM / mm : 3, E = [];
+    var U = function (x, y) { return (x - q[0]) * ux + (y - q[1]) * uy; }, V = function (x, y) { return (y - q[1]) * ux - (x - q[0]) * uy; };   // U = 문을 따라간 거리, V = 문에서 떨어진 거리
+    rs.forEach(function (r) { var p = r.pts, n = p.length, s = 0, i, a, b; for (i = 0; i < n; i++) { a = p[i]; b = p[(i + 1) % n]; s += a[0] * b[1] - b[0] * a[1]; }
+      for (i = 0; i < n; i++) { a = p[i]; b = p[(i + 1) % n]; var au = U(a[0], a[1]), av = V(a[0], a[1]), du = U(b[0], b[1]) - au, dv = V(b[0], b[1]) - av;
+        if (!du || Math.abs(dv) > Math.abs(du) * 0.58) continue;      // 30도 넘게 틀어진 변은 나란하지 않다
+        var lo = Math.max(0, Math.min(au, au + du)), hi = Math.min(L, Math.max(au, au + du)); if (hi - lo < L * 0.5) continue;
+        E.push({ r: r.i, v: av + dv * ((lo + hi) / 2 - au) / du, cut: 1 - (hi - lo) / L, side: (du > 0) === (s > 0) ? 1 : -1 }); } });   // side: 방이 V 가 큰 쪽이면 1
+    var pick = function (list, dist) { var best = null, bd = 1e12; list.forEach(function (e) { var k = dist(e) + e.cut * lim; if (k < bd) { bd = k; best = e; } }); return best; };
+    var one = pick(E.filter(function (e) { return Math.abs(e.v) <= lim; }), function (e) { return Math.abs(e.v); }); if (!one) return null;
+    var gap = function (e) { return (e.v - one.v) * e.side; };
+    var two = pick(E.filter(function (e) { return e.r !== one.r && e.side === -one.side && gap(e) >= -lap && gap(e) <= lim; }), function (e) { return Math.abs(gap(e)); });
+    var open = null, snug = false;
+    if (walls && walls.length && mm) {      // 두 면 사이 띠에 놓인 벽선이 문 폭을 얼마나 막는가(한 면뿐이면 그 바깥 벽 두께만큼)
+      var v2 = two ? two.v : one.v - one.side * lim * 0.6, va = Math.min(one.v, v2) - lap * 0.5, vb = Math.max(one.v, v2) + lap * 0.5, hz = Math.abs(ux) >= Math.abs(uy), seg = [], L0 = 0, L1 = 0;
+      walls.forEach(function (w) { if ((w[0] === 'h') !== hz) return; var a = hz ? [w[1], w[3]] : [w[3], w[1]], b = hz ? [w[2], w[3]] : [w[3], w[2]], v = V(a[0], a[1]); if (v < va || v > vb) return;
+        var x = U(a[0], a[1]), y = U(b[0], b[1]), lo = Math.max(0, Math.min(x, y)), hi = Math.min(L, Math.max(x, y)); if (hi > lo) seg.push([lo, hi]); x = Math.min(x, y); y = U(a[0], a[1]) + U(b[0], b[1]) - x; if (x < lap && y > -lap * 1.5) L0 = 1; if (y > L - lap && x < L + lap * 1.5) L1 = 1; });
+      seg.sort(function (a, b) { return a[0] - b[0]; }); var end = 0, cov = 0; seg.forEach(function (g) { var lo = Math.max(end, g[0]); if (g[1] > lo) { cov += g[1] - lo; end = g[1]; } });
+      open = cov < L * 0.5; snug = open && !!L0 && !!L1; }
+    return { one: one, two: two, far: Math.abs(one.v), open: open, snug: snug };
+  }
+  function doorRooms(d, rs, mm, walls) {
+    var w = wallAt([d.x1, d.y1, d.x2, d.y2], rs, mm, walls);
+    if (d.cx != null && (!w || (!d.현관 && ((!w.two && !w.snug) || w.open === false)))) {
+      var ex = d.cx - d.x1, ey = d.cy - d.y1, best = null;      // 문짝 변 · 문짝 맞은편 변 · 적힌 선분 맞은편 변
+      [[d.x1, d.y1, d.cx, d.cy], [d.x2, d.y2, d.x2 + ex, d.y2 + ey], [d.cx, d.cy, d.x2 + ex, d.y2 + ey]].forEach(function (q) {
+        var o = wallAt(q, rs, mm, walls); if (!o || (mm && o.far > OTHER_MM / mm) || o.open === false || (o.open === null && w) || (w && !o.two)) return;
+        if (!best || (!!o.two > !!best.two) || (!!o.two === !!best.two && o.far < best.far)) best = o; });
+      if (best) w = best; }
+    if (!w) return [];
+    if (!w.two) return [w.one.r];
+    if (d.현관) return [rs[w.two.r].kind === '현관' && rs[w.one.r].kind !== '현관' ? w.two.r : w.one.r];
+    return [w.one.r, w.two.r];
+  }
+
   function calc(plan, ceilMm) {
     var mm = Number(plan && plan.mmpp) || 0, H = (Number(ceilMm) || 2300) / 1000, rs = [], i, j;
     ((plan && plan.rooms) || []).forEach(function (m) { if (!m.pts || m.pts.length < 3) return; rs.push({ i: rs.length, name: m.name || '공간', kind: KIND(m), pts: m.pts, a0: Number(m.area) || 0 }); });
     rs.forEach(function (r) { r.A = mm ? area(r.pts) * mm * mm / 1e6 : r.a0; r.P = mm ? perim(r.pts) * mm / 1000 : 0; r.wins = []; r.doors = []; });
     var near = Math.max(14, mm ? 450 / mm : 14);
-    // 창은 가장 가까운 공간 하나에, 문은 가까운 공간 모두에 붙인다(문은 두 공간 사이에 있다)
+    // 창은 가장 가까운 공간 하나에, 문은 그 벽을 사이에 둔 두 공간에만 붙인다(doorRooms)
     var seenW = [], winSrc = ((plan && plan.창) || []).filter(function (w) { var mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2, wp = Math.max(Math.abs(w.x2 - w.x1), Math.abs(w.y2 - w.y1)); for (var q = 0; q < seenW.length; q++) if (Math.hypot(seenW[q][0] - mx, seenW[q][1] - my) < Math.max(12, wp * 0.35)) return false; seenW.push([mx, my]); return true; });   // 같은 창이 겹쳐 두 번 읽힌 것은 하나로
     // 문틀 띠가 창으로도 읽힌 것과 방과 방 사이 틈은 창에서 뺀다(2026-12-26, 캐드 파일 tools/plan_cad.py outer_sash 와 같은 기준: 한쪽이 바깥이거나 발코니·실외기실). 사람이 폭을 적은 창은 그대로
     var dMid = ((plan && plan.문) || []).map(function (d) { return [(d.x1 + d.x2) / 2, (d.y1 + d.y2) / 2]; }), off = mm ? 600 / mm : 0;
@@ -45,8 +89,8 @@
     var wins = winSrc.map(function (w, wi) { var mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2, wpx = Math.max(Math.abs(w.x2 - w.x1), Math.abs(w.y2 - w.y1)), wm = Number(w.w_m) > 0 ? Number(w.w_m) : (mm ? wpx * mm / 1000 : 1.5), best = -1, bd = 1e12;
       rs.forEach(function (r) { var d = polyDist(mx, my, r.pts); if (d < bd) { bd = d; best = r.i; } }); if (best < 0 || bd > near * 2.5) best = -1;
       var out = best >= 0 && rs[best].kind === '발코니', h = Number(w.h_mm) > 300 ? Number(w.h_mm) / 1000 : (out ? 2.1 : 1.2), o = { w: Math.max(0.3, Math.min(6, wm)), h: h, r: best }; if (best >= 0) rs[best].wins.push(o); return o; });
-    var doors = ((plan && plan.문) || []).map(function (d) { var mx = (d.x1 + d.x2) / 2, my = (d.y1 + d.y2) / 2;
-      var o = { w: doorWidth(d, rs), h: 2.1, rr: [] }; rs.forEach(function (r) { if (polyDist(mx, my, r.pts) <= near) { r.doors.push(o); o.rr.push(r.i); } }); return o; });
+    var doors = ((plan && plan.문) || []).map(function (d) {
+      var o = { w: doorWidth(d, rs), h: 2.1, rr: doorRooms(d, rs, mm, plan.그림 && plan.그림.벽선) }; o.rr.forEach(function (q) { rs[q].doors.push(o); }); return o; });
     rs.forEach(function (r) { r.winW = 0; r.winA = 0; r.wins.forEach(function (o) { r.winW += o.w; r.winA += o.w * o.h; }); r.doorW = 0; r.doorA = 0; r.doors.forEach(function (o) { r.doorW += o.w; r.doorA += o.w * o.h; });
       r.wallG = r.P * H; r.wallN = Math.max(0, r.wallG - r.winA - r.doorA); });
     var sel = function (f) { return rs.filter(f); }, sum = function (L, k) { return L.reduce(function (s, r) { return s + r[k]; }, 0); }, ids = function (L) { return L.map(function (r) { return r.i; }); };
@@ -134,6 +178,6 @@
     return { 방: rs, mm: mm, H: H, 공정: ORDER.map(function (k) { return { k: k, 이름: k, 색: COL[k], 줄: P[k].filter(function (x) { return x.q > 0 || x.rs.length; }) }; }),
       합계: { 공간: rs.length, 바닥: R1(sum(rs, 'A')), 창: winN, 문: allDoorN, 욕실: wet.length, 척도: !!mm } };
   }
-  var api = { calc: calc, ORDER: ORDER, COL: COL };
+  var api = { calc: calc, doorRooms: doorRooms, ORDER: ORDER, COL: COL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.JJQty = api;
 })(typeof window !== 'undefined' ? window : this);
