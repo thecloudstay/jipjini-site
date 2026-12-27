@@ -83,7 +83,7 @@
 <script>
 (function () {
   var F = JJFix, M = JJDamage, $ = function (id) { return document.getElementById(id); };
-  var APT = null, ROOMS = [], LAST = null, SKIP = /피트|발코니|실외기/;
+  var APT = null, ROOMS = [], LAST = null, SKIP = /피트|발코니|실외기|대피|세대 밖/;
   var HZN = { leak: '누수', fire: '화재', flood: '침수', typhoon: '태풍' };
   var hz = (location.hash.match(/^#(leak|fire|flood|typhoon)$/) || [])[1] || 'leak';
   function hzNow() { return F.picked($('hz'))[0] || 'leak'; }

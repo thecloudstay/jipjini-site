@@ -30,7 +30,7 @@
   W.prototype.text = function () { return this.o.join('\r\n') + '\r\n'; };
 
   function inpoly(x, y, pts) { var c = false; for (var i = 0, n = pts.length; i < n; i++) { var a = pts[i], b = pts[(i + 1) % n]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / ((b[1] - a[1]) || 1e-9) + a[0]) c = !c; } return c; }
-  function kindOf(nm) { nm = String(nm || ''); if (/욕실|화장실/.test(nm)) return '욕실'; if (/현관/.test(nm)) return '현관'; if (/드레스|옷방/.test(nm)) return '드레스룸'; if (/피트|PD/.test(nm)) return '피트'; if (/다용도|세탁/.test(nm)) return '다용도'; if (/발코니/.test(nm)) return '발코니'; if (/거실|리빙/.test(nm)) return '거실'; if (/주방|식당/.test(nm)) return '주방'; return '방'; }
+  function kindOf(nm) { nm = String(nm || ''); if (/욕실|화장실/.test(nm)) return '욕실'; if (/현관/.test(nm)) return '현관'; if (/드레스|옷방/.test(nm)) return '드레스룸'; if (/피트|PD/.test(nm)) return '피트'; if (/다용도|세탁/.test(nm)) return '다용도'; if (/^공용/.test(nm)) return '세대 밖'; if (/발코니/.test(nm)) return '발코니'; if (/거실|리빙/.test(nm)) return '거실'; if (/주방|식당/.test(nm)) return '주방'; if (/대피|실외기/.test(nm)) return '실외기실'; if (/^복도/.test(nm)) return '복도'; if (/팬트리|창고|수납/.test(nm)) return '수납'; return '방'; }
 
   // ── 1단계: 편집기 상태 → 중립 도면 목록(실제 mm, 캐드 좌표 y 위로). 교환용·고유 형식·다시 읽기가 모두 이것 하나를 쓴다
   function model(state, opt) {

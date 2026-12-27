@@ -3,7 +3,7 @@
 //   node tools/takeoff_table.js <낼 파일.csv>                       전체
 //   node tools/takeoff_table.js <낼 파일.csv> <단지코드> <평형>      한 평형
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), Q = require(R + '/assets/qty_calc.js'), P = R + '/data/plans/', CEIL = 2300;
-const r1 = (v) => Math.round(v * 10) / 10, DRY = { 거실: 1, 방: 1, 주방: 1, 드레스룸: 1 };
+const r1 = (v) => Math.round(v * 10) / 10, DRY = { 거실: 1, 방: 1, 주방: 1, 드레스룸: 1, 복도: 1, 알파룸: 1 };
 const HEAD = ['단지 번호', '단지', '평형', '전용면적(㎡)', '원본 맞춤 점수', '공간', '종류', '바닥(㎡)', '둘레(m)', '벽 전체(㎡)', '벽 창·문 뺌(㎡)', '걸레받이(m)', '욕실 바닥 타일(㎡)', '욕실 벽 타일(㎡)', '공간에 붙은 창', '공간에 붙은 문', '세대 전체 창', '세대 전체 문', '넓이 기준'];
 function rows(code, name, t) {
   const r = Q.calc(t.plan, CEIL);

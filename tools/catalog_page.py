@@ -20,7 +20,7 @@ def table(head, rows, cls='', right=()):
 
 def plan(p, name, tn):
     """도면 그림(좌표가 남지 않게 그림으로 굽는다). 방 이름 자리는 단지 쪽 그림과 같은 규칙(plan_img.names)"""
-    rooms = [(i, r['name'], r['area']) for i, r in enumerate(p['rooms']) if r['area'] > (1.8 if r['kind'] in ('현관', '욕실') else 2.5) and r['kind'] not in ('피트', '실외기실')]
+    rooms = [(i, r['name'], r['area']) for i, r in enumerate(p['rooms']) if r['area'] > (1.8 if r['kind'] in ('현관', '욕실') else 2.5) and r['kind'] not in ('피트', '실외기실', '대피공간', '세대 밖')]
     return plan_img.inline(plan_svg(p), rooms, plan_alt(name, tn, p.get('sum') or {}, p['rooms']), maxw=1600, maxh=1400)
 
 
@@ -50,13 +50,13 @@ def build():
         ('연동창구', '건', f'단지를 찾아 {W.GET_USE}를 받아 가는 창구. 방별 물량은 준비 중', '글자 자료', f'{f(n)}개 주택형', OPEN),
         (W.USAGE[0], '건', W.USAGE[1], '글자 자료', '연동창구 이용 고객', W.USAGE[2]),
         ('실내 공사 수요 집계', '지역·분기', '의뢰를 지역·평형·예산 구간으로 묶은 집계', '엑셀', '표본 부족', NOT)]
-    IN = [r for r in q['방'] if r['종류'] not in ('실외기실', '피트')]; INSUM = sum(r['area'] for r in t['plan']['rooms'] if r['kind'] not in ('발코니', '실외기실', '피트')); dash = '<span class="na">해당 없음</span>'
+    IN = [r for r in q['방'] if r['종류'] not in ('실외기실', '피트', '대피공간', '세대 밖')]; INSUM = sum(r['area'] for r in t['plan']['rooms'] if r['kind'] not in ('발코니', '실외기실', '피트', '대피공간', '세대 밖')); dash = '<span class="na">해당 없음</span>'
     x = lambda v: dash if v is None else f'{v:.1f}'
     rooms = [(r['이름'], x(r['바닥']), x(r['둘레']), x(r['벽_전체']), x(r['벽_순']), x(r['걸레받이'])) for r in IN]
     first, bal = IN[0], next(r for r in IN if r['종류'] == '발코니'); z = lambda k: f'{first["이름"]} {first[k]:.1f}'
     spec = [('단지 번호', '국토교통부 공동주택 단지 번호', '글자', LN.SAMPLE[0]), ('주택형 이름', '단지 안에서 주택형을 가르는 이름. 숫자는 공급면적(㎡)', '글자', t['이름']),
             ('전용면적', '세대 전용면적', '㎡', t['전용']), ('원본 맞춤 점수', '다시 그린 도면이 원본 평면과 닮은 정도', '점', t['점수']),
-            ('공간 이름·종류', '거실, 방, 주방, 욕실, 현관, 드레스룸, 발코니, 실외기실, 피트, 기타', '글자', '안방, 방'),
+            ('공간 이름·종류', '거실, 방, 주방, 욕실, 현관, 드레스룸, 복도, 알파룸, 수납, 다용도실, 대피공간, 발코니, 실외기실, 피트, 기타', '글자', '안방, 방'),
             ('바닥 면적', '벽 안쪽을 잰 넓이', '㎡', z('바닥')), ('둘레', '공간 테두리 길이', 'm', z('둘레')),
             ('벽 면적(전체)', '둘레 × 천장 높이 2.3m', '㎡', z('벽_전체')), ('벽 면적(창·문 뺌)', '전체에서 창·문 넓이를 뺀 값', '㎡', z('벽_순')),
             ('걸레받이', '둘레에서 문 폭을 뺀 길이. 거실·방·주방·드레스룸만', 'm', z('걸레받이')), ('발코니 면적', '방과 따로 잡은 발코니 넓이', '㎡', f'{bal["이름"]} {bal["바닥"]:.1f}'),

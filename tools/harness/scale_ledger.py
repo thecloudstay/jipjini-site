@@ -8,6 +8,8 @@ r"""축척 보정을 공개 자료에 넣는 단 하나의 길.
 import json, os
 import cv2, numpy as np
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scale_ledger.json')
+KINDS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'room_kinds.json'), encoding='utf-8'))['종류']
+inner = lambda r: r.get('kind') not in ('발코니', '공용', '피트') if not r.get('근거') else KINDS.get(r.get('kind'), {}).get('합', True)      # 「근거」가 적힌 방은 칸을 바로잡은 새 자료라 새 셈법(대피공간·실외기실도 뺌)
 SAME = 1e-6      # 원래 축척이 같다고 보는 차이(비율)
 SQ = ('바닥', '천장', '전용추정'); LN = ('벽', '걸레받이')      # 옛 변환 22개에만 있는 합계. 벽 = 둘레 x 높이라 길이로 늘린다
 
@@ -31,7 +33,7 @@ def put(t, e):
             if isinstance(r.get(n), (int, float)): r[n] = round(r[n] * q, 1)      # 도면에 넓이 밑에 함께 적힌다
     for w in p.get('창') or []:
         if isinstance(w.get('w_m'), (int, float)): w['w_m'] = round(w['w_m'] * q, 2)
-    S = p['sum']; S['전용합'] = round(sum(r['area'] for r in p['rooms'] if r.get('kind') not in ('발코니', '공용', '피트')), 1)
+    S = p['sum']; S['전용합'] = round(sum(r['area'] for r in p['rooms'] if inner(r)), 1)
     for n in SQ + LN:
         if isinstance(S.get(n), (int, float)): S[n] = round(S[n] * (k if n in SQ else q), 1)
     return '넣음'
@@ -55,7 +57,7 @@ def lift(t, e=None):
             if isinstance(r.get(n), (int, float)): r[n] = old['방'][i][j] if same else round(r[n] / q, 1)
     for i, w in enumerate(p.get('창') or []):
         if isinstance(w.get('w_m'), (int, float)): w['w_m'] = old['창'][i] if same else round(w['w_m'] / q, 2)
-    S = p['sum']; S['전용합'] = old['합']['전용합'] if same else round(sum(r['area'] for r in p['rooms'] if r.get('kind') not in ('발코니', '공용', '피트')), 1)
+    S = p['sum']; S['전용합'] = old['합']['전용합'] if same else round(sum(r['area'] for r in p['rooms'] if inner(r)), 1)
     for n in SQ + LN:
         if isinstance(S.get(n), (int, float)): S[n] = old['합'][n] if same else round(S[n] / (k if n in SQ else q), 1)
     return '걷어냄'

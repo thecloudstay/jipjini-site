@@ -20,7 +20,7 @@ OUT = os.path.join(ROOT, "apt")
 TODAY = (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).date().isoformat()   # 한국 날짜(러너는 UTC)
 ORDER = ['철거·준비', '샷시', '설비', '전기·조명', '목공', '욕실·타일', '도장', '필름', '도배', '바닥', '주방', '문·현관', '베란다']
 BASE_OFF = {'샷시', '필름', '베란다'}   # 첫 화면과 같은 「올수리 기본」
-FILL = {'거실': '#F6F7F4', '방': '#FFFFFF', '주방': '#F6F7F4', '욕실': '#EAF2E6', '발코니': '#EEF0EB', '현관': '#EEF0EB'}
+FILL = {'거실': '#F6F7F4', '방': '#FFFFFF', '주방': '#F6F7F4', '욕실': '#EAF2E6', '발코니': '#EEF0EB', '현관': '#EEF0EB', '복도': '#F6F7F4', '알파룸': '#FFFFFF', '세대 밖': '#E3E5E0'}
 CODI = [(5e6, .15), (1e7, .11), (2e7, .085), (3e7, .07), (4e7, .06), (5e7, .05), (7e7, .045), (1e8, .04)]
 SIDO = {'서울': '서울특별시', '인천': '인천광역시', '경기': '경기도'}
 esc = lambda s: html.escape(str(s if s is not None else ''), quote=True)
@@ -68,7 +68,7 @@ def cost(t, pr):
 
 NOW_Y = datetime.date.today().year
 H_CEIL = 2.3
-SKIP_LEAK = re.compile(r"피트|발코니|실외기")
+SKIP_LEAK = re.compile(r"피트|발코니|실외기|세대 밖|대피|다용도")
 
 
 def half(n):

@@ -13,7 +13,7 @@ r"""대표 컴퓨터 일괄 변환 결과를 누리집에 올린다 (2026-11-13 
    결과: data/plans/<단지코드>.json · index.json · opened.json(날마다 열린 수)"""
 import collections, csv, json, os, subprocess, sys, time
 import cv2, numpy as np
-import grade_rules, plan_form, scale_ledger
+import grade_rules, plan_form, room_apply, scale_ledger
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 PL = os.path.join(ROOT, 'data', 'plans')
@@ -21,6 +21,7 @@ CUT = 85.0
 CUT_PENDING = 90      # 「검수 전」 문턱. 누리집에 적는 반올림 점수로 본다
 TEXT_PY = r'D:\croll\학습\환경\Scripts\python.exe'      # 글자 인식이 깔린 파이썬(이 파일을 돌리는 파이썬에는 없음)
 BASIS = 'public_archive_linked.json'      # 국토부 단지 자료(원본_목록.csv 옆)
+WORDS = r'D:\croll\작업_방종류\txt.json'      # 원본 그림 속 방 이름 글자(열쇠 → [[글자, 믿음, 자리]])
 BLOCK = ('R16', 'R17', 'R18', 'R8')   # R18 둘째 욕실 놓침(2026-11-15)
 
 
@@ -123,6 +124,9 @@ def main(cdir, listf):
     except OSError: BINS = {}
     doubt = {}; nowhere = []; SCALE = scale_ledger.load(); fixed = collections.Counter(); again = []
     YEAR = {r[0]: int(str(r[4])[:4]) for r in json.load(open(os.path.join(ROOT, 'data', 'apt', 'find.json'), encoding='utf-8')) if str(r[4])[:4].isdigit()}
+    rf = collections.Counter()
+    try: TXT = json.load(open(WORDS, encoding='utf-8'))
+    except (OSError, ValueError): TXT = {}
     try: HOLD = json.load(open(os.path.join(PL, 'hold.json'), encoding='utf-8'))
     except Exception: HOLD = {}
     for k, v in sorted(st.items()):
@@ -174,6 +178,8 @@ def main(cdir, listf):
         plan['척도']['꼴'] = drawn_form(a, d, G, mm, area, YEAR.get(code), kind)[0]      # 근거 문구는 내부용이라 공개 자료에 싣지 않는다
         w = scale_ledger.put(t, SCALE.get(k)); fixed[w] += 1      # 승인된 보정은 장부에서만 온다
         if k in SCALE and w != '넣음': again.append(k)
+        try: rf[room_apply.fresh(k, name, area, plan, cv2.imdecode(np.fromfile(a['파일'], np.uint8), 1), TXT.get(k)).split(':')[0]] += 1      # 새 판이 칸 바로잡기를 되돌리지 않게
+        except Exception as e: rf['칸 바로잡기 실패'] += 1; print(k, '칸 바로잡기 실패', str(e)[:80])
         P['평형'].append(t)
         P['평형'].sort(key=lambda t: t.get('전용') or 0)
         json.dump(P, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); added += 1
@@ -188,6 +194,7 @@ def main(cdir, listf):
     lf = os.path.join(PL, 'opened.json'); log = json.load(open(lf, encoding='utf-8')) if os.path.exists(lf) else []
     day = time.strftime('%Y-%m-%d'); log = [x for x in log if x['날'] != day] + [{'날': day, '단지': len(codes), '평형': nt}]
     json.dump(sorted(log, key=lambda x: x['날']), open(lf, 'w', encoding='utf-8'), ensure_ascii=False)
+    if rf: print('방 칸 바로잡기', dict(rf))
     if again: print('축척 장부를 다시 재야 하는 평형(새 판의 축척이 달라 보정을 넣지 않음)', len(again), again[:20])
     json.dump(again, open(os.path.join(cdir, '축척_다시재기.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     if fixed['넣음']: print('축척 보정을 다시 넣은 평형', fixed['넣음'])
