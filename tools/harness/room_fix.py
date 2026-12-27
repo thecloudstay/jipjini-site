@@ -293,6 +293,7 @@ def fix_(im, d, T=None, keep=None):
         if o > .5: return OUTSIDE, '공용(계단실·승강기 앞)'
         if k in ('거실', '주방') and c[WOOD] + c[BED] > .3: return k, name[i]
         if k == '피트' and a < 1.5 and not ks: return k, name[i]
+        if k == '현관' and a < 2.5 and '현관' in ks: return k, name[i]      # 물든 바둑판을 못 읽은 작은 현관은 그대로
         if main_c == WOOD and c[WOOD] > .5:
             if k == '방' and '방' in ks: return k, name[i]
             for kk in ('거실', '주방'):
@@ -379,7 +380,7 @@ def fix_(im, d, T=None, keep=None):
         if CREAM in ab and not WOOD in ab and (a <= 2.5 or not shelf and a <= 4.5): return '대피공간', '대피공간(추정)'
         if CHECK in ab and not ab & {WOOD, BED}: return '수납', '현관 수납(추정)'
         if guess and src.get(i) == '방' and a < 2.5: return '수납', '붙박이 수납(추정)'      # 방에서 떼어 낸, 문 줄 없는 작은 회색 칸 = 붙박이장
-        if BED in ab and not ab & {BLUE, WOOD} and a <= 2.6 and g > .5 and window_out(m): return '대피공간', '대피공간(추정)'      # 방에서 여닫이로 들어가고 바깥 창이 있는 작은 회색 칸
+        if BED in ab and not ab & {BLUE, WOOD} and a <= 2.6 and g > .5 and w < .25 and window_out(m): return '대피공간', '대피공간(추정)'      # 방에서 여닫이로 들어가고 바깥 창이 있는 작은 회색 칸
         if BED in ab and BLUE in ab: return '드레스룸', '드레스룸(추정)'
         if BED in ab and (shelf or not WOOD in ab): return '드레스룸', '드레스룸(추정)' 
         if WOOD in ab: return ('수납', '수납(추정)') if shelf else ('다용도실', '다용도실(추정)')
@@ -523,7 +524,7 @@ def fix_(im, d, T=None, keep=None):
     # 주방·거실에 둘레의 4할쯤 벽 없이 붙은 작은 「복도」는 그 방의 일부다(싱크대 자리·비스듬한 조각)
     for i in list(M):
         m = own == i
-        if kind[i] != '복도' or not 0 < m.sum() < 3.2 * px or (i in old and '복도' in old[i][1]): continue
+        if kind[i] != '복도' or not 0 < m.sum() < 3.2 * px or (i in old and ('복도' in old[i][1] or old[i][0] == '현관')): continue
         rim = dil(m, 7) & ~m; o = own[rim]; n_ = max(1, len(o))
         for j in np.unique(o[o >= 0]):
             if kind[int(j)] in ('주방', '거실') and (o == j).sum() > .38 * n_: own[m] = j; break
