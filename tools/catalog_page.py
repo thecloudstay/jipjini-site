@@ -61,7 +61,7 @@ def build():
     sc = dict(map(tuple, N['점수'])); cnt = lambda v: f'{f(v)}개 ({pc(v)})'
     sido = [(s, f(a), f(o), f(ty)) for s, a, o, ty in N['시도별']] + [('<b>합계</b>', f'<b>{f(ALL)}</b>', f'<b>{f(N["열린_단지"])}</b>', f'<b>{f(n)}</b>')]
     assert not N['시도_미분류'][0] and sum(r[1] for r in N['시도별']) == ALL and sum(r[3] for r in N['시도별']) == n, '시·도 합이 전체와 다름'
-    R, A, S, X, Q = price_table.blocks(table)
+    T, R, A, S, X = price_table.blocks(table)
     body = f'''
 <section class="p first">
   <p class="doc">데이터 카탈로그 <span>기준일 {day}</span></p>
@@ -139,7 +139,10 @@ def build():
 <section class="p flow" id="price">
   <h2>7. 이용 방식과 가격</h2>
   <p>금액은 모두 부가세 별도입니다.</p>
+  {T}
   {R}
+</section>
+<section class="p flow">
   {A}
 </section>
 <section class="p flow">
@@ -147,7 +150,6 @@ def build():
 </section>
 <section class="p flow">
   {X}
-  {Q}
 </section>
 <section class="p flow">
   <h2>8. 이용 조건과 진행 순서</h2>
@@ -226,7 +228,7 @@ td b{font-weight:600}td small{font-size:13px;color:#6B7067}
 .bars{font-size:14.5px}.bars th{font-weight:400;text-align:left;white-space:nowrap;width:92px;padding:7px 0}.bars td{padding:7px 0}
 .bars .b{padding:0 12px}.bars i{display:block;height:9px;background:#1C1F1B}
 .bars .r{text-align:right;width:52px}.bars .q{color:#6B7067;width:54px}
-.soon{font-size:14px;font-weight:400;color:#6B7067;margin-left:8px;white-space:nowrap}.amt{color:#1F5E2E}.tw .price3 th:nth-child(n+2),.tw .price3 td:nth-child(n+2){width:26%}.tw .price2 th:nth-child(2),.tw .price2 td:nth-child(2){width:40%}.tw .ex th:nth-child(2),.tw .ex td:nth-child(2){width:20%}.tw .ex th:nth-child(3),.tw .ex td:nth-child(3){width:22%}
+.soon{font-size:14px;font-weight:400;color:#6B7067;margin-left:8px;white-space:nowrap}.amt{color:#1F5E2E}.soon.on{color:#1C1F1B;font-weight:600}.on{white-space:nowrap}.off{color:#6B7067;white-space:nowrap}.tw .price3 th:nth-child(n+2),.tw .price3 td:nth-child(n+2){width:26%}.tw .price2 th:nth-child(2),.tw .price2 td:nth-child(2){width:40%}.tw .ex th:nth-child(2),.tw .ex td:nth-child(2){width:20%}.tw .ex th:nth-child(3),.tw .ex td:nth-child(3){width:22%}
 figure{margin-top:22px}figure img{width:100%;height:auto;max-height:640px;object-fit:contain;display:block}
 figcaption{font-size:14px;color:#6B7067;margin-top:14px}
 footer{max-width:960px;margin:40px auto 0;padding:20px 24px 48px;border-top:1px solid #DCDFD8;font-size:14px;color:#6B7067}
