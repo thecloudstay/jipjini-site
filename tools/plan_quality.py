@@ -18,11 +18,12 @@ def main():
             try: A = float(t.get('전용') or 0)
             except ValueError: A = 0
             c = collections.Counter(r.get('kind') for r in rs)
+            B = A * float((p.get('척도') or {}).get('보정') or 1)      # 넓이 합과 견줄 값. 축척을 보정한 확장형은 방 합이 전용보다 그 배수만큼 큰 것이 맞다
             inside = sum(r.get('area', 0) for r in rs if r.get('kind') not in ('발코니', '실외기실', '피트'))
-            rows.append(dict(code=code, nm=t.get('이름'), A=A, c=c, score=t.get('점수') or 0,
+            rows.append(dict(code=code, nm=t.get('이름'), A=A, B=B, c=c, score=t.get('점수') or 0,
                              gita=[r.get('area', 0) for r in rs if r.get('kind') == '기타']))
             rows[-1].update(liv=max([r.get('area', 0) for r in rs if r.get('kind') == '거실'] or [0]), kit=sum(r.get('area', 0) for r in rs if r.get('kind') == '주방'))
-            rows[-1].update(ratio=inside / A if A else None, ratio0=(inside - sum(rows[-1]['gita'])) / A if A else None)   # ratio0: 이름 못 붙인 칸을 뺀 값
+            rows[-1].update(ratio=inside / B if A else None, ratio0=(inside - sum(rows[-1]['gita'])) / B if A else None, big=bool(A) and B > A and inside / A > 1.3)   # ratio0: 이름 못 붙인 칸을 뺀 값
     N = len(rows) or 1
     # 2026-12-27 면적 합 기준. 방 넓이는 벽 안쪽만 잰 값이고 전용면적에는 세대 안 칸막이벽이 들어가므로, 합은 1.0 이 아니라 그보다 작은 값에 몰린다.
     #   1.0 을 가운데로 놓고 ±15% 를 보면 벽 몫만으로 1,250여 평형이 아래로 걸렸다 → 아래 문턱은 실제 가운데값에서 15% 아래로 잡는다(값은 돌 때마다 계산).
@@ -34,9 +35,9 @@ def main():
     over_gita = lambda r: bool(r['ratio']) and r['ratio'] > high >= r['ratio0']
     # 「주방 없음」의 대부분은 주방과 거실 사이에 벽이 없어 한 칸(거실)으로 잡힌 것이다. 주방이 따로 있는 평형의 (거실+주방) 몫과 견줘,
     #   거실이 그 아래 10% 선보다 크면 주방이 거실에 들어 있는 것으로 보고, 거실이 작거나 아예 없으면 주방을 놓친 것으로 의심한다.
-    share = sorted((r['liv'] + r['kit']) / r['A'] for r in rows if r['A'] and r['liv'] and r['kit']); cut = share[len(share) // 10] if share else 0
+    share = sorted((r['liv'] + r['kit']) / r['B'] for r in rows if r['A'] and r['liv'] and r['kit']); cut = share[len(share) // 10] if share else 0
     no_kit = lambda r: r['c']['주방'] == 0
-    open_kit = lambda r: no_kit(r) and bool(r['A']) and r['liv'] / r['A'] >= cut
+    open_kit = lambda r: no_kit(r) and bool(r['A']) and r['liv'] / r['B'] >= cut
     checks = [
         ('둘째 욕실 놓침 의심(75㎡ 이상 · 욕실 1개 · 욕실 크기 「기타」)', lambda r: r['A'] >= 75 and r['c']['욕실'] <= 1 and any(2 <= g <= 6.5 for g in r['gita'])),
         ('주방 없음', lambda r: no_kit(r) and not open_kit(r)),
@@ -44,6 +45,7 @@ def main():
         ('현관 없음', lambda r: r['c']['현관'] == 0),
         ('방 넓이 합이 전용면적과 15% 넘게 다름', lambda r: under(r) or over(r)),
         ('이름 못 붙인 「기타」 때문에 방 넓이 합이 넘침', over_gita),
+        ('축척을 보정한 확장형의 방 넓이 합이 전용의 1.3배 넘음', lambda r: r['big']),
         ('이름 못 붙인 「기타」 5㎡ 넘음', lambda r: sum(r['gita']) >= 5),
         ('59~75㎡ 욕실 1개(원본 확인 필요)', lambda r: 59 <= r['A'] < 75 and r['c']['욕실'] <= 1),
     ]
