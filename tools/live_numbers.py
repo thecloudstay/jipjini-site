@@ -10,7 +10,7 @@ import json, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = ['index.html', 'about.html', 'data.html', 'ir/index.html', 'classic.html']
 J = lambda *p: json.load(open(os.path.join(ROOT, 'data', *p), encoding='utf-8'))
-SAMPLE = ('A14280502', '105D')   # 견본 평형 하나 — 자료 판매 쪽과 카탈로그가 같이 쓴다
+SAMPLE = ('A47296507', '110B')   # 견본 평형 하나 — 자료 판매 쪽과 카탈로그가 같이 쓴다
 day = lambda s: '%d월 %d일' % (int(s[5:7]), int(s[8:10]))
 
 
@@ -48,7 +48,7 @@ def quality_html(N, table):
         ('<b>1. 자동 변환</b>', '평면을 집지니 도면으로 다시 그리고, 원본과 닮은 정도를 점수로 매깁니다.'),
         ('<b>2. 원본 대조</b>', '원본 그림과 겹쳐 봅니다. 검수&nbsp;전 평형은 바닥색, 방 수, 방 넓이도 맞춰 봅니다. 여러 단지가 같은 평면을 쓰면 그 단지에 있는 넓이인지 봅니다.'),
         ('<b>3. 독립 감사</b>', '만든 쪽과 따로 합니다. 새로 연 묶음에서 표본을 뽑아 원본과 하나씩 맞춰 봅니다.'),
-        ('<b>4. 공개</b>', f'{N["점수_최저"]}점 이상이고 공개 기준을 통과한 평형만 올립니다. 매일 갱신합니다.')])
+        ('<b>4. 공개</b>', f'{N["점수_최저"]}점 이상이고 공개 기준을 통과한 평형만 올립니다. 검증을 마친 것부터 수시로 추가합니다.')])
 
 
 def area_note(N):
