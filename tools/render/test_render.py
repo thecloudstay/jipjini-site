@@ -75,6 +75,10 @@ if skp:
     # 등급: 크기 근거가 전용면적 하나면 1986~2011년 준공만 배치 시안. 전용면적 기준은 입주 2000년까지 중심선, 그 뒤 안쪽
     import plan_wall; eq((plan_wall.basis(1999), plan_wall.basis(2000), plan_wall.basis(2001), plan_wall.basis(None)), ('중심선', '중심선', '안쪽', '안쪽'), '전용면적 기준')
     for y_, w_ in ((2005, '배치 시안'), (2018, '제공 불가'), (1980, '제공 불가'), (None, '제공 불가')): J2 = plan_read.finish(plan_read.read(b, '시험', '60', 40., [], y_)); eq(J2['판정']['판매 등급'], w_, f'전용면적만 있는 {y_}년 평면도'); eq({o['폭'] for o in J2['개구부'] if o['종류'] == '욕실문'} <= {800, 750, 700}, True, '욕실문 표준 폭')
+    # 등급이 생기기 전의 옛 자료(plans/): 벽 두께 적용이 글 한 줄이어도 안내 글과 치수표가 나옴
+    import glob, plan_note
+    for f_ in glob.glob(os.path.join(os.path.dirname(os.path.abspath(plan_note.__file__)), 'plans', '*.json')):
+        O_ = json.load(open(f_, encoding='utf-8')); assert '등급 없음' in '\n'.join(plan_note.notice(O_)), f_; assert any(r[0] == '벽 두께' for r in plan_note.table(O_, {'개구부': [], '기구': []})), f_
     # 집 밖 턱: 발코니 창 밖에 흰 칸을 두른 그림은 칸을 만들지 않고 창으로. 같은 자리가 회색이면 집 안 수납 칸 그대로
     def ledge_(col_, t_): b2 = b.copy(); cv2.rectangle(b2, (302-t_, 478), (598+t_, 502+t_), K, -1); cv2.rectangle(b2, (302, 480), (598, 502), (col_,)*3, -1); P2 = plan_read.finish(plan_read.read(b2, '시험', '60', None, TX)); return [z['용도'][:2] for z in P2['칸'] if '난간' in z['용도'] or '딸린' in z['용도']], sum(o['종류'] == '창' and '바깥' in o['잇는곳'] for o in P2['개구부']), P2['판정']
     z_ = ledge_(255, 5); eq((z_[0], z_[1]), (['난간'], 1), '발코니 밖 흰 턱은 창'); z_ = ledge_(228, 5); eq((z_[0], z_[1]), (['발코'], 0), '회색 수납 칸은 그대로')

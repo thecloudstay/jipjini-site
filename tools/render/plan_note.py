@@ -10,6 +10,7 @@ def head(P):
     """첫머리. 이 장에서 실제로 맞는 말만 씀"""
     g, b, z = P['판정'].get('판매 등급', ''), basis(P), str(P['축척']['쓴근거'])
     if g == '사람이 볼 것': return ['아직 내보내지 않는 파일입니다. 전용면적과 크게 달라 사람이 확인해야 합니다.']
+    if not g: return ['등급을 매기기 전의 옛 자료로 만든 파일입니다. 다시 읽어 등급을 받기 전에는 내보내지 않습니다.']
     if g not in HEAD_ACC: return ['내보내지 않는 파일입니다. 아래 까닭으로 원본과 다르거나 크기를 믿을 수 없습니다.']
     if b == 'num': t = '숫자가 적힌 벽 사이는 원본 숫자에 맞췄고, 나머지는 그림의 비율대로입니다.' if g == '원본 치수 반영' else '집 전체 크기는 원본 숫자에 맞춰 대체로 5% 안이지만, 벽 하나하나는 10% 넘게 다를 수 있습니다.'
     elif b == 'meas': t = '고객이 잰 길이 하나로 크기를 맞췄습니다. 그 길이가 틀리면 집 전체가 같은 비율로 틀립니다.'
@@ -62,11 +63,16 @@ def cautions(P):
     tub = [re.match(r'(욕실.*?) 욕조', t)[1] for t in P['없음'] if re.match(r'욕실.*? 욕조', t)]
     if tub: out.append('욕조를 넣지 않은 욕실: '+', '.join(tub)+'(원본에 없거나 알아보지 못함)')
     seen = []; [seen.append(z) for z in map(plain, out) if z not in seen]; return seen
+def walls(P):
+    """벽 종류별 적용 두께. 새 자료는 {종류: {적용, 길이…}}, 등급이 생기기 전에 읽어 둔 자료(plans/)는 설명 글 한 줄이라 빈 사전"""
+    w = P['벽두께'].get('적용'); return w if isinstance(w, dict) else {}
 def notice(P):
     q, J, w = P['검사'], P['판정'], P['벽두께']; g = J.get('판매 등급', ''); h = P.get('높이') or {'천장': 2300}; b = basis(P); dm, cp, con, no = compare(P); ok = sum(abs(d['오차mm']) <= 50 for d in cp); S = plan_wall.STD['판매등급']; ex = q.get('전용대비%'); N = P.get('치수숫자') or {}
-    T = [*head(P), '', f"{P['단지']} {P['평형']}형", f"구분: {g}", *([S[g]['뜻'], *([DIFF] if len(S['열린_등급']) > 1 else [])] if g in HEAD_ACC else []), '']
+    T = [*head(P), '', f"{P['단지']} {P['평형']}형", f"구분: {g or '등급 없음'}", *([S[g]['뜻'], *([DIFF] if len(S['열린_등급']) > 1 else [])] if g in HEAD_ACC else []), '']
     why = [plain(re.sub(r'\((안쪽|중심선) 기준\)', '', x)) for x in J['탈락']]
-    if g not in HEAD_ACC: return [t for t in [*T, '확인할 것' if g == '사람이 볼 것' else '제공하지 않는 까닭', *['  '+x for x in why or [f"집 안 넓이가 전용면적과 {P['검사']['전용대비%']:+}% 다름. 다른 주택형의 그림이 아닌지, 발코니를 튼 집인지 볼 것"]], ''] if t is not None]
+    if g not in HEAD_ACC:
+        if not why: why = [f"집 안 넓이가 전용면적과 {q['전용대비%']:+}% 다름. 다른 주택형의 그림이 아닌지, 발코니를 튼 집인지 볼 것"] if g == '사람이 볼 것' else ['등급을 매기지 않은 옛 자료']
+        return [*T, '확인할 것' if g == '사람이 볼 것' else '제공하지 않는 까닭', *['  '+x for x in why], '']
     T += ['1. 크기를 어떻게 잡았나']
     if b == 'num':
         T += [f"평면도에 적힌 치수 숫자로 잡았습니다. 원본에 보이는 숫자 {N.get('원본에_보임', len(dm))}개 가운데 {N.get('씀', len(dm))}개를 읽었고, 그중 모형의 벽 사이와 견줄 수 있는 {len(cp)+len(con)}개에서 {ok}개가 50㎜ 안입니다."+(f' {len(con)}개는 원본의 두 치수선이 서로 다른 숫자를 적고 있어 맞출 수 없었습니다.' if con else '')]
@@ -78,7 +84,7 @@ def notice(P):
     acc = '원본에 치수 숫자가 하나둘뿐이라 그 구간만 맞췄고, 집 전체 크기가 얼마나 맞는지는 알 수 없습니다. 벽 길이는 10% 넘게 다를 수 있습니다.' if b == 'area' and '치수 숫자' in str(P['축척']['쓴근거']) else '원본에 크기를 확인할 숫자가 없어 이 집의 크기가 얼마나 맞는지는 알 수 없습니다. 벽 길이는 10% 넘게 다를 수 있습니다.' if b == 'area' else '재서 넣은 자리만 맞습니다. 다른 벽은 여덟 곳 가운데 한 곳쯤 10% 넘게 다를 수 있습니다.' if b == 'meas' else HEAD_ACC[g]
     T += ['', '2. 얼마나 믿을 수 있나', '  '+acc, '  방 안쪽 치수는 벽 중심에서 표준 벽 두께를 뺀 값입니다. 실제 벽 두께가 다르면 한쪽에 100㎜ 안팎 달라질 수 있습니다.', '']
     c = cautions(P); T += ['3. 이 집에서 조심할 곳', *(['  '+z for z in c] or ['  따로 적을 것이 없습니다.']), '']
-    T += ['4. 표준값으로 넣은 것 (실측 필요)', '  벽 두께: '+', '.join(f"{WALL.get(k, k)} {z['적용']}" for k, z in w['적용'].items())+'㎜']
+    T += ['4. 표준값으로 넣은 것 (실측 필요)', '  벽 두께: '+', '.join(f"{WALL.get(k, k)} {z['적용']}" for k, z in walls(P).items())+'㎜']
     D = {}
     for o in P['개구부']:
         if o['방식'] == '여닫이': D.setdefault((o['종류'], o['폭']), []).append('–'.join(o['잇는곳']))
@@ -101,8 +107,9 @@ def table(P, B, H=2300):
     """[요소, 이름, 가로, 세로, 높이, 근거, 정확도, 메모]. 똑같은 줄은 하나로 묶고 개수를 적음. 이름만 같은 줄은 번호를 붙임"""
     b = basis(P); src = {'num': '원본 치수 숫자', 'meas': '고객이 잰 길이 하나', 'area': '전용면적·방 넓이로 어림한 크기'}[b]; h = P.get('높이') or {'천장': H, '천장_범위': [2200, 2500]}; W = plan_wall.STD['벽']; t_ = tol(P); T = []
     for r in P['방']:
-        p = Polygon(r['다각형'][0], r['다각형'][1:]); x0, y0, x1, y1 = p.bounds; sq = p.area > .97*(x1-x0)*(y1-y0); T.append(['방 안쪽', r['이름'], round(x1-x0), round(y1-y0), h['천장'], f'{src}에서 표준 벽 두께를 뺌', t_+'. 벽 두께에 따라 100 안팎 달라짐', f"넓이 {r['넓이']}㎡"+(f", 원본 표기 {r['표기']}㎡(벽 중심까지)" if r.get('표기') else '')+('' if sq else '. 네모가 아닌 방이라 가장 긴 가로와 세로')])
-    for k, z in P['벽두께']['적용'].items(): rg = W[k].get('범위') or next(r[2] for r in W[k]['준공별'] if (P.get('준공') or 1995) <= r[0]); T.append(['벽 두께', WALL.get(k, k), z['적용'], '', '', '표준값', f'보통 {rg[0]}~{rg[1]}', f"이 벽 {z['길이']}m"])
+        p = Polygon(r['다각형'][0], r['다각형'][1:]); x0, y0, x1, y1 = p.bounds; sq = p.area > .97*(x1-x0)*(y1-y0); T.append(['방 안쪽', r['이름'], round(x1-x0), round(y1-y0), h['천장'], f"{src}에서 {'표준 벽 두께' if walls(P) else '그림의 벽 굵기'}를 뺌", t_+'. 벽 두께에 따라 100 안팎 달라짐', f"넓이 {r['넓이']}㎡"+(f", 원본 표기 {r['표기']}㎡(벽 중심까지)" if r.get('표기') else '')+('' if sq else '. 네모가 아닌 방이라 가장 긴 가로와 세로')])
+    if not walls(P): T.append(['벽 두께', '전체', '', '', '', '원본 그림의 굵기', '실측 필요', plain(str(P['벽두께'].get('적용') or ''))])
+    for k, z in walls(P).items(): rg = W[k].get('범위') or next(r[2] for r in W[k]['준공별'] if (P.get('준공') or 1995) <= r[0]); T.append(['벽 두께', WALL.get(k, k), z['적용'], '', '', '표준값', f'보통 {rg[0]}~{rg[1]}', f"이 벽 {z['길이']}m"])
     for o in B['개구부']: lo, hi = o['lo'], o['hi']; st = o['폭기준'] == '표준'; T.append(['창' if o['종류'] in ('창', '분합문') else '문', plain(f"{o['종류']} {'–'.join(o['잇는곳'])}"), o['W'], '', hi-lo, '표준값' if st else '원본 그림의 비율(높이는 표준값)', '실측 필요', ' · '.join(x for x in ('' if '모자라' not in o['적용근거'] else '벽 길이가 모자라 표준보다 좁음', f'바닥에서 {lo}' if lo else '') if x)])
     for f in B['기구']: k = str(f['크기근거']); T.append(['가구·기구', f"{f['종류']} {f['방']}", f['W'], f['D'], '', '표준값' if k.startswith('표준값') else '원본 그림의 크기를 규격에 맞춤' if '규격' in k else '원본 그림의 크기', '실측 필요', '자리와 방향은 원본에서 읽음'])
     T.append(['천장 높이', '전체', '', '', h['천장'], '표준값', '보통 '+'~'.join(map(str, h.get('천장_범위', [2200, 2500]))), '평면도에 없음']); G = {}
