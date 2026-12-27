@@ -13,6 +13,7 @@ r"""대표 컴퓨터 일괄 변환 결과를 누리집에 올린다 (2026-11-13 
    결과: data/plans/<단지코드>.json · index.json · opened.json(날마다 열린 수)"""
 import collections, csv, json, os, subprocess, sys, time
 import cv2, numpy as np
+import plan_form, scale_ledger
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 PL = os.path.join(ROOT, 'data', 'plans')
@@ -49,6 +50,14 @@ def scale_kind(cdir, k, d):
     except (OSError, ValueError): return '확인 안 됨'
     if not r.get('mmpp'): return '면적'      # 방 읽기가 축척을 못 잡으면 변환이 전용면적으로 잡는다(pc_convert.py)
     return r.get('척도') or '확인 안 됨' if abs(r['mmpp'] - d['mmpp']) < 1e-6 * d['mmpp'] else '확인 안 됨'
+
+
+def drawn_form(a, d, G, mm, area, year, kind):
+    """기본형·확장형 추정(plan_form.py). 표시만 한다 — 축척은 여기서 고치지 않는다"""
+    try: im = cv2.imdecode(np.fromfile(a['파일'], np.uint8), 1)
+    except OSError: im = None
+    if im is None or not area: return '알 수 없음', '원본 그림을 못 읽음'
+    return plan_form.form(im, d.get('rooms') or [], G.get('샷시'), G.get('벽'), d['W'], d['H'], mm, area, year, kind)
 
 
 class Pending:
@@ -112,7 +121,8 @@ def main(cdir, listf):
     import area_bins
     try: BINS = area_bins.load(os.path.join(os.path.dirname(listf), BASIS), os.path.join(cdir, '세대넓이구간.json'))
     except OSError: BINS = {}
-    doubt = {}; nowhere = []
+    doubt = {}; nowhere = []; SCALE = scale_ledger.load(); fixed = collections.Counter(); again = []
+    YEAR = {r[0]: int(str(r[4])[:4]) for r in json.load(open(os.path.join(ROOT, 'data', 'apt', 'find.json'), encoding='utf-8')) if str(r[4])[:4].isdigit()}
     try: HOLD = json.load(open(os.path.join(PL, 'hold.json'), encoding='utf-8'))
     except Exception: HOLD = {}
     for k, v in sorted(st.items()):
@@ -135,6 +145,7 @@ def main(cdir, listf):
             if w != '있음': doubt[k] = w
         if grade and PEND.why(k, v, a, d, area):
             continue
+        kind = scale_kind(cdir, k, d)
         rooms = []
         for q in d.get('rooms') or []:
             P = q.get('pts') or []
@@ -145,7 +156,7 @@ def main(cdir, listf):
         plan = {'W': d['W'], 'H': d['H'], 'mmpp': mm,
                 'sum': {'방': cnt('방'), '욕실': cnt('욕실'), '발코니': cnt('발코니'),
                         '전용합': round(sum(q['area'] for q in rooms if q.get('kind') not in ('발코니', '공용', '피트')), 1)},
-                '척도': {'방식': scale_kind(cdir, k, d)}, 'rooms': rooms,
+                '척도': {'방식': kind}, 'rooms': rooms,
                 '창': [{'x1': s[1], 'y1': s[2], 'x2': s[3], 'y2': s[4]} for s in G.get('샷시') or []],
                 '문': [q for q in G.get('문') or [] if isinstance(q, dict)],
                 '외곽': None, '치수줄': None, '기구': G.pop('기구', None), '그림': {kk: vv for kk, vv in G.items() if kk not in ('점검',)}}
@@ -160,6 +171,9 @@ def main(cdir, listf):
         t = {'이름': name, '전용': area, '점수': round(float(v['점수'])), 'plan': plan, '출처': '컴퓨터 일괄 변환 ' + str(v.get('판') or '')}
         if grade:
             t.update(등급=grade, 등급사유='원본 평면도에 창이 그려져 있지 않은 방: ' + ', '.join(sorted({str(x[1]) for x in v['점검'] if x and x[0] == 'R8'}))); pend += 1
+        plan['척도']['꼴'] = drawn_form(a, d, G, mm, area, YEAR.get(code), kind)[0]      # 근거 문구는 내부용이라 공개 자료에 싣지 않는다
+        w = scale_ledger.put(t, SCALE.get(k)); fixed[w] += 1      # 승인된 보정은 장부에서만 온다
+        if k in SCALE and w != '넣음': again.append(k)
         P['평형'].append(t)
         P['평형'].sort(key=lambda t: t.get('전용') or 0)
         json.dump(P, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); added += 1
@@ -172,6 +186,9 @@ def main(cdir, listf):
     lf = os.path.join(PL, 'opened.json'); log = json.load(open(lf, encoding='utf-8')) if os.path.exists(lf) else []
     day = time.strftime('%Y-%m-%d'); log = [x for x in log if x['날'] != day] + [{'날': day, '단지': len(codes), '평형': nt}]
     json.dump(sorted(log, key=lambda x: x['날']), open(lf, 'w', encoding='utf-8'), ensure_ascii=False)
+    if again: print('축척 장부를 다시 재야 하는 평형(새 판의 축척이 달라 보정을 넣지 않음)', len(again), again[:20])
+    json.dump(again, open(os.path.join(cdir, '축척_다시재기.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    if fixed['넣음']: print('축척 보정을 다시 넣은 평형', fixed['넣음'])
     print('새로 연·새 판으로 바꾼 평형', added, '(그중 바꿔 끼움 %d, 검수 전 %d)' % (globals().get('_REPL', [0])[0], pend), '· 건너뜀', skipped, '· 열린 단지', len(codes), '· 열린 평형', nt)
     return added
 
