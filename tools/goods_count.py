@@ -2,7 +2,7 @@
 """새 상품군(단지·건물, 공용부 공사, 관리비·운영, 공사비·시방) 쪽에 쓸 수를 세어 data/catalog/goods.json 에 적는다 (2026-12-27).
    판매 파일은 저장소에 없다. 그 파일이 있는 곳에서 손으로 한 번 돌리고, 쪽은 goods.json 만 읽는다.
    goods.json 은 누구나 볼 수 있다 → 낙찰 금액은 앞 한 자리와 자릿수만, 단지 이름은 앞 두 글자만 남긴 글자로 바꿔 적는다. 응찰 업체·관리 업체 이름은 적지 않는다.
-   쓰는 법: python3 tools/goods_count.py --facade <외벽 판매본 폴더> --base <단지기본자료.csv> --rules <시방 규칙 rules.json> --docs <근거 문서 register.json>"""
+   쓰는 법: python3 tools/goods_count.py --facade <외벽 판매본 폴더> --base <단지기본자료.csv> --rules <시방 규칙 rules.json> --docs <근거 문서 register.json> --plan <방별 면적표 견본.csv>"""
 import argparse, collections as C, csv, glob, gzip, json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A = os.path.join(ROOT, 'data', 'acb')
 rd = lambda f: list(csv.DictReader(open(f, encoding='utf-8-sig')))
@@ -21,7 +21,7 @@ PICK = ('demo-03', 'plumb-02', 'elec-05', 'carp-02', 'wp-03', 'tile-02', 'paint-
 
 
 def main():
-    a = argparse.ArgumentParser(); [a.add_argument('--' + k, required=True) for k in ('facade', 'base', 'rules', 'docs')]; a = a.parse_args(); F = lambda n: rd(os.path.join(a.facade, n + '.csv')); O = {'센_날': '2026-12-27'}
+    a = argparse.ArgumentParser(); [a.add_argument('--' + k, required=True) for k in ('facade', 'base', 'rules', 'docs', 'plan')]; a = a.parse_args(); F = lambda n: rd(os.path.join(a.facade, n + '.csv')); O = {'센_날': '2026-12-27'}
     # ── 외벽 ──
     U, D = F('물량표_단지별'), F('물량표_동별'); area = next(k for k in U[0] if k.startswith('주거동외벽겉넓이')); num = lambda v: float(v or 0)
     fit = [float(r[area]) for r in U if r['단가계산사용'] == '가능' and 450 <= num(r['세대수_세대']) <= 550]
@@ -39,6 +39,11 @@ def main():
         u = next(r for r in U if r['단지부호'] == code); ds = [r for r in D if r['단지부호'] == code and r['동구분'] == '주거동']; w = next(k for k in D[0] if k.startswith('외벽겉넓이')); o = next(k for k in D[0] if k.startswith('옥상자리')); dl = next(k for k in D[0] if k.startswith('둘레')); oo = next(k for k in U[0] if k.startswith('주거동옥상'))
         O['견본단지'].append({'시도': u['시도'], '시군구': u['시군구'], '이름': two(u['단지이름']), '준공': u['준공연도'], '세대': int(num(u['세대수_세대'])), '동수': len(ds), '겉넓이': int(num(u[area])), '옥상': int(num(u[oo])),
                              '동': [[r['동이름'].removesuffix('동') + '동', int(num(r['층수_층'])), num(r['높이_m']), num(r[dl]), int(num(r[w])), int(num(r[o]))] for r in sorted(ds, key=lambda r: r['동이름'])]})
+    # ── 받는 모습에 쓸 것: 폴더의 파일 이름과 크기, 방별 면적표 견본의 앞 줄(벽 넓이 칸은 싣지 않는다) ──
+    FN = ('물량표_단지별.csv', '물량표_동별.csv', '외벽_단가표.csv', '외벽_묶음공고_금액참고.csv', '건별낙찰목록_외벽.csv', '설명.txt')
+    WHAT = {'물량표_단지별.csv': f'{len(U):,}개 단지', '물량표_동별.csv': f'{len(D):,}개 동', '외벽_단가표.csv': '낙찰 참고 시세', '외벽_묶음공고_금액참고.csv': '여러 공사를 묶은 공고의 금액', '건별낙찰목록_외벽.csv': '낙찰 한 건이 한 줄', '설명.txt': '파일 내용, 계산식, 한계'}
+    O['받는파일'] = [[n, WHAT[n], os.path.getsize(os.path.join(a.facade, n))] for n in FN]
+    PC = ('단지 번호', '단지 이름', '주택형 이름', '전용면적(㎡)', '등급', '공간 번호', '공간 이름', '공간 종류', '넓이(㎡)', '둘레(m)'); O['방별견본'] = [list(PC)] + [[r[k] for k in PC] for r in rd(a.plan)[:13]]
     # ── 건별 목록: 가린 열 줄 ──
     for key, fn in (('외벽목록', '건별낙찰목록_외벽'), ('옥상주차장목록', '건별낙찰목록_옥상_주차장')):
         L = F(fn); L.sort(key=lambda r: r['공고일'], reverse=True)

@@ -54,6 +54,114 @@ def data_ld(path, name, desc, keys, more=(), kw=()):
     return {'@type': 'Dataset', '@id': D.SITE + path + '#dataset', 'name': name, 'description': desc, 'url': D.SITE + path, 'inLanguage': 'ko', 'isAccessibleForFree': False, 'creator': D.BY, 'publisher': D.BY, 'dateModified': G['센_날'], 'keywords': list(kw), 'license': D.SITE + 'data/catalog/#terms', 'offers': of}
 
 
+# ── 실물 예시와 받는 모습 (2026-12-27 대표 「예시 사진 등 시각자료가 부족하다, 어떻게 받는지 예시같은것도 같이 보여주자」) ──
+#   표는 좁은 화면에서도 읽히게 진짜 표로 넣고, 그림은 도면·건물 외곽·문서에만 쓴다. 그림은 tools/goods_shots.py 가 실제 자료로 그린다(금액과 이름은 가린 뒤에 그림)
+IMG = {'plan': ('ex-plan', 1400, 1173), 'site': ('ex-site', 1300, 1138), 'est': ('ex-est', 1100, 1712), 'order': ('ex-order', 1100, 1702), 'guide': ('ex-guide', 1100, 1455), 'mtg': ('ex-mtg', 1100, 1605), 'skp': ('sketchup-iso', 962, 710)}
+
+
+MV = '<span class="mv"> 옆으로 밀면 이어집니다.</span>'
+
+
+def fig(k, alt, cap, cls=''):
+    f, w, h = IMG[k]; src = f'assets/data/{f}.webp'
+    return f'<figure class="ex {cls}"><a href="{src}"><img src="{src}" width="{w}" height="{h}" alt="{esc(alt)}" loading="lazy"></a><figcaption>{cap}{MV if cls else ""}</figcaption></figure>'
+
+
+def xl(name, rows, cap):
+    """표 파일을 연 모습. 첫 줄이 칸 이름"""
+    num = lambda v: re.fullmatch(r'[\d,.]+', v) is not None
+    return (f'<figure class="xlf"><div class="xl"><p>{name}</p><div><table><tbody>' + ''.join(f'<tr><th>{i + 1}</th>' + ''.join(f'<td{" class=r" if i and num(v) else ""}>{esc(v)}</td>' for v in r) + '</tr>' for i, r in enumerate(rows)) + f'</tbody></table></div></div><figcaption>{cap}{MV}</figcaption></figure>')
+
+
+def xl_rooms(): return xl('01_방별_면적표_견본.csv', [r[1:3] + r[4:] for r in G['방별견본']], '별내청학주공3단지 110B의 견본 파일을 연 모습입니다. 칸 일부만 옮겼습니다.')
+
+
+def xl_dong(n=11):
+    a = G['견본단지'][0]; return xl('물량표_동별.csv', [['단지 이름', '시·도', '시·군·구', '준공 연도', '동 이름', '층수', '높이 m', '둘레 m', '외벽 겉넓이 ㎡', '옥상 자리 ㎡']] + [[a['이름'], a['시도'], a['시군구'], a['준공'], d[0], str(d[1]), str(d[2]), str(d[3]), str(d[4]), str(d[5])] for d in a['동'][:n]], '동별 물량표를 연 모습입니다. 단지 이름은 가렸습니다.')
+
+
+def xl_base():
+    import csv
+    R = list(csv.reader(open(os.path.join(D.ROOT, 'files', 'data-samples', '03-complex-base-sample.csv'), encoding='utf-8-sig'))); ix = [R[0].index(k) for k in ('단지 번호', '단지', '시·군·구', '세대수', '동수', '사용승인일', '난방 방식', '승강기 대수', '주차 대수', '감시 카메라 대수', '관리 업체')]
+    return xl('단지 대장_견본.csv', [[r[i] for i in ix] for r in R], '단지 대장 견본 10줄을 연 모습입니다. 관리 업체 칸은 가렸습니다.')
+
+
+def range_bar():
+    """외벽 낙찰 참고값의 범위"""
+    lo, mid, hi = F['시세']['외벽겉넓이㎡']; a, b = 4500, 8600; x = lambda v: f'{(v - a) / (b - a) * 100:.1f}%'
+    return (f'<div class="sp" role="img" aria-label="수도권 외벽 재도장 낙찰 {F["시세"]["건"]}건의 겉넓이 1제곱미터당 참고값. 아래 25퍼센트 {lo:,}원, 가운데 {mid:,}원, 위 25퍼센트 {hi:,}원"><div class="ax"><i style="left:{x(lo)};width:{(hi - lo) / (b - a) * 100:.1f}%"></i>'
+            + ''.join(f'<u style="left:{x(v)}"></u><span style="left:{x(v)}"><b>{v:,}원</b>{t}</span>' for v, t in ((lo, '아래 25%'), (mid, '가운데'), (hi, '위 25%'))) + f'</div><p>수도권 외벽 재도장 낙찰 {F["시세"]["건"]}건, 겉넓이 1㎡당 참고값입니다. 견적 단가가 아닙니다.</p></div>')
+
+
+COORD = """{
+ "단지_이름": "별내청학주공3단지",
+ "주택형_이름": "110B",
+ "전용면적_㎡": 84.8,
+ "공간": [
+  { "이름": "안방", "종류": "방", "넓이_㎡": 17.48,
+    "경계_㎜": [
+      [1757, 0], [5430, 0],
+      [5430, 4759], [1757, 4759]
+    ] },
+  …"""
+kb = lambda v: f'{v / 1048576:.1f}메가바이트' if v > 1048576 else f'{v / 1024:.0f}킬로바이트'
+SITE_CAP = f'서울 서초구 {G["견본단지"][0]["세대"]}세대 단지를 위에서 본 외곽입니다. 동 이름 아래 숫자가 외벽 겉넓이입니다. 건물 도형으로 그렸습니다.'
+SITE_ALT = '견본 단지의 주거동 10개와 부대동을 위에서 본 외곽선. 동마다 이름과 외벽 겉넓이가 적혀 있음'
+EST_FIG = lambda: fig('est', '우리 단지 공사비 미리 계산 견본. 동별 물량 표, 지난 낙찰 세 건, 비슷한 단지 낙찰 참고값. 금액은 가림', '견본 단지의 실제 자료로 만든 한 부입니다. 단지 이름과 금액을 가렸습니다. 누르면 크게 보입니다.', 'docf')
+MTG_FIG = lambda: fig('mtg', '입주자대표회의 보고서 첫 장. 관리비 항목 9가지 지수 막대, 공사와 용역 이력, 외벽과 옥상 물량. 금액은 가림', '서울 마포구 657세대 단지의 실제 자료로 만든 첫 장입니다. 단지 이름과 금액을 가렸습니다. 누르면 크게 보입니다.', 'docf')
+ORDER_FIG = lambda: fig('order', '한 장짜리 자료 주문서. 주문하시는 분, 상품과 범위 표시 칸, 결제, 서명 칸', '주문서 한 장입니다. 상품과 범위에 표시하고 서명하시면 됩니다. 누르면 크게 보입니다.', 'docf')
+
+
+def step(n, t, s, v): return f'<li><div><i>{n}</i><h3>{t}</h3><p>{s}</p></div><div>{v}</div></li>'
+
+
+def get_file(sample, pay='외벽'):
+    v = P.line(K[pay][1])[0] * 10000; files = tb(['파일', '내용', '크기'], [(esc(n), esc(w), kb(z)) for n, w, z in G['받는파일']], 'fls', (2,))
+    return ('<ol class="get">' + step(1, '견본 받기', '문의 양식에서 자료를 고르시면 견본 제공 확인서 한 장을 받은 뒤 견본 파일을 보내 드립니다.', sample)
+            + step(2, '주문서', '상품과 범위에 표시해 보내 주십니다.', ORDER_FIG())
+            + step(3, '입금', f'주문서에 적힌 금액을 입금하십니다. 예로 {K[pay][0]} {P.REG[0]}분을 셈했습니다.', tb(['구분', '금액'], [('공급가액', w1(v)), ('부가세 10%', w1(v // 10)), ('합계', f'<b>{w1(v + v // 10)}</b>')], '', (1,)))
+            + step(4, '파일과 설명서 받기', f'표 파일과 설명서를 받으십니다. 표는 외벽 도장 자료의 실제 파일 목록입니다.', files + fig('guide', '외벽 도장 자료 설명서. 파일 목록, 계산식, 한계', '함께 드리는 설명서의 앞부분을 문서로 옮긴 것입니다. 누르면 크게 보입니다.', 'docf')) + '</ol>')
+
+
+def get_doc(doc, days, name):
+    return ('<ol class="get">' + step(1, '단지 이름 적기', '문의 양식의 「지역·범위」 칸에 단지 이름을 적습니다. 되는 단지인지 먼저 확인해 드립니다.', tb(['칸', '적는 예'], [('필요한 자료', name), ('지역·범위', '서울 서초구 ○○아파트')]))
+            + step(2, '입금', '주문서를 보내 주시고 입금하십니다.', ORDER_FIG()) + step(3, '문서 받기', f'{W.days(days)}에 문서 한 부를 드립니다.', doc) + '</ol>')
+
+
+def real_block():
+    a = G['견본단지'][0]; R = [r for r in G['방별견본'][1:] if r[7] != '발코니']
+    return f"""<!--REAL-->
+<section id="real">
+  <h2>받으시는 자료를 먼저 보십시오</h2>
+  <p class="sub">모두 실제 자료입니다. 낙찰 금액과 일부 이름만 가렸습니다.</p>
+  <h3 class="xh">방별 넓이와 도면</h3>
+  <div class="ex2">{fig('plan', '별내청학주공3단지 110B 전용 84.8제곱미터 도면. 거실, 안방, 주방, 방 2개, 욕실 2개, 발코니 5곳의 이름과 넓이가 적혀 있음', '별내청학주공3단지 110B. 집지니가 다시 그린 도면입니다.', 'wd')}
+  <div>{tb(['공간', '넓이', '둘레'], [(r[6], r[8] + '㎡', r[9] + 'm') for r in R], '', (1, 2))}<p class="qmn">도면과 같은 집입니다. 주택형마다 이 표가 한 벌씩 있습니다.</p></div></div>
+  <h3 class="xh">방 경계 좌표와 스케치업 파일</h3>
+  <div class="ex2 ev"><figure class="ex"><pre class="cd" tabindex="0">{esc(COORD)}</pre><figcaption>위 도면의 좌표 파일 앞부분입니다. 방마다 꼭짓점이 밀리미터로 적혀 있습니다. 범위 구독부터 드립니다.</figcaption></figure>
+  {fig('skp', '아파트 110형 스케치업 입체 도면. 벽, 문, 창, 주방 가구와 욕실이 세워진 모습', '월곶3차풍림아이원 110형 스케치업 파일을 연 모습입니다. 「배치 시안」 등급입니다.')}</div>
+  <h3 class="xh">외벽 물량과 낙찰 참고값</h3>
+  <div class="ex2">{fig('site', SITE_ALT, SITE_CAP, 'wd')}
+  <div>{range_bar()}{tb(['동', '층수', '둘레', '외벽 겉넓이'], [(d[0], d[1], f'{d[3]:.1f}m', f'{d[4]:,}㎡') for d in a['동'][:5]], '', (1, 2, 3))}<p class="qmn">겉넓이는 창과 발코니를 빼지 않은 값이며 칠하는 넓이가 아닙니다. <a href="data-works.html">공용부 공사 자료 보기</a></p></div></div>
+  <h3 class="xh">단지 대장</h3>
+  {xl_base()}
+  <h3 class="xh">보고서</h3>
+  <div class="ex2 ev">{EST_FIG()}{MTG_FIG()}</div>
+</section>
+<!--/REAL-->"""
+
+
+def get_block():
+    return f"""<!--GET-->
+<section id="get">
+  <h2>견본부터 파일까지 네 걸음입니다</h2>
+  <p class="sub">외벽 도장 자료와 단지 대장은 {W.NOW}합니다. 다른 자료는 상품마다 적힌 영업일을 따르고, 연동창구는 {W.OPEN}합니다.</p>
+  {get_file(xl_rooms())}
+  <p class="qmn">상품별 날수는 <a href="data-price.html#state">가격표</a>에 있습니다.</p>
+</section>
+<!--/GET-->"""
+
+
 # ── 공용부 공사 ──
 def works():
     S = G['견본단지']; a, b = S[0], S[1]; per = lambda s: s['겉넓이'] / s['세대']; pr = F['시세']; V = lambda k: [w1(v) for v in pr[k]]; sh = '■,■■■원'
