@@ -5,6 +5,7 @@ r"""대표 컴퓨터 일괄 변환(2026-11-12 대표 지시 「내 컴퓨터로 
 변환기 판(이 폴더 파일들의 지문)이 바뀌면 이미 바꾼 것도 다시 돌린다(판이 다른 것부터).
 
   python pc_convert.py [회차당 장수=400]
+  python pc_convert.py 0 --둘째 --줄 8     주택형의 둘째 그림만(공개 중인 주택형부터, 남양주 → 경기 → 서울 → 인천)
 
  1) 방 읽기   누리집 그림 읽기 도구(D:\croll\코드\도구 의 plan_tools.js 등)를 브라우저 없이 화면 밖에서 — 전용면적을 함께 넘겨 축척까지
  2) 변환·검수·자동 고침·가르기·채점   pipeline.py 와 같은 길
@@ -26,7 +27,8 @@ except Exception:
     창숨김 = None
 DATA = os.path.join(CROLL, "자료")
 LIST = os.path.join(DATA, "원본_목록.csv")
-OUT = os.path.join(DATA, "변환")
+SECOND = "--둘째" in sys.argv   # 2026-12-27 주택형의 둘째 그림(대부분 기본형·확장형의 짝)을 따로 바꾼다. 결과는 자료\변환_둘째 에만 두고, 자동 공개(publish_auto)는 이 폴더를 보지 않는다
+OUT = os.path.join(DATA, "변환_둘째" if SECOND else "변환")
 TOOL_DIR = os.path.join(CODE, "도구")
 TOOL_FILES = ("plan_auto.js", "plan_tools.js", "plan_style.js")
 PAGE = os.environ.get("CROLL_CONVERT_PAGE", "https://jipjini.com/404.html")   # 시험할 때만 바꾼다
@@ -214,7 +216,7 @@ def idle_priority():
 
 def main(n=400):
     low_priority()
-    if "--조각" in sys.argv:
+    if "--조각" in sys.argv and not SECOND:
         idle_priority()
     os.makedirs(os.path.join(OUT, "도면"), exist_ok=True); os.makedirs(READ, exist_ok=True)
     shard = None
@@ -230,10 +232,22 @@ def main(n=400):
     return run_items(n, None, busy)
 
 
+def second_order(todo):
+    """둘째 그림의 차례: 공개 중인 주택형 먼저, 그 안에서 남양주 → 경기 → 서울 → 인천. 조각마다 같은 차례가 나와야 겹치지 않는다. 평면 그림이 아닌 것은 뺀다"""
+    pub = set(rj(os.path.join(DATA, "변환", "공개목록.json"), []))
+    try: other = {r["파일"].replace("/", "\\").lower() for r in csv.DictReader(open(os.path.join(DATA, "분류", "분류표.csv"), encoding="utf-8-sig")) if r["종류"] != "평면"}
+    except OSError: other = set()
+    def rel(p): p = p.replace("/", "\\"); return p[p.lower().rfind("\\plans\\") + 1:].lower()
+    def rank(r):
+        k = "%s_%s" % (r["단지코드"], r["평형"])
+        return (k not in pub, 0 if (r.get("시군구") or "").startswith("남양주") else {"경기도": 1, "서울특별시": 2, "인천광역시": 3}.get(r.get("시도"), 4), k)
+    return sorted((r for r in todo if rel(r["파일"]) not in other), key=rank)
+
+
 def run_items(n, shard, busy):
     # 2026-11-13 대표 지시 「학습은 컴퓨터판에서」: 그리기 도구가 바뀌었으면 먼저 이 컴퓨터에서 관문(옛 판과 무작위 20장 견줌) → 통과한 판만 남김
     import subprocess
-    if shard is None:
+    if shard is None and not SECOND:      # 둘째 그림은 첫 그림과 같은 판으로 견줘야 하므로 관문을 돌리지 않는다
         try:
             subprocess.call([sys.executable, "-u", os.path.join(HERE, "pc_gate.py")])
         except Exception as e:
@@ -243,7 +257,7 @@ def run_items(n, shard, busy):
         except Exception as e:
             print("옛 정답지 재선별을 못 했습니다:", str(e)[:100], flush=True)
     ver = version(); tver = tool_version(); st = merge_shards(rj(os.path.join(OUT, "상태.json"), {}))
-    rows = [r for r in csv.DictReader(open(LIST, encoding="utf-8-sig")) if str(r.get("순서")) == "1" and os.path.exists(r.get("파일") or "")]
+    rows = [r for r in csv.DictReader(open(LIST, encoding="utf-8-sig")) if str(r.get("순서")) == ("2" if SECOND else "1") and os.path.exists(r.get("파일") or "")]
     # 2026-11-16 오류 장 다시: 11-15 하루에 10,724장이 「오류」(브라우저 기동 실패)로 남았는데 판이 같아 다시 돌지 않았다 → 오류는 판과 상관없이 3번까지 다시
     def _again(v): return (v or {}).get("판") != ver or ((v or {}).get("판정") == "오류" and (v or {}).get("오류횟수", 1) < 3)
     todo = [r for r in rows if _again(st.get("%s_%s" % (r["단지코드"], r["평형"])))]
@@ -266,14 +280,15 @@ def run_items(n, shard, busy):
     fail = [r for r in todo if _k(r) not in nk and _k(r) not in pk and (st.get(_k(r)) or {}).get("판정") != "통과"]; fk = set(map(_k, fail))
     passed = [r for r in todo if _k(r) not in nk and _k(r) not in pk and _k(r) not in fk]
     todo = pub + never + fail + passed
+    if SECOND: todo = second_order(todo)
     if n > 0: todo = todo[:n]
     kids = []; mine = {}
     if shard is None:
-        W = workers()
+        W = int(sys.argv[sys.argv.index("--줄") + 1]) if "--줄" in sys.argv else workers()
         if W > 1 and len(todo) > 40:
             for j in range(1, W):
-                lf = open(os.path.join(CROLL, "기록", "변환_조각%d_log.txt" % j), "a", encoding="utf-8")
-                kids.append(subprocess.Popen([sys.executable, "-u", os.path.abspath(__file__), str(n), "--조각", "%d/%d" % (j, W)], stdout=lf, stderr=subprocess.STDOUT))
+                lf = open(os.path.join(CROLL, "기록", ("둘째_조각%d_log.txt" if SECOND else "변환_조각%d_log.txt") % j), "a", encoding="utf-8")
+                kids.append(subprocess.Popen([sys.executable, "-u", os.path.abspath(__file__), str(n), "--조각", "%d/%d" % (j, W)] + (["--둘째"] if SECOND else []), stdout=lf, stderr=subprocess.STDOUT))
             print("=== %d줄로 나눠 동시에 변환합니다 (이 창이 1줄, 나머지는 기록\\변환_조각N_log.txt) ===" % W, flush=True)
             todo = todo[0::W]
     else:
@@ -337,7 +352,7 @@ def run_items(n, shard, busy):
             except ValueError:
                 area = 0
             game_pause(busy if shard is None else None)
-            if shard is not None: user_pause()
+            if shard is not None and not SECOND: user_pause()
             # 2026-11-15 대표 「평면도 불러오기가 현저히 느려짐」: 평면도 받기(네이버 쪽 열기)가 도는 동안 변환 3줄이 처리기를 다 써서
             #   받기가 단지 하나에 1분 40초 걸리고 쪽 열기 30초 넘김 오류까지 났다 → 받기가 도는 동안은 1줄(어미)만 돌고 조각은 쉰다.
             # 2026-11-16: 조각은 유휴 우선순위라 받기를 밀어내지 않으므로 받기 중에도 쉬지 않는다(위 idle_priority).
@@ -363,6 +378,7 @@ def run_items(n, shard, busy):
                 elif a.get("회전"):
                     rec.update(판정="예외", 남은규칙="R0 돌린 그림(%s)" % a["회전"])   # 방 좌표가 돌린 그림 기준이라 원본 위 변환은 다음 판에서
                 else:
+                    if SECOND: rec["그림순서"] = 2
                     plan = {"W": a["W"], "H": a["H"], "mmpp": a["mmpp"], "rooms": a["rooms"], "전용": area, "척도": {"방식": a.get("척도") or "면적"}}   # 척도: 치수선으로 잡았는지 전용면적으로 잡았는지(2026-12-27, 공개할 때 그대로 적는다)
                     if not plan["mmpp"] and area:
                         plan_trace.fix_kinds(plan_trace.imread_u(f), plan["rooms"])   # 2026-11-12 방 종류 바로잡기를 축척 계산보다 먼저
@@ -375,7 +391,7 @@ def run_items(n, shard, busy):
                         res = one(f, k, plan, known, teach)
                         rec.update(res)
                         ok_, why_ = answer_key.passes(rec)
-                        if ok_:
+                        if ok_ and not SECOND:      # 정답지 이름이 첫 그림과 같아 덮어쓴다 — 둘째 그림은 남기지 않는다
                             answer_key.save(KEYS, k, f, plan, res.pop("_G"), rec, teach); rec["정답지"] = True
                         else:
                             res.pop("_G", None); rec["정답지아님"] = why_[:3]
@@ -424,6 +440,7 @@ def run_items(n, shard, busy):
     except OSError:
         pass
     report(st, ver, time.time() - t0, done)
+    if SECOND: return 0
     try:   # 합성 정답지: 바꾼 도면을 네이버 양식 그림으로 찍어 학습\합성\ 에 쌓는다(이미 만든 것은 건너뜀)
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "student"))
         import synth; synth.main(3)
@@ -461,7 +478,7 @@ def one(f, k, plan, known, teach=None):
     sc, miss, extra = pipeline.score(f, q)
     if sc is not None:
         sc = max(0, round(sc - 2 * len(diffs) - pipeline.penalty(chk), 1))
-    json.dump(dict(plan, 그림=G), open(os.path.join(OUT, "도면", k + ".json"), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump(dict(plan, 그림=G, **({"그림순서": 2} if SECOND else {})), open(os.path.join(OUT, "도면", k + ".json"), "w", encoding="utf-8"), ensure_ascii=False)
     try:   # 2026-11-13: 거꾸로 그려 맞추기(rerender — 우리 도면을 네이버 규칙대로 다시 그려 원본과 겹침)를 장마다 같이 잰다. 벽 쪽은 믿을 만하고, 가는 선(창·문) 쪽은 아직 기구·글자가 섞여 참고값
         import rerender
         rr, _ = rerender.compare(img, G, plan["mmpp"]); rr = {a: float(b) for a, b in rr.items()}

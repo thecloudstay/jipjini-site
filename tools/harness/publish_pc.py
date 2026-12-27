@@ -126,6 +126,8 @@ def main(cdir, listf):
         if held(HOLD, code, name):   # 2026-12-13 주소 대조에서 다른 단지 평면으로 판정 — 수집 대장이 주소로 다시 받을 때까지 올리지 않는다
             skipped += 1; continue
         d = json.load(open(f, encoding='utf-8')); mm = d.get('mmpp') or 0; G = d.get('그림') or {}
+        if d.get('그림순서', 1) != 1:      # 주택형의 둘째 그림(변환_둘째)은 자동으로 열지 않는다(2026-12-27)
+            skipped += 1; continue
         if not mm or not G.get('벽선'):
             skipped += 1; continue
         area = float(a.get('전용면적') or d.get('전용') or 0)
