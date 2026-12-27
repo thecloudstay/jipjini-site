@@ -158,7 +158,7 @@ class Plan:
                 if not s.outcell[sl][c].any(): R[sl][c] = NEU
                 continue
             d, lb = cv2.distanceTransformWithLabels((f == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
-            lim = 10 ** 6 if not s.outcell[sl][c].any() else int(700 / s.mm)      # 바깥으로 새는 칸은 무늬에서 0.7m 까지만
+            lim = 10 ** 6 if not s.outcell[sl][c].any() else int(250 / s.mm)      # 바깥으로 새는 칸은 무늬에서 0.25m 까지만
             g = f.astype(np.uint8); shoe = c & s.neu[sl]
             if (g == CHECK).any():      # 신발장(흰·회색)은 마루보다 현관 쪽에 먼저 붙인다(0.8m 까지)
                 q = (g == CHECK).astype(np.uint8)
@@ -341,6 +341,14 @@ def fix_(im, d, T=None, keep=None):
         q = m.astype(np.uint8); fr = ~s.thick
         for t in range(int(600 / mm)): q = cv2.dilate(q, K3[t % 2]) & fr
         b = np.bincount(s.R[(q > 0) & ~m], minlength=7); return {c for c in (WOOD, BED, CREAM, BLUE, CHECK) if b[c] > .04 * px}
+    def window_out(m):
+        r_ = int(max(9, 330 / mm)); ring = dil(m, 2 * r_ + 1)
+        for q in d['그림'].get('샷시') or []:
+            mx, my = (q[1] + q[3]) // 2, (q[2] + q[4]) // 2
+            if 0 <= mx < W and 0 <= my < H and ring[my, mx]:
+                z = np.s_[max(0, my - r_ - 6):my + r_ + 7, max(0, mx - r_ - 6):mx + r_ + 7]
+                if s.outcell[z].mean() > .2: return True
+        return False
     def slash(m):
         """칸을 가로지르는 긴 빗금(피트 표시)이 있나"""
         ys, xs = np.where(m)
@@ -368,9 +376,10 @@ def fix_(im, d, T=None, keep=None):
         guess = not ab and kind[i] != '피트' and not slash(m)
         if guess: ab = open_to(m)
         if CREAM in ab and not ab & {WOOD, BED}: return ('대피공간', '대피공간(추정)') if a <= 4.5 else ('기타', name[i])
-        if CREAM in ab and not shelf and not WOOD in ab and a <= 4.5: return '대피공간', '대피공간(추정)'
+        if CREAM in ab and not WOOD in ab and (a <= 2.5 or not shelf and a <= 4.5): return '대피공간', '대피공간(추정)'
         if CHECK in ab and not ab & {WOOD, BED}: return '수납', '현관 수납(추정)'
         if guess and src.get(i) == '방' and a < 2.5: return '수납', '붙박이 수납(추정)'      # 방에서 떼어 낸, 문 줄 없는 작은 회색 칸 = 붙박이장
+        if BED in ab and not ab & {BLUE, WOOD} and a <= 2.6 and g > .5 and window_out(m): return '대피공간', '대피공간(추정)'      # 방에서 여닫이로 들어가고 바깥 창이 있는 작은 회색 칸
         if BED in ab and BLUE in ab: return '드레스룸', '드레스룸(추정)'
         if BED in ab and (shelf or not WOOD in ab): return '드레스룸', '드레스룸(추정)' 
         if WOOD in ab: return ('수납', '수납(추정)') if shelf else ('다용도실', '다용도실(추정)')
@@ -392,6 +401,16 @@ def fix_(im, d, T=None, keep=None):
         sc[m] = 4 * KO[i][s.R[m]] + 2 * (s.cell[m] == main[i]) + 1.0 / (1 + A[i] / 10)
         if kind[i] == '피트': sc[m] += 1.5 * (s.R[m] == NEU)
         up = m & (sc > score); own[up] = i; score[up] = sc[up]
+    # 집 바깥 빈 바탕: 벽과 색 있는 바닥을 1.5m 틈까지 메운 덩어리 밖. 다각형이 거기까지 나간 것은 자른다(테라스는 흰 바탕이라 둔다)
+    k_ = int(1500 / mm) | 1; pad = k_ + 2; hs = cv2.copyMakeBorder((s.thick | np.isin(s.F, (WOOD, BED, CREAM, BLUE, CHECK)) | opn(s.C == wc.GRAY, 9)).astype(np.uint8), pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
+    hs = cv2.morphologyEx(hs, cv2.MORPH_CLOSE, np.ones((k_, k_), np.uint8))[pad:-pad, pad:-pad]; n, l, st_, _ = comp(cv2.copyMakeBorder(1 - hs, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=1)); void = (l == l[0, 0])[1:-1, 1:-1]      # 우리 도면의 벽은 잘못 그린 칸에도 둘러쳐 있어 원본의 굵은 벽만 믿는다
+    for i in M:
+        if '테라' in name[i] or kind[i] == OUTSIDE or any(n_ == '테라스' for _, _, h in at(M[i]) for n_, _ in h): continue
+        z = opn((own == i) & void, int(900 / mm) | 1)      # 폭 0.9m 넘게 나간 것만(창 앞 좁은 띠는 둔다)
+        if .3 * px < z.sum() < .9 * (own == i).sum(): own[z] = -1
+    inside = np.zeros((H, W), bool)
+    for m in M.values(): inside |= m
+    inside &= ~void
     # ── 3. 무늬가 어긋난 자리 떼어 내기: 칸 안에 자기 종류와 다른 무늬가 0.5㎡ 넘게 뭉쳐 있거나 다른 벽 칸이면 임자 없음으로
     bit = np.zeros((H, W), bool); was = np.full((H, W), -1, np.int32)
     def foreign(i):
@@ -435,10 +454,11 @@ def fix_(im, d, T=None, keep=None):
     added = []
     def add(z, k, nm):
         i = len(rooms); rooms.append({'name': nm, 'kind': k, 'pts': [], 'area': 0}); own[z] = i; kind[i], name[i] = k, nm; M[i] = z; A[i] = float(z.sum()) / px; main[i] = 0; added.append(i); return i
-    free = (own < 0) & ~s.wall & (s.R > 0) & ~outm & ~xm
+    free = (own < 0) & ~s.wall & (s.R > 0) & ~outm & ~xm & ~void
     hall = lambda z: width(z) * mm < 1900
     for c in (WOOD, BED, CREAM, BLUE, CHECK, NEU):
         for z, za in pieces(free & (s.R == c), .04 * px):
+            if (z & (s.outcell | void)).sum() > .5 * za and (z & inside).sum() < .3 * za and c in (CHECK, NEU): continue      # 집 밖(옆 세대·빈 바탕)
             a = za / px
             if c != NEU and float((s.F[z] == c).mean()) < (.04 if c == BLUE else .25): continue
             W_ = [q for _, _, h in at(z) for q in h]; ks = [k for _, k in W_]
@@ -499,6 +519,17 @@ def fix_(im, d, T=None, keep=None):
                     if k == '거실' and '주방' not in ks: kind[i], name[i] = '거실', '거실'; break
                     if halve(s, own, i, k, other, add): break
                 elif not (kind[i] == '방' and '방' in ks and k == '거실'): kind[i], name[i] = k, k; break
+
+    # 주방·거실에 둘레의 4할쯤 벽 없이 붙은 작은 「복도」는 그 방의 일부다(싱크대 자리·비스듬한 조각)
+    for i in list(M):
+        m = own == i
+        if kind[i] != '복도' or not 0 < m.sum() < 3.2 * px or (i in old and '복도' in old[i][1]): continue
+        rim = dil(m, 7) & ~m; o = own[rim]; n_ = max(1, len(o))
+        for j in np.unique(o[o >= 0]):
+            if kind[int(j)] in ('주방', '거실') and (o == j).sum() > .38 * n_: own[m] = j; break
+        else:
+            K_ = [int(j) for j in np.unique(o[o >= 0]) if kind[int(j)] in ('주방', '거실')]
+            if K_ and sum((o == j).sum() for j in K_) > .38 * n_: own[m] = max(K_, key=lambda j: (o == j).sum())
 
     # 벽 없이 이어진 주방 둘(원래 토막 주방 + 새로 이름 찾은 주방)은 하나로
     L = ex('주방')
