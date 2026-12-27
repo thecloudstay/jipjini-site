@@ -245,6 +245,9 @@ def sketchup():
   <h2>등급과 치수</h2>
   {tb(['등급', '치수', '상태'], [('배치 시안', W.SKP_HONEST, W.ON), ('원본 치수 반영', '도면에 적힌 치수를 벽마다 반영하는 등급입니다', W.SOON)])}
   <p class="nt">문 폭, 벽 두께, 천장과 창 높이, 기구 크기는 표준값입니다. {W.SKP_SCOPE}</p>
+  <p class="nt">{W.SKP_ACC}</p>
+  <p class="nt">{W.SKP_CELL}</p>
+  <p class="nt">{W.SKP_FIX}</p>
 </section>
 <section id="price">
   <h2>스케치업 파일 가격</h2>
@@ -356,7 +359,8 @@ def faq():
         ('건당 이용과 범위 구독은 무엇이 다른가요?', f'건당 이용은 쓴 만큼 내고 {W.GET_USE}를 받습니다. 범위 구독은 건수와 관계없이 같은 요금이고 방 경계 좌표까지 받습니다.'),
         ('파일로 살 수 있나요?', f'구입형으로 사실 수 있습니다. 같은 범위 연 이용료의 {P.BUY}배를 한 번 내며, 인천이면 {won(buy)}입니다. 2년째부터 연 이용료의 {P.KEEP * 100:.0f}%를 내면 추가·수정분도 받는 혼합형이 됩니다.')]),
       ('스케치업과 캐드 파일', [
-        ('스케치업 파일은 치수가 맞나요?', W.SKP_HONEST),
+        ('스케치업 파일은 치수가 맞나요?', W.SKP_HONEST + ' ' + W.SKP_ACC),
+        ('스케치업 파일이 크게 틀리면 어떻게 하나요?', W.SKP_FIX),
         ('모든 주택형을 스케치업으로 받을 수 있나요?', W.SKP_SCOPE + ' 단지 이름과 주택형을 주시면 가능한지 먼저 알려 드립니다. <a href="sketchup.html">스케치업 파일 안내</a>'),
         ('캐드 도면도 있나요?', '있습니다. 집지니가 다시 그린 도면을 요청받은 순서대로 캐드 파일로 변환해 드립니다.')]),
       ('계약과 이용', [
@@ -484,7 +488,7 @@ def check():
     for p in ('index.html', 'apt.html', 'classic.html', 'data.html', 'ir/index.html', 'data/catalog/index.html', 'sketchup.html', 'data-api.html', 'data-faq.html'):
         s = open(os.path.join(ROOT, p), encoding='utf-8').read(); s = re.sub(r'base64,[^"]+', '', s)
         bad += [f'{p}: {v} 없음' for v in ([w1(P.BASE), w1(P.SKP[0][1]), w1(P.SKP[1][1])] if p[:4] in ('data', 'ir/i') and p not in ('data-api.html', 'data-faq.html') else []) if v not in s]
-        bad += [f'{p}: 「{w}」' for w in ('월 30만 원', '55,000원', '치수 대조', '구독 전환', '500개까지', '24시간까지', '2,000개', '7,453', '35,641', '31,661', '47,981', '5% 안', '보통 하루 안', 'jipjini-ir.pdf', '반값') if w in s]
+        bad += [f'{p}: 「{w}」' for w in ('월 30만 원', '55,000원', '치수 대조', '구독 전환', '500개까지', '24시간까지', '2,000개', '7,453', '35,641', '31,661', '47,981', '보통 하루 안', 'jipjini-ir.pdf', '반값') if w in s]
         if re.search(r'(건당 이용|범위 구독|연동창구)\s*(은|는)?\s*지금 제공', re.sub('<[^>]+>', ' ', s)): bad.append(f'{p}: 연동창구에 「지금 제공」')     # 2026-12-27 단지·공사 자료에는 「지금 제공」 을 쓴다. 연동창구만 막는다
     if not W.WALL_ON and re.search(r'벽 넓이는 \d|<th>벽 ㎡', open(os.path.join(ROOT, 'data.html'), encoding='utf-8').read()): bad.append('data.html: 내려 두기로 한 벽 넓이 숫자')
     GD().check()
