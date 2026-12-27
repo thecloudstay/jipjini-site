@@ -71,11 +71,11 @@ def rules():
 
 def state(table):
     """상품별로 지금 쓸 수 있는지. 상태가 바뀌면 여기만 고친다"""
-    on, off, op = f'<b class="on">{W.ON}</b>', f'<span class="off">{W.SOON}</span>', W.OPEN
+    off, op = f'<span class="off">{W.SOON}</span>', W.OPEN
     half = '방별 면적표 지금 제공<span class="cm">, </span><br><span class="off">좌표·도면 그림 준비 중</span>'
     return table(['상품', '상태', '이용료'], [
         ('<b>건당 이용</b>', op, f'월 {w1(BASE)}부터'), ('<b>범위 구독</b>', op, f'연 {won(WHOLE[0][1])}부터'), ('<b>구입형, 혼합형</b>', half, f'{won(WHOLE[0][1] * BUY)}부터'),
-        ('<b>스케치업 배치 시안</b>', on, f'월 {w1(SKP[0][1])}부터'), ('<b>스케치업 원본 치수 반영</b>', off, '열 때 안내'),
+        ('<b>스케치업 배치 시안</b>', f'<span class="off">{W.SKP_STATE}</span>', f'월 {w1(SKP[0][1])}부터'), ('<b>스케치업 원본 치수 반영</b>', off, '열 때 안내'),
         ('<b>화면 끼워 넣기</b>', off, '연동 방식은 협의'), ('<b>기본형·확장형 구분</b>', off, '열 때 안내')], 'num price3 state', (2,))
 
 
@@ -126,7 +126,7 @@ def blocks(table, h='h3', public=True):
         + '\n  <p class="nt">수도권 보유분 전체를 연동창구로 쓰시며, 기본료는 매월 선불입니다. ' + W.ONE + ' ' + W.ONE_NOT + '</p>\n  <p class="nt">연동창구로 방별 넓이와 집 전체 물량 합계(바닥, 벽, 걸레받이, 타일 등)를 드립니다. 방별 물량은 준비 중이며, 방 경계 좌표는 범위 구독부터 드립니다.</p>',
         f'<{h}>범위 구독, 구입형, 혼합형</{h}>\n  ' + table(['범위', '구독 <small>연</small>', '구입형 <small>한 번</small>', '혼합형 <small>2년째부터 연</small>'], rows, 'num area', (1, 2, 3))
         + f'\n  <p class="nt">구독은 연동창구로 드리며 계약 뒤 개통합니다. 건수와 관계없이 같은 요금이고 방 경계 좌표가 들어 있습니다. {W.FAIR if public else "하루에 새로 받는 주택형은 500개까지, 받은 값 저장은 24시간까지입니다."}</p>\n  <p class="nt">구입형은 연 이용료의 {BUY}배이며, 기준일의 자료를 기간 제한 없이 쓰십니다. 이후 추가되거나 고친 자료는 들어 있지 않습니다. 혼합형은 구입형 금액을 낸 뒤 2년째부터 연 이용료의 <span style="white-space:nowrap">{pc(KEEP)}로</span> 추가·수정 자료를 이어 받습니다. 두 방식은 파일로 드립니다.</p>',
-        f'<{h}>스케치업 입체 파일</{h}>\n  ' + table(['이용 방법', '이용료'], [(f'정액 <small>월 {n}개까지</small>', f'월 {w1(v)}') for n, v in SKP] + [('낱개', f'1개 {won(SKP_ONE / 10000)}'), ('그보다 많을 때', '따로 견적')], 'num price2', (1,))
+        f'<{h}>스케치업 입체 파일 <span class="soon">{W.SOON}</span></{h}>\n  ' + table(['이용 방법', '이용료'], [(f'정액 <small>월 {n}개까지</small>', f'월 {w1(v)}') for n, v in SKP] + [('낱개', f'1개 {won(SKP_ONE / 10000)}'), ('그보다 많을 때', '따로 견적')], 'num price2', (1,))
         + '\n  <p class="nt">' + W.SKP_GRADE + ' ' + W.SKP_SCOPE + '</p>\n  <p class="nt">' + W.SKP_HONEST + '</p>\n  <p class="nt">정액은 한 사업자에 계정 하나이고 남은 개수는 다음 달로 넘기지 않습니다. 받은 파일은 정액이 끝나도 가입한 사업자 안에서 계속 쓰실 수 있습니다. 낱개는 1회 무상으로 정정해 드립니다.</p>',
         f'<{h}>이용 예시</{h}>\n  ' + table(['쓰는 경우', '이용료'], [(f'건당 이용, 한 달 {n:,}건', g(f'월 {w1(per_use(n))}')) for n in (200, 500, 1000, 2000, 6000)] + [
             (f'구독, {WHOLE[0][0]} <small>{MIN_MONTHS}개월</small>', g(won(WHOLE[0][1]))), (f'구입형, {WHOLE[0][0]} <small>{WHOLE[0][1]} × {BUY}</small>', g(won(WHOLE[0][1] * BUY))),

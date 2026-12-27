@@ -55,14 +55,15 @@ ORG = {'@type': 'Organization', '@id': SITE + '#data', 'name': '집지니', 'url
 BY = {'@id': SITE + '#data'}
 
 
-def offer(name, price, unit, url, desc=''):
+def offer(name, price, unit, url, desc='', soon=False):
     o = {'@type': 'Offer', 'name': name, 'price': price, 'priceCurrency': 'KRW', 'url': SITE + url, 'seller': BY,
          'priceSpecification': {'@type': 'UnitPriceSpecification', 'price': price, 'priceCurrency': 'KRW', 'unitText': unit, 'valueAddedTaxIncluded': False}}
     if desc: o['description'] = desc
+    if soon: o['availability'] = 'https://schema.org/OutOfStock'
     return o
 
 
-SKP_OFFERS = [offer('스케치업 입체 파일 낱개', P.SKP_ONE, '1개', 'sketchup.html#price')] + [offer(f'스케치업 정액 월 {n}개까지', v, '월', 'sketchup.html#price') for n, v in P.SKP]
+SKP_OFFERS = [offer('스케치업 입체 파일 낱개', P.SKP_ONE, '1개', 'sketchup.html#price', W.SKP_STATE, W.SKP_STATE != W.ON)] + [offer(f'스케치업 정액 월 {n}개까지', v, '월', 'sketchup.html#price', W.SKP_STATE, W.SKP_STATE != W.ON) for n, v in P.SKP]
 USE_OFFERS = [offer('건당 이용 월 기본료', P.BASE, '월', 'data.html#price', f'{P.FREE}건 포함, 매월 선불')] + [offer(f'범위 구독 {a}', v * 10000, '연', 'data.html#price', W.GET_SUB) for a, v in P.WHOLE]
 
 
@@ -138,7 +139,7 @@ def price_rows():
         ('범위 구독', W.GET_SUB, f'<b class="g">연 {won(P.WHOLE[0][1])}부터</b><small>{sub} 원. 건수와 관계없이 같은 요금, 최소 {P.MIN_MONTHS}개월</small>', W.OPEN),
         ('구입형', W.GET_BUY + '. 기준일 자료를 기한 없이 사용', f'<b class="g">연 이용료의 {P.BUY}배</b><small>한 번 냅니다. 그 뒤 추가·수정분은 들어 있지 않습니다</small>', '방별 면적표 지금 제공<small>좌표·도면 그림은 준비 중</small>'),
         ('혼합형', '구입형 파일과 해마다 추가·수정분', f'<b class="g">구입형 + 연 이용료의 {P.KEEP * 100:.0f}%</b><small>연 이용료의 {P.KEEP * 100:.0f}%는 2년째부터 냅니다</small>', '구입형과 같음'),
-        ('<a href="/sketchup.html">스케치업 입체 파일</a>', '벽, 문과 창, 주방과 욕실 기구를 세운 입체 모형', f'<b class="g">월 {w1(P.SKP[0][1])}</b><small>월 {P.SKP[0][0]}개까지. 월 {P.SKP[1][0]}개까지는 {w1(P.SKP[1][1])}, 낱개는 1개 {won(P.SKP_ONE / 10000)}</small>', f'「배치 시안」 {W.ON}<small>「원본 치수 반영」 {W.SOON}</small>')])
+        ('<a href="/sketchup.html">스케치업 입체 파일</a>', '벽, 문과 창, 주방과 욕실 기구를 세운 입체 모형', f'<b class="g">월 {w1(P.SKP[0][1])}</b><small>월 {P.SKP[0][0]}개까지. 월 {P.SKP[1][0]}개까지는 {w1(P.SKP[1][1])}, 낱개는 1개 {won(P.SKP_ONE / 10000)}</small>', f'「배치 시안」 {W.SKP_STATE}<small>「원본 치수 반영」 {W.SOON}</small>')])
 
 
 def price_block():
@@ -187,7 +188,7 @@ def home_block():
   <header class="pn"><h3>집지니 데이터</h3><p>수도권 아파트 평면, 단지, 공용부 공사, 관리비 자료를 숫자로 업체에 공급합니다</p></header>
   <div class="dt">
     <div class="row"><span class="no">01</span><h3><a href="sketchup.html">스케치업 입체 파일</a><small>디자이너 · 인테리어 업체</small></h3>
-      <p class="what">벽, 문과 창, 주방과 욕실 기구를 세워 둔 밑그림입니다. 단지 이름과 주택형을 알려 주시면 가능한지 먼저 확인해 드립니다.</p>
+      <p class="what">벽, 문과 창, 주방과 욕실 기구를 세워 둔 밑그림입니다. {W.SKP_STATE}이며, 열리면 문의하신 순서대로 알려 드립니다.</p>
       <p class="spec"><b>1개 {won(P.SKP_ONE / 10000)}</b><span>월 {P.SKP[0][0]}개 {w1(P.SKP[0][1])}, 월 {P.SKP[1][0]}개 {w1(P.SKP[1][1])}</span></p></div>
     <div class="row"><span class="no">02</span><h3><a href="data-api.html">견적 프로그램 연동</a><small>자재 · 견적 · 가구 회사</small></h3>
       <p class="what">단지와 주택형을 고르면 {W.GET_USE}가 견적 화면에 들어옵니다. {W.OPEN}합니다.</p>
@@ -209,15 +210,15 @@ def sketchup():
 <section>
   <div class="ga">
     <div>
-      <h1>아파트 평면도를 스케치업 파일로 드립니다</h1>
-      <p class="ld">벽, 문과 창, 주방과 욕실 기구를 세운 입체 파일입니다. 단지 이름과 주택형을 알려 주시면 가능한 주택형인지 먼저 확인해 드립니다.</p>
-      <div class="hb"><a class="btn" href="data.html#buy-skp">스케치업 파일 문의</a><a class="btn ghost" href="#price">가격 보기</a></div>
+      <h1>아파트 평면도 스케치업 파일을 준비하고 있습니다</h1>
+      <p class="ld">벽, 문과 창, 주방과 욕실 기구를 세운 입체 파일입니다. 지금은 {W.SKP_STATE}입니다. 단지 이름과 주택형을 남겨 주시면 열릴 때 먼저 알려 드립니다.</p>
+      <div class="hb"><a class="btn" href="data.html#buy-skp">열리면 알림 받기</a><a class="btn ghost" href="#price">가격 보기</a></div>
     </div>
     <figure><img src="assets/data/sketchup-iso.webp" width="962" height="710" alt="아파트 110형 스케치업 입체 도면. 벽, 문, 창, 주방 가구와 욕실이 세워진 모습" fetchpriority="high"><figcaption>월곶3차풍림아이원 110형, 전용 84.8㎡. 「배치 시안」 등급 견본입니다.</figcaption></figure>
   </div>
 </section>
 <section>
-  <h2>밑그림을 세워 둔 상태로 드립니다</h2>
+  <h2>밑그림을 세워 둔 상태로 드리려고 합니다</h2>
   <p class="tx">첫 상담에서 고객이 보고 싶어 하는 것은 고친 뒤의 모습입니다. 그런데 시안을 그리려면 평면도를 깔고 벽과 창부터 세워야 합니다.</p>
   <p class="tx">집지니 파일에는 벽과 창 자리가 먼저 서 있습니다. 배치를 보며 상담하시고, 치수는 실측한 뒤 맞추시면 됩니다.</p>
 </section>
@@ -243,30 +244,31 @@ def sketchup():
 </section>
 <section id="grade">
   <h2>등급과 치수</h2>
-  {tb(['등급', '치수', '상태'], [('배치 시안', W.SKP_HONEST, W.ON), ('원본 치수 반영', '도면에 적힌 치수를 벽마다 반영하는 등급입니다', W.SOON)])}
+  {tb(['등급', '치수', '상태'], [('배치 시안', W.SKP_HONEST, W.SKP_STATE), ('원본 치수 반영', '도면에 적힌 치수를 벽마다 반영하는 등급입니다', W.SOON)])}
   <p class="nt">문 폭, 벽 두께, 천장과 창 높이, 기구 크기는 표준값입니다. {W.SKP_SCOPE}</p>
+  <p class="nt">{W.SKP_ACC}</p>
 </section>
 <section id="price">
-  <h2>스케치업 파일 가격</h2>
+  <h2>스케치업 파일 가격 <small>{W.SOON}, 열 때 이 값으로 받습니다</small></h2>
   {tb(['이용 방법', '요금', '1개에'], rows, '', (1, 2))}
   <p class="nt">부가세 별도입니다. 정액은 한 사업자에 계정 하나이고 남은 개수는 다음 달로 넘기지 않습니다. 자료를 구독하지 않는 업체도 가입하실 수 있습니다. 낱개는 1회 무상으로 정정해 드립니다.</p>
   <p class="nt">받은 파일은 정액이 끝나도 계속 쓰실 수 있습니다. 가입한 사업자 안에서만 쓰시고, 최종 고객에게는 그림이나 화면으로 보여 주세요. 파일을 다시 나눠 주거나 파는 것은 안 됩니다.</p>
 </section>
 <section id="how">
-  <h2>받는 순서</h2>
+  <h2>열린 뒤 받는 순서</h2>
   <ol class="st">
     <li><i>1</i><b>주택형 알려 주기</b><span>단지 이름과 주택형, 필요한 개수를 문의 양식에 적습니다.</span></li>
     <li><i>2</i><b>가능 여부 확인</b><span>변환 검사를 통과한 주택형인지 확인해 답을 드립니다.</span></li>
     <li><i>3</i><b>결제</b><span>낱개나 정액 가운데 고르십니다.</span></li>
     <li><i>4</i><b>파일 받기</b><span>스케치업에서 바로 여시면 됩니다.</span></li>
   </ol>
-  <div class="hb"><a class="btn" href="data.html#buy-skp">스케치업 파일 문의</a></div>
+  <div class="hb"><a class="btn" href="data.html#buy-skp">열리면 알림 받기</a></div>
   <p class="nt">방별 넓이와 벽 물량이 함께 필요하시면 <a href="data.html">집지니 데이터 자료 소개</a>를, 표로 된 견본은 <a href="plan/{slug(*SAMPLES[0])}.html">잠실파크리오 108A 면적표</a>를 보세요.</p>
 </section>'''
     prod = {'@type': 'Product', '@id': SITE + 'sketchup.html#product', 'name': '아파트 평면 스케치업 입체 파일', 'category': '건축 입체 도면 파일', 'brand': {'@type': 'Brand', 'name': '집지니 데이터'},
             'image': [SITE + 'assets/data/sketchup-iso.webp', SITE + 'assets/data/sketchup-top.webp'], 'description': '수도권 아파트 주택형의 벽, 문, 창, 주방과 욕실 기구를 세운 스케치업 입체 파일. ' + W.SKP_HONEST, 'offers': SKP_OFFERS}
     page('sketchup.html', f'아파트 평면도 스케치업 파일 — 벽·문·창 세운 입체 도면 1개 {won(P.SKP_ONE / 10000)} | 집지니 데이터',
-         f'벽, 문과 창, 주방과 욕실 기구를 세운 아파트 스케치업 파일. 단지 이름과 주택형을 주시면 가능한지 먼저 확인해 드립니다. 낱개 {won(P.SKP_ONE / 10000)}, 월 {P.SKP[0][0]}개 {w1(P.SKP[0][1])}, 월 {P.SKP[1][0]}개 {w1(P.SKP[1][1])}. 부가세 별도.',
+         f'벽, 문과 창, 주방과 욕실 기구를 세운 아파트 스케치업 파일. 지금은 준비 중이며 열리면 먼저 알려 드립니다. 낱개 {won(P.SKP_ONE / 10000)}, 월 {P.SKP[0][0]}개 {w1(P.SKP[0][1])}, 월 {P.SKP[1][0]}개 {w1(P.SKP[1][1])}. 부가세 별도.',
          body, [crumb(('스케치업 입체 파일', 'sketchup.html')), prod], 'og-sketchup.png')
 
 
@@ -356,8 +358,8 @@ def faq():
         ('건당 이용과 범위 구독은 무엇이 다른가요?', f'건당 이용은 쓴 만큼 내고 {W.GET_USE}를 받습니다. 범위 구독은 건수와 관계없이 같은 요금이고 방 경계 좌표까지 받습니다.'),
         ('파일로 살 수 있나요?', f'구입형으로 사실 수 있습니다. 같은 범위 연 이용료의 {P.BUY}배를 한 번 내며, 인천이면 {won(buy)}입니다. 2년째부터 연 이용료의 {P.KEEP * 100:.0f}%를 내면 추가·수정분도 받는 혼합형이 됩니다.')]),
       ('스케치업과 캐드 파일', [
-        ('스케치업 파일은 치수가 맞나요?', W.SKP_HONEST),
-        ('모든 주택형을 스케치업으로 받을 수 있나요?', W.SKP_SCOPE + ' 단지 이름과 주택형을 주시면 가능한지 먼저 알려 드립니다. <a href="sketchup.html">스케치업 파일 안내</a>'),
+        ('스케치업 파일은 치수가 맞나요?', W.SKP_HONEST + ' ' + W.SKP_ACC),
+        ('모든 주택형을 스케치업으로 받을 수 있나요?', '지금은 ' + W.SKP_STATE + '입니다. ' + W.SKP_SCOPE + ' <a href="sketchup.html">스케치업 파일 안내</a>'),
         ('캐드 도면도 있나요?', '있습니다. 집지니가 다시 그린 도면을 요청받은 순서대로 캐드 파일로 변환해 드립니다.')]),
       ('계약과 이용', [
         ('계약은 어떤 순서로 하나요?', f'문의, 견본 제공 확인서, 무료 견본, 계약 순서입니다. 견본은 주택형 {P.SAMPLES}개를 드립니다. 연동창구는 계약과 첫 입금을 확인한 뒤 열어 드립니다.'),
@@ -427,7 +429,7 @@ def plan(code, tn):
 <section>
   <h2>이 집을 업무에 쓰시려면</h2>
   {tb(['필요한 것', '보실 곳'], [
-    ('이 주택형의 스케치업 파일', f'<a href="../sketchup.html">스케치업 파일 안내</a>. 낱개 {won(P.SKP_ONE / 10000)}, 가능한 주택형인지 먼저 확인해 드립니다'),
+    ('이 주택형의 스케치업 파일', f'<a href="../sketchup.html">스케치업 파일 안내</a>. {W.SKP_STATE}. 열리면 낱개 {won(P.SKP_ONE / 10000)}'),
     ('다른 주택형의 면적표', f'<a href="../data.html">집지니 데이터 자료 소개</a>. 수도권 {N["열린_평형"]:,} 주택형'),
     ('이 단지 공사비', f'<a href="../apt/{code}/">{esc(name)} 인테리어 비용</a>')])}
   <p class="nt">다른 견본: {others}</p>
@@ -484,8 +486,12 @@ def check():
     for p in ('index.html', 'apt.html', 'classic.html', 'data.html', 'ir/index.html', 'data/catalog/index.html', 'sketchup.html', 'data-api.html', 'data-faq.html'):
         s = open(os.path.join(ROOT, p), encoding='utf-8').read(); s = re.sub(r'base64,[^"]+', '', s)
         bad += [f'{p}: {v} 없음' for v in ([w1(P.BASE), w1(P.SKP[0][1]), w1(P.SKP[1][1])] if p[:4] in ('data', 'ir/i') and p not in ('data-api.html', 'data-faq.html') else []) if v not in s]
-        bad += [f'{p}: 「{w}」' for w in ('월 30만 원', '55,000원', '치수 대조', '구독 전환', '500개까지', '24시간까지', '2,000개', '7,453', '35,641', '31,661', '47,981', '5% 안', '보통 하루 안', 'jipjini-ir.pdf', '반값') if w in s]
+        bad += [f'{p}: 「{w}」' for w in ('월 30만 원', '55,000원', '치수 대조', '구독 전환', '500개까지', '24시간까지', '2,000개', '7,453', '35,641', '31,661', '47,981', '보통 하루 안', 'jipjini-ir.pdf', '반값') if w in s]
         if re.search(r'(건당 이용|범위 구독|연동창구)\s*(은|는)?\s*지금 제공', re.sub('<[^>]+>', ' ', s)): bad.append(f'{p}: 연동창구에 「지금 제공」')     # 2026-12-27 단지·공사 자료에는 「지금 제공」 을 쓴다. 연동창구만 막는다
+    if W.SKP_STATE != W.ON:      # 스케치업 판매를 멈춘 동안 「지금 제공」 이 남지 않게
+        for p in ('index.html', 'data.html', 'ir/index.html', 'data/catalog/index.html', 'sketchup.html', 'data-faq.html', 'data-price.html', 'data-price-print.html', 'data-sample.html', 'ai-answers.html', 'llms.txt', 'llms-full.txt'):
+            t = re.sub(r'\s+', ' ', re.sub('<[^>]+>', ' ', open(os.path.join(ROOT, p), encoding='utf-8').read()))
+            if re.search(r'배치 시안」?\s*(등급은 |등급 )?지금 (이용 )?(제공|가능)', t): bad.append(f'{p}: 스케치업에 「지금 제공」')
     if not W.WALL_ON and re.search(r'벽 넓이는 \d|<th>벽 ㎡', open(os.path.join(ROOT, 'data.html'), encoding='utf-8').read()): bad.append('data.html: 내려 두기로 한 벽 넓이 숫자')
     GD().check()
     if bad: sys.exit('자료 쪽에 고칠 말이 있음\n' + '\n'.join(bad))

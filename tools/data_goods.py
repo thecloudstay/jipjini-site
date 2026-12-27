@@ -504,7 +504,7 @@ def gallery():
 def samples():
     f = lambda n: f'<a href="files/data-samples/{n}" download>바로 받기</a>'; ask = lambda k, t='견본 받기': f'<a href="data.html#buy-{k}">{t}</a>'; see = lambda h: f'<a href="{h}">화면에서 보기</a>'; rq = '견본 요청'
     U = D.SAMPLES[0]; GR = [
-        ('세대 안 자료', [('주택형 1개 물량표와 도면', '방별 면적표, 도면 그림', ask('plan')), (f'주택형 면적표 {len(D.SAMPLES)}쪽', '방별 넓이, 둘레, 걸레받이', see(f'plan/{D.slug(*U)}.html')), ('캐드 도면 1장', '집지니가 다시 그린 도면', ask('cad')), ('스케치업 입체 파일 그림', '「배치 시안」 등급', see('sketchup.html')), ('조명 배치 계산', '주택형 1개', f('12-lighting-sample.xlsx'))]),
+        ('세대 안 자료', [('주택형 1개 물량표와 도면', '방별 면적표, 도면 그림', ask('plan')), (f'주택형 면적표 {len(D.SAMPLES)}쪽', '방별 넓이, 둘레, 걸레받이', see(f'plan/{D.slug(*U)}.html')), ('캐드 도면 1장', '집지니가 다시 그린 도면', ask('cad')), ('스케치업 입체 파일 그림', '「배치 시안」 등급, 준비 중', see('sketchup.html')), ('조명 배치 계산', '주택형 1개', f('12-lighting-sample.xlsx'))]),
         ('단지·건물', [('단지 대장 10줄', '기본자료와 시설 칸', f('03-complex-base-sample.csv')), ('노후 단지 분포표', '시·군·구 연식 표', f('10-remodel-demand-sample.xlsx'))]),
         ('공용부 공사', [('외벽 요약 3단지', '서울, 경기, 인천 한 곳씩 동별 물량과 지난 낙찰', ask('works')), ('외벽 건별 낙찰 10줄', '금액과 이름 일부 가림', see('data-works.html#list')), ('옥상·주차장 낙찰 10줄', '금액과 이름 일부 가림', see('data-works.html#roof')), ('승강기 교체 자료', '유찰이 잦은 단지 일부', ask('ev', rq)), ('공용부 입찰 대장', '종류별 건수와 금액 합', see('data-works.html#bid'))]),
         ('관리비·운영', [('관리비 비교', '한 단지, 항목 9가지', ask('fee', rq)), ('입주자대표회의 보고서', '한 부', ask('mtg', rq)), ('방수·배관 점검 순서표', '시·군·구 한 곳', ask('check', rq))]),
