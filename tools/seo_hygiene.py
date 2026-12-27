@@ -19,6 +19,7 @@ START, END = "<!--SITENAV-->", "<!--/SITENAV-->"
 
 GROUPS = [
     ("시작하기", [("index.html", "홈"), ("self-interior-agency.html", "셀인대행이란"), ("request.html", "무료 견적 신청"), ("prepare.html", "사전 준비")]),
+    ("집지니 데이터", [("data.html", "아파트 평면 자료 소개"), ("sketchup.html", "스케치업 입체 파일"), ("data-api.html", "견적 프로그램 연동"), ("data/catalog/", "자료 카탈로그·가격표"), ("data-faq.html", "자료 질문과 답")]),   # 2026-12-27
     ("집지니 CAD", [("cad.html", "집지니 CAD — 무료 공사 계획 도면")]),
     ("현장 도구", [("pro/", "현장 도구 전체"), ("pro/daily/", "작업일보"), ("pro/photo/", "사진대지"), ("pro/plan/", "공정표 작성기"), ("calc/", "물량 계산"), ("pro/terms/", "현장 용어")]),
     ("샘플실", [("showroom.html", "가양동 샘플실 · 상담 예약")]),
