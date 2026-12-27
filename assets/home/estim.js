@@ -12,7 +12,7 @@
   };
   var SEL = { maru: {}, jang: {}, dobae: {}, tile: {} }, CUR = 'maru', R = [];
   var won = function (v) { return Math.round(v).toLocaleString('ko-KR') + '원'; };
-  fetch('data/plans/A10025531.json').then(function (r) { return r.json(); }).then(function (d) {
+  JJPlans.demo().then(function (d) {
     var p = d.평형[0].plan, mm = p.mmpp || 20, xs = [], ys = [];
     p.rooms.forEach(function (r, i) {
       var L = 0, n = r.pts.length; for (var j = 0; j < n; j++) { var a = r.pts[j], b = r.pts[(j + 1) % n]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); }
