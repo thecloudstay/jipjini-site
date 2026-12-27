@@ -29,7 +29,13 @@
 @media (max-width:860px){.dnum{grid-template-columns:1fr 1fr}.sec2{grid-template-columns:1fr;gap:40px}.top{padding:0 16px}.top .links a:not(.go){display:none}section{padding-left:16px;padding-right:16px}}
 </style>
 <meta name="twitter:card" content="summary_large_image">
-<style>.svc.addr td:first-child{white-space:normal;word-break:break-all;width:52%}.dt .spec span span{display:inline;margin:0;padding:0;font-size:inherit;color:inherit}.dt .row .svc{grid-column:2/-1;width:100%;border-collapse:collapse;margin:0;font-size:14.5px}.svc th,.svc td{text-align:left;padding:10px 8px;border-bottom:1px solid #DCDFD8;vertical-align:top;line-height:1.7}.svc th{font-weight:600;color:#6B7067;font-size:13px;border-bottom:1px solid #1C1F1B}.svc td:first-child{font-weight:600;white-space:nowrap}.svc .r{text-align:right;white-space:nowrap}</style>
+<style>.cov{margin-top:44px;border-top:1px solid var(--rule)}.cov>div{display:grid;grid-template-columns:7em 1fr 15em 4em;gap:20px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule);font-size:15.5px;line-height:1.6;font-variant-numeric:tabular-nums}.cov dt{color:var(--pencil)}.cov dd{white-space:nowrap}.cov dd b{font-weight:600}.cov dd:last-child{text-align:right;font-weight:600}.cov .b{height:8px;background:#E3E6DF}.cov .b i{display:block;height:100%;background:#8E9489}.cov .on .b i{background:var(--g)}.cov .on dd:last-child{color:var(--g)}.covn{margin-top:14px;font-size:15px;line-height:1.8;color:var(--pencil)}.nw{white-space:nowrap}
+@media (max-width:860px){.cov>div{grid-template-columns:1fr auto;gap:4px 12px}.cov dt{grid-column:1}.cov dd:last-child{grid-column:2;grid-row:1}.cov .b{grid-column:1/-1;grid-row:3;margin-top:6px}.cov dd:nth-of-type(2){grid-column:1/-1;grid-row:2}}
+.qmh{margin-top:72px;font-size:24px;line-height:1.4;font-weight:600;letter-spacing:-.4px}.qmh+.sub{margin-top:10px}
+.qmt{width:100%;border-collapse:collapse;margin-top:26px;font-size:15.5px;line-height:1.75;font-variant-numeric:tabular-nums}.qmt th{text-align:left;font-weight:500;font-size:13.5px;color:var(--pencil);border-bottom:1px solid var(--ink);padding:9px 24px 9px 0}.qmt td{border-bottom:1px solid var(--rule);padding:16px 24px 16px 0;vertical-align:top;text-wrap:pretty}.qmt td:first-child{width:18%;font-weight:600;white-space:nowrap}.qmt td:last-child,.qmt th:last-child{padding-right:0}.qmt b{font-weight:600}
+.qmn{margin-top:14px;font-size:15px;line-height:1.8;color:var(--pencil);max-width:none;text-wrap:pretty}.qmt+.qmn{margin-top:24px}
+@media (max-width:860px){.qmh{margin-top:56px}.qmt thead{display:none}.qmt,.qmt tbody{display:block}.qmt{border-top:1px solid var(--ink)}.qmt tr{display:block;padding:18px 0;border-bottom:1px solid var(--rule)}.qmt td,.qmt td:first-child,.qmt td:last-child{display:block;width:auto;border:0;padding:0}.qmt td+td{margin-top:8px}}
+.svc.addr td:first-child{white-space:normal;word-break:break-all;width:52%}.dt .spec span span{display:inline;margin:0;padding:0;font-size:inherit;color:inherit}.dt .row .svc{grid-column:2/-1;width:100%;border-collapse:collapse;margin:0;font-size:14.5px}.svc th,.svc td{text-align:left;padding:10px 8px;border-bottom:1px solid #DCDFD8;vertical-align:top;line-height:1.7}.svc th{font-weight:600;color:#6B7067;font-size:13px;border-bottom:1px solid #1C1F1B}.svc td:first-child{font-weight:600;white-space:nowrap}.svc .r{text-align:right;white-space:nowrap}</style>
 </head>
 <body>
 
@@ -55,7 +61,12 @@
     <div><dt>도면·물량이 열린 평형</dt><dd id="dOpen" data-live="types">15,406</dd></div>
     <div><dt>공사비 기준표 공종</dt><dd data-num="공종">16</dd></div>
   </dl>
-  <div class="lv"><p><b>도면 완성률 <span data-live="pct">75.1</span>%</b><span class="lvm">평면을 확보한 <span data-live="have">7,550</span>단지 중 <span data-live="open">5,673</span>단지 도면 열림 · 마지막 공개 <span data-live="grew">12월 26일</span> · <span data-live="date">12월 27일</span> 기준</span></p><div class="lvt" role="progressbar" aria-label="도면 완성률" aria-valuemin="0" aria-valuemax="100"><i data-live-bar="pct" style="width:75.1%"></i></div></div>
+  <dl class="cov" aria-label="수도권 단지 가운데 보유·공개 비율">
+    <div><dt>수도권 전체</dt><dd class="b"><i style="width:100%"></i></dd><dd><b data-num="단지_원천">10,245</b>단지</dd><dd></dd></div>
+    <div><dt>평면도 보유</dt><dd class="b"><i data-num-bar="보유율" style="width:72.8%"></i></dd><dd><b data-num="보유_단지">7,462</b>단지 · <span data-num="보유_평형">36,042</span>평형</dd><dd><span data-num="보유율">72.8</span>%</dd></div>
+    <div class="on"><dt>도면 공개</dt><dd class="b"><i data-num-bar="공개율" style="width:55.4%"></i></dd><dd><b data-num="열린_단지">5,673</b>단지 · <span data-num="열린_평형">15,406</span>평형</dd><dd><span data-num="공개율">55.4</span>%</dd></div>
+  </dl>
+  <p class="covn">보유하고 아직 공개하지 않은 <span data-num="공개_전">1,789</span>단지는 업데이트 중입니다. <span class="nw">마지막 공개 <span data-live="grew">12월 26일</span></span></p>
   <p class="note">서울·경기·인천, 국토교통부 공동주택 목록 기준입니다. 원본 평면 그림은 제공하지 않으며, 제공하는 것은 집지니가 다시 그린 도면과 계산값입니다. 축척은 전용면적에 맞춘 값이고 현장 실측 검증 전입니다. 자료별 항목과 범위, 한계는 <a href="data/catalog/" style="color:var(--g);text-decoration:underline;text-underline-offset:3px">데이터 카탈로그</a>에 정리했습니다.</p>
 </section>
 
@@ -143,8 +154,19 @@
 
 <section id="made">
   <h2>이 자료가 만들어지는 길</h2>
-  <p class="sub">인식, 채점, 판매 목록까지 자동으로 이어집니다. 원본 평면과 닮은 정도를 잰 점수가 85점 이상인 것만 올립니다. 원본 평면도에 창이 그려져 있지 않은 방이 있는 평형은 「자동 변환본 · 검수 전」으로 표시합니다.</p>
+  <p class="sub">인식, 채점, 판매 목록까지 자동으로 이어집니다.</p>
   <figure class="arch" style="margin-top:28px"><a href="assets/home/tech_stack.webp" target="_blank" rel="noopener"><img src="assets/home/tech_stack.webp" alt="집지니 기술 스택 구성도" loading="lazy" width="2880" height="1620" style="width:100%;height:auto;border:1px solid var(--rule);border-radius:4px"></a><figcaption style="font-size:13px;color:var(--pencil);margin-top:8px">집지니 기술 스택. 누르면 크게 봅니다.</figcaption></figure>
+<!--QUALITY-->
+  <h3 class="qmh" id="quality">품질 관리</h3>
+  <table class="qmt"><thead><tr><th>단계</th><th>하는 일</th></tr></thead><tbody>
+    <tr><td><b>1. 자동 변환</b></td><td>평면을 집지니 도면으로 다시 그리고, 원본과 닮은 정도를 점수로 매깁니다.</td></tr>
+    <tr><td><b>2. 원본 대조</b></td><td>원본 그림과 겹쳐 봅니다. 검수&nbsp;전 평형은 바닥색, 방 수, 방 넓이도 맞춰 봅니다. 여러 단지가 같은 평면을 쓰면 그 단지에 있는 넓이인지 봅니다.</td></tr>
+    <tr><td><b>3. 독립 감사</b></td><td>만든 쪽과 따로 합니다. 새로 연 묶음에서 표본을 뽑아 원본과 하나씩 맞춰 봅니다.</td></tr>
+    <tr><td><b>4. 공개</b></td><td>85점 이상이고 공개 기준을 통과한 평형만 올립니다. 매일 갱신합니다.</td></tr>
+  </tbody></table>
+  <p class="qmn"></p>
+자동 변환본이며 현장 실측과 차이가 있을 수 있습니다.  <p class="qmn">「검수&nbsp;전」은 사람이 한 장씩 확인하기 전이라는 표시입니다. 견적에 쓰면 현장 실측 뒤 정산합니다.</p>
+  <!--/QUALITY-->
 </section>
 
 <section id="sample">
@@ -185,7 +207,7 @@
         <li>개인 정보는 들어가지 않습니다. 단지·평형 단위 자료입니다.</li>
         <li>공공 자료를 쓴 부분은 출처를 함께 적습니다.</li>
         <li>집지니는 이 숫자로 물건을 팔거나 중개하지 않습니다. 그래서 숫자를 부풀릴 이유가 없습니다.</li>
-        <li>도면마다 원본 평면과 닮은 정도를 점수로 매기고, 85점 이상만 판매 목록에 올립니다. 실제 집과의 오차를 잰 점수는 아닙니다. 「검수 전」 표시가 있는 평형은 사람이 한 장씩 확인하기 전 자료입니다.</li>
+        <li>도면마다 원본 평면과 닮은 정도를 점수로 매기고, 85점 이상만 판매 목록에 올립니다. 실제 집과의 오차를 잰 점수는 아닙니다.</li>
       </ul>
     </div>
   </div>
@@ -278,7 +300,7 @@
   });
 })();
 </script>
-<script src="assets/live_stats.js?v=20261226a" defer></script>
+<script src="assets/live_stats.js?v=20261227a" defer></script>
 <!--SITENAV--><style>.jj-map{max-width:900px;margin:32px auto 0;padding:22px 16px 26px;border-top:1px solid #1C1F1B;font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1C1F1B;word-break:keep-all;line-height:1.7}.jj-map .ttl{font-size:15px;font-weight:700;color:#1C1F1B;margin-bottom:14px}.jj-map .grp{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:8px 0;border-top:1px solid #DCDFD8;font-size:15px}.jj-map .grp b{min-width:84px;color:#6B7067;font-weight:600;font-size:14px}.jj-map .grp a{display:inline-block;padding:2px 0;color:#1C1F1B;text-decoration:underline;text-decoration-color:#C9CDC4;text-underline-offset:3px;font-size:15px;font-weight:400}.jj-map .grp a:hover{color:#1F5E2E;text-decoration-color:#1F5E2E}.jj-map .grp a[aria-current=page]{color:#1F5E2E;font-weight:700;text-decoration:none}.jj-map .grp a[aria-current=page]::after{content:" (지금 보는 쪽)";font-size:13px;font-weight:400;color:#6B7067}.jj-map .ft{font-size:14px;color:#6B7067;margin-top:14px;padding-top:12px;border-top:1px solid #DCDFD8;line-height:1.8}.jj-where{max-width:1200px;margin:0 auto;padding:8px 16px;font-size:14px;color:#2a2a2a;background:#fff;border-bottom:1px solid #DCDFD8;display:flex;gap:6px;align-items:center;flex-wrap:wrap;word-break:keep-all}.jj-where a{color:#1F5E2E;text-decoration:none;font-weight:600}.jj-where .now{color:#1C1F1B;font-weight:700;font-size:14px}.nav-item.is-current>.nav-top{color:#1e4d3a!important;font-weight:800!important;box-shadow:inset 0 -3px 0 #1e4d3a}.nav-dropdown a.is-current{background:#e6efe9!important;color:#1e4d3a!important;font-weight:700!important}@media(max-width:640px){.jj-map .grp b{min-width:100%}}</style><div class="jj-map"><div class="ttl">집지니 사이트 지도</div><div class="grp"><b>시작하기</b><a href="index.html">홈</a><a href="self-interior-agency.html">셀인대행이란</a><a href="request.html">무료 견적 신청</a><a href="prepare.html">사전 준비</a></div><div class="grp"><b>집지니 CAD</b><a href="cad.html">집지니 CAD — 무료 공사 계획 도면</a></div><div class="grp"><b>현장 도구</b><a href="pro/">현장 도구 전체</a><a href="pro/daily/">작업일보</a><a href="pro/photo/">사진대지</a><a href="pro/plan/">공정표 작성기</a><a href="calc/">물량 계산</a><a href="pro/terms/">현장 용어</a></div><div class="grp"><b>샘플실</b><a href="showroom.html">가양동 샘플실 · 상담 예약</a></div><div class="grp"><b>진행 방식</b><a href="workflow.html">진행 방식 8단계</a><a href="interior-coordinator.html">코디네이터란</a></div><div class="grp"><b>가격·견적</b><a href="pricing.html">가격·코디비</a><a href="interior-price-table.html">실견적 시세표</a><a href="cases/">견적 사례</a><a href="portfolio/">시공 사진</a><a href="py/">평형별 비용</a><a href="trade/">공종별 비용</a></div><div class="grp"><b>가이드</b><a href="banself-interior.html">반셀프 코디</a><a href="jikyoung-interior.html">직영 인테리어</a><a href="interior-margin-30.html">마진 30%</a><a href="interior-estimate-compare.html">견적서 비교</a><a href="apt-olsuri-cost.html">32평 올수리</a><a href="bathroom-remodel-cost.html">욕실 리모델링</a><a href="interior-scam-types.html">사기 유형</a></div><div class="grp"><b>회사</b><a href="about.html">회사소개</a><a href="faq.html">자주 묻는 질문</a><a href="ai-answers.html">AI에게 물어볼 때</a><a href="sitemap.html">사이트 지도</a></div><div class="ft">서울·경기·인천 수도권 전역 · 자재상·기술자 직거래 · 정찰제 코디비 · 부가세 10% 별도<br>샘플실: <a href="showroom.html" style="color:#1F5E2E;font-weight:600">서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 (가양동)</a> · 상담 예약 010-9806-0422</div></div><script>(function(){try{
 var here=location.pathname.replace(/\/index\.html$/,"/");
 var norm=function(h){var a=document.createElement("a");a.href=h;return a.pathname.replace(/\/index\.html$/,"/");};

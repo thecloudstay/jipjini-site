@@ -60,7 +60,7 @@
     var t = CUR['평형'][TI], p = t.plan, s = p.sum || {};
     $('types').innerHTML = CUR['평형'].length > 1 ? CUR['평형'].map(function (x, i) { return '<button type="button" data-i="' + i + '" class="' + (i === TI ? 'is-on' : '') + '">' + esc(x['이름']) + ' · 전용 ' + (Number(x['전용']) || 0).toFixed(0) + '㎡</button>'; }).join('') : '';
     drawPlan(p);
-    $('pcap').innerHTML = '<span>평형 <b>' + esc(t['이름']) + '</b></span><span>전용 <b>' + (Number(t['전용']) || 0).toFixed(1) + '㎡</b></span><span>방 <b>' + (s['방'] || 0) + '</b> · 욕실 <b>' + (s['욕실'] || 0) + '</b> · 발코니 <b>' + (s['발코니'] || 0) + '</b></span>' + (t['등급'] ? '<span style="font-size:12px">자동 변환본 · ' + esc(t['등급']) + '</span>' : '');
+    $('pcap').innerHTML = '<span>평형 <b>' + esc(t['이름']) + '</b></span><span>전용 <b>' + (Number(t['전용']) || 0).toFixed(1) + '㎡</b></span><span>방 <b>' + (s['방'] || 0) + '</b> · 욕실 <b>' + (s['욕실'] || 0) + '</b> · 발코니 <b>' + (s['발코니'] || 0) + '</b></span>' + (t['등급'] ? '<span>자동 변환본 · ' + esc(t['등급']) + '</span>' : '');
     var q = '?apt=' + encodeURIComponent(CUR.c) + '&n=' + encodeURIComponent(CUR['단지']);
     $('a1').href = BASE + 'cad.html' + q; $('a2').href = BASE + 'req/' + q;
     calc();
