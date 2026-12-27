@@ -10,32 +10,20 @@ permissions:
   contents: write
 concurrency: {group: acb-bid, cancel-in-progress: false}
 jobs:
-  list:
-    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '40 19 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.only_bidders != 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      max-parallel: 20
-      matrix:
-        year: [2024, 2025, 2026]
-        kw: [선정, 공고, 입찰, 공사, 용역, 업체, 계약, 매각, 모집, 교체, 보수]
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: tools}
-      - env: {DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}", MODE: list, YEAR: "${{ matrix.year }}", KWD: "${{ matrix.kw }}"}
-        run: python3 tools/acb_bid.py
-      - uses: actions/upload-artifact@v4
-        with: {name: "part-${{ matrix.year }}-${{ strategy.job-index }}", path: data/acb/bid/part/, retention-days: 2}
+  # 2026-12-28 받은 조각을 작업 결과물로 올리지 않는다. 이 저장소는 공개라 결과물을 누구나 내려받을 수 있다.
+  #   전에는 33개 작업이 나눠 받아 결과물로 넘겼다. 지금은 한 작업 안에서 20줄로 나눠 받고 그 자리에서 합친다.
   merge:
-    needs: list
-    if: ${{ always() && ((github.event_name == 'schedule' && github.event.schedule == '40 19 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.only_bidders != 'true')) }}
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '40 19 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.only_bidders != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {pattern: "part-*", path: data/acb/bid/part/}
+      - name: 나눠 받기 (한 해 × 낱말 하나씩, 한 번에 20줄)
+        env: {DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}", MODE: list}
+        run: |
+          for y in 2024 2025 2026; do for k in 선정 공고 입찰 공사 용역 업체 계약 매각 모집 교체 보수; do echo "$y $k"; done; done \
+            | xargs -P 20 -L 1 sh -c 'YEAR=$0 KWD=$1 timeout 120m python3 tools/acb_bid.py || echo "못 받음 $0 $1"'
+          ls data/acb/bid/part | wc -l
       - env: {DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}", MODE: merge}
         run: python3 tools/acb_bid.py
       - run: python3 tools/acb_bid_build.py
