@@ -171,7 +171,7 @@ def main(cdir, listf):
         t = {'이름': name, '전용': area, '점수': round(float(v['점수'])), 'plan': plan, '출처': '컴퓨터 일괄 변환 ' + str(v.get('판') or '')}
         if grade:
             t.update(등급=grade, 등급사유='원본 평면도에 창이 그려져 있지 않은 방: ' + ', '.join(sorted({str(x[1]) for x in v['점검'] if x and x[0] == 'R8'}))); pend += 1
-        plan['척도']['꼴'], plan['척도']['꼴근거'] = drawn_form(a, d, G, mm, area, YEAR.get(code), kind)
+        plan['척도']['꼴'] = drawn_form(a, d, G, mm, area, YEAR.get(code), kind)[0]      # 근거 문구는 내부용이라 공개 자료에 싣지 않는다
         w = scale_ledger.put(t, SCALE.get(k)); fixed[w] += 1      # 승인된 보정은 장부에서만 온다
         if k in SCALE and w != '넣음': again.append(k)
         P['평형'].append(t)
