@@ -37,7 +37,7 @@ def build():
     goods = [
         ('주택형별 표준 물량표', '주택형', '방별 바닥·벽 면적, 둘레, 걸레받이 길이, 창·문 개수, 욕실 타일 면적', '표 파일, 엑셀', f'{f(n)}개 주택형', NOW),
         ('단지 기본자료', '단지', '주소, 세대수, 동수, 준공일, 난방·관리 방식, 분양·임대. 건축물대장의 구조·층수·연면적', '표 파일', f'{f(ALL)}개 단지<br><small>건축물대장 결합 {f(C["건축물대장_결합"])}개 단지</small>', NOW),
-        ('주택형별 캐드 도면', '주택형', '집지니가 다시 그린 도면. 벽·창·문·방을 층으로 나누고 바깥 치수와 방 이름을 넣음', '캐드 파일', f'{f(n)}개 주택형<br><small>완성 파일 {N["캐드_평형"]}개 주택형</small>', CONV),
+        ('주택형별 캐드 도면', '주택형', '집지니가 다시 그린 도면. 벽·창·문·방을 층으로 나누고 바깥 치수와 방 이름을 넣음', '캐드 파일', f'{f(n)}개 주택형<br><small>요청 순으로 변환</small>', CONV),
         ('스케치업 입체 파일', '주택형', '벽, 문과 창, 주방과 욕실 기구를 세운 입체 모형. ' + W.SKP_HONEST + ' ' + W.SKP_SCOPE, '스케치업', '「배치 시안」 등급<br><small>「원본 치수 반영」 등급은 준비 중</small>', NOW),
         ('공정별 공사비 기준표', '항목', '공종별 물량 산식, 자재·노무 단가, 단가의 근거와 표본 수', '엑셀', f'{N["공종"]}개 공종, {N["공종_항목"]}개 항목<br><small>산식이 있는 항목 {N["공종_산식"]}개</small>', MAKE),
         ('공종별 실견적 단가', '항목', '단가의 가운데값과 표본 줄 수. 월별 지수는 아직 없음', '엑셀', f'{N["단가_표본항목"]}개 항목<br><small>실견적 표본이 있는 것</small>', TRY),
@@ -50,7 +50,7 @@ def build():
         ('실내 공사 수요 집계', '지역·분기', '의뢰를 지역·평형·예산 구간으로 묶은 집계', '엑셀', '표본 부족', NOT)]
     IN = [r for r in q['방'] if r['종류'] not in ('실외기실', '피트')]; INSUM = sum(r['area'] for r in t['plan']['rooms'] if r['kind'] not in ('발코니', '실외기실', '피트')); dash = '<span class="na">해당 없음</span>'
     x = lambda v: dash if v is None else f'{v:.1f}'
-    rooms = [(r['이름'], x(r['바닥']), x(r['둘레']), x(r['벽_전체']), x(r['벽_순']), x(r['걸레받이']), str(r['문'])) for r in IN]
+    rooms = [(r['이름'], x(r['바닥']), x(r['둘레']), x(r['벽_전체']), x(r['벽_순']), x(r['걸레받이'])) for r in IN]
     first, bal = IN[0], next(r for r in IN if r['종류'] == '발코니'); z = lambda k: f'{first["이름"]} {first[k]:.1f}'
     spec = [('단지 번호', '국토교통부 공동주택 단지 번호', '글자', LN.SAMPLE[0]), ('주택형 이름', '단지 안에서 주택형을 가르는 이름. 숫자는 공급면적(㎡)', '글자', t['이름']),
             ('전용면적', '세대 전용면적', '㎡', t['전용']), ('원본 맞춤 점수', '다시 그린 도면이 원본 평면과 닮은 정도', '점', t['점수']),
@@ -58,7 +58,7 @@ def build():
             ('바닥 면적', '벽 안쪽을 잰 넓이', '㎡', z('바닥')), ('둘레', '공간 테두리 길이', 'm', z('둘레')),
             ('벽 면적(전체)', '둘레 × 천장 높이 2.3m', '㎡', z('벽_전체')), ('벽 면적(창·문 뺌)', '전체에서 창·문 넓이를 뺀 값', '㎡', z('벽_순')),
             ('걸레받이', '둘레에서 문 폭을 뺀 길이. 거실·방·주방·드레스룸만', 'm', z('걸레받이')), ('발코니 면적', '방과 따로 잡은 발코니 넓이', '㎡', f'{bal["이름"]} {bal["바닥"]:.1f}'),
-            ('욕실 타일', '욕실 바닥과 벽의 타일 넓이', '㎡', f'바닥 {q["욕실바닥타일"]:.1f}, 벽 {q["욕실벽타일"]:.1f}'), ('넓이 기준', '바닥 면적을 잰 자리. 모든 줄이 같음', '글자', '벽 안쪽'), ('창·문 개수', '세대 전체와 공간별', '개', f'세대 전체 창 {q["창"]}, 문 {q["문"]}')]
+            ('욕실 타일', '욕실 바닥과 벽의 타일 넓이', '㎡', f'바닥 {q["욕실바닥타일"]:.1f}, 벽 {q["욕실벽타일"]:.1f}'), ('넓이 기준', '바닥 면적을 잰 자리. 모든 줄이 같음', '글자', '벽 안쪽'), ('창·문 개수', '세대 전체', '개', f'세대 전체 창 {q["창"]}, 문 {q["문"]}')]
     sc = dict(map(tuple, N['점수'])); cnt = lambda v: f'{f(v)}개 ({pc(v)})'
     sido = [(s, f(a), f(o), f(ty)) for s, a, o, ty in N['시도별']] + [('<b>합계</b>', f'<b>{f(ALL)}</b>', f'<b>{f(N["열린_단지"])}</b>', f'<b>{f(n)}</b>')]
     assert not N['시도_미분류'][0] and sum(r[1] for r in N['시도별']) == ALL and sum(r[3] for r in N['시도별']) == n, '시·도 합이 전체와 다름'
@@ -83,7 +83,7 @@ def build():
   <h2>2. 자료 목록</h2>
 <p>「지금 이용 가능」은 바로 드릴 수 있는 자료이고, 「계약 뒤 개통」은 계약하신 뒤 열어 드리는 연동창구입니다. 「주문 뒤 변환·제작」은 주문을 받아 만들고, 「견본 가능」은 견본까지 나와 있습니다.</p>
   {table(['자료', '단위', '들어 있는 항목', '형식', '범위', '상태'], [(f'<b>{a}</b>', b, c, e, h, st(s)) for a, b, c, e, h, s in goods], 'goods')}
-  <p class="nt">단지 기본자료, 건축물대장, 관리비, 입찰은 국토교통부 공개 자료를 바탕으로 합니다. 관리비와 입찰은 공공 자료 이용 조건을 확인한 뒤 계약합니다. 표 파일은 엑셀에서, 캐드 파일은 오토캐드에서 열립니다. 글자 자료는 프로그램끼리 주고받는 꼴입니다.</p>
+  <p class="nt">단지 기본자료, 건축물대장, 관리비, 입찰은 국토교통부 공개 자료를 바탕으로 합니다. 관리비와 입찰은 공공 자료 이용 조건을 확인한 뒤 계약합니다. 표 파일(.csv)은 엑셀에서, 캐드 파일(.dwg, .dxf)은 오토캐드에서 열립니다. 글자 자료는 제이슨 형식(.json) 파일로, 프로그램에서 바로 읽습니다.</p>
 </section>
 <section class="p">
   <h2>3. 견본 한 주택형</h2>
@@ -92,9 +92,9 @@ def build():
 </section>
 <section class="p flow">
   <h3>방별 물량표</h3>
-  {table(['공간', '바닥 ㎡', '둘레 m', '벽 전체 ㎡', '벽 창·문 뺌 ㎡', '걸레받이 m', '문'], rooms, 'num rooms', (1, 2, 3, 4, 5, 6))}
+  {table(['공간', '바닥 ㎡', '둘레 m', '벽 전체 ㎡', '벽 창·문 뺌 ㎡', '걸레받이 m'], rooms, 'num rooms', (1, 2, 3, 4, 5))}
   <p class="nt">발코니를 뺀 방 넓이의 합은 {INSUM:.1f}㎡로, 전용면적의 {INSUM / t['전용'] * 100:.1f}%입니다. 나머지는 세대 안 칸막이벽 몫입니다.</p>
-  <p class="nt">세대 전체의 문은 {q['문']}개, 창은 {q['창']}개입니다. 표의 문 수는 그 공간에 붙은 문이며, 두 공간 사이의 문은 양쪽에 한 번씩 셉니다.</p>
+  <p class="nt">세대 전체의 문은 {q['문']}개, 창은 {q['창']}개입니다.</p>
 </section>
 <section class="p">
   <h3>자료 항목 명세</h3>
@@ -107,20 +107,20 @@ def build():
 <section class="p flow">
   <h3>품질 관리</h3>
   {LN.quality_html(N, lambda head, rows: table(head, rows, 'step'))}
-  <div class="qn">{''.join(f'<p>{x}</p>' for x in LN.quality_note(N))}</div>
+  <div class="qn">{''.join(f'<p>{x}</p>' for x in LN.quality_note(N)[1:])}</div>
 </section>
 <section class="p flow">
   <h3>측정값</h3>
   {table(['항목', '값', '잰 방법'], [
       ('원본 맞춤 점수 가운데값', f'{N["점수_가운데"]}점', f'공개 주택형 {f(n)}개 전부, 자동 채점'),
-      ('점수 분포', f'95점 이상 {pc(sc["95점 이상"])}<br>90~94점 {pc(sc["90~94점"])}<br>85~89점 {pc(sc["85~89점"])}', '위와 같음'),
+      ('90점 이상인 주택형', pc(sc['95점 이상'] + sc['90~94점']), '위와 같음'),
       ('발코니가 방과 따로 잡힌 주택형', cnt(N['발코니_평형']), '공개 주택형 전부를 셈'),
       ('현장 실측과의 면적 오차', '측정 중', '잰 값이 모이면 적습니다')], 'meas')}
 </section>
 <section class="p flow">
   <h2>5. 알아 두실 한계</h2>
   {table(['구분', '내용'], [
-      ('<b>축척과 면적</b>', W.ACC + ' 어느 쪽인지 주택형 자료마다 적어 둡니다.'),
+      ('<b>축척과 면적</b>', '도면 치수로 잡았는지 전용면적에 맞췄는지 주택형 자료마다 적어 둡니다. 물량 검토와 예산용이며 발주 전에는 현장에서 재야 합니다.'),
       ('<b>창·문 크기</b>', '문 폭은 표준값입니다. 방 900㎜, 욕실 750㎜, 드레스룸 800㎜, 현관 1,000㎜를 씁니다. 높이도 평면에 없어 창 1.2m, 발코니 창 2.1m, 문 2.1m로 놓습니다.'),
       ('<b>기본형·확장형</b>', '주택형마다 도면 한 가지이며 발코니 넓이는 칸마다 따로 드립니다. 기본형·확장형 구분은 준비하고 있습니다.'),
       ('<b>방 넓이 기준</b>', LN.area_note(N).replace(W.ACC + ' ', '')),
@@ -155,7 +155,7 @@ def build():
 <section class="p flow">
   {X}
 </section>
-<section class="p flow">
+<section class="p flow" id="terms">
   <h2>8. 이용 조건과 진행 순서</h2>
   <p>상업 이용 허락 범위와 재배포 조건은 계약서에서 정합니다.</p>
   {table(['순서', '내용'], [
@@ -228,7 +228,7 @@ td b{font-weight:600}td small{font-size:13px;color:#6B7067}
 .goods td:nth-child(1){width:19%}.goods td:nth-child(2){width:9%}.goods td:nth-child(4){width:14%}.goods td:nth-child(5){width:19%}.goods td:nth-child(6){width:10%}
 .step td:first-child{width:22%}.spec td:nth-child(1){width:22%}.spec td:nth-child(3){width:9%}.spec td:nth-child(4){width:22%}
 .cov{margin:22px 0 14px}.bars.cov th{width:104px}.bars.cov .r{width:104px}.bars.cov .r.q{width:104px;white-space:nowrap}.qn{margin-top:20px}.qn p{font-size:15px;max-width:none;margin-bottom:8px}.meas td:first-child{width:36%}.meas td:nth-child(2){width:26%}.way td:first-child{width:18%}.way td{width:27%}
-.num th:not(:first-child),.num td:not(:first-child){width:15%}.rooms th:not(:first-child),.rooms td:not(:first-child){width:13.5%}.rooms th:last-child,.rooms td:last-child{width:7%!important}.tight td{padding-top:7px;padding-bottom:7px}.tight td:first-child{width:28%}
+.num th:not(:first-child),.num td:not(:first-child){width:15%}.rooms th:not(:first-child),.rooms td:not(:first-child){width:13.5%}.tight td{padding-top:7px;padding-bottom:7px}.tight td:first-child{width:28%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:12px}
 .bars{font-size:14.5px}.bars th{font-weight:400;text-align:left;white-space:nowrap;width:92px;padding:7px 0}.bars td{padding:7px 0}
 .bars .b{padding:0 12px}.bars i{display:block;height:9px;background:#1C1F1B}

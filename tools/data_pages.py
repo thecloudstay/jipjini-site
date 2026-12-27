@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import data_words as W, price_table as P, unit_name as U
 from html import escape as esc
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SITE = 'https://jipjini.com/'
-SAMPLES = [('A13824006', '108A'), ('A13822004', '84'), ('A42370301', '110B'), ('A43070506', '107A'), ('A40523202', '111B')]
+SAMPLES = [('A13824006', '108A'), ('A41144003', '83'), ('A42370301', '110B'), ('A14272308', '110A'), ('A40523202', '111B')]
 GA = ("<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-35EM7T3M9W\"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());"
       "(function(){try{if(/[?&]jj_staff=1/.test(location.search))localStorage.setItem('jj_staff','1');if(/[?&]jj_staff=0/.test(location.search))localStorage.removeItem('jj_staff');if(localStorage.getItem('jj_staff'))window['ga-disable-G-35EM7T3M9W']=true}catch(e){}})();gtag('config','G-35EM7T3M9W');</script>")
 LINKS = [('data.html', '자료 소개'), ('data.html#price', '상품과 가격'), ('sketchup.html', '스케치업 파일'), ('data-api.html', '연동창구'), ('data/catalog/', '카탈로그'), ('data-faq.html', '자주 묻는 질문'), ('data.html#buy', '구입 문의')]
@@ -112,11 +112,11 @@ def tb(head, rows, cls='s', right=()):
 
 
 def spread_fig():
-    s = spread()['84']; a, b = 160, 290; x = lambda v: f'{(v - a) / (b - a) * 100:.1f}%'
-    return (f'<div class="sp" role="img" aria-label="전용 84제곱미터대 {s["수"]:,}개 주택형의 벽 넓이. 낮은 쪽 {s["낮은"]}, 가운데 {s["가운데"]}, 높은 쪽 {s["높은"]}제곱미터"><div class="ax">'
+    s = spread()['84']; a, b = 160, 275; x = lambda v: f'{(v - a) / (b - a) * 100:.1f}%'
+    return (f'<div class="sp" role="img" aria-label="집지니 도면에서 잰 전용 84제곱미터대 {s["수"]:,}개 주택형의 벽 넓이. 아래위 10퍼센트를 뺀 낮은 쪽 {s["낮은"]}, 가운데 {s["가운데"]}, 높은 쪽 {s["높은"]}제곱미터"><div class="ax">'
             f'<i style="left:{x(s["낮은"])};width:{(s["높은"] - s["낮은"]) / (b - a) * 100:.1f}%"></i>'
-            + ''.join(f'<u style="left:{x(s[k])}"></u><span style="left:{x(s[k])}"><b>{s[k]}㎡</b>{t}</span>' for k, t in (('낮은', '적은 집'), ('가운데', '가운데'), ('높은', '많은 집')))
-            + f'</div><p>전용 84㎡대, 욕실이 둘인 {s["수"]:,}개 주택형의 벽 넓이. 아래위 10%씩은 빼고 그렸습니다.</p></div>')
+            + ''.join(f'<u style="left:{x(s[k])}"></u><span style="left:{x(s[k])}"><b>{s[k]}㎡</b>{t}</span>' for k, t in (('낮은', '아래 10%'), ('가운데', '가운데'), ('높은', '위 10%')))
+            + f'</div><p>집지니 도면, 천장 2.3m 기준. 도면 치수로 크기를 잡은 전용 84㎡대 {s["수"]:,}개 주택형(욕실 둘)에서 아래위 10%를 뺀 폭입니다.</p></div>')
 
 
 def gap():
@@ -151,7 +151,7 @@ def why_block():
     s, d, p = gap()
     return f'''<!--WHY-->
 <section id="why">
-  <h2>평수가 같아도 벽 넓이는 {d}㎡까지 차이 납니다</h2>
+  <h2>같은 전용 84㎡, 벽 넓이는 {s["낮은"]}~{s["높은"]}㎡</h2>
   <p class="sub">전용 84㎡ 두 집을 같은 값으로 견적 내면 한쪽은 자재가 남고 한쪽은 모자랍니다. 도배, 타일, 걸레받이는 평수가 아닌 벽 길이를 따라갑니다.</p>
   {spread_fig()}
   <p class="qmn">집지니는 평면을 다시 그려 방마다 넓이와 둘레를 재고, 거기서 벽과 걸레받이를 계산해 두었습니다. 단지 이름과 주택형만 고르면 그 집의 숫자가 나옵니다.</p>
@@ -166,7 +166,7 @@ def home_block():
   <header class="pn"><h3>집지니 데이터</h3><p>수도권 아파트 평면을 방별 숫자와 입체 파일로 업체에 공급합니다</p></header>
   <div class="dt">
     <div class="row"><span class="no">01</span><h3><a href="sketchup.html">스케치업 입체 파일</a><small>디자이너 · 인테리어 업체</small></h3>
-      <p class="what">벽, 문과 창, 주방과 욕실 기구를 세워 드립니다. 고칠 자리부터 바로 그리시면 됩니다.</p>
+      <p class="what">벽, 문과 창, 주방과 욕실 기구를 세워 둔 밑그림입니다. 단지 이름과 주택형을 알려 주시면 가능한지 먼저 확인해 드립니다.</p>
       <p class="spec"><b>1개 {won(P.SKP_ONE / 10000)}</b><span>월 {P.SKP[0][0]}개 {w1(P.SKP[0][1])}, 월 {P.SKP[1][0]}개 {w1(P.SKP[1][1])}</span></p></div>
     <div class="row"><span class="no">02</span><h3><a href="data-api.html">견적 프로그램 연동</a><small>자재 · 견적 · 가구 회사</small></h3>
       <p class="what">단지와 주택형을 고르면 {W.GET_USE}가 견적 화면에 들어옵니다. {W.OPEN}합니다.</p>
@@ -189,16 +189,16 @@ def sketchup():
   <div class="ga">
     <div>
       <h1>아파트 평면도를 스케치업 파일로 드립니다</h1>
-      <p class="ld">단지 이름과 주택형만 알려 주세요. 벽, 문과 창, 주방과 욕실 기구까지 세운 입체 파일을 보내 드립니다.</p>
+      <p class="ld">벽, 문과 창, 주방과 욕실 기구를 세운 입체 파일입니다. 단지 이름과 주택형을 알려 주시면 가능한 주택형인지 먼저 확인해 드립니다.</p>
       <div class="hb"><a class="btn" href="data.html#buy-skp">스케치업 파일 문의</a><a class="btn ghost" href="#price">가격 보기</a></div>
     </div>
     <figure><img src="assets/data/sketchup-iso.webp" width="962" height="710" alt="아파트 110형 스케치업 입체 도면. 벽, 문, 창, 주방 가구와 욕실이 세워진 모습" fetchpriority="high"><figcaption>월곶3차풍림아이원 110형, 전용 84.8㎡. 「배치 시안」 등급 견본입니다.</figcaption></figure>
   </div>
 </section>
 <section>
-  <h2>벽을 다시 세우는 일부터 덜어 드립니다</h2>
+  <h2>밑그림을 세워 둔 상태로 드립니다</h2>
   <p class="tx">첫 상담에서 고객이 보고 싶어 하는 것은 고친 뒤의 모습입니다. 그런데 시안을 그리려면 평면도를 깔고 벽과 창부터 세워야 합니다.</p>
-  <p class="tx">집지니 파일은 그 일이 끝난 상태로 갑니다. 여시면 가구를 놓고 마감을 바꾸는 일부터 하시면 됩니다.</p>
+  <p class="tx">집지니 파일에는 벽과 창 자리가 먼저 서 있습니다. 배치를 보며 상담하시고, 치수는 실측한 뒤 맞추시면 됩니다.</p>
 </section>
 <section>
   <div class="ga t">
@@ -207,10 +207,11 @@ def sketchup():
       <h2>파일에 들어 있는 것</h2>
       {tb(['부분', '파일 안에서'], [
         ('벽', '한 덩어리로 이어져 있고 문과 창 자리만 뚫려 있습니다'),
-        ('문과 창', '하나씩 따로 놓여 있습니다. 지우면 벽에 그 자리만 남아 다른 것으로 바꾸기 쉽습니다'),
+        ('문과 창', '하나씩 따로 놓여 있고, 지우면 벽에 그 자리만 남습니다'),
         ('방', '방마다 바닥, 벽 마감, 천장이 묶여 있습니다'),
-        ('주방과 욕실', '조리대, 개수대, 가열대, 변기, 세면대, 욕조가 원래 자리와 방향대로 놓여 있습니다'),
-        ('붙박이', '붙박이장과 신발장도 따로 떼어 옮길 수 있습니다')])}
+        ('주방과 욕실', '조리대, 개수대, 가열대, 변기, 세면대, 욕조가 놓여 있습니다'),
+        ('붙박이', '붙박이장과 신발장이 따로 놓여 있습니다')])}
+      <p class="nt">위 견본 파일 기준입니다. 주택형마다 들어 있는 기구가 다를 수 있습니다.</p>
     </div>
   </div>
 </section>
@@ -229,7 +230,7 @@ def sketchup():
   <h2>받는 순서</h2>
   <ol class="st">
     <li><i>1</i><b>주택형 알려 주기</b><span>단지 이름과 주택형, 필요한 개수를 문의 양식에 적습니다.</span></li>
-    <li><i>2</i><b>가능 여부 확인</b><span>변환 검사를 통과했는지 확인해 답을 드립니다. 보통 하루 안입니다.</span></li>
+    <li><i>2</i><b>가능 여부 확인</b><span>변환 검사를 통과한 주택형인지 확인해 답을 드립니다.</span></li>
     <li><i>3</i><b>결제</b><span>낱개나 정액 가운데 고르십니다.</span></li>
     <li><i>4</i><b>파일 받기</b><span>스케치업에서 바로 여시면 됩니다.</span></li>
   </ol>
@@ -239,7 +240,7 @@ def sketchup():
     prod = {'@type': 'Product', '@id': SITE + 'sketchup.html#product', 'name': '아파트 평면 스케치업 입체 파일', 'category': '건축 입체 도면 파일', 'brand': {'@type': 'Brand', 'name': '집지니 데이터'},
             'image': [SITE + 'assets/data/sketchup-iso.webp', SITE + 'assets/data/sketchup-top.webp'], 'description': '수도권 아파트 주택형의 벽, 문, 창, 주방과 욕실 기구를 세운 스케치업 입체 파일. ' + W.SKP_HONEST, 'offers': SKP_OFFERS}
     page('sketchup.html', f'아파트 평면도 스케치업 파일 — 벽·문·창 세운 입체 도면 1개 {won(P.SKP_ONE / 10000)} | 집지니 데이터',
-         f'단지 이름과 주택형만 주시면 벽, 문과 창, 주방과 욕실 기구까지 세운 스케치업 파일을 드립니다. 낱개 {won(P.SKP_ONE / 10000)}, 월 {P.SKP[0][0]}개 {w1(P.SKP[0][1])}, 월 {P.SKP[1][0]}개 {w1(P.SKP[1][1])}. 부가세 별도.',
+         f'벽, 문과 창, 주방과 욕실 기구를 세운 아파트 스케치업 파일. 단지 이름과 주택형을 주시면 가능한지 먼저 확인해 드립니다. 낱개 {won(P.SKP_ONE / 10000)}, 월 {P.SKP[0][0]}개 {w1(P.SKP[0][1])}, 월 {P.SKP[1][0]}개 {w1(P.SKP[1][1])}. 부가세 별도.',
          body, [crumb(('스케치업 입체 파일', 'sketchup.html')), prod], 'og-sketchup.png')
 
 
@@ -255,7 +256,7 @@ def api():
 </section>
 <section>
   <h2>평수로 낸 견적은 집마다 어긋납니다</h2>
-  <p class="tx">같은 전용 84㎡라도 벽 넓이는 {s["낮은"]}㎡에서 {s["높은"]}㎡까지 {p}% 벌어집니다. 벽지 물량도 그만큼 달라집니다.</p>
+  <p class="tx">같은 전용 84㎡라도 열 집 가운데 여덟 집의 벽 넓이가 {s["낮은"]}㎡에서 {s["높은"]}㎡ 사이에 흩어집니다. 벽지 물량도 그만큼 달라집니다.</p>
   {spread_fig()}
 </section>
 <section>
@@ -268,7 +269,7 @@ def api():
   <h2 style="margin-top:72px">이렇게 들어옵니다</h2>
   <p class="tx">{esc(name)} {esc(U.paren(t))}의 실제 값입니다.</p>
   {tb(['공간', '넓이', '둘레'], [(esc(r["이름"]), f'{r["바닥"]:.1f}㎡', f'{r["둘레"]:.1f}m') for r in IN], '', (1, 2))}
-  <p class="nt">집 전체 합계는 벽 {sum(r["벽_순"] for r in IN):.1f}㎡, 걸레받이 {q["걸레받이"]:.1f}m, 욕실 벽 타일 {q["욕실벽타일"]:.1f}㎡입니다. <a href="plan/{slug(code, tn)}.html">방별 벽 물량까지 보기</a></p>
+  <p class="nt">집 전체 합계는 벽 {sum(r["벽_순"] for r in IN):.1f}㎡, 걸레받이 {base(IN):.1f}m, 욕실 벽 타일 {q["욕실벽타일"]:.1f}㎡입니다. <a href="plan/{slug(code, tn)}.html">방별 벽 물량까지 보기</a></p>
 </section>
 <section>
   <h2>방식마다 받는 것</h2>
@@ -314,7 +315,7 @@ def faq():
       ('스케치업과 캐드 파일', [
         ('스케치업 파일은 치수가 맞나요?', W.SKP_HONEST),
         ('모든 주택형을 스케치업으로 받을 수 있나요?', W.SKP_SCOPE + ' 단지 이름과 주택형을 주시면 가능한지 먼저 알려 드립니다. <a href="sketchup.html">스케치업 파일 안내</a>'),
-        ('캐드 도면도 있나요?', f'있습니다. 완성된 파일은 {N["캐드_평형"]}개 주택형이고, 나머지는 주문을 받으면 변환해 드립니다.')]),
+        ('캐드 도면도 있나요?', '있습니다. 집지니가 다시 그린 도면을 요청받은 순서대로 캐드 파일로 변환해 드립니다.')]),
       ('계약과 이용', [
         ('계약은 어떤 순서로 하나요?', f'문의, 견본 제공 확인서, 무료 견본, 계약 순서입니다. 견본은 주택형 {P.SAMPLES}개를 드립니다. 연동창구는 계약과 첫 입금을 확인한 뒤 열어 드립니다.'),
         ('계약이 끝나면 받은 자료는 어떻게 하나요?', '건당 이용과 범위 구독은 받은 값을 지우셔야 합니다. 견적서 총액과 건 번호, 시각, 주택형 부호는 남기실 수 있습니다. 구입형 파일은 기한 없이 쓰십니다.')])]
@@ -327,7 +328,7 @@ def faq():
   {"".join(f'<h2>{g}</h2>' + "".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in L) for g, L in G)}
   <div class="hb" style="margin-top:64px"><a class="btn" href="data.html#buy">견본과 견적 받기</a><a class="btn ghost" href="data/catalog/#price">가격표 보기</a></div>
 </section>'''
-    ld = {'@type': 'FAQPage', '@id': SITE + 'data-faq.html#faq', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': re.sub('<[^>]+>', '', a)}} for _, L in G for q, a in L]}
+    ld = {'@type': 'FAQPage', '@id': SITE + 'data-faq.html#faq', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': re.sub('<[^>]+>', '', re.sub(r'\s*<a [^>]*>[^<]*</a>$', '', a))}} for _, L in G for q, a in L]}
     page('data-faq.html', f'아파트 평면도 자료 가격·정확도·계약 질문 {n}가지 | 집지니 데이터',
          f'아파트 평면 자료 이용료는 월 {w1(P.BASE)}부터입니다. 1건을 세는 방법, 방 넓이 정확도, 스케치업과 캐드 파일, 파일 구입, 계약 순서까지 {n}가지 질문에 답합니다.',
          body, [crumb(('자주 묻는 질문', 'data-faq.html')), ld])
@@ -346,13 +347,18 @@ def unit(code, tn):
 def inner(q): return [r for r in q['방'] if r['종류'] not in ('발코니', '실외기실', '피트')]
 
 
+def base(IN):
+    """걸레받이 합계. 표에 적힌 한 자리 값을 그대로 더해 표와 글이 어긋나지 않게 한다"""
+    return sum(x['걸레받이'] or 0 for x in IN)
+
+
 def plan(code, tn):
     name, r, t, q = unit(code, tn); IN = inner(q); bal = [x for x in q['방'] if x['종류'] == '발코니']; A = sum(x['바닥'] for x in IN); WL = sum(x['벽_순'] for x in IN); path = f'plan/{slug(code, tn)}.html'
     f = lambda v: '' if v is None else f'{v:.1f}'; full = f'{name} {tn}'; loc = f'{r[2]} {r[3]}'; nb = sum(x['종류'] in ('방',) or x['이름'].startswith('안방') for x in IN); bath = sum(x['종류'] == '욕실' for x in IN)
     k = str(int(t['전용'])); s = spread().get(k) if bath == 2 else None; big = max(IN, key=lambda x: x['바닥']); py = U.py(t)
     cmp_ = ''
     if s:
-        df = round(WL) - s['가운데']; cmp_ = f'전용 {k}㎡대 {s["수"]:,}개 주택형의 가운데값 {s["가운데"]}㎡' + (f'보다 {abs(df)}㎡ {"많습니다" if df > 0 else "적습니다"}.' if df else '와 같습니다.')
+        df = round(WL) - s['가운데']; cmp_ = f'도면 치수로 크기를 잡은 전용 {k}㎡대 {s["수"]:,}개 주택형의 가운데값 {s["가운데"]}㎡' + (f'보다 {abs(df)}㎡ {"많습니다" if df > 0 else "적습니다"}.' if df else '와 같습니다.')
     how = '이 주택형은 도면에 적힌 치수로 크기를 잡았습니다.' if (t['plan'].get('척도') or {}).get('방식') == '치수' else '이 주택형은 전용면적에 맞춘 추정값입니다.'
     img = f'../apt/{code}/{re.sub(r"[^0-9a-z]+", "-", tn.lower()).strip("-")}.webp'
     from PIL import Image; iw, ih = Image.open(os.path.join(ROOT, 'plan', img)).size
@@ -361,18 +367,18 @@ def plan(code, tn):
 <section>
   <div class="ga t">
     <div>
-      <h1>{esc(full)} 평면 면적표</h1>
+      <h1>{esc(full)} 평면 면적표<small style="display:block;margin-top:8px;font-size:.5em;font-weight:500;letter-spacing:-.3px">전용 {int(t["전용"])}㎡</small></h1>
       <p class="ld">{esc(loc)} · {r[4]}년 · {int(r[5]):,}세대<br>{esc(U.sub(t))} · 방 {nb} · 욕실 {bath}</p>
       <p class="tx">실내 벽 넓이는 {WL:.1f}㎡입니다. {cmp_}</p>
-      <p class="tx">가장 넓은 곳은 {esc(big["이름"])} {big["바닥"]:.1f}㎡이고, 발코니는 {len(bal)}곳에 모두 {sum(x["바닥"] for x in bal):.1f}㎡입니다. 걸레받이는 {q["걸레받이"]:.1f}m가 들어갑니다.</p>
+      <p class="tx">가장 넓은 곳은 {esc(big["이름"])} {big["바닥"]:.1f}㎡이고, 발코니는 {len(bal)}곳에 모두 {sum(x["바닥"] for x in bal):.1f}㎡입니다. 걸레받이는 {base(IN):.1f}m가 들어갑니다.</p>
     </div>
     <figure><img src="{img}" alt="{esc(full)} 평면도. 방 {nb}개, 욕실 {bath}개, 발코니 {len(bal)}곳의 배치와 넓이" width="{iw}" height="{ih}"><figcaption>집지니가 다시 그린 도면입니다.</figcaption></figure>
   </div>
 </section>
 <section>
   <h2>방별 넓이와 벽 물량</h2>
-  {tb(['공간', '바닥 ㎡', '둘레 m', '벽 ㎡', '걸레받이 m'], [(esc(x["이름"]), f(x["바닥"]), f(x["둘레"]), f(x["벽_순"]), f(x["걸레받이"]) or "없음") for x in IN] + [("실내 합계", f'<b>{A:.1f}</b>', "", f'<b>{WL:.1f}</b>', f'<b>{q["걸레받이"]:.1f}</b>')] + [(esc(x["이름"]), f(x["바닥"]), f(x["둘레"]), "따로", "없음") for x in bal], '', (1, 2, 3, 4))}
-  <p class="nt">벽은 천장 높이 2.3m에서 문과 창을 뺀 넓이입니다. 욕실 타일은 바닥 {q["욕실바닥타일"]:.1f}㎡, 벽 {q["욕실벽타일"]:.1f}㎡, 문은 {q["문"]}개, 창은 {q["창"]}개입니다.</p>
+  {tb(['공간', '바닥 ㎡', '둘레 m', '벽 ㎡', '걸레받이 m'], [(esc(x["이름"]), f(x["바닥"]), f(x["둘레"]), f(x["벽_순"]), f(x["걸레받이"]) or "없음") for x in IN] + [("실내 합계", f'<b>{A:.1f}</b>', "", f'<b>{WL:.1f}</b>', f'<b>{base(IN):.1f}</b>')] + [(esc(x["이름"]), f(x["바닥"]), f(x["둘레"]), "따로", "없음") for x in bal], '', (1, 2, 3, 4))}
+  <p class="nt">집지니 도면 기준입니다. 벽은 천장 높이 2.3m에서 문과 창을 뺀 넓이입니다. 욕실 타일은 바닥 {q["욕실바닥타일"]:.1f}㎡, 벽 {q["욕실벽타일"]:.1f}㎡, 문은 {q["문"]}개, 창은 {q["창"]}개입니다.</p>
   <p class="nt">{how} 방 넓이는 벽 안쪽 기준이며, 발주 전 현장 실측을 권합니다.</p>
 </section>
 <section>
@@ -385,8 +391,8 @@ def plan(code, tn):
 </section>'''
     fp = {'@type': 'FloorPlan', '@id': SITE + path + '#plan', 'name': f'{full} 평면', 'image': SITE + img[3:], 'floorSize': {'@type': 'QuantitativeValue', 'value': t['전용'], 'unitCode': 'MTK'}, 'numberOfBedrooms': nb, 'numberOfBathroomsTotal': bath,
           'isPlanForApartment': {'@type': 'ApartmentComplex', 'name': name, 'address': {'@type': 'PostalAddress', 'addressLocality': r[2], 'streetAddress': r[3], 'addressCountry': 'KR'}}}
-    page(path, f'{full} 평면도 면적표 — 방별 넓이와 벽 {WL:.0f}㎡ | 집지니 데이터',
-         f'{loc} {name} {U.paren(t)} 방별 면적표. {", ".join(x["이름"] + " " + f(x["바닥"]) + "㎡" for x in sorted(IN, key=lambda x: -x["바닥"])[:4])}, 실내 벽 {WL:.1f}㎡, 걸레받이 {q["걸레받이"]:.1f}m.',
+    page(path, f'{full} 전용 {k}㎡ 평면도 면적표 — 방별 넓이와 벽 물량 | 집지니 데이터',
+         f'{loc} {name} {U.paren(t)} 방별 면적표. {", ".join(x["이름"] + " " + f(x["바닥"]) + "㎡" for x in sorted(IN, key=lambda x: -x["바닥"])[:4])}, 실내 벽 {WL:.1f}㎡, 걸레받이 {base(IN):.1f}m.',
          body, [crumb((full + ' 면적표', path)), fp])
 
 
@@ -394,7 +400,7 @@ def data_ld():
     ds = {'@type': 'Dataset', '@id': SITE + 'data.html#dataset', 'name': '수도권 아파트 평면 자료', 'alternateName': '아파트 주택형별 방 넓이·물량 자료', 'url': SITE + 'data.html', 'inLanguage': 'ko', 'isAccessibleForFree': False, 'creator': BY, 'publisher': BY, 'dateModified': N['기준일'],
           'description': W.have(N) + ' 방별 넓이와 둘레, 벽·걸레받이·욕실 타일 물량, 방 경계 좌표를 주택형 단위로 담았습니다. ' + W.ACC,
           'keywords': ['아파트 평면도 자료', '방별 면적', '평형별 면적표', '인테리어 물량', '아파트 도면'], 'spatialCoverage': [{'@type': 'Place', 'name': x} for x in ('서울특별시', '인천광역시', '경기도')], 'variableMeasured': ['방별 바닥 넓이', '방별 둘레', '벽 넓이', '걸레받이 길이', '욕실 타일 넓이', '문과 창 개수'],
-          'license': SITE + 'data/catalog/#price', 'offers': USE_OFFERS}
+          'license': SITE + 'data/catalog/#terms', 'offers': USE_OFFERS}
     return '<!--LD-->' + ld_tag(ORG, crumb(), ds) + '<!--/LD-->'
 
 
@@ -431,10 +437,10 @@ def fill():
 def check():
     """손으로 쓴 쪽에 옛 요금이나 쓰지 않기로 한 말이 남았는지 본다"""
     bad = []
-    for p in ('data.html', 'ir/index.html', 'data/catalog/index.html', 'sketchup.html', 'data-api.html', 'data-faq.html'):
+    for p in ('index.html', 'apt.html', 'classic.html', 'data.html', 'ir/index.html', 'data/catalog/index.html', 'sketchup.html', 'data-api.html', 'data-faq.html'):
         s = open(os.path.join(ROOT, p), encoding='utf-8').read(); s = re.sub(r'base64,[^"]+', '', s)
         bad += [f'{p}: {v} 없음' for v in ([w1(P.BASE), w1(P.SKP[0][1]), w1(P.SKP[1][1])] if p[:4] in ('data', 'ir/i') and p not in ('data-api.html', 'data-faq.html') else []) if v not in s]
-        bad += [f'{p}: 「{w}」' for w in ('지금 제공', '월 30만 원', '55,000원', '치수 대조', '구독 전환', '500개까지', '24시간까지', '2,000개', '7,453', '35,641', '반값') if w in s]
+        bad += [f'{p}: 「{w}」' for w in ('지금 제공', '월 30만 원', '55,000원', '치수 대조', '구독 전환', '500개까지', '24시간까지', '2,000개', '7,453', '35,641', '31,661', '47,981', '5% 안', '보통 하루 안', 'jipjini-ir.pdf', '반값') if w in s]
     if bad: sys.exit('자료 쪽에 고칠 말이 있음\n' + '\n'.join(bad))
 
 

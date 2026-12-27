@@ -1,14 +1,14 @@
 /* 우리 아파트 찾기 — 시군구 지도(직접 그림) + 단지 목록. 카카오 열쇠가 있으면 구역 안 단지를 카카오 지도에도 찍는다.
    자료: data/apt/index.json(구역·경계·숫자), data/apt/<구역번호>.json(단지 목록). tools/build_apt_map.py 가 만든다.
-   단지 상태 s: 2 도면 열림(집지니 도면) · 1 평면 확보 · 0 예정 */
+   단지 상태 s: 2 도면 열림(집지니 도면) · 1 준비 중 · 0 예정 */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var NS = 'http://www.w3.org/2000/svg';
   var IDX = null, CACHE = {}, CUR = null, TAB = 'all', OPEN = '', SHOWN = 60, ALL = null, HITT = {}, LIVE = null, UNITS = {};
-  var ST = ['예정', '평면 확보', '도면 열림'];
-  var ST_HELP = ['아직 평면을 확보하지 못한 단지입니다. 평수나 평면 사진으로 시작하실 수 있습니다.',
-    '평면은 확보했고 집지니 도면으로 옮기는 중입니다. 열리기 전에는 평수로 먼저 시작하실 수 있습니다.',
+  var ST = ['예정', '준비 중', '도면 열림'];
+  var ST_HELP = ['아직 도면을 준비하지 못한 단지입니다. 평수나 평면 사진으로 시작하실 수 있습니다.',
+    '집지니 도면으로 옮기는 중입니다. 열리기 전에는 평수로 먼저 시작하실 수 있습니다.',
     '이 단지 평면이 집지니 도면으로 준비되어 있습니다.'];
   var num = function (n) { return (n || 0).toLocaleString('ko-KR'); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -18,8 +18,8 @@
   var BOX = { x0: 126.08, x1: 127.9, y0: 36.86, y1: 38.32 }, KX = Math.cos(37.55 * Math.PI / 180), SC = 520;
   var W = Math.round((BOX.x1 - BOX.x0) * KX * SC), H = Math.round((BOX.y1 - BOX.y0) * SC);
   function px(p) { return [((p[0] - BOX.x0) * KX * SC), ((BOX.y1 - p[1]) * SC)]; }
-  function shade(r) {                      // 평면 확보 비율 → 종이색에서 올리브로
-    var t = Math.min(1, r / 0.35), a = [237, 233, 221], b = [91, 107, 46];
+  function shade(r) {                      // 도면이 열린 비율 → 종이색에서 올리브로
+    var t = Math.min(1, r / 0.8), a = [237, 233, 221], b = [91, 107, 46];
     return 'rgb(' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }).join(',') + ')';
   }
   function el(tag, at, txt) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; return e; }
@@ -29,13 +29,13 @@
     var svg = $('aptSvg'); svg.innerHTML = '';
     var gA = el('g', {}), gL = el('g', { id: 'aptLabels' }); GEOM = [];
     IDX.구역.forEach(function (r) {
-      var tot = r.수[0] + r.수[1] + r.수[2], have = r.수[1] + r.수[2], ratio = tot ? have / tot : 0;
+      var tot = r.수[0] + r.수[1] + r.수[2], have = r.수[2], ratio = tot ? have / tot : 0;
       var d = r.경계.map(function (ring) { return 'M' + ring.map(function (p) { var q = px(p); return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('L') + 'Z'; }).join('');
-      var path = el('path', { d: d, fill: shade(ratio), 'class': 'rg', tabindex: 0, 'data-id': r.id, role: 'button', 'aria-label': r.짧은시도 + ' ' + r.이름 + ' 단지 ' + tot + '곳, 평면 확보 ' + have + '곳' });
-      path.appendChild(el('title', {}, r.짧은시도 + ' ' + r.이름 + ' — 단지 ' + num(tot) + '곳 · 평면 확보 ' + num(have) + '곳'));
+      var path = el('path', { d: d, fill: shade(ratio), 'class': 'rg', tabindex: 0, 'data-id': r.id, role: 'button', 'aria-label': r.짧은시도 + ' ' + r.이름 + ' 단지 ' + tot + '곳, 도면 열림 ' + have + '곳' });
+      path.appendChild(el('title', {}, r.짧은시도 + ' ' + r.이름 + ' — 단지 ' + num(tot) + '곳 · 도면 열림 ' + num(have) + '곳'));
       gA.appendChild(path);
       var xs = [], ys = []; r.경계.forEach(function (ring) { ring.forEach(function (p) { var q = px(p); xs.push(q[0]); ys.push(q[1]); }); });
-      GEOM.push({ r: r, x0: Math.min.apply(0, xs), x1: Math.max.apply(0, xs), y0: Math.min.apply(0, ys), y1: Math.max.apply(0, ys), c: px(r.가운데), have: have, tot: tot, dark: ratio > 0.2 });
+      GEOM.push({ r: r, x0: Math.min.apply(0, xs), x1: Math.max.apply(0, xs), y0: Math.min.apply(0, ys), y1: Math.max.apply(0, ys), c: px(r.가운데), have: have, tot: tot, dark: ratio > 0.36 });
     });
     svg.appendChild(gA); svg.appendChild(gL);
     svg.addEventListener('click', function (e) { var t = e.target.closest('.rg'); if (t) pick(t.getAttribute('data-id')); });
@@ -69,11 +69,10 @@
   window.addEventListener('resize', function () { if (VIEW) labels(); });
 
   function legend() {
-    // 보유 수는 지도 자료가 아니라 다른 쪽과 같은 값(data/catalog/numbers.json)을 쓴다 (2026-12-27)
-    var s = IDX.합계.slice(), all = s[0] + s[1] + s[2];
-    if (LIVE && LIVE.보유_단지) { s[2] = Math.max(s[2], LIVE.열린_단지 || 0); s[1] = LIVE.보유_단지 - s[2]; s[0] = all - LIVE.보유_단지; }
-    $('aptLegend').innerHTML = [2, 1, 0].map(function (k) { return '<li><span class="mk s' + k + '"></span>' + ST[k] + ' <b>' + num(s[k]) + '</b>곳</li>'; }).join('');
-    $('aptAll').textContent = num(s[0] + s[1] + s[2]); $('aptHave').textContent = num(s[1] + s[2]);
+    // 전체 단지 수는 다른 쪽과 같은 값(data/catalog/numbers.json)을 쓴다. 숫자는 「전체 가운데 열린 것」 하나만 적는다 (2026-12-27)
+    var s = IDX.합계, all = LIVE && LIVE.단지_원천 || s[0] + s[1] + s[2], op = Math.max(s[2], LIVE && LIVE.열린_단지 || 0);
+    $('aptLegend').innerHTML = [2, 1, 0].map(function (k) { return '<li><span class="mk s' + k + '"></span>' + ST[k] + (k === 2 ? ' <b>' + num(op) + '</b>곳' : '') + '</li>'; }).join('');
+    $('aptAll').textContent = num(all); $('aptHave').textContent = num(op); if (LIVE && LIVE.열린_평형) $('aptTypes').textContent = num(LIVE.열린_평형);
     $('aptSrc').textContent = '단지 목록: ' + IDX.출처 + ' · ' + IDX.만든날 + ' 기준. 구역 경계는 2018년 기준이라 그 뒤 나뉜 구(인천 검단·영종·제물포, 부천·화성의 구)는 옛 경계로 묶어 보여 드립니다.';
   }
 
@@ -95,7 +94,7 @@
     $('aptSideTtl').textContent = r.짧은시도 + ' ' + r.이름;
     $('aptSideSub').innerHTML = '단지 <b>' + num(tot) + '</b>곳 · 도면 준비됨 <b>' + num(n2) + '</b> · 준비 중 <b>' + num(n1) + '</b> · 예정 <b>' + num(r.수[0]) + '</b>';
     $('aptTop').innerHTML = '<div class="apt-ratio" aria-hidden="true"><i class="r2" style="width:' + (tot ? n2 / tot * 100 : 0) + '%"></i><i class="r1" style="width:' + (tot ? n1 / tot * 100 : 0) + '%"></i></div>' +
-      '<div class="apt-tabs"><button data-t="all" class="on">전체 ' + num(tot) + '</button><button data-t="have">평면 확보 ' + num(n1 + n2) + '</button></div>';
+      '<div class="apt-tabs"><button data-t="all" class="on">전체 ' + num(tot) + '</button><button data-t="have">도면 열림 ' + num(n2) + '</button></div>';
     list(rows);
   }
 
@@ -129,7 +128,7 @@
   var LAST = { rows: [], withRegion: false };
   function list(rows, withRegion) {
     LAST = { rows: rows, withRegion: !!withRegion };
-    var v = TAB === 'have' ? rows.filter(function (x) { return x.s > 0; }) : rows;
+    var v = TAB === 'have' ? rows.filter(function (x) { return x.s === 2; }) : rows;
     $('aptList').innerHTML = table(v, withRegion);
   }
 
@@ -162,14 +161,14 @@
         if (rk.length) hit = rk.map(function (h) { return h.r; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
         TAB = 'all'; SHOWN = 60; OPEN = '';
         $('aptSideTtl').textContent = '「' + $('aptQ').value.trim() + '」 찾은 단지';
-        $('aptSideSub').innerHTML = '<b>' + num(hit.length) + '</b>곳 · 평면 확보 <b>' + num(hit.filter(function (x) { return x.s > 0; }).length) + '</b>곳';
+        $('aptSideSub').innerHTML = '<b>' + num(hit.length) + '</b>곳 · 도면 열림 <b>' + num(hit.filter(function (x) { return x.s === 2; }).length) + '</b>곳';
         $('aptTop').innerHTML = ''; list(hit, true); track('apt_search', { q: raw.trim().slice(0, 30) });
         });
       });
     }, 220);
   });
 
-  // 카카오 지도. 멀리서는 구역마다 「평면 확보 / 전체」 숫자를, 가까이서는 단지마다 핀을 찍는다. 수도권 밖으로는 못 나가게 잠근다.
+  // 카카오 지도. 멀리서는 구역마다 「도면 열림 / 전체」 숫자를, 가까이서는 단지마다 핀을 찍는다. 수도권 밖으로는 못 나가게 잠근다.
   var KMAP = null, KOV = [], KPIN = null, RBOX = null, KT = 0;
   function kakaoReady(cb) {
     if (!window.JJ_KAKAO_KEY) return;
@@ -319,7 +318,7 @@
           var near = dong ? rows.filter(function (x) { return x.d === dong || x.d.replace(/\d+가$/, '') === dong.replace(/\d+가$/, ''); }) : [];
           var show = near.length ? near : rows;
           $('aptSideTtl').textContent = near.length ? r.짧은시도 + ' ' + r.이름 + ' ' + dong : r.짧은시도 + ' ' + r.이름;
-          $('aptSideSub').innerHTML = '「' + esc(label) + '」 근처 · 단지 <b>' + num(show.length) + '</b>곳 · 평면 확보 <b>' + num(show.filter(function (x) { return x.s > 0; }).length) + '</b>곳' + (near.length ? '' : ' (그 동에는 올려 둔 단지가 없어 구역 전체를 보여 드립니다)');
+          $('aptSideSub').innerHTML = '「' + esc(label) + '」 근처 · 단지 <b>' + num(show.length) + '</b>곳 · 도면 열림 <b>' + num(show.filter(function (x) { return x.s === 2; }).length) + '</b>곳' + (near.length ? '' : ' (그 동에는 올려 둔 단지가 없어 구역 전체를 보여 드립니다)');
           $('aptTop').innerHTML = ''; list(show);
           kmap(new K.LatLng(lat, lng), 5);
           if (KPIN) KPIN.setMap(null);
@@ -351,12 +350,12 @@
       var md = function (d) { var q = d.split('-'); return +q[1] + '월 ' + (+q[2]) + '일'; }, last = L.slice(-7), mx = Math.max.apply(0, last.map(function (x) { return x.단지; })) || 1;
       box.innerHTML = '<p class="apt-grow-l">집지니 도면이 열린 단지 <b>' + num(z.단지) + '</b>곳 · 평형 <b>' + num(z.평형) + '</b>개 · 전체 단지의 <b>' + pct.toFixed(pct < 1 ? 2 : 1) + '%</b>' +
         (prev ? ' · ' + md(z.날) + ' 하루에 <b>+' + num(z.단지 - prev.단지) + '</b>곳' : ' · ' + md(z.날) + ' 첫 공개') + '</p>' +
-        '<table class="apt-grow-t"><caption>날짜별 열린 단지 수(도면 인식 점수 85점 넘고 안전 점검을 통과한 평면만 엽니다. 원본 평면도에 창이 없는 방이 있으면 「자동 변환본 · 검수 전」으로 표시)</caption><tbody>' + last.map(function (x) {
+        '<table class="apt-grow-t"><caption>날짜별 열린 단지 수(도면 인식 점수 85점 넘고 안전 점검을 통과한 평면만 엽니다. 확인이 더 필요한 평면은 「자동 변환본 · 검수 전」으로 표시)</caption><tbody>' + last.map(function (x) {
           return '<tr><th>' + md(x.날) + '</th><td><span style="width:' + Math.max(2, x.단지 / mx * 100).toFixed(1) + '%"></span></td><td class="num">' + num(x.단지) + '곳</td></tr>'; }).join('') + '</tbody></table>';
     }).catch(function () {});
   }
   fetch('data/apt/index.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (j) {
-    IDX = j; legend(); drawMap(); fetch('data/catalog/numbers.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (n) { LIVE = n; legend(); }).catch(function () {}); grow(j.합계[0] + j.합계[1] + j.합계[2]);
+    IDX = j; legend(); drawMap(); fetch('data/catalog/numbers.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (n) { LIVE = n; legend(); grow(n.단지_원천); }).catch(function () { grow(j.합계[0] + j.합계[1] + j.합계[2]); });
     if (window.JJ_KAKAO_KEY) kakaoReady(function () { kmap(); });
     var m = /[?&]r=(\d+)/.exec(location.search); if (m && region(m[1])) pick(m[1]);
   }).catch(function () { $('aptSideSub').textContent = '지도 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; });
