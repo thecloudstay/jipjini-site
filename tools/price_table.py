@@ -76,7 +76,7 @@ def state(table):
     return table(['상품', '상태', '이용료'], [
         ('<b>건당 이용</b>', op, f'월 {w1(BASE)}부터'), ('<b>범위 구독</b>', op, f'연 {won(WHOLE[0][1])}부터'), ('<b>구입형, 혼합형</b>', half, f'{won(WHOLE[0][1] * BUY)}부터'),
         ('<b>스케치업 배치 시안</b>', on, f'월 {w1(SKP[0][1])}부터'), ('<b>스케치업 원본 치수 반영</b>', off, '열 때 안내'),
-        ('<b>화면 끼워 넣기</b>', off, '연동 방식은 협의'), ('<b>기본형·확장형 구분</b>', off, '열 때 안내')], 'num price3 state', (2,))
+        ('<b>화면 끼워 넣기</b>', off, '연동 방식은 협의'), ('<b>기본형·확장형 구분</b>', f'<b class="on">구분 표시 제공</b><span class="cm">, </span><br><span class="off">확장형 도면 {W.SOON}</span>', '문의 때 안내')], 'num price3 state', (2,))
 
 
 def goods_state(table):
@@ -89,7 +89,7 @@ def goods_state(table):
         ('<b>캐드 도면</b>', f'<b class="on">{CAD_N}개 {W.NOW}</b><span class="cm">, </span><br>그 밖은 {hi(3)}', f'1개 {won(CAD_ONE / 10000)}'), ('<b>조명 배치 계산</b>', f'<span class="off">{W.SOON}</span>', f'1개 {won(LIGHT_ONE / 10000)}, 열 때 적용')], 'num price3 state', (2,))
 
 
-CAD_N = json.load(open(os.path.join(ROOT, 'data', 'catalog', 'numbers.json'), encoding='utf-8'))['캐드_평형']     # 바로 드릴 수 있는 캐드 도면 수
+NUM = json.load(open(os.path.join(ROOT, 'data', 'catalog', 'numbers.json'), encoding='utf-8')); CAD_N = NUM['캐드_평형']     # 바로 드릴 수 있는 캐드 도면 수
 
 
 def goods_blocks(table, h='h3', up=''):
@@ -120,7 +120,7 @@ def blocks(table, h='h3', public=True):
     for hi, w in STEPS: steps.append((f'{lo + 1:,}~{hi:,}건' if hi < 10 ** 9 else f'{lo + 1:,}건부터', f'건당 {w}원')); lo = hi
     steps.append((f'기본료 연간 선결제 <small>{pc(YEAR_OFF)} 할인</small>', f'연 {w1(BASE * 12 * (1 - YEAR_OFF))}'))
     return [
-        state(table) + '\n  <p class="nt">단지, 공용부 공사, 관리비, 공사비 자료의 상태와 값은 「단지·공사 자료」 표에 따로 적었습니다.</p>',
+        state(table) + '\n  <p class="nt">단지, 공용부 공사, 관리비, 공사비 자료의 상태와 값은 「단지·공사 자료」 표에 따로 적었습니다. 기본형·확장형 구분 표시는 ' + W.form_have(NUM) + '에 있습니다.</p>',
         f'<{h}>이용 방식</{h}>\n  ' + table(['구분', '내용'], rules(), 'step'),
         f'<{h}>건당 이용 <span class="soon">계약 뒤 개통</span></{h}>\n  ' + table(['한 달 건수', '이용료'], steps, 'num price2', (1,))
         + '\n  <p class="nt">수도권 보유분 전체를 연동창구로 쓰시며, 기본료는 매월 선불입니다. ' + W.ONE + ' ' + W.ONE_NOT + '</p>\n  <p class="nt">연동창구로 방별 넓이와 집 전체 물량 합계(바닥, 벽, 걸레받이, 타일 등)를 드립니다. 방별 물량은 준비 중이며, 방 경계 좌표는 범위 구독부터 드립니다.</p>',
@@ -156,7 +156,7 @@ td{{border-bottom:1px solid #DCDFD8;padding:1.75mm 2mm;vertical-align:top}}
 th:first-child,td:first-child{{padding-left:0}}th:last-child,td:last-child{{padding-right:0}}
 .r{{text-align:right;white-space:nowrap}}td b{{font-weight:600}}small{{font-size:9pt;color:#6B7067}}
 .step td:first-child{{width:25%}}.price3 th:nth-child(n+2){{width:27%}}.price2 th:nth-child(2){{width:34%}}.area th:nth-child(n+2){{width:19%}}
-.amt{{color:#1F5E2E}}.soon.on{{color:#1C1F1B;font-weight:600}}.off{{color:#6B7067}}.ex small,.area small{{margin-left:6px}}.area br,.state br{{display:none}}.pg td{{padding-top:1.5mm;padding-bottom:1.5mm}}.buy{{font-size:10pt;line-height:1.7}}.state th:nth-child(2){{width:44%}}.state th:nth-child(3){{width:22%}}.state .off{{white-space:nowrap}}.four th:nth-child(n+2){{width:12%}}.in{{display:block}}.nt{{font-size:9.3pt;line-height:1.65;color:#6B7067;margin-top:2.2mm}}
+.amt{{color:#1F5E2E}}.soon.on{{color:#1C1F1B;font-weight:600}}.off{{color:#6B7067}}.ex small,.area small{{margin-left:6px}}.area br,.state br{{display:none}}.pg td{{padding-top:1.5mm;padding-bottom:1.5mm}}.pg:first-of-type td{{padding-top:1.05mm;padding-bottom:1.05mm}}.buy{{font-size:10pt;line-height:1.7}}.state th:nth-child(2){{width:44%}}.state th:nth-child(3){{width:22%}}.state .off{{white-space:nowrap}}.four th:nth-child(n+2){{width:12%}}.in{{display:block}}.nt{{font-size:9.3pt;line-height:1.65;color:#6B7067;margin-top:2.2mm}}
 .ft{{margin-top:auto;padding-top:4mm;border-top:1px solid #DCDFD8;display:flex;justify-content:space-between;font-size:8.8pt;color:#6B7067;line-height:1.7}}
 </style></head><body>
 ''' + ''.join(f'''<section class="pg"><div class="top"><div class="brand"><span>집</span>집지니</div><div>자료 이용 가격표</div></div>

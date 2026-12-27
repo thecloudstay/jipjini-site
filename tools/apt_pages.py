@@ -12,7 +12,7 @@
       python3 tools/apt_pages.py --rebake   그림 전부 다시 굽기
 """
 import os, re, sys, json, html, datetime, math, csv
-import plan_img, unit_name as U
+import data_words as W, plan_img, unit_name as U
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://jipjini.com/"
@@ -504,6 +504,22 @@ def acb_type_html(code, name, tn, e):
             + f'</tbody></table><p class="note">{esc(vs)} 국토교통부 공개 관리비 2026년 1~9월, 전용 {e:.0f}㎡ 기준. <a href="../../acb/?c={code}">항목별로 보기</a></p></section>')
 
 
+def form(t):
+    """이 도면이 기본형인지 확장형인지 (tools/harness/form_label.py 가 붙인다)"""
+    return (t.get('형') or {}).get('구분') or '구분 전'
+
+
+def form_cap(t):
+    return ' · 기본형·확장형 구분 전' if form(t) == '구분 전' else f' · {form(t)}'
+
+
+def form_note(t):
+    """도면 아래 설명. 문구는 tools/data_words.py"""
+    f = form(t)
+    if f == '구분 전': return W.FORM_NONE
+    return f'이 도면은 {f}입니다. ' + ('발코니를 넓힌 확장형 평면이 따로 있는 주택형입니다. ' if f == '기본형' else '발코니를 넓히지 않은 기본형 평면이 따로 있는 주택형입니다. ') + W.FORM_SCOPE
+
+
 def type_page(code, row, d, t, pr, nq, siblings, cases=()):
     name, loc, dong, year, hh = d['단지'], row[2], row[3], row[4], row[5]
     tn = str(t['이름']); e = float(t.get('전용') or 0); sm = (t.get('plan') or {}).get('sum') or {}
@@ -571,7 +587,7 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
 <p class="ans">{esc(ans)}</p>
 <div class="types">{sib}</div>
 <section class="hero">
-  <figure class="plan">{plan_pic(code, name, t, False)}<figcaption>집지니가 다시 그린 {esc(name)} {esc(U.paren(t))} 도면{pending(t)} · {plan_rooms(t)}</figcaption></figure>
+  <figure class="plan">{plan_pic(code, name, t, False)}<figcaption>집지니가 다시 그린 {esc(name)} {esc(U.paren(t))} 도면{form_cap(t)}{pending(t)} · {plan_rooms(t)}<br><small>{form_note(t)}</small></figcaption></figure>
   <div class="cost">
     <p class="k">올수리 기본 예상 공사비 <small>샷시·필름·베란다 제외 · 부가세 10% 별도</small></p>
     <p class="big">{man(base[1])}</p>
@@ -730,7 +746,7 @@ def apt_page(code, row, d, pr, nq):
     kw = ", ".join([f"{name} 인테리어", f"{name} 인테리어 비용", f"{name} 올수리", f"{name} 리모델링", f"{name} 셀인", f"{name} 셀인대행", f"{name} 반셀인", f"{name} 반셀프 인테리어", f"{name} 누수", f"{name} 경매", f"{name} 도면", f"{name} 평면도"] + [f"{name} {t['이름']} 인테리어" for t in ts[:6]] + [f"{name} {a}㎡" for a in dict.fromkeys(int(float(t.get("전용") or 0)) for t in ts[:6]) if a] + [f"{name} {p}평" for p in dict.fromkeys(U.py(t) for t in ts[:6]) if p] + ["셀인", "셀인대행", "반셀인", "반셀프 인테리어", "셀프 인테리어", "직영 인테리어", "올수리 비용"])
     ans = f"{name}({loc} {dong}{yh(year, hh, ', ', 3)})은 집지니 도면이 있는 평형 {len(ts)}개의 올수리 기본 예상 공사비가 {rng}입니다(샷시·필름·베란다 제외, 부가세 별도). 셀인대행(반셀프 인테리어)으로 직접 거래하면 업체 턴키보다 약 30% 적게 듭니다."
     ld = [crumb([("집지니", SITE), ("아파트별 공사비", SITE + "apt/"), (name, url)]), {**complex_ld(name, loc, dong, hh, url), "accommodationFloorPlan": [floor_plan(name, t, sm) for t, _b, _f, sm in items]}]
-    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a>{f"<small>공급 약 {U.py(t)}평</small>" if U.py(t) else ""}</td><td class=n>{U.area(t)}㎡</td><td class=n>{rooms_txt(code, t, sm, "cell")}</td><td class=n><b>{man(b[1])}</b></td><td class=n>{man(f[1])}</td></tr>' for t, b, f, sm in items)
+    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a>{f"<small>공급 약 {U.py(t)}평</small>" if U.py(t) else ""}<small>{form(t) if form(t) != "구분 전" else "형 구분 전"}</small></td><td class=n>{U.area(t)}㎡</td><td class=n>{rooms_txt(code, t, sm, "cell")}</td><td class=n><b>{man(b[1])}</b></td><td class=n>{man(f[1])}</td></tr>' for t, b, f, sm in items)
     # 2026-11-22 대표 승인(방안 가): 구글이 단지별 경매·누수 쪽을 닮은꼴로 보고 색인을 거절 → 그 숫자를 대문 한 쪽에 합쳐 대문을 두껍게 하고,
     #   따로 있던 auction.html·leak.html 은 대문을 대표 주소(canonical)로 가리킨다.
     arows = [(t, {g: auction_calc(t, pr, year, g) for g in ('rent', 'basic', 'full')}) for t in ts]
@@ -745,7 +761,7 @@ def apt_page(code, row, d, pr, nq):
         ltr += (f'<tr><td><b>{esc(t["이름"])}</b>{U.small(t)}</td><td class=n>{man(mn[2]["tot"])}<small>{esc(mn[0])} · 약 {mn[2]["days"]}일</small></td>'
                 f'<td class=n>{man(mx[2]["tot"])}<small>{esc(mx[0])} · 약 {mx[2]["days"]}일</small></td><td class=n><a href="../../leak/?apt={code}&amp;t={esc(str(t["이름"]))}">산정서</a></td></tr>')
     # 2026-11-27 대문을 이 단지에만 있는 내용으로: 평형별 집지니 도면(방 이름·면적) + 공종 × 평형 금액 표
-    figs = "".join(f'<figure class="plan"><a href="{slug(t["이름"])}.html">{plan_pic(code, name, t, True)}</a><figcaption><b>{esc(t["이름"])}</b> · {U.sub(t)}{pending(t)} · {rooms_txt(code, t, sm, "line")} · '
+    figs = "".join(f'<figure class="plan"><a href="{slug(t["이름"])}.html">{plan_pic(code, name, t, True)}</a><figcaption><b>{esc(t["이름"])}</b> · {U.sub(t)}{form_cap(t)}{pending(t)} · {rooms_txt(code, t, sm, "line")} · '
                    + rooms_fold(t)
                    + '</figcaption></figure>' for t, b, f, sm in items[:6])
     cols = items[:5]
@@ -763,7 +779,7 @@ def apt_page(code, row, d, pr, nq):
 <p class="ans">{esc(ans)}</p>
 <section>
   <table class="tb"><thead><tr><th>평형</th><th class=n>전용</th><th class=n>방 / 욕실</th><th class=n>올수리 기본</th><th class=n>샷시 포함</th></tr></thead><tbody>{tr}</tbody></table>
-  <p class="note">올수리 기본은 샷시·필름·베란다를 뺀 금액, 부가세 10% 별도. 평형을 누르면 도면과 공종별 금액, 셀인(셀프 인테리어)·반셀인(반셀프)·직영 인테리어로 할 때의 비용이 나옵니다.</p>
+  <p class="note">올수리 기본은 샷시·필름·베란다를 뺀 금액, 부가세 10% 별도. 기본형·확장형은 집지니 도면이 어느 쪽인지 적은 것이며, 실제 세대가 확장했는지는 이 표시로 알 수 없습니다. 평형을 누르면 도면과 공종별 금액, 셀인(셀프 인테리어)·반셀인(반셀프)·직영 인테리어로 할 때의 비용이 나옵니다.</p>
   <div class="cta"><a class="go" href="../../req/?apt={code}">우리 집 견적서 받기<small>무료 · 24시간 안에</small></a><a href="../../?apt={code}#f1">첫 화면 계산기에서 공사 빼 보기</a></div>
 </section>
 <section id="plans"><h2>{esc(name)} 평형별 집지니 도면</h2><div class="plans">{figs}</div><!--DATALINK--><p class="note">업무에 쓰실 방별 넓이와 물량표, 스케치업 파일은 <a href="../../data.html" style="text-decoration:underline">집지니 데이터</a>에서 드립니다.</p><!--/DATALINK--></section>

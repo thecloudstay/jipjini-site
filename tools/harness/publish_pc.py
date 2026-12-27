@@ -13,7 +13,7 @@ r"""대표 컴퓨터 일괄 변환 결과를 누리집에 올린다 (2026-11-13 
    결과: data/plans/<단지코드>.json · index.json · opened.json(날마다 열린 수)"""
 import collections, csv, json, os, subprocess, sys, time
 import cv2, numpy as np
-import grade_rules, plan_form, room_apply, scale_ledger
+import form_label, grade_rules, plan_form, room_apply, scale_ledger
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 PL = os.path.join(ROOT, 'data', 'plans')
@@ -190,6 +190,7 @@ def main(cdir, listf):
     json.dump(codes, open(os.path.join(PL, 'index.json'), 'w', encoding='utf-8'))
     low = grade_rules.sweep(PL)      # 새 판으로 바꿔 끼우며 등급이 사라져도 규칙에 걸리면 다시 「검수 전」
     if low: print('방 구성이 덜 나뉘어 「검수 전」으로 둔 평형', len(low), low[:20])
+    print('기본형·확장형 표시', *form_label.sweep(PL, {k: a.get('크기') for k, a in A.items()}))      # 새 판으로 바꿔 끼워도 표시가 남게 늘 다시 적용
     nt = sum(len(json.load(open(os.path.join(PL, c + '.json'), encoding='utf-8'))['평형']) for c in codes)
     lf = os.path.join(PL, 'opened.json'); log = json.load(open(lf, encoding='utf-8')) if os.path.exists(lf) else []
     day = time.strftime('%Y-%m-%d'); log = [x for x in log if x['날'] != day] + [{'날': day, '단지': len(codes), '평형': nt}]
