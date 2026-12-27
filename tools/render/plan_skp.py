@@ -250,10 +250,10 @@ def build(P, out, full=True):
         for f in FX:      # 가구와 기구를 비켜섬
             o, X, Y = f['원점'], f['X'], f['Y']; z_ = lambda a, b: (o[0]+X[0]*a+Y[0]*b, o[1]+X[1]*a+Y[1]*b); q2 = q.difference(Polygon([z_(0, 0), z_(f['W'], 0), z_(f['W'], -f['D']), z_(0, -f['D'])]).buffer(200)); q = q2 if polys(q2) else q
         q = max(polys(q), key=lambda z: z.area) if polys(q) else p; c = q.representative_point() if not q.contains(q.centroid) else q.centroid; V = [v for v in q.exterior.coords]; vis = [v for v in V if q.buffer(30).contains(LineString([v, (c.x, c.y)]))] or V; e = max(vis, key=lambda v: math.dist(v, (c.x, c.y))); far = max(V, key=lambda v: math.dist(v, e)+(0 if q.buffer(30).contains(LineString([v, e])) else -5000)); m.add_scene(r['이름'], s3(e[0], e[1], 1500), s3(far[0], far[1], 900), fov=62, hidden_layers=[L[OUT]])
-    title = f"{P['단지']} {P['평형']}"+('' if full else ' 빈집')+(' '+NAME[P['판정']['판매 등급']] if P['판정'].get('판매 등급') else ''); m.set_model_attributes({'만든 곳': '집지니', '단지': P['단지'], '평형': P['평형'], '전용_㎡': P['전용'] or '모름', '크기 근거': str(P['축척']['쓴근거']), '구분': NAME.get(P['판정'].get('판매 등급', ''), ''), '준공': str(P.get('준공') or '모름'), '먼저 읽어 주세요': '\n'.join(notice(P)), }, '집지니'); m.set_model_attributes({'Name': title, 'Description': '집지니 · '+NAME.get(P['판정'].get('판매 등급', ''), '')+'. 실측 전 검토용. 문 폭·벽 두께·높이·기구 크기는 표준값', 'Tags': '', 'IsDynamic': False, 'IsLive': False}, 'ModelProperties'); m.save(out)
+    title = f"{P['단지']} {P['평형']}"+('' if full else ' 빈집')+(' '+P['판정']['판매 등급'] if P['판정'].get('판매 등급') else ''); m.set_model_attributes({'만든 곳': '집지니', '단지': P['단지'], '평형': P['평형'], '전용_㎡': P['전용'] or '모름', '크기 근거': str(P['축척']['쓴근거']), '구분': P['판정'].get('판매 등급', ''), '준공': str(P.get('준공') or '모름'), '먼저 읽어 주세요': '\n'.join(notice(P)), }, '집지니'); m.set_model_attributes({'Name': title, 'Description': '집지니 · '+P['판정'].get('판매 등급', '')+'. 실측 전 검토용. 문 폭·벽 두께·높이·기구 크기는 표준값', 'Tags': '', 'IsDynamic': False, 'IsLive': False}, 'ModelProperties'); m.save(out)
     return {'놓음': placed, '정의': kit.bb, '개구부': O, '기구': FX, '벽': base, '방': rooms}
 def skpm(X, Y): return (X[0], Y[0], 0, X[1], Y[1], 0, 0, 0, 1)      # 가로축, 두께축, 높이축
-from plan_note import notice, table, plain, NAME
+from plan_note import notice, table, plain
 # ── 검사: 저장한 파일을 다시 읽어 대조
 def load(f):
     import openskp; M = openskp.SkpFile.open(f).parse(); top = [(i.name or M.definitions[i.ref_idx].name, i.layer, i) for i in M.root.instances]; return M, top
@@ -296,7 +296,7 @@ def main(a):
     R['평면검사'] = q; J = P['판정']
     if R['스친 자리']: J.setdefault('참고', []).append('가구가 벽에 20밀리 안으로 스침: '+', '.join(R['스친 자리']))
     if R['확인할 자리']: J['주의'].append('가구가 벽이나 문과 겹침: '+', '.join(R['확인할 자리'])); J['결과'] = '주의' if J['결과'] == '통과' else J['결과']; J['구조 등급'], J['납품 구조'] = ('주의', '구조 주의') if J['구조 등급'] == '통과' else (J['구조 등급'], J['납품 구조'])
-    if R['판정'] != '통과': J['탈락'].append('만든 파일이 자료와 다름'); J['결과'] = J['구조 등급'] = '탈락'; J['납품 구조'] = '자동 변환 대상 아님'; J['판매 등급'] = '팔지 않음'
+    if R['판정'] != '통과': J['탈락'].append('만든 파일이 자료와 다름'); J['결과'] = J['구조 등급'] = '탈락'; J['납품 구조'] = '자동 변환 대상 아님'; J['판매 등급'] = '제공 불가'
     R = {'원본대조_판정': J, '파일_자기대조': R.pop('판정'), **R, '벽두께': P['벽두께']}; R['칸'] = [[z['갈래'], z['용도'], z['넓이']] for z in P['칸']]; R['미확인'] = P['미확인']; R['없음'] = P['없음']; R['걸린초'] = {'읽기': P.get('걸린초'), '스케치업': round(time.time()-t, 2)}
     json.dump(R, open(os.path.splitext(out)[0]+'_검사.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     import csv
