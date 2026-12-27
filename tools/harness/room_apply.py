@@ -9,7 +9,7 @@ import json, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 KINDS = json.load(open(os.path.join(HERE, 'room_kinds.json'), encoding='utf-8'))['종류']
 OUTSIDE = json.load(open(os.path.join(HERE, 'pending_outside.json'), encoding='utf-8'))
-LOW, HIGH = 0.72, 1.05      # 새 셈법(대피공간·실외기실·세대 밖·발코니·피트를 뺀 합)의 문턱
+LOW, HIGH = 0.74, 1.08      # 새 셈법(대피공간·실외기실·세대 밖·발코니·피트를 뺀 합)의 문턱
 
 
 def why(code, name, area, old, new):
