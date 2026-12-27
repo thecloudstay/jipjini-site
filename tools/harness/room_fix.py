@@ -257,6 +257,14 @@ def fix_(im, d, T=None, keep=None):
     while todo:
         for k in link.get(todo.pop(), ()):
             if k in info and k not in outreg and info[k]['a'] >= 1.5 and not info[k]['w'] and not info[k]['x']: outreg.add(k); todo.append(k)
+    core = np.zeros((H, W), bool)
+    for q in s.X:
+        w_, h_ = (q[2] - q[0]) * mm, (q[3] - q[1]) * mm
+        if 1100 <= min(w_, h_) and max(w_, h_) <= 3200 and .6 <= w_ / h_ <= 1.7: core[q[1]:q[3], q[0]:q[2]] = True
+    for q in s.S: core[q[1]:q[3], q[0]:q[2]] = True
+    for j in entry:
+        q = info[j]
+        if j not in outreg and not q['w'] and not q['x'] and q['a'] >= 2 and core.any() and (dil(q['m'], 2 * int(700 / mm) + 1) & core).sum() > .15 * px: outreg.add(j)
     for j in entry:      # 현관문 바깥의 이름 없는 큰 흰·회색 칸(문이 둘 이상이거나 7㎡ 이상)
         q = info[j]
         if j not in outreg and not q['w'] and not q['x'] and (q['a'] >= 7 or (q['a'] >= 4 and ndoor[j] >= 2)): outreg.add(j)
@@ -308,6 +316,7 @@ def fix_(im, d, T=None, keep=None):
         if main_c == CHECK or (k == '현관' and c[CHECK] > .25): return '현관', name[i] if k == '현관' else '현관'
         if main_c == NEU:
             if float((M[i] & xm).sum()) / max(1, M[i].sum()) > .5 and not ks: return '피트', name[i] if k == '피트' else '피트'
+            if k == '방' and '방' in ks: return k, name[i]
             for kk in ('드레스룸', '수납', '대피공간', '실외기실', '다용도실', '알파룸', '발코니', '욕실', '현관'):
                 if kk in ks: return kk, nm(kk)
             for w_ in ('대피공간', '팬트리', '창고', '보일러실', '세탁실', '알파룸'):
@@ -317,6 +326,21 @@ def fix_(im, d, T=None, keep=None):
                 if k == '드레스룸' or k == '욕실': return k, name[i]
                 return neutral(i)
         return k, name[i]
+    def cross(m):
+        """두 빗금이 엇갈린 칸(피트)"""
+        ys, xs = np.where(m)
+        if not len(ys): return False
+        L = .45 * np.hypot(np.ptp(xs), np.ptp(ys)); g = set()
+        for x1, y1, x2, y2 in s.D:
+            if np.hypot(x2 - x1, y2 - y1) < L: continue
+            X = np.linspace(x1, x2, 15).astype(int).clip(0, W - 1); Y = np.linspace(y1, y2, 15).astype(int).clip(0, H - 1)
+            if m[Y, X].mean() > .75: g.add((x2 - x1) * (y2 - y1) > 0)
+        return len(g) == 2
+    def open_to(m):
+        """원본의 굵은 벽을 넘지 않고 0.6m 안에서 맞닿는 바닥 무늬(문 줄을 못 읽은 칸)"""
+        q = m.astype(np.uint8); fr = ~s.thick
+        for t in range(int(600 / mm)): q = cv2.dilate(q, K3[t % 2]) & fr
+        b = np.bincount(s.R[(q > 0) & ~m], minlength=7); return {c for c in (WOOD, BED, CREAM, BLUE, CHECK) if b[c] > .04 * px}
     def slash(m):
         """칸을 가로지르는 긴 빗금(피트 표시)이 있나"""
         ys, xs = np.where(m)
@@ -339,10 +363,15 @@ def fix_(im, d, T=None, keep=None):
             if 0 <= mx < W and 0 <= my < H and (ring | m)[my, mx]:
                 r = int(max(9, 330 / mm)); near |= {-int(z) for z in np.unique(s.R[max(0, my - r):my + r, max(0, mx - r):mx + r]) if z}      # 미닫이·창 너머
         shelf = w > .2 and g > .1; a = A[i]
+        if a < 5 and cross(m): return '피트', name[i] if kind[i] == '피트' else '피트'
         ab = {abs(z) for z in near} - {NEU, 0}
+        guess = not ab and kind[i] != '피트' and not slash(m)
+        if guess: ab = open_to(m)
         if CREAM in ab and not ab & {WOOD, BED}: return ('대피공간', '대피공간(추정)') if a <= 4.5 else ('기타', name[i])
         if CREAM in ab and not shelf and not WOOD in ab and a <= 4.5: return '대피공간', '대피공간(추정)'
         if CHECK in ab and not ab & {WOOD, BED}: return '수납', '현관 수납(추정)'
+        if guess and src.get(i) == '방' and a < 2.5: return '수납', '붙박이 수납(추정)'      # 방에서 떼어 낸, 문 줄 없는 작은 회색 칸 = 붙박이장
+        if BED in ab and BLUE in ab: return '드레스룸', '드레스룸(추정)'
         if BED in ab and (shelf or not WOOD in ab): return '드레스룸', '드레스룸(추정)' 
         if WOOD in ab: return ('수납', '수납(추정)') if shelf else ('다용도실', '다용도실(추정)')
         if ab == {BLUE}: return '드레스룸', '드레스룸(추정)'
@@ -386,7 +415,7 @@ def fix_(im, d, T=None, keep=None):
                       or (c == NEU and kind[i] not in (OUTSIDE, '피트') and ((z & (s.cell != main[i])).sum() > .7 * za or (za > px and c not in dom and kind[i] in ('거실', '주방', '복도', '방') and frac(z, [wc.GRAY]) > .6))) or (c != NEU and (z & (s.cell != main[i])).sum() > .7 * za and kind[i] not in ('거실', '주방', '발코니'))
                 if kind[i] == OUTSIDE: bad = c != NEU
                 if bad and c != NEU and (z & (s.cell == main[i])).sum() > .3 * za:      # 같은 벽 칸 안이면 무늬가 뚜렷하고(씨 30%↑) 폭이 있어야 한다(그늘·모서리 색 번짐을 거른다)
-                    bad = float((s.F[z] == c).mean()) > (.04 if c == BLUE else .3) and width(z) * mm > (1000 if kind[i] == '발코니' else 500)
+                    bad = (float((s.F[z] == c).mean()) > (.04 if c == BLUE else .3) or (c == CREAM and frac(z, [wc.CREAM]) > .5)) and width(z) * mm > (1000 if kind[i] == '발코니' else 500)
                 if bad: own[z] = -1; bit |= z; was[z] = i
     if outm.any(): own[outm & (own >= 0) & ~np.isin(own, [i for i in M if kind[i] == OUTSIDE])] = -1
     # ── 4. 임자 없는 바닥 주인 찾기
@@ -419,6 +448,9 @@ def fix_(im, d, T=None, keep=None):
                 if i is not None and a < 1.0 or a < .8: 
                     if i is not None: own[z] = i
                     continue
+                if not ks and a < 2.5 and (z & bit).any() and '현관' in {old.get(int(q), ('',))[0] for q in np.unique(was[z & bit])}:
+                    e = nearest(z, ('현관',), c)
+                    if e is not None: own[z] = e; continue
                 kk = next(((n_, k) for n_, k in W_ if k in ('드레스룸', '수납', '대피공간', '실외기실', '다용도실', '발코니', '알파룸', '현관', '욕실')), None)
                 if kk: add(z, kk[1], kk[0])
                 elif a >= 1 and (z & bit).sum() > .7 * za: i = add(z, '기타', '기타'); w0 = int(np.bincount(was[z & bit]).argmax()); src[i] = kind[w0]; kind[i], name[i] = neutral(i)
@@ -426,7 +458,8 @@ def fix_(im, d, T=None, keep=None):
             if DBG: print('빈 바닥', c, round(a, 2), [int(q) for q in cv2.boundingRect(z.astype(np.uint8))], W_, round(width(z) * mm))
             kinds = {WOOD: ('거실', '주방', '복도'), BED: ('방', '드레스룸', '알파룸'), CREAM: ('발코니', '다용도실', '대피공간', '실외기실'), BLUE: ('욕실',), CHECK: ('현관',)}[c]
             i = nearest(z, kinds, c)
-            if i is None: i = nearest(z, kinds, c, 260)
+            if c == CREAM and i is not None and kind[i] != '발코니' and a >= .8: i = nearest(z, ('발코니',), c)      # 발코니 바닥을 옆 대피공간에 붙이지 않는다
+            elif i is None: i = nearest(z, ('발코니',) if c == CREAM and a >= .8 else kinds, c, 260)
             if c == WOOD:
                 has = {kind[j] for j in alive if alive[j] > .5 * px}
                 if '거실' in ks and '거실' not in has and a > 4: add(z, '거실', '거실'); alive[len(rooms) - 1] = za; continue
