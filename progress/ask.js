@@ -167,6 +167,9 @@
     body.k = k; if (Q) body.q = Q; if (RO) body.pv = 1;
     return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
   }
+  // 2026-12-28 직원 미리보기: 승인 전 견적은 서버가 직원임을 확인해야 준다 — 콘솔 로그인(이 기기) 또는 미리보기 주소의 열쇠(pvk). 로그인이 끝났으면 고객 화면 그대로
+  function staffHead() { return CAN_STAFF ? staffTok().then(function (x) { return { apikey: x.a, Authorization: 'Bearer ' + x.t }; }).catch(function () { return {}; }) : Promise.resolve({}); }
+  window.JJStaffHead = staffHead;
   function staffAuth() { try { var c = JSON.parse(localStorage.getItem('jjf_conf') || 'null'); if (!c || !c.url || !c.anon) return null; var key = 'sb-' + c.url.replace(/^https:\/\//, '').split('.')[0] + '-auth-token', s = JSON.parse(localStorage.getItem(key) || 'null'); return s && s.refresh_token ? { c: c, key: key, s: s } : null; } catch (_e) { return null; } }
   var CAN_STAFF = STAFF && !!staffAuth();
   // 2026-12-14 대표 「왜이래」: 콘솔에 로그인한 휴대폰으로 열면 고객 단추가 통째로 코디 답 칸으로 바뀌던 것 → 기본은 항상 고객 화면.
@@ -258,13 +261,13 @@
   }
   // 맨 위 큰 숫자 = 견적서와 같은 기준: 합계(부가세 별도) = 시공 + 코디 운영비 + 현장관리비. 「바뀌기 전 → 지금」(요청 반영 + 코디가 바꾼 금액)
   function headHtml() {
-    if (D && D.견적준비중) return '<div class="jpt-hd"><span>견적 준비 중</span></div><p class="jpt-e">코디가 금액과 수량을 확인하고 있습니다. 확인이 끝나면 이 자리에 견적이 보입니다.</p>';   // 2026-12-28 보여 줄 견적이 없으면 0원 대신
+    if (D && D.견적준비중) return '<div class="jpt-hd"><span>견적 준비 중</span></div><p class="jpt-e">코디가 금액과 수량을 확인하고 있습니다. 확인이 끝나면 이 자리에 견적이 보입니다.</p>' + (RO && !DEMO && !D.직원확인 ? '<p class="jpt-e">직원이시면 이 기기에서 콘솔에 로그인한 뒤 다시 열어 주세요. 보내기 전 견적은 로그인한 기기에서만 보입니다.</p>' : '');   // 2026-12-28 보여 줄 견적이 없으면 0원 대신
     var Q = (D && D.견적) || null, M = (Q && Q.금액) || null, V = (D && D.변경) || { 줄: [], 합계: 0, 셈: {} }, n = (V.셈 || {}), L = (V.줄 || []).filter(function (x) { return x.결과 !== '코디 변경'; });
     var build = ((D && D.공종) || []).reduce(function (a, t) { return a + (Number(t.금액) || 0); }, 0), tot = M && M.합계 ? M.합계 : build, dv = Math.round(V.합계 || 0);
     var parts = [['반영', n.반영 || 0, 'jpt-s1'], ['고객 뜻 따름', n.따름 || 0, 'jpt-s2'], ['답변 드림', n.답만 || 0, 'jpt-s3'], ['확인 중', n.확인중 || 0, 'jpt-s4']];
     var label = '요청 ' + L.length + '건 중 ' + parts.filter(function (p) { return p[1]; }).map(function (p) { return p[0] + ' ' + p[1] + '건'; }).join(', ');
-    return (Q ? '<div class="jpt-hd"><span>견적 ' + esc(Q.번호) + '</span>' + (Q.수정 ? '<b>' + esc(Q.수정) + ' 수정</b>' : '') + '</div>' : '') +
-      '<div class="jpt-k"><div><span class="jpt-lb">' + (M && M.합계 ? '합계 (부가세 별도)' : '공정 금액 합계') + '</span>' + (dv ? '<div class="jpt-was">바뀌기 전 <s>' + won(tot - dv) + '</s></div>' : '') + '<b class="jpt-big">' + won(tot) + '</b>' +
+    return (Q ? '<div class="jpt-hd"><span>견적 ' + esc(Q.번호) + '</span>' + (D.승인전 ? '<b>보내기 전 견적 · 고객에게는 「견적 준비 중」으로 보입니다</b>' : Q.수정 ? '<b>' + esc(Q.수정) + ' 수정</b>' : '') + '</div>' : '') +
+      '<div class="jpt-k"><div><span class="jpt-lb">' + (M && M.합계 ? (M.쿠폰 ? '쿠폰 전 합계 (부가세 별도)' : '합계 (부가세 별도)') : '공정 금액 합계') + '</span>' + (dv ? '<div class="jpt-was">바뀌기 전 <s>' + won(tot - dv) + '</s></div>' : '') + '<b class="jpt-big">' + won(tot) + '</b>' +
       '<div class="jpt-sub"><span>시공 금액</span><b>' + won(M && M.시공 ? M.시공 : build) + '</b></div>' + (M && (M.코디 || M.현장) ? '<div class="jpt-sub"><span>코디 운영비 · 현장관리비</span><b>' + won((M.코디 || 0) + (M.현장 || 0)) + '</b></div>' : '') +
       '<div class="jpt-dl"><span>바뀐 금액' + (n.코디 ? ' (코디 변경 ' + n.코디 + '건 포함)' : '') + '</span><b class="' + (dv < 0 ? '' : 'z') + '">' + signed(dv) + '</b></div></div>' +
       '<div><span class="jpt-lb">남기신 요청 ' + L.length + '건</span>' + (L.length ?
@@ -450,7 +453,7 @@
   function load(force) {
     if (DEMO) { D = demo(); goto(); draw(); return Promise.resolve(); }
     if (!/^[A-Za-z0-9_-]{12,64}$/.test(k)) return Promise.resolve();
-    return post({ op: 'get' }).then(function (j) { if (j && j.ok) { D = j; goto(); if (force || !typing()) draw(); } else if (!D) views.forEach(function (v) { if (v.body) v.body.innerHTML = '<p class="ak-lead">' + esc((j && j.err) || '지금 불러올 수 없습니다. 잠시 뒤 다시 열어 주세요.') + '</p>'; }); })
+    return (RO ? staffHead().then(function (H) { return fetch(FN, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, H), body: JSON.stringify({ op: 'get', k: k, q: Q || undefined, pv: 1, pvk: qs.get('pvk') || '' }) }).then(function (r) { return r.json(); }); }) : post({ op: 'get' })).then(function (j) { if (j && j.ok) { D = j; goto(); if (force || !typing()) draw(); } else if (!D) views.forEach(function (v) { if (v.body) v.body.innerHTML = '<p class="ak-lead">' + esc((j && j.err) || '지금 불러올 수 없습니다. 잠시 뒤 다시 열어 주세요.') + '</p>'; }); })
       .catch(function () { if (!D) views.forEach(function (v) { if (v.body) v.body.innerHTML = '<p class="ak-lead">인터넷 연결이 느리거나 끊겼습니다. 잠시 뒤 다시 열어 주세요.</p>'; }); });
   }
   function goto() { if (jumped || !GO_T || !D) return; jumped = true; ((D && D.공종) || []).forEach(function (T) { st(T.이름).open = false; }); var s = st(GO_T); s.open = true; LAST_T = GO_T; if (GO_LN) s.sel[GO_LN] = true; setTimeout(function () { var el = document.querySelector('.ak [data-t="' + CSS.escape(GO_T) + '"]'); if (el) el.scrollIntoView({ behavior: SMOOTH, block: 'start' }); }, 500); }

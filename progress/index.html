@@ -1071,12 +1071,13 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     var V = LASTP && LASTP.미리보기; if (!V) { alertBox('보내 드린 견적이 있어야 미리보기가 됩니다.'); return; }
     var h = '';
     if (kind === 'contract') {
-      var all = V.공사비 + V.코디비 + (V.PM || V.PM선택 || 0), dur = V.총일수 > 0 ? '약 ' + Math.max(1, Math.round(V.총일수 / 5)) + '주 (작업일 ' + V.총일수 + '일)' : '정밀 견적 때 안내';
+      var all = V.공사비 + V.코디비 + (V.PM || V.PM선택 || 0) - (V.쿠폰 || 0), dur = V.총일수 > 0 ? '약 ' + Math.max(1, Math.round(V.총일수 / 5)) + '주 (작업일 ' + V.총일수 + '일)' : '정밀 견적 때 안내';
       h = '<h3>계약서 미리보기 <small>보내 드린 견적 기준 · 계약 때 확정</small></h3>' +
         '<table class="pay"><tr><td><b>공사 범위</b><small>견적서 ' + esc(V.견적서ID) + ' 공종</small></td><td class="r"></td></tr>' + V.공종.map(function (x) { return '<tr><td>' + esc(x.공종) + '</td><td class="r">' + won(x.금액) + '</td></tr>'; }).join('') +
         '<tr><td><b>시공 금액 (자재+인건비)</b></td><td class="r"><b>' + won(V.공사비) + '</b></td></tr><tr><td>집지니 코디 운영비</td><td class="r">' + won(V.코디비) + '</td></tr>' +
         /* 2026-12-17 대표 「관리비 선택 칸 3,360,000 · 견적 3,370,000」: 현장관리비는 견적서에 적힌 값(V.PM, portal.gs ptPreview_)을 그대로. 12-13 결정대로 현장관리는 포함 한 줄 */
         '<tr><td>현장관리(PM 파견)<small>공정 관리·자재 입고 확인·대금 대신 지급</small></td><td class="r">' + won(V.PM || V.PM선택) + '</td></tr>' +
+        (V.쿠폰 ? '<tr><td>크리스마스 쿠폰</td><td class="r">−' + won(V.쿠폰) + '</td></tr>' : '') +
         '<tr><td><b>합계</b></td><td class="r"><b>' + won(all) + '</b></td></tr></table><p class="vat">부가세 10% 별도 · 실측 후 정밀 견적으로 금액이 바뀔 수 있습니다.</p>' +
         '<p style="font-size:14px;margin-top:12px"><b>공사 기간</b> · ' + (V.착공희망 ? md(V.착공희망) + ' 착공 희망 · ' : '') + '예상 ' + dur + (V.기간근거 ? ' · ' + esc(V.기간근거) : '') + '</p>' +
         '<dl style="margin-top:10px">' + V.조항.map(function (x) { return '<dt style="font-weight:700;font-size:14px;margin-top:8px">' + esc(x.제목) + '</dt><dd style="font-size:13px;color:var(--mute)">' + esc(x.내용) + '</dd>'; }).join('') + '</dl>' +
@@ -1156,8 +1157,8 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
   setInterval(function () { if (!document.hidden && !lb.classList.contains('on') && !document.querySelector('.pl3d.on,.plw.on')) load(); }, REFRESH_MS);
 })();
 </script>
-<script src="/progress/ask.js?v=10" defer></script>
-<script src="/progress/coupon.js?v=4" defer></script>
+<script src="/progress/ask.js?v=12" defer></script>
+<script src="/progress/coupon.js?v=5" defer></script>
 <script src="/assets/site_config.js" defer></script>
 <script src="/assets/track.js?v=2" data-page="portal" defer></script>
 </body>
