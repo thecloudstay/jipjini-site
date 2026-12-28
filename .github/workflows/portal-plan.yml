@@ -1,0 +1,26 @@
+# 2026-12-28 고객 페이지 「우리 집 도면」 단추 줄(입체로 보기·걷기·작업 도면)을 휴대폰·컴퓨터 폭에서 실제로 눌러 본다
+name: portal-plan
+on:
+  push:
+    branches: [main]
+    paths: ["progress/index.html", "assets/plan3d_model.js", "assets/watermark.js", "demo/**", "tools/test_portal_plan.js", ".github/workflows/portal-plan.yml"]
+  pull_request:
+    paths: ["progress/index.html", "assets/plan3d_model.js", "assets/watermark.js", "demo/**", "tools/test_portal_plan.js", ".github/workflows/portal-plan.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: portal-plan-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: 플레이라이트 준비
+        run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - name: 화면 시험
+        env: { NODE_PATH: /tmp/pw/node_modules }
+        run: node tools/test_portal_plan.js

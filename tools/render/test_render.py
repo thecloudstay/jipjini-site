@@ -98,6 +98,13 @@ if skp:
     f, X = plan_read.axis([(1000, 0., 50., False, 5), (3000, 50., 150., False, 5), (2000, 150., 250., False, 5)], False, 25., [0., 50., 150., 250.]); assert all(abs(b-a-N) < 25 for N, a, b, *_ in X), X
     f, X = plan_read.axis([(1500, 0., 60., False, 5), (3800, 60., 212., False, 5), (6050, 212., 454., False, 5), (9850, 0., 454., False, 20)], False, 25., [0., 60., 212., 454.]); assert abs(X[3][2]-X[3][1]-9850) < 60, X
     f, X = plan_read.axis([(2000, 0., 80., False, 5), (2000, 80., 160., False, 5), (4200, 0., 160., False, 20)], False, 25., [0., 80., 160.]); assert X[2][4] and set(X[2][4][:2]) == {4200, 4000}, X
+    # 고객 화면용 입체(.glb): 스케치업과 같은 변환을 받아 적은 것. 견본 평면(실측 값이 든 자료)과 넓이가 다른 평면 셋 — 방·문·창·기구 수, 파일 크기, 실측 천장 높이
+    import plan_glb
+    for f_ in [os.path.join(HERE, '..', '..', 'demo', 'plan-sample.json')]+[os.path.join(HERE, 'plans', n+'.json') for n in ('A44598820_55', 'A42983402_110', 'A10024815_146')]:
+        with tempfile.TemporaryDirectory() as d:
+            G_ = json.load(open(f_, encoding='utf-8')); g_ = os.path.join(d, 'a.glb'); plan_glb.make(copy.deepcopy(G_), g_, 'PL-TEST-1'); J_, N_g = plan_glb.read(g_); k_ = [n for n, *_ in N_g]
+            eq(sum(bool(x) for _, x, _ in N_g), len(G_['방']), '입체 방 수'); eq(k_.count('문')+k_.count('창'), len(G_['개구부']), '입체 문·창 수'); eq(k_.count('가구')+k_.count('기구'), len(G_['기구']), '입체 가구·기구 수'); assert os.path.getsize(g_) < 1e6; assert G_['단지'] not in json.dumps(J_, ensure_ascii=False) and 'PL-TEST-1' in J_['asset']['copyright']
+            if 'plan-sample' in f_: c_ = sorted(round(float(v[:, 1].max())*1000) for n, x, v in N_g if n == '천장'); eq((c_[0], c_[-1]), (2149, 2299), '방마다 다른 천장 높이')
     try: import openskp
     except ImportError: openskp = None
     if openskp:

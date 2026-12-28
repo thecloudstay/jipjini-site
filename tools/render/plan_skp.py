@@ -6,6 +6,7 @@ r"""평면.json(plan_read.py 결과) → 스케치업 파일. 사람 손 없이,
 필요: pip install openskp==1.11.0 shapely numpy (따로 둔 폴더에 깔았으면 환경값 JJ_SKP_LIB)
 구조: 벽체(한 덩어리, 문·창 자리만 뚫림) / 방마다 그룹(바닥·벽 마감·천장) / 막힌 칸 / 세대 밖(참고, 숨김) — 여기까지가 「빈집」.
   문·창·붙박이장·신발장·조리대·개수대·가열대·욕실 기구는 그룹이 아니라 컴포넌트로 뿌리에 하나씩 놓음 → 한 번 눌러 지우면 벽에는 깔끔한 구멍만 남음.
+실측 평면(고객 실측 도면 치수로 만든 자료): 개구부에 「아래」·「위」(바닥에서 밀리), 방에 「높이」, 기구에 「높이」·「바닥높이」, 자료에 「안내글」이 있으면 표준값 대신 그 값을 그대로 씀. 없으면 전과 똑같음(2026-12-28).
 기준점: 문·창 = 개구부 바닥의 안쪽 왼쪽 모서리(안쪽에서 벽을 볼 때), 가로 +x = 폭, +y = 벽 두께(바깥으로), +z = 높이. 가구·기구 = 바닥에 닿는 뒤쪽 왼쪽 모서리(앞에서 볼 때), 몸통은 앞으로(-y).
 태그: 물체 하나에 태그 하나만 붙는 규칙이라 겹쳐 씀 → 놓인 컴포넌트 「교체 가능_…」, 안쪽 조각 공종, 방 그룹 「세대 안」, 바깥 그룹 「세대 밖(참고)」.
 """
@@ -36,7 +37,7 @@ def openings(P):
         if g: g.append(o['두께'])
         else: T.append([o['두께'], o['두께']])
     for o in P['개구부']:
-        W = max(300, round(o['폭']/50)*50); D = int(round(sum(z := next(t for t in T if o['두께'] in t)[1:])/len(z)/10)*10); x0, y0, x1, y1 = o['자리']; n = o['안쪽']; cx, cy = (x0+x1)/2, (y0+y1)/2; d = o['두께']; lo, hi = HIGH[o['종류']]
+        m_ = '위' in o; W = round(o['폭']) if m_ else max(300, round(o['폭']/50)*50); D = int(round(o['두께'])) if m_ else int(round(sum(z := next(t for t in T if o['두께'] in t)[1:])/len(z)/10)*10); x0, y0, x1, y1 = o['자리']; n = o['안쪽']; cx, cy = (x0+x1)/2, (y0+y1)/2; d = o['두께']; lo, hi = (o['아래'], o['위']) if m_ else HIGH[o['종류']]
         # y축 = 안쪽의 반대, x축 = y×z
         Y = (-n[0], -n[1]); X = (Y[1], -Y[0]); org = (round(cx-X[0]*W/2-Y[0]*d/2), round(cy-X[1]*W/2-Y[1]*d/2)); q = lambda a, b: (org[0]+X[0]*a+Y[0]*b, org[1]+X[1]*a+Y[1]*b); R = lambda a0, b0, a1, b1: Polygon([q(a0, b0), q(a1, b0), q(a1, b1), q(a0, b1)])
         nm = f"{o['종류']}_{W}×{hi-lo}_{o['방식']}"+(f"{o['짝']}짝" if o['방식'] in ('미닫이', '접이') else '')+(f"_{o['경첩']}경첩_{o['열림']}열림" if o['방식'] == '여닫이' else '')+f'_벽{D}'
@@ -164,7 +165,7 @@ def bath_kit(kind, W, D):
             k.box('판', 1, -D+1, 1, W-1, -1, 10, '화구', '주방 가구')
             for i, x in enumerate((W*.27, W*.73)): k.prism(f'화구 {i+1}', oval(x, -D/2, min(W*.19, D*.36), min(W*.19, D*.36)), 11, 16, '스텐', '주방 가구')
     return draw
-TALL = {'붙박이장': 2200, '신발장': 2200, '수납장': 2200}
+TALL = {'붙박이장': 2200, '신발장': 2200, '수납장': 2200, '상부장': 755}
 def fixtures(P, walls):
     """기구 → 컴포넌트 이름·크기·원점. 벽과의 그림 틈(1~3화소)은 뒤쪽을 벽까지 늘려 붙임"""
     out = []; px = P['_변환']['mm']; F = {'위': (0, -1), '아래': (0, 1), '왼': (1, 0), '오른': (-1, 0)}
@@ -184,8 +185,8 @@ def fixtures(P, walls):
     for f in P['기구']:
         if f['종류'] == '샤워 칸막이':
             x0, y0, x1, y1 = f['_네모']; c_ = ((x0+x1)/2, (y0+y1)/2); k = f['뒤'] = '왼' if y1-y0 > x1-x0 else '위'; f['_네모'] = [c_[0]-15, y0, c_[0]+15, y1] if k == '왼' else [x0, c_[1]-15, x1, c_[1]+15]
-        x0, y0, x1, y1 = f['_네모']; k = f['뒤']; W, D = (x1-x0, y1-y0) if k in ('위', '아래') else (y1-y0, x1-x0); q = 1 if f.get('크기') == '표준' else 10; W, D = int(W//q*q), int(D//q*q); n = F[k]; Y = (-n[0], -n[1]); X = (Y[1], -Y[0]); back = {'위': y1, '아래': y0, '왼': x0, '오른': x1}[k]; mid = (x0+x1)/2 if k in ('위', '아래') else (y0+y1)/2
-        c = (mid, back) if k in ('위', '아래') else (back, mid); org = [c[0]-X[0]*W/2, c[1]-X[1]*W/2]; h = 850 if f['종류'] in ('하부장', '주방장') else TALL.get(f['종류']); z = 850 if f['종류'] in ('개수대', '가열대') else 0; tag = '교체 가능_욕실 기구' if f['종류'] in ('변기', '세면대', '욕조', '샤워 칸막이') else '교체 가능_가구'
+        x0, y0, x1, y1 = f['_네모']; k = f['뒤']; W, D = (x1-x0, y1-y0) if k in ('위', '아래') else (y1-y0, x1-x0); q = 1 if f.get('크기') == '표준' or '높이' in f else 10; W, D = int(W//q*q), int(D//q*q); n = F[k]; Y = (-n[0], -n[1]); X = (Y[1], -Y[0]); back = {'위': y1, '아래': y0, '왼': x0, '오른': x1}[k]; mid = (x0+x1)/2 if k in ('위', '아래') else (y0+y1)/2
+        c = (mid, back) if k in ('위', '아래') else (back, mid); org = [c[0]-X[0]*W/2, c[1]-X[1]*W/2]; h = f.get('높이') or (850 if f['종류'] in ('하부장', '주방장') else TALL.get(f['종류'])); z = f.get('바닥높이', 850 if f['종류'] in ('개수대', '가열대') else 0); tag = '교체 가능_욕실 기구' if f['종류'] in ('변기', '세면대', '욕조', '샤워 칸막이') else '교체 가능_가구'
         out.append({'크기근거': f.get('크기근거') or '그림을 축척으로 환산', '종류': f['종류'], '방': f['방'], 'W': W, 'D': D, '이름': f"{f['종류']}{'(종류 미확인)' if f['종류'] == '주방장' else ''}_{W}×{D}"+(f'×{h}' if h else ''), '원점': (round(org[0]), round(org[1]), z), 'X': X, 'Y': Y, '태그': tag, '그림': cabinet(W, D, h, f['종류'] in ('하부장', '주방장')) if h else bath_kit(f['종류'], W, D)})
     return out
 # ── 한 채 만들기
@@ -206,7 +207,7 @@ def build(P, out, full=True):
         with m.add_group(r['이름'], layer=L[IN], attributes={'이름': r['이름'], '넓이_㎡': r['넓이'], '평면도_표기_㎡': r['표기'] or '없음', '세대': '안'}, attribute_dict_name='집지니') as G:
             pf = set_precision(unary_union([p]+[o['문바닥'] for o in O if o['lo'] == 0 and o['안방'] == r['이름'] and o['종류'] != '창']+[o['문밖'] for o in O if o['lo'] == 0 and o['밖방'] == r['이름']]), 1); pf = max(polys(pf), key=lambda z: z.area)      # 문을 지워도 바닥이 비지 않게 문 자리까지
             with G.add_group('바닥', layer=L[ft]) as g: put(g, flat(pf, 1), fl, None)
-            with G.add_group('천장', layer=L['천장']) as g: put(g, flat(p, H-1, False), '천장', None)
+            with G.add_group('천장', layer=L['천장']) as g: put(g, flat(p, r.get('높이', H)-1, False), '천장', None)
             q = p.buffer(-3, join_style=2)      # 마감면은 벽체에서 3밀리 안쪽(면을 나눠 쓰지 않게)
             with G.add_group('벽 마감', layer=L['타일' if wet else '도배']) as g:
                 for u in polys(q):
@@ -217,7 +218,7 @@ def build(P, out, full=True):
                             for s in [s for s in getattr(t, 'geoms', [t]) if s.geom_type == 'LineString' and s.length > 25]:
                                 A, B = s.coords[0], s.coords[-1]; le = s.length
                                 if (B[0]-A[0])*(b[0]-a[0])+(B[1]-A[1])*(b[1]-a[1]) < 0: A, B = B, A
-                                f = box(0, 2, le, H-2)
+                                f = box(0, 2, le, r.get('높이', H)-2)
                                 for o in O:
                                     x = s.intersection(o['구멍'])
                                     if x.is_empty or x.length < 5: continue
@@ -239,9 +240,9 @@ def build(P, out, full=True):
     if full:
         for o in O:
             win = o['종류'] in ('창', '분합문'); D = kit.get(o['이름'], window(o) if win else door(o)); tag = '교체 가능_창' if win else '교체 가능_문'; T = (*o['원점'], o['lo']); placed.append((o['이름'], tag, T, o['X'], o['Y'])); X, Y = o['X'], o['Y']
-            m.add_instance(D, name=o['이름'], translation=tuple(c*I for c in T), matrix3x3=skpm(X, Y), layer=L[tag], attributes={'종류': o['종류'], '여는 방식': o['방식'], '폭_mm': o['W'], '폭 근거': '표준값' if o['폭기준'] == '표준' else '원본 그림에서 옮김', '두께_mm': o['D'], '두께 근거': '표준값', '높이_mm': o['hi']-o['lo'], '높이 근거': '표준값', '자리 근거': '그림에서 읽음', '잇는 곳': plain('–'.join(o['잇는곳']))}, attribute_dict_name='집지니')
+            m.add_instance(D, name=o['이름'], translation=tuple(c*I for c in T), matrix3x3=skpm(X, Y), layer=L[tag], attributes={'종류': o['종류'], '여는 방식': o['방식'], '폭_mm': o['W'], '폭 근거': '실측 도면 치수' if '위' in o else '표준값' if o['폭기준'] == '표준' else '원본 그림에서 옮김', '두께_mm': o['D'], '두께 근거': '실측 도면 치수' if '위' in o else '표준값', '높이_mm': o['hi']-o['lo'], '높이 근거': o.get('높이근거', '표준값'), '자리 근거': '실측 도면 치수' if '위' in o else '그림에서 읽음', '잇는 곳': plain('–'.join(o['잇는곳']))}, attribute_dict_name='집지니')
         for f in FX:
-            D = kit.get(f['이름'], f['그림']); placed.append((f['이름'], f['태그'], f['원점'], f['X'], f['Y'])); m.add_instance(D, name=f['이름'], translation=tuple(c*I for c in f['원점']), matrix3x3=skpm(f['X'], f['Y']), layer=L[f['태그']], attributes={'종류': f['종류'], '방': f['방'], '폭_mm': f['W'], '깊이_mm': f['D'], '크기 근거': '표준값' if str(f['크기근거']).startswith('표준값') else '원본 그림에서 옮김', '자리 근거': '그림에서 읽음', '높이 근거': '표준값'}, attribute_dict_name='집지니')
+            D = kit.get(f['이름'], f['그림']); placed.append((f['이름'], f['태그'], f['원점'], f['X'], f['Y'])); m.add_instance(D, name=f['이름'], translation=tuple(c*I for c in f['원점']), matrix3x3=skpm(f['X'], f['Y']), layer=L[f['태그']], attributes={'종류': f['종류'], '방': f['방'], '폭_mm': f['W'], '깊이_mm': f['D'], '크기 근거': f['크기근거'] if P.get('안내글') else '표준값' if str(f['크기근거']).startswith('표준값') else '원본 그림에서 옮김', '자리 근거': '실측 도면' if P.get('안내글') else '그림에서 읽음', '높이 근거': f.get('높이근거', '표준값')}, attribute_dict_name='집지니')
     # 장면
     al = unary_union([p for _, p in rooms]+[base]); x0, y0, x1, y1 = al.bounds; cx, cy, w, d = (x0+x1)/2, (y0+y1)/2, x1-x0, y1-y0; hid = [L['천장'], L[OUT]]; s3 = lambda *p: tuple(c*I for c in p); R_ = max(w, d); eye, tg = s3(cx-R_*.45, cy-R_*1.25, R_*1.45), s3(cx, cy, 300); m.set_camera(eye, tg, fov=35)
     m.add_scene('집 전체', eye, tg, fov=35, hidden_layers=hid); m.add_scene('위에서 본 평면', s3(cx, cy, 30000), s3(cx, cy, 0), up=(0, 1, 0), perspective=False, ortho_height=(max(d, w*.75)+900)*I, hidden_layers=hid)
@@ -250,7 +251,7 @@ def build(P, out, full=True):
         for f in FX:      # 가구와 기구를 비켜섬
             o, X, Y = f['원점'], f['X'], f['Y']; z_ = lambda a, b: (o[0]+X[0]*a+Y[0]*b, o[1]+X[1]*a+Y[1]*b); q2 = q.difference(Polygon([z_(0, 0), z_(f['W'], 0), z_(f['W'], -f['D']), z_(0, -f['D'])]).buffer(200)); q = q2 if polys(q2) else q
         q = max(polys(q), key=lambda z: z.area) if polys(q) else p; c = q.representative_point() if not q.contains(q.centroid) else q.centroid; V = [v for v in q.exterior.coords]; vis = [v for v in V if q.buffer(30).contains(LineString([v, (c.x, c.y)]))] or V; e = max(vis, key=lambda v: math.dist(v, (c.x, c.y))); far = max(V, key=lambda v: math.dist(v, e)+(0 if q.buffer(30).contains(LineString([v, e])) else -5000)); m.add_scene(r['이름'], s3(e[0], e[1], 1500), s3(far[0], far[1], 900), fov=62, hidden_layers=[L[OUT]])
-    title = f"{P['단지']} {P['평형']}"+('' if full else ' 빈집')+(' '+P['판정']['판매 등급'] if P['판정'].get('판매 등급') else ''); m.set_model_attributes({'만든 곳': '집지니', '단지': P['단지'], '평형': P['평형'], '전용_㎡': P['전용'] or '모름', '크기 근거': str(P['축척']['쓴근거']), '구분': P['판정'].get('판매 등급', ''), '준공': str(P.get('준공') or '모름'), '먼저 읽어 주세요': '\n'.join(notice(P)), }, '집지니'); m.set_model_attributes({'Name': title, 'Description': '집지니 · '+P['판정'].get('판매 등급', '')+'. 실측 전 검토용. 문 폭·벽 두께·높이·기구 크기는 표준값', 'Tags': '', 'IsDynamic': False, 'IsLive': False}, 'ModelProperties'); m.save(out)
+    title = f"{P['단지']} {P['평형']}"+('' if full else ' 빈집')+(' '+P['판정']['판매 등급'] if P['판정'].get('판매 등급') else ''); m.set_model_attributes({'만든 곳': '집지니', '단지': P['단지'], '평형': P['평형'], '전용_㎡': P['전용'] or '모름', '크기 근거': str(P['축척']['쓴근거']), '구분': P['판정'].get('판매 등급', ''), '준공': str(P.get('준공') or '모름'), '먼저 읽어 주세요': P.get('안내글') or '\n'.join(notice(P)), }, '집지니'); m.set_model_attributes({'Name': title, 'Description': '집지니 · '+P['판정'].get('판매 등급', '')+('. 실측 도면 치수로 만듦. 시공 치수는 착공 전 실측으로 확정' if P.get('안내글') else '. 실측 전 검토용. 문 폭·벽 두께·높이·기구 크기는 표준값'), 'Tags': '', 'IsDynamic': False, 'IsLive': False}, 'ModelProperties'); m.save(out)
     return {'놓음': placed, '정의': kit.bb, '개구부': O, '기구': FX, '벽': base, '방': rooms}
 def skpm(X, Y): return (X[0], Y[0], 0, X[1], Y[1], 0, 0, 0, 1)      # 가로축, 두께축, 높이축
 from plan_note import notice, table, plain
@@ -294,14 +295,16 @@ def main(a):
         a = [j, out]
     t = time.time(); P = json.load(open(a[0], encoding='utf-8')); emp = os.path.splitext(out)[0]+'_빈집.skp'; B = build(P, out); build(P, emp, False); R = check(P, out, emp, B); q = P['검사']
     R['평면검사'] = q; J = P['판정']
+    if P.get('안내글'): J.setdefault('결과', '실측 평면'); J.setdefault('구조 등급', '실측 평면')
     if R['스친 자리']: J.setdefault('참고', []).append('가구가 벽에 20밀리 안으로 스침: '+', '.join(R['스친 자리']))
     if R['확인할 자리']: J['주의'].append('가구가 벽이나 문과 겹침: '+', '.join(R['확인할 자리'])); J['결과'] = '주의' if J['결과'] == '통과' else J['결과']; J['구조 등급'], J['납품 구조'] = ('주의', '구조 주의') if J['구조 등급'] == '통과' else (J['구조 등급'], J['납품 구조'])
     if R['판정'] != '통과': J['탈락'].append('만든 파일이 자료와 다름'); J['결과'] = J['구조 등급'] = '탈락'; J['납품 구조'] = '자동 변환 대상 아님'; J['판매 등급'] = '제공 불가'
     R = {'원본대조_판정': J, '파일_자기대조': R.pop('판정'), **R, '벽두께': P['벽두께']}; R['칸'] = [[z['갈래'], z['용도'], z['넓이']] for z in P['칸']]; R['미확인'] = P['미확인']; R['없음'] = P['없음']; R['걸린초'] = {'읽기': P.get('걸린초'), '스케치업': round(time.time()-t, 2)}
     json.dump(R, open(os.path.splitext(out)[0]+'_검사.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     import csv
-    with open(os.path.splitext(out)[0]+'_요소별치수.csv', 'w', encoding='utf-8-sig', newline='') as fo: csv.writer(fo).writerows([['요소', '이름', '가로 또는 폭(mm)', '세로 또는 깊이(mm)', '높이(mm)', '근거', '정확도', '메모'], *table(P, B, H)])
-    open(os.path.splitext(out)[0]+'_먼저_읽어주세요.txt', 'w', encoding='utf-8-sig').write('\n'.join(notice(P))+'\n')
+    if not P.get('안내글'):      # 실측 평면은 표준 치수표 대신 자료를 만든 쪽이 근거를 적은 표를 따로 냄
+        with open(os.path.splitext(out)[0]+'_요소별치수.csv', 'w', encoding='utf-8-sig', newline='') as fo: csv.writer(fo).writerows([['요소', '이름', '가로 또는 폭(mm)', '세로 또는 깊이(mm)', '높이(mm)', '근거', '정확도', '메모'], *table(P, B, H)])
+    open(os.path.splitext(out)[0]+'_먼저_읽어주세요.txt', 'w', encoding='utf-8-sig').write((P.get('안내글') or '\n'.join(notice(P)))+'\n')
     for r in R['대조']:
         if not r['맞음']: print('[다름]', r)
     print('[평면→스케치업]', P['단지'], P['평형'], '· 원본 대조', J['결과'], f"(탈락 {len(J['탈락'])} 주의 {len(J['주의'])})", '· 파일', R['파일_자기대조'], '· 컴포넌트', len(B['놓음']), '개/정의', len(B['정의']), '·', R['종류별_개수'], '· 위반', R['위반'][:4], '· 확인할 자리', R['확인할 자리'], '·', R['걸린초']); return 0 if R['파일_자기대조'] == '통과' else 2
