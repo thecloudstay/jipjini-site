@@ -8,6 +8,7 @@
   var COLORS = { 거실: 0xd8b98b, 방: 0xdcc39a, 주방: 0xd9d9d6, 욕실: 0xb9d0da, 베란다: 0xc6cbce, 현관: 0xcfc9bf, 다용도: 0xc6cbce };
   function useOf(name) { name = String(name || ''); if (/욕실|화장실/.test(name)) return '욕실'; if (/베란다|발코니/.test(name)) return '베란다'; if (/다용도|세탁/.test(name)) return '다용도'; if (/거실/.test(name)) return '거실'; if (/주방|부엌/.test(name)) return '주방'; if (/현관/.test(name)) return '현관'; return '방'; }
   function loadThree(cb) { if (W.THREE) return cb(); var s = document.createElement('script'); s.src = THREE_URL; s.onload = function () { cb(); }; s.onerror = function () { cb(new Error('입체 라이브러리를 불러오지 못했습니다')); }; document.head.appendChild(s); }
+  var MBASE = (document.currentScript && document.currentScript.src || '').replace(/plan3d\.js.*$/, '') || '../assets/', root = W, mark = function () { return root.JJMark ? Promise.resolve(root.JJMark) : (root.JJMarkP = root.JJMarkP || new Promise(function (ok, no) { var s = document.createElement('script'); s.src = MBASE + 'watermark.js?v=20261228a'; s.onload = function () { root.JJMark ? ok(root.JJMark) : no(new Error('표식')); }; s.onerror = function () { root.JJMarkP = null; no(new Error('표식')); }; document.head.appendChild(s); })); };   // 도면 표식(assets/watermark.js)
   function centroid(pts) { var x = 0, y = 0; pts.forEach(function (p) { x += p[0]; y += p[1]; }); return [x / pts.length, y / pts.length]; }
   function signedArea(pts) { var a = 0; for (var i = 0; i < pts.length; i++) { var p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }
   // 창·문 선분을 가장 가까운 벽(방 변)에 붙인다 → 벽마다 개구부 구간(t0~t1) 목록
@@ -30,13 +31,13 @@
     el.innerHTML = '<div style="padding:24px;color:#6f7479;font-size:14px;">입체를 만드는 중…</div>';
     loadThree(function (err) {
       if (err) { el.innerHTML = '<div style="padding:24px;color:#c0392b;font-size:14px;">' + err.message + '</div>'; return; }
-      build();
+      mark().then(build, function () { el.innerHTML = '<div style="padding:24px;color:#c0392b;font-size:14px;">입체 보기를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.</div>'; });
     });
     function build() {
       var T = W.THREE; el.innerHTML = ''; var width = el.clientWidth || 640, height = Math.max(320, Math.round(width * 0.62));
       var renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(2, W.devicePixelRatio || 1)); renderer.setSize(width, height); el.appendChild(renderer.domElement);
       renderer.domElement.style.display = 'block'; renderer.domElement.style.width = '100%'; renderer.domElement.style.borderRadius = '12px'; renderer.domElement.style.touchAction = 'none'; renderer.domElement.style.cursor = 'grab';
-      var scene = new T.Scene(); scene.background = new T.Color(0xf4f1ea);
+      var scene = new T.Scene(); scene.background = new T.Color(0xf4f1ea); var MK = W.JJMark.gl(T, renderer); MK.size(width, height);
       var camera = new T.PerspectiveCamera(55, width / height, 0.05, 500);
       scene.add(new T.HemisphereLight(0xffffff, 0xcfc8b8, 2.6)); var sun = new T.DirectionalLight(0xffffff, 2.2); sun.position.set(8, 14, 6); scene.add(sun);
       // 픽셀 → 미터 (도면 y 아래쪽이 +z)
@@ -88,7 +89,7 @@
         if (st.mode === 'orbit') { var r = st.dist, y = r * Math.cos(st.phi); camera.position.set(st.target.x + r * Math.sin(st.phi) * Math.sin(st.theta), st.target.y + y, st.target.z + r * Math.sin(st.phi) * Math.cos(st.theta)); camera.lookAt(st.target); }
         else { camera.position.set(st.walk.x, 1.55, st.walk.z); var d = new T.Vector3(Math.sin(st.walk.yaw) * Math.cos(st.walk.pitch), Math.sin(st.walk.pitch), Math.cos(st.walk.yaw) * Math.cos(st.walk.pitch)); camera.lookAt(camera.position.clone().add(d)); }
       }
-      function render() { labels.forEach(function (s) { s.visible = st.mode === 'orbit'; }); renderer.render(scene, camera); }
+      function render() { labels.forEach(function (s) { s.visible = st.mode === 'orbit'; }); renderer.render(scene, camera); MK.draw(); }
       var dom = renderer.domElement;
       dom.addEventListener('pointerdown', function (e) { st.drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { dom.setPointerCapture(e.pointerId); } catch (_c) {} dom.style.cursor = 'grabbing'; e.preventDefault(); });
       dom.addEventListener('pointermove', function (e) { if (!st.drag || e.pointerId !== st.drag.id) return; var dx = e.clientX - st.drag.x, dy = e.clientY - st.drag.y; st.drag.x = e.clientX; st.drag.y = e.clientY;
@@ -103,7 +104,7 @@
       // 걷기 단추 (휴대폰)
       var pad = document.createElement('div'); pad.style.cssText = 'display:none;gap:6px;justify-content:center;margin-top:6px;'; pad.innerHTML = ['앞으로:1:0', '뒤로:-1:0', '왼쪽:0:-1', '오른쪽:0:1'].map(function (s) { var p = s.split(':'); return '<button type="button" data-mv="' + p[1] + ',' + p[2] + '" style="flex:1;max-width:120px;height:38px;border:1.5px solid #4F6B2C;border-radius:10px;background:#fff;color:#4F6B2C;font:inherit;font-size:13px;font-weight:700;">' + p[0] + '</button>'; }).join(''); el.appendChild(pad);
       pad.addEventListener('click', function (e) { var b = e.target.closest('[data-mv]'); if (!b) return; var v = b.getAttribute('data-mv').split(','); step(Number(v[0]), Number(v[1])); });
-      var ro = null; try { ro = new ResizeObserver(function () { var w2 = el.clientWidth || width, h2 = Math.max(320, Math.round(w2 * 0.62)); camera.aspect = w2 / h2; camera.updateProjectionMatrix(); renderer.setSize(w2, h2); render(); }); ro.observe(el); } catch (_r) {}
+      var ro = null; try { ro = new ResizeObserver(function () { var w2 = el.clientWidth || width, h2 = Math.max(320, Math.round(w2 * 0.62)); camera.aspect = w2 / h2; camera.updateProjectionMatrix(); renderer.setSize(w2, h2); MK.size(w2, h2); render(); }); ro.observe(el); } catch (_r) {}
       api.setMode = function (m) { st.mode = m === 'walk' ? 'walk' : 'orbit'; pad.style.display = st.mode === 'walk' ? 'flex' : 'none'; dom.style.cursor = 'grab'; place(); render(); };
       api.rotate = function (d) { if (st.mode === 'orbit') st.theta += d; else st.walk.yaw += d; place(); render(); };
       api.top = function () { st.mode = 'orbit'; st.phi = 0.15; st.theta = 0; pad.style.display = 'none'; place(); render(); };

@@ -32,7 +32,7 @@
   // 물량 화면용: 그림은 서버가 그려서, 물량은 서버가 계산해서 준다. 방 좌표는 색칠에 쓰는 것만
   function qty(p, ceil, Style, Qty) {
     var r = Qty.calc(p, ceil);
-    return { svg: Style.svg(p, { bare: p.W && p.H ? { W: p.W, H: p.H } : null, cadStyle: false, noDims: true, noMark: true }) || '',
+    return { svg: Style.svg(p, { bare: p.W && p.H ? { W: p.W, H: p.H } : null, cadStyle: false, noDims: true }) || '',
       res: { 방: r.방.map(function (q) { return { pts: q.pts }; }), 공정: r.공정, 합계: r.합계 } };
   }
   // 도면 한 장(제목·날짜는 화면이 채운다)

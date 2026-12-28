@@ -267,7 +267,7 @@ if '--모형' in A:
         if len(L) > 1: bpy.ops.object.join()
         bpy.context.view_layer.objects.active.name = m
     def pick(skip): bpy.ops.object.select_all(action='DESELECT'); [o.select_set(o.name not in skip) for o in sc.objects]
-    pick(('천장', '욕실천장', '등', '등테')); p = os.path.join(OUT, '집전체'); bpy.ops.export_scene.gltf(filepath=p+'.glb', export_format='GLB', use_selection=True, export_apply=True); print('[입체] 집전체.glb', os.path.getsize(p+'.glb'), flush=True)
+    pick(('천장', '욕실천장', '등', '등테')); p = os.path.join(OUT, '집전체'); bpy.ops.export_scene.gltf(filepath=p+'.glb', export_format='GLB', use_selection=True, export_apply=True, export_copyright='집지니 jipjini.com'); print('[입체] 집전체.glb', os.path.getsize(p+'.glb'), flush=True)
     if hasattr(bpy.ops.wm, 'collada_export') and bpy.app.version < (5, 0, 0): pick(()); bpy.ops.wm.collada_export(filepath=p+'.dae', selected=True, apply_modifiers=True, triangulate=False, use_texture_copies=True); print('[입체] 집전체.dae', os.path.getsize(p+'.dae'), flush=True)
     else: print('[입체] 이 블렌더에는 스케치업용(.dae) 내보내기가 없음 — 4.2~4.5 를 쓸 것', flush=True)
 print('[입체] 끝', flush=True)

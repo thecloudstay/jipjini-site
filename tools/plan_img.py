@@ -7,15 +7,18 @@
    방 이름은 자기 방 안에서 벽·창·다른 이름과 가장 먼 자리에 둔다(names).
    그림마다 원본의 지문을 넣어 두고, 지문이 같으면 다시 굽지 않는다. 그리는 방식을 바꾸면 VER 를 올린다(전체 다시 굽기).
    필요: tools/plan_img_requirements.txt (libcairo2 도). 이미 구워진 그림만 있으면 없어도 된다."""
-import hashlib, html, io, json, math, os, random, re
+import hashlib, html, io, json, math, os, random, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(os.path.join(ROOT, "tools", "render"))
+import watermark
+# 2026-12-28 새로 굽거나 바뀐 그림에는 비스듬한 표식(tools/render/watermark.py)이 들어간다. 이미 구운 1만 5천여 장까지 한꺼번에 바꾸려면 VER 를 "4" 로 올린다(저장소가 그만큼 커진다)
 VER = "3"
 MAXW, MAXH = 928, 1040          # 화면에서 가장 크게 보이는 크기(464×520)의 2배
 STRIP = 1 / 34                  # 아래 jipjini.com 표시 줄 높이(도면 폭 대비) — 도면을 가리지 않게 도면 밖에 둔다
 MARK = "#C4C9BF"
 INK, PENCIL = "#1C1F1B", "#5F655B"
-QUALITY = 10                    # 손실 압축 품질. 도면 선은 이만큼 낮춰도 눈으로 구분이 안 된다(2026-12-26 비교). 20 으로 올리면 한 장이 16% 커진다
+QUALITY = 20                    # 손실 압축 품질. 도면 선은 이만큼 낮춰도 눈으로 구분이 안 된다(2026-12-26 비교). 10 이면 옅은 표식 글자가 뭉개져 20 으로 둔다(2026-12-28)
 NAME = (31, 29, 27)             # 방 이름 크기(그림 폭 928 기준). 폭 390 화면에서 그림이 320 으로 줄어 27 이 9.3화소가 된다
 SMALL = (25, 23, 21, 19)        # 27 로도 안 들어가는 좁은 방에만
 AREA = .8                       # 넓이 글자 크기(이름 대비)
@@ -198,6 +201,7 @@ def draw(svg, rooms, seed, info=None, **big):
         put(X + B / 2, Y + f * .85, t[0], f, "600", INK, "ms", T)
         if len(t) > 1: put(X + B / 2, Y + f * 1.85, t[1], f * AREA, "400", PENCIL, "ms", T)
     if info is not None: info.update(이름=L, 칸=z, 도형=sh)
+    im = watermark.mark(im, "", (0, 0, W, low), alpha=.12, size=W / 36)
     fs = w * s * STRIP * .74
     put(W - 12 * s, H - round(fs * .42), "jipjini.com", fs, "400", MARK, "rs")
     return im

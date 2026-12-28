@@ -147,7 +147,7 @@
       if (m.t === 'cook') [[-95, -95], [95, -95], [-95, 95], [95, 95]].forEach(function (o) { s += '<circle cx="' + (r.c[0] + o[0]) + '" cy="' + (r.c[1] + o[1]) + '" r="65" fill="none" stroke="' + INK + '" stroke-width="' + fs * 0.1 + '"/>'; });
       if (m.t === 'corner') { var gc = geo[m.run], cp = function (a, b) { return (gc.x + gc.ux * a + gc.nx * b) + ',' + (gc.y + gc.uy * a + gc.ny * b); }; s += '<polyline points="' + cp(m.a + 400, 0) + ' ' + cp(m.a + 400, L.o.depth) + '" fill="none" stroke="' + PEN + '" stroke-width="' + fs * 0.08 + '" stroke-dasharray="' + fs * 0.4 + ' ' + fs * 0.3 + '"/>'; }
       if (m.t !== 'filler') s += '<text x="' + (r.lc || r.c)[0] + '" y="' + (r.lc || r.c)[1] + '" font-size="' + fs + '" font-weight="600" fill="' + INK + '" text-anchor="middle" dominant-baseline="middle">' + m.no + '</text>'; });
-    return s + '</svg>';
+    s += '</svg>'; return root.JJMark ? root.JJMark.addSvg(s) : s;   // 도면 표식(assets/watermark.js)
   }
   function elevSvg(L, run) {
     var o = L.o, len = L.runs[run].len, B = L.base.filter(function (m) { return m.run === run; }), U = L.upper.filter(function (m) { return m.run === run; }), top = o.ceil, W = len + 500, fs = Math.max(110, W / 34), Y = function (v) { return top - v; };
@@ -174,7 +174,7 @@
       s += door(x, upY0, upY1, w, doorsOf(m), '#fff'); });
     s += '<line x1="0" y1="' + (top + 40) + '" x2="' + len + '" y2="' + (top + 40) + '" stroke="' + PEN + '" stroke-width="' + fs * 0.06 + '"/><text x="' + (len / 2) + '" y="' + (top + 160 + fs * 3) + '" font-size="' + fs + '" fill="' + PEN + '" text-anchor="middle">' + (run + 1) + '번 벽 전체 ' + len.toLocaleString('ko-KR') + '</text>';
     [[o.baseH, '상판 ' + o.baseH], [upY0, '상부장 밑 ' + upY0], [upY1, '상부장 위 ' + upY1]].forEach(function (h) { s += '<text x="-30" y="' + Y(h[0]) + '" font-size="' + fs * 0.8 + '" fill="' + PEN + '" text-anchor="end" dominant-baseline="middle">' + h[1] + '</text>'; });
-    return s + '</svg>';
+    s += '</svg>'; return root.JJMark ? root.JJMark.addSvg(s) : s;   // 도면 표식(assets/watermark.js)
   }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function sheet(L, geo, meta) {
@@ -193,7 +193,7 @@
     h += '<h2>모듈 목록</h2><table><tr><th>번호</th><th>벽</th><th>모듈</th><th class="r">폭</th><th class="r">문짝</th><th class="r">서랍</th></tr>' + L.base.map(function (m) { return '<tr><td>' + m.no + '</td><td>' + (m.run + 1) + '</td><td>' + NAME[m.t] + '</td><td class="r">' + m.w + '</td><td class="r">' + (doorsOf(m) || '') + '</td><td class="r">' + (drawersOf(m) || '') + '</td></tr>'; }).join('') + L.upper.map(function (m) { return '<tr><td>' + m.no + '</td><td>' + (m.run + 1) + '</td><td>' + NAME[m.t] + '</td><td class="r">' + m.w + '</td><td class="r">' + (doorsOf(m) || '') + '</td><td></td></tr>'; }).join('') + '</table>';
     h += '<div class="two"><div><h2>발주 수량</h2><table>' + [['상판', b.상판_m + ' m (' + b.상판_m2 + '㎡ · 이음 ' + b.상판_이음 + '곳)'], ['하부장', b.하부장_m + ' m'], ['상부장', b.상부장_m + ' m'], ['문짝', b.문짝 + '짝'], ['서랍', b.서랍 + '개'], ['경첩', b.경첩 + '개'], ['서랍 레일', b.서랍레일 + '벌'], ['손잡이', b.손잡이 + '개'], ['걸레받이', b.걸레받이_m + ' m'], ['개수대 볼 · 수전', b.개수대볼 + ' · ' + b.수전], ['후드', b.후드 + '대']].map(function (x) { return '<tr><td>' + x[0] + '</td><td class="r">' + x[1] + '</td></tr>'; }).join('') + '</table></div>';
     h += '<div><h2>같은 모듈끼리</h2><table><tr><th>구분</th><th>모듈</th><th class="r">폭</th><th class="r">개수</th></tr>' + b.목록.sort(function (a, c) { return a.구분 < c.구분 ? -1 : a.구분 > c.구분 ? 1 : c.폭 - a.폭; }).map(function (x) { return '<tr><td>' + x.구분 + '</td><td>' + x.품목 + '</td><td class="r">' + x.폭 + '</td><td class="r">' + x.개수 + '</td></tr>'; }).join('') + '</table></div></div>';
-    h += '<p class="meta" style="margin-top:22px">치수는 도면 척도로 잰 값입니다. 가구 업체 실측으로 최종 확정합니다. 가스·급배수 위치에 따라 개수대·쿡탑 자리가 바뀔 수 있습니다.</p></body></html>';
+    h += '<p class="meta" style="margin-top:22px">치수는 도면 척도로 잰 값입니다. 가구 업체 실측으로 최종 확정합니다. 가스·급배수 위치에 따라 개수대·쿡탑 자리가 바뀔 수 있습니다.</p>' + (root.JJMark ? root.JJMark.pageHtml({ behind: true }) : '') + '</body></html>';
     return h;
   }
   root.JJKitchen = { layout: layout, cost: cost, PRICE: PRICE, sheet: sheet, planSvg: planSvg, elevSvg: elevSvg, NAME: NAME, DEF: DEF };

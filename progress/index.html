@@ -314,6 +314,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
 <main class="wrap" id="app">
   <div class="state"><div class="spin"></div><b>불러오는 중입니다</b>잠시만 기다려 주세요.</div>
 </main>
+<script src="/assets/watermark.js?v=20261228a"></script>
 <div id="lb" role="dialog" aria-label="사진 크게 보기">
   <button class="x" type="button" aria-label="닫기">&times;</button>
   <button class="nv pv" type="button" aria-label="이전 사진">&#8249;</button>
@@ -542,7 +543,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
       h.push('<line x1="' + q.x1 + '" y1="' + q.y1 + '" x2="' + q.x2 + '" y2="' + q.y2 + '" stroke="' + c + '" stroke-width="' + (fs / 2.2) + '" stroke-linecap="round"/>');
       if (lite) return;   // 2026-12-13 고객용은 창·문 이름을 그림에 쓰지 않는다(겹침)
       h.push('<text x="' + ((q.x1 + q.x2) / 2) + '" y="' + ((q.y1 + q.y2) / 2 - fs * 0.6) + '" text-anchor="middle" font-size="' + (fs * 0.72) + '" font-weight="700" fill="' + c + '" stroke="#fff" stroke-width="' + (fs / 5) + '" paint-order="stroke">' + esc(q.name || (w ? '창' : '문')) + (L && !lite ? ' ' + L.toFixed(2) + 'm' : '') + '</text>'); });
-    h.push('</svg>'); return h.join('');
+    h.push('</svg>'); return window.JJMark ? JJMark.addSvg(h.join('')) : h.join('');   // 도면 표식(assets/watermark.js)
   }
   // ── 도면 넣기 (2026-11-10): 평면도 그림을 넣으면 이 브라우저에서 방·욕실·발코니를 찾아 면적을 계산해 보여 주고, 그림과 자동 표시를 코디에게 보낸다
   var PLUP = null;
@@ -641,7 +642,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
     var WK = D ? plWorks(D) : [];
     if (WK.length && !(D.목록 || []).length && !D.측정 && !D.건물) D.건물 = {};
     if (!D || (!(D.목록 || []).length && !D.측정 && !D.건물)) return '';
-    PLD = D; var L = D.목록 || [], cur = L[PLI] || null, sv = '', h = ['<section class="card"><h2>우리 집 도면</h2>'];
+    PLD = D; var L = D.목록 || [], cur = L[PLI] || null; if (window.JJMark) JJMark.set({ id: cur && cur.도면ID }); var sv = '', h = ['<section class="card"><h2>우리 집 도면</h2>'];
     if (plStaff() && cur) h.push('<div class="plcad"><button type="button" class="btn" data-plcad="1">도면 고치기</button><span>직원 화면에만 보입니다</span></div>');   // 2026-12-14 대표: 상담 중 고객 페이지에서 바로 집지니 CAD로 고치고 표시
     var B = D.건물; if (B && (B.전용면적 || B.준공년도 || B.단지명)) h.push('<div class="hero">' + (B.전용면적 ? '<div><small>전용면적</small><b>' + esc(B.전용면적) + '㎡ · ' + esc(B.전용평) + '평</b></div>' : '') + (B.준공년도 ? '<div><small>준공</small><b>' + esc(B.준공년도) + '년</b></div>' : '') + (B.단지명 ? '<div><small>단지</small><b>' + esc(B.단지명) + '</b></div>' : '') + '</div>');
     // 2026-11-10 바깥 연결(딥링크): 단지 평면도는 네이버 부동산·KB부동산·호갱노노에서 직접 보도록 안내 — 그림을 가져오지 않고 주소만 안내(저작권 안전)
@@ -812,7 +813,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
       });
     };
     if (window.JJCadEditor) go();
-    else { plCadMsg('불러오는 중'); var one = function (src, next) { var sc = document.createElement('script'); sc.src = src; sc.onload = next; sc.onerror = function () { plCadMsg('편집기를 불러오지 못했습니다. 다시 눌러 주세요.'); }; document.head.appendChild(sc); }; one('../assets/plan_style.js?v=20261214a', function () { one('../assets/cad_io.js?v=20261214a', function () { one('../assets/cad_editor.js?v=20261215d', go); }); }); }
+    else { plCadMsg('불러오는 중'); var one = function (src, next) { var sc = document.createElement('script'); sc.src = src; sc.onload = next; sc.onerror = function () { plCadMsg('편집기를 불러오지 못했습니다. 다시 눌러 주세요.'); }; document.head.appendChild(sc); }; one('../assets/plan_style.js?v=20261228a', function () { one('../assets/cad_io.js?v=20261228a', function () { one('../assets/cad_editor.js?v=20261228a', go); }); }); }
   }
   function plCadDirty() { return PLCAD.list.filter(function (S) { return S.dirty; }); }
   function plCadClose() { plCadFlush(); var D = plCadDirty(); if (PLCAD.srv) D.forEach(plCadPush); if (window.JJCadEditor && window.JJCadEditor.leave) { try { window.JJCadEditor.leave(); } catch (_l) {} } var ov = document.getElementById('plCadOv'); if (ov) ov.classList.remove('on'); document.body.style.overflow = ''; if (PLCAD.srv) setTimeout(load, 4000); }
@@ -836,7 +837,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
   }
   app.addEventListener('click', function (e) {
     var tb = e.target.closest('[data-pltab]'); if (tb) { PLI = Number(tb.getAttribute('data-pltab')) || 0; if (PL3V) { try { PL3V.destroy(); } catch (_d) {} PL3V = null; } var sec = tb.closest('section'), tmp = document.createElement('div'); tmp.innerHTML = planHtml(PLD); sec.replaceWith(tmp.firstChild); return; }
-    var bg = e.target.closest('[data-plbig]'); if (bg) { var u = safeUrl(bg.getAttribute('data-plbig')); if (!u) return; lbImg.src = u; lbTxt.textContent = bg.getAttribute('data-plcap') || '도면'; lb.classList.add('on'); return; }
+    var bg = e.target.closest('[data-plbig]'); if (bg) { var u = safeUrl(bg.getAttribute('data-plbig')); if (!u) return; lbImg.src = u; lbTxt.textContent = bg.getAttribute('data-plcap') || '도면'; lb.classList.add('on'); var ow = lb.querySelector('.jjwm-over'); if (ow) ow.remove(); if (window.JJMark && !bg.getAttribute('data-plbaked')) JJMark.over(lb); return; }   // 이미 구운 작업 도면에는 겹치지 않는다
     var b3 = e.target.closest('[data-pl3d]'); if (b3) { var box = document.getElementById('pl3dbox'); if (box && box.classList.contains('on')) { box.classList.remove('on'); b3.classList.remove('on'); var nt = document.getElementById('pl3dnote'); if (nt) nt.style.display = 'none'; if (PL3V) { try { PL3V.destroy(); } catch (_d) {} PL3V = null; } return; } b3.classList.add('on'); pl3dOpen('orbit'); return; }
     var bm = e.target.closest('[data-plmode]'); if (bm) { var btn0 = app.querySelector('[data-pl3d]'); if (btn0) btn0.classList.add('on'); if (PL3V && PL3V.ready) PL3V.setMode(bm.getAttribute('data-plmode')); else pl3dOpen(bm.getAttribute('data-plmode')); return; }
     var bt = e.target.closest('[data-pltop]'); if (bt) { var btn1 = app.querySelector('[data-pl3d]'); if (btn1) btn1.classList.add('on'); if (PL3V && PL3V.ready) PL3V.top(); else pl3dOpen(plModel((PLD.목록 || [])[PLI]) ? 'top' : 'orbit'); return; }
@@ -1009,6 +1010,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
 
     h.push('<footer>집지니 · 인테리어 코디네이터<br>' + (d.갱신 ? esc(d.갱신) + ' 기준 · ' : '') + '5분마다 새로 고칩니다<br>이 링크는 고객님 전용입니다. 다른 분께 전달하지 말아 주세요.</footer>');
     app.innerHTML = h.join('');
+    if (window.JJMark) [].forEach.call(app.querySelectorAll('.plimg img'), function (im) { JJMark.img(im); });   // 도면 그림: 굽거나(같은 곳 그림) 덮는다
     if (window.jjAskMount) window.jjAskMount();
     if (window.jjCouponMount) window.jjCouponMount();
     try { plCatMount(); } catch (_pc) {}   // 2026-11-10 비슷한 평면 고르기
@@ -1018,7 +1020,7 @@ details.sample{border:0;border-top:1px solid var(--line);border-radius:0;padding
   // 사진 크게 보기
   var lb = document.getElementById('lb'), lbImg = lb.querySelector('img'), lbTxt = lb.querySelector('p');
   function lbShow(i) {
-    if (!photos.length) return;
+    if (!photos.length) return; var wm = lb.querySelector('.jjwm-over'); if (wm) wm.remove();   // 현장 사진에는 도면 표식을 덮지 않는다
     lbIdx = (i + photos.length) % photos.length; var p = photos[lbIdx];
     lbImg.src = safeUrl(p.큰사진) || safeUrl(p.썸네일);
     lbTxt.textContent = [p.단계, p.촬영일 ? md(p.촬영일).replace(/&[^;]+;/g, '') : '', p.설명].filter(Boolean).join(' · ') + '  (' + (lbIdx + 1) + '/' + photos.length + ')';

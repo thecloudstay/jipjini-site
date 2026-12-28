@@ -5,7 +5,7 @@
 """
 import json, os, re, shutil, sys, glob
 from PIL import Image
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..')); sys.path.insert(0, os.path.join(ROOT, 'tools'))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import watermark; ROOT = os.path.normpath(os.path.join(HERE, '..', '..')); sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import apt_pages as A
 rd = lambda *p: json.load(open(os.path.join(ROOT, *p), encoding='utf-8')); esc = A.esc; man = A.man
 def main(a):
@@ -14,8 +14,8 @@ def main(a):
     py, rows, base, _ = A.cost(t, pr); out = os.path.join(ROOT, 'sian', S['세트']); os.makedirs(out, exist_ok=True); url = f"{A.SITE}sian/{S['세트']}/"; name = d['단지']; film = next(r[2] for r in rows if r[0] == '필름')
     rooms = (('거실', 'living'), ('주방', 'kitchen'), ('욕실', 'bath'))
     if opt('--그림'):
-        for k, f in rooms: Image.open(glob.glob(os.path.join(opt('--그림'), k+'_*_고객용.png'))[0]).convert('RGB').save(os.path.join(out, f+'.webp'), quality=86, method=6)
-    if opt('--표지'): Image.open(opt('--표지')).convert('RGB').save(os.path.join(out, 'model.webp'), quality=80, method=6)
+        for k, f in rooms: g = glob.glob(os.path.join(opt('--그림'), k+'_*_고객용.png'))[0]; im = Image.open(g).convert('RGB'); watermark.save(im if watermark.tagged(g) else watermark.mark(im), os.path.join(out, f+'.webp'), quality=86)
+    if opt('--표지'): watermark.save(watermark.mark(Image.open(opt('--표지'))), os.path.join(out, 'model.webp'), quality=80)
     if opt('--모형'): shutil.copy(opt('--모형'), os.path.join(out, 'model.glb'))
     if opt('--스케치업'): shutil.copy(opt('--스케치업'), os.path.join(out, S['세트']+'.skp'))
     if opt('--빈집'): shutil.copy(opt('--빈집'), os.path.join(out, S['세트']+'_empty.skp'))
@@ -66,7 +66,7 @@ def main(a):
 <p class="note"><span>같은 평형의 표준 구조 기준입니다. 확장, 좌우 반전, 현장 상태에 따라 달라집니다.</span><span>그림은 참고용입니다.</span></p>
 </section>
 </main>
-<script src="../../assets/sian/view.js?v=20261225" defer></script>
+<script src="../../assets/sian/view.js?v=20261228a" defer></script>
 """
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(h+b+A.foot(2)); print('[시안 쪽]', url, '합계', man(base[1]), '필름', man(film), {r[0]: man(r[2]) for r in rows}, '파일', round(sum(os.path.getsize(os.path.join(out, f)) for f in os.listdir(out))/1e6, 2), '메가')
 if __name__ == '__main__': main(sys.argv[1:])

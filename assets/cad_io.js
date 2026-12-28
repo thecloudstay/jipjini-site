@@ -4,7 +4,7 @@
    한글은 캐드 표준 유니코드 표기(\U+XXXX)로 넣어 어느 판에서도 깨지지 않게 한다. */
 (function (root) {
   'use strict';
-  var LAYERS = [['A-WALL-EXTR', 7], ['A-WALL-STRC', 7], ['A-WALL-PRTN', 8], ['A-WALL-PATT', 8], ['A-DOOR', 4], ['A-GLAZ', 5], ['A-AREA', 9], ['A-AREA-IDEN', 7], ['A-ANNO-DIMS', 3], ['A-ANNO-TEXT', 7], ['A-FLOR-STRS', 8], ['A-FLOR-EVTR', 8], ['A-AREA-PUBL', 9]];
+  var LAYERS = [['A-WALL-EXTR', 7], ['A-WALL-STRC', 7], ['A-WALL-PRTN', 8], ['A-WALL-PATT', 8], ['A-DOOR', 4], ['A-GLAZ', 5], ['A-AREA', 9], ['A-AREA-IDEN', 7], ['A-ANNO-DIMS', 3], ['A-ANNO-TEXT', 7], ['A-FLOR-STRS', 8], ['A-FLOR-EVTR', 8], ['A-AREA-PUBL', 9], ['JJ-MARK', 254]];   // JJ-MARK: 도면 표식 글(옅은 회색, 2026-12-28)
   // 공사 표시: 실내(I) 분야 층, 공종마다 한 층 — 공종별로 켜고 끄며 업체에 나눠 줄 수 있게
   var WORK = [['철거', 'DEMO', 1], ['창호', 'GLAZ', 5], ['설비', 'PLMB', 4], ['전기', 'ELEC', 30], ['목공', 'CARP', 34], ['타일', 'TILE', 3], ['도장', 'PNTG', 6], ['도배', 'WALP', 210], ['바닥', 'FLOR', 40], ['가구', 'FURN', 8]];
   WORK.forEach(function (w) { LAYERS.push(['I-WORK-' + w[1], w[2]]); });
@@ -33,6 +33,10 @@
   function kindOf(nm) { nm = String(nm || ''); if (/욕실|화장실/.test(nm)) return '욕실'; if (/현관/.test(nm)) return '현관'; if (/드레스|옷방/.test(nm)) return '드레스룸'; if (/피트|PD/.test(nm)) return '피트'; if (/다용도|세탁/.test(nm)) return '다용도'; if (/^공용/.test(nm)) return '세대 밖'; if (/발코니/.test(nm)) return '발코니'; if (/거실|리빙/.test(nm)) return '거실'; if (/주방|식당/.test(nm)) return '주방'; if (/대피|실외기/.test(nm)) return '실외기실'; if (/^복도/.test(nm)) return '복도'; if (/팬트리|창고|수납/.test(nm)) return '수납'; return '방'; }
 
   // ── 1단계: 편집기 상태 → 중립 도면 목록(실제 mm, 캐드 좌표 y 위로). 교환용·고유 형식·다시 읽기가 모두 이것 하나를 쓴다
+  // 도면 표식: 집 넓이 안에 옅은 글을 줄줄이. 다시 열 때는 toPlan 이 이 층을 빼고 읽는다
+  function markText(E, rooms, P) { var xs = [], ys = []; rooms.forEach(function (r) { r.pts.forEach(function (p) { var q = P(p[0], p[1]); xs.push(q[0]); ys.push(q[1]); }); }); if (!xs.length) return;
+    var s = root.JJMark ? root.JJMark.text() : '집지니 jipjini.com', x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), h = 130, L = s.length * h * 0.8 + 700, k = 0;
+    for (var y = y0 + 500; y < y1; y += 1500, k++) for (var x = x0 + L / 2 + (k % 2 ? L / 2 : 0); x < x1; x += L) E.push({ k: 'text', lay: 'JJ-MARK', s: s, p: [x, y], h: h, center: true }); }
   function model(state, opt) {
     opt = opt || {};
     var shapes = (state && state.shapes) || [], base = (state && state.base) || null;
@@ -130,6 +134,7 @@
       ins('JJ-WORK', lay, at, 1, 1, 0, { NAME: nm, TRADE: tr, NOTE: q.note || '', KEY: q.k, FORM: q.f || 'p', VTX: vtx.length < 250 ? vtx : '', STATE: q.st || '' });
       txt(lay, (sy[3] || nm), [at[0] + 200, at[1] + 80], 160, false); cnt.공사++; });
     if (opt.title) txt('A-ANNO-TEXT', opt.title, [0, -900], 300, false);
+    markText(E, rooms, P);
     return { ents: E, count: cnt, mm: mm, name: (state && state.name) || '' };
   }
 
@@ -218,6 +223,7 @@
 
   // 중립 목록 → 편집기 평면. 우리가 낸 파일(층 이름·기호)이면 방·벽·문·창을 그대로 되살리고, 남의 도면이면 선 그림으로 넘긴다(그림 읽기 경로).
   function toPlan(N, name) {
+    N = { units: N.units, ents: N.ents.filter(function (e) { return e.lay !== 'JJ-MARK'; }) };
     var all = []; N.ents.forEach(function (e) { (e.pts || (e.q) || (e.p ? [e.p] : []).concat(e.a ? [e.a, e.b] : [])).forEach(function (p) { if (p && isFinite(p[0]) && isFinite(p[1])) all.push(p); }); });
     if (!all.length) return { ok: false, why: '그림 요소가 없는 캐드 파일입니다.' };
     // 멀리 떨어진 표제·범례가 범위를 키우지 않게 가운데 98% 로 범위를 잡는다

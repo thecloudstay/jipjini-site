@@ -10,7 +10,7 @@ r"""scene.py --조각 이 만든 조각.json → 스케치업 파일(.skp). 스�
 import io, json, math, os, sys
 from collections import Counter, defaultdict
 if os.environ.get('JJ_SKP_LIB'): sys.path.insert(0, os.environ['JJ_SKP_LIB'])
-HERE = os.path.dirname(os.path.abspath(__file__)); I = 1/.0254
+HERE = os.path.dirname(os.path.abspath(__file__)); I = 1/.0254; sys.path.insert(0, HERE); import watermark
 TAGS = {'철거': (150, 90, 70), '바닥': (201, 170, 128), '도배': (225, 220, 205), '도배_천장': (225, 220, 205), '필름': (190, 190, 180), '목공': (170, 130, 90), '목공_욕실문': (170, 130, 90), '타일': (150, 165, 175), '욕실': (120, 160, 180), '욕실_천장': (120, 160, 180), '조명': (240, 200, 90), '가구': (120, 140, 110)}
 ROOF = ('도배_천장', '욕실_천장', '조명'); FIN = {'주방타일': '주방벽'}
 PART = {('문', '필름'): '문틀', ('문', '문'): '문짝', ('문', '알루미늄'): '손잡이', ('창', '필름'): '창틀', ('창', '유리'): '유리', ('하부장', '필름'): '몸통과 문짝', ('상부장', '필름'): '몸통과 문짝', ('하부장', '싱크대걸레받이'): '걸레받이'}
@@ -109,6 +109,7 @@ def build(S, d, out, style, thumb=None):
     eye, tgt = pt((cx-W*.35, cy-D*1.35, 13)), pt((cx, cy-.4, 0)); m.set_camera(eye, tgt, fov=35); m.add_scene('집 전체', eye, tgt, fov=35, hidden_layers=hid)
     m.add_scene('위에서 본 평면', pt((cx, cy, 30)), pt((cx, cy, 0)), up=(0, 1, 0), perspective=False, ortho_height=(D+1.2)*I, hidden_layers=hid)
     for c in v: m.add_scene(c['이름'], pt(c['눈']), pt(c['보는곳']), fov=math.degrees(2*math.atan(math.tan(math.radians(c['화각']/2))*S['화면'][1]/S['화면'][0])), hidden_layers=[L['목공_욕실문']] if c['이름'] == '욕실' else [])
+    watermark.skp(m, None, pt((min(xs), min(ys)-.6, 0)), m.add_layer('집지니 표식', (180, 184, 176)))
     m.set_model_attributes({'단지': S['단지'], '평형': S['평형'], '스타일': style['이름'], '가정': ' / '.join(S.get('가정', [])), '안내': '같은 평형의 표준 구조 기준. 실측 전. 철거 태그는 범위를 정하면 쓰도록 비워 둠'}, '집지니')
     title = f"{S['단지']} {S['평형']} · 집지니 시안"; m.set_model_attributes({'Name': title, 'Description': '같은 평형의 표준 구조 기준. 치수는 실측 전 값', 'Tags': '', 'IsDynamic': False, 'IsLive': False}, 'ModelProperties')
     if thumb and os.path.exists(thumb):      # 파일 탐색기에 보이는 작은 그림
@@ -127,7 +128,7 @@ def check(S, out, n, dim):
     size = [round((max(p[i] for p in pts)-min(p[i] for p in pts))*25.4) for i in range(3)]; rows = []
     def row(k, a, b): rows.append({'항목': k, '세트': a, '파일': b, '맞음': a == b})
     row('큰 묶음', 5+len(S['욕실'])+1, len(top)); row('창', sum(o['종류'] == '창' for o in S['개구부']), sum(x[0] == '창' for x in two)); row('문', sum(o['종류'] == '문' for o in S['개구부']), sum(x[0] == '문' for x in two)); row('붙박이장', len(S['장']), sum(x[0] == '붙박이장' for x in two))
-    row('매입등', sum('욕실' not in q[0] for q in S['조명']), sum(x[-1] == '매입등' for x in names)); row('방습등', sum('욕실' in q[0] for q in S['조명']), sum(x[-1] == '방습등' for x in names)); row('장면', ['집 전체', '위에서 본 평면']+[c['방'] for c in S['촬영']], [p.name for p in M.pages]); row('공종 태그', sorted(TAGS), sorted(l for l in lay if l in TAGS)); row('단위', 'Millimeter', M.units); row('벽 바깥 크기 mm', [round(v*1000) for v in dim], size)
+    row('매입등', sum('욕실' not in q[0] for q in S['조명']), sum(x[-1] == '매입등' for x in names)); row('방습등', sum('욕실' in q[0] for q in S['조명']), sum(x[-1] == '방습등' for x in names)); row('장면', ['집 전체', '위에서 본 평면']+[c['방'] for c in S['촬영']], [p.name for p in M.pages]); row('표식(글과 출처)', True, watermark.in_skp(M)); row('공종 태그', sorted(TAGS), sorted(l for l in lay if l in TAGS)); row('단위', 'Millimeter', M.units); row('벽 바깥 크기 mm', [round(v*1000) for v in dim], size)
     R.update(대조=rows, 이름붙은_묶음=len(names), 면=F[0], 재질=[x.name for x in M.materials], 태그별_묶음=dict(tags), 판정='통과' if all(r['맞음'] for r in rows) else '다름'); return R
 def main(a):
     def opt(k, d=None): return a[a.index(k)+1] if k in a else d
