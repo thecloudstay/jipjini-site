@@ -201,7 +201,7 @@ def draw(svg, rooms, seed, info=None, **big):
         put(X + B / 2, Y + f * .85, t[0], f, "600", INK, "ms", T)
         if len(t) > 1: put(X + B / 2, Y + f * 1.85, t[1], f * AREA, "400", PENCIL, "ms", T)
     if info is not None: info.update(이름=L, 칸=z, 도형=sh)
-    im = watermark.mark(im, "", (0, 0, W, low), alpha=.12, size=W / 36)
+    im = watermark.mark(im, "", (0, 0, W, low), size=W / 36, small=False)
     fs = w * s * STRIP * .74
     put(W - 12 * s, H - round(fs * .42), "jipjini.com", fs, "400", MARK, "rs")
     return im

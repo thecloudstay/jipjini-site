@@ -131,6 +131,7 @@ def check(S, out, n, dim):
     row('매입등', sum('욕실' not in q[0] for q in S['조명']), sum(x[-1] == '매입등' for x in names)); row('방습등', sum('욕실' in q[0] for q in S['조명']), sum(x[-1] == '방습등' for x in names)); row('장면', ['집 전체', '위에서 본 평면']+[c['방'] for c in S['촬영']], [p.name for p in M.pages]); row('표식(글과 출처)', True, watermark.in_skp(M)); row('공종 태그', sorted(TAGS), sorted(l for l in lay if l in TAGS)); row('단위', 'Millimeter', M.units); row('벽 바깥 크기 mm', [round(v*1000) for v in dim], size)
     R.update(대조=rows, 이름붙은_묶음=len(names), 면=F[0], 재질=[x.name for x in M.materials], 태그별_묶음=dict(tags), 판정='통과' if all(r['맞음'] for r in rows) else '다름'); return R
 def main(a):
+    a = watermark.take(a)
     def opt(k, d=None): return a[a.index(k)+1] if k in a else d
     S = json.load(open(a[0], encoding='utf-8')); style = json.load(open(opt('--스타일', os.path.join(HERE, 'styles', 'jipjini_basic.json')), encoding='utf-8')); n, dim = build(S, a[1], a[2], style, opt('--작은그림')); R = check(S, a[2], n, dim); json.dump(R, open(os.path.splitext(a[2])[0]+'_검사.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     for r in R['대조']: print('[스케치업]', '맞음' if r['맞음'] else '다름', r['항목'], '세트', r['세트'], '파일', r['파일'])

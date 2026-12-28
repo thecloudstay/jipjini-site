@@ -27,7 +27,7 @@
       if (n > 4) { cx = sx / n; cy = sy / n; }
       s.push('<text x="' + cx.toFixed(0) + '" y="' + (cy - 3).toFixed(0) + '" text-anchor="middle" font-size="' + (w / 46).toFixed(1) + '" font-weight="600" fill="#1C1F1B">' + esc(r.name) + '</text><text x="' + cx.toFixed(0) + '" y="' + (cy + w / 52 + 2).toFixed(0) + '" text-anchor="middle" font-size="' + (w / 58).toFixed(1) + '" fill="#6B7067">' + r.area.toFixed(1) + '㎡</text>');
     });
-    s.push('</svg>'); $('plan').innerHTML = (window.JJMark ? JJMark.addSvg(s.join('')) : s.join(''));
+    s.push('</svg>'); $('plan').innerHTML = JJGate(s.join(''));
   }
 
   function calc() {

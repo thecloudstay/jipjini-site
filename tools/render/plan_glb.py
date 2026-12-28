@@ -3,7 +3,7 @@ r"""평면.json → 고객 화면용 입체 파일(.glb 하나). 스케치업 �
   python plan_glb.py <평면.json> <결과.glb> [--번호 PL-… 또는 Q-…] [--대조 <같은 자료로 만든 .skp>]
 필요: pip install shapely numpy (대조할 때만 openskp==1.11.0). 꾸미개·압축을 쓰지 않아 브라우저의 기본 읽개로 열린다.
 마디 이름: 벽체 / 바닥 / 마감 / 칸 / 천장 / 문 / 창 / 가구 / 기구 / 여는선. 바닥 마디의 extras 에 방 이름·넓이(㎡)·이름표 자리. 천장은 들어 있고, 화면이 걷기에서만 켠다.
-단지·고객·호수는 넣지 않는다. 파일 머리에 「집지니 jipjini.com · 번호 · 날짜」만 적는다. 단위 미터, y 가 위, 평면 가운데가 원점.
+단지·고객·호수는 넣지 않는다. 파일 머리에 「집지니 주소 · 번호 · 날짜」만 적는다. 단위 미터, y 가 위, 평면 가운데가 원점.
 """
 import json, os, re, struct, sys, datetime
 from collections import defaultdict
@@ -83,9 +83,8 @@ KIND = {K.SWAP[0]: '문', K.SWAP[1]: '창', K.SWAP[2]: '가구', K.SWAP[3]: '기
 def spot(p):
     """이름표 자리: 방 안에서 벽과 가장 먼 점"""
     q = Polygon(p.exterior, p.interiors); c = shapely.maximum_inscribed_circle(q, tolerance=50).coords[0]; return c
-def note(no): return '집지니 jipjini.com'+(f' · {no}' if no else '')+' · '+datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d')
 def make(P, out, no=''):
-    if no and not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{2,31}', no): raise ValueError('번호는 견적·의뢰·도면 번호만')
+    if no and not K.watermark.clean(no): raise ValueError('번호는 콘솔이 매긴 견적·의뢰·도면 번호만')
     m, B = record(P); G = Glb(); x0, y0, x1, y1 = shapely.union_all([p for _, p in B['방']]+[B['벽']]).bounds; C = np.array([(x0+x1)/2, (y0+y1)/2, 0]); room = {r['이름']: (r, p) for r, p in B['방']}
     for g in m.kids:
         if g.layer == K.OUT: continue
@@ -98,7 +97,7 @@ def make(P, out, no=''):
         if id(d) not in D: D[id(d)] = G.mesh(faces(d, defaultdict(list)), m.mats, np.zeros(3))
         X, Y = (R[0], R[3]), (R[1], R[4]); T = up([np.array(t, float)*MM-C])[0].tolist()      # 놓인 물체는 위로 선 채 돌기만 함. 열 순서 4×4
         G.node(KIND[tag], D[id(d)], matrix=[X[0], 0, -X[1], 0, 0, 1, 0, 0, -Y[0], 0, Y[1], 0, *T, 1])
-    G.save(out, note(no)); return m, B, G
+    G.save(out, K.watermark.text(no or None)); K.watermark.glb(out, no or None); return m, B, G
 def read(f):
     """만든 파일을 다시 읽어 [(마디 이름, extras, 세계 좌표 세모 점들)]"""
     b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20+n]); D = b[28+n:]; out = []

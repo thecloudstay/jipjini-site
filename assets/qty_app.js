@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var doc = document, $ = function (id) { return doc.getElementById(id); };
-  var VER = '20261228a', S = { plan: null, srv: null, i: 0, name: '', apt: '', ceil: 2300, proc: '', row: -1, res: null }, IDX = null, IDXP = null, tT = 0;
+  var VER = '20261228c', S = { plan: null, srv: null, i: 0, name: '', apt: '', ceil: 2300, proc: '', row: -1, res: null }, IDX = null, IDXP = null, tT = 0;
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tT); tT = setTimeout(function () { el.classList.remove('on'); }, 2600); }
   function num(v) { var n = Math.round(v * 10) / 10; return n.toLocaleString('ko-KR', { maximumFractionDigits: 1 }); }

@@ -102,8 +102,8 @@ if skp:
     import plan_glb
     for f_ in [os.path.join(HERE, '..', '..', 'demo', 'plan-sample.json')]+[os.path.join(HERE, 'plans', n+'.json') for n in ('A44598820_55', 'A42983402_110', 'A10024815_146')]:
         with tempfile.TemporaryDirectory() as d:
-            G_ = json.load(open(f_, encoding='utf-8')); g_ = os.path.join(d, 'a.glb'); plan_glb.make(copy.deepcopy(G_), g_, 'PL-TEST-1'); J_, N_g = plan_glb.read(g_); k_ = [n for n, *_ in N_g]
-            eq(sum(bool(x) for _, x, _ in N_g), len(G_['방']), '입체 방 수'); eq(k_.count('문')+k_.count('창'), len(G_['개구부']), '입체 문·창 수'); eq(k_.count('가구')+k_.count('기구'), len(G_['기구']), '입체 가구·기구 수'); assert os.path.getsize(g_) < 1e6; assert G_['단지'] not in json.dumps(J_, ensure_ascii=False) and 'PL-TEST-1' in J_['asset']['copyright']
+            G_ = json.load(open(f_, encoding='utf-8')); g_ = os.path.join(d, 'a.glb'); plan_glb.make(copy.deepcopy(G_), g_, 'PL-261228-101500-AB'); J_, N_g = plan_glb.read(g_); k_ = [n for n, *_ in N_g]; eq(k_.count('표식'), 1, '입체 바닥 글')
+            eq(sum(bool(x) for _, x, _ in N_g), len(G_['방']), '입체 방 수'); eq(k_.count('문')+k_.count('창'), len(G_['개구부']), '입체 문·창 수'); eq(k_.count('가구')+k_.count('기구'), len(G_['기구']), '입체 가구·기구 수'); assert os.path.getsize(g_) < 1e6; assert G_['단지'] not in json.dumps(J_, ensure_ascii=False) and 'PL-261228-101500-AB' in J_['asset']['copyright']
             if 'plan-sample' in f_: c_ = sorted(round(float(v[:, 1].max())*1000) for n, x, v in N_g if n == '천장'); eq((c_[0], c_[-1]), (2149, 2299), '방마다 다른 천장 높이')
     try: import openskp
     except ImportError: openskp = None

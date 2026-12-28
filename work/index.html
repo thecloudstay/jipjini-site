@@ -45,7 +45,8 @@ h2{font-size:13px;color:var(--sub);margin:18px 0 0;letter-spacing:.2px}
 <body>
 <div class="wrap" id="app"><div class="msg">집지니가 작업지시서를 불러오고 있습니다…</div></div>
 <div class="bar" id="bar" style="display:none"><div class="in"><div class="prog" id="prog"></div><a class="btn line" id="call" href="#">코디에게 전화</a><button class="btn" id="allBtn">모두 완료</button></div></div>
-<script src="/assets/watermark.js?v=20261228a"></script>
+<script src="/assets/watermark.js?v=20261228c"></script>
+<script>/* 도면 표식을 못 불러오면 원본을 보이지 않는다 (2026-12-28) */window.JJGate=function(s,o){return !s?'':window.JJMark?JJMark.addSvg(s,o):'<p class="jjgate" role="status" style="margin:0;padding:24px 16px;font-size:15px;line-height:1.7;color:#6B7067">그림을 불러오지 못했습니다. <button type="button" onclick="location.reload()" style="font:inherit;font-weight:600;color:#1C1F1B;background:#fff;border:1px solid #DCDFD8;border-radius:4px;padding:8px 14px;margin-left:6px;cursor:pointer">다시 불러오기</button></p>'}</script>
 <script>
 (function () {
   var EXEC = 'https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec';
@@ -58,7 +59,8 @@ h2{font-size:13px;color:var(--sub);margin:18px 0 0;letter-spacing:.2px}
     h.push('<div class="head"><div class="seal">집</div><div style="flex:1"><h1>작업지시서 — ' + esc(D.공종) + '</h1><div class="sub">집지니 · ' + esc(D.만든) + (D.현장 ? ' · ' + esc(D.현장) : '') + '</div></div></div>');
     if (D.바뀜) h.push('<div class="alert">이 지시서는 새 지시서로 바뀌었습니다. 집지니가 보낸 최신 링크를 열어 주세요.</div>');
     if (D.주소) h.push('<div class="box"><b class="t">현장 주소</b>' + esc(D.주소) + '</div>');
-    if (D.그림) h.push('<div class="plan" id="plan"><img src="' + D.그림 + '" alt="도면"></div><div class="sub" style="margin-top:4px">도면을 누르면 크게 봅니다. 번호는 아래 항목 번호와 같습니다.</div>');
+    if (D.그림 && !window.JJMark) h.push('<div class="plan">' + JJGate('-') + '</div>');
+    else if (D.그림) h.push('<div class="plan" id="plan"><img src="' + D.그림 + '" alt="도면"></div><div class="sub" style="margin-top:4px">도면을 누르면 크게 봅니다. 번호는 아래 항목 번호와 같습니다.</div>');
     else if (D.그림 === undefined) h.push('<div class="plan"><div class="msg" style="padding:24px 10px">집지니가 도면을 불러오고 있습니다…</div></div>');
     if (D.합계) h.push('<div class="box"><b class="t">합계</b>' + esc(D.합계) + '</div>');
     if (D.특이사항) h.push('<div class="box"><b class="t">특이사항</b>' + esc(D.특이사항).replace(/\n/g, '<br>') + '</div>');
@@ -69,7 +71,7 @@ h2{font-size:13px;color:var(--sub);margin:18px 0 0;letter-spacing:.2px}
     app.innerHTML = h.join('');
     document.getElementById('bar').style.display = D.바뀜 ? 'none' : ''; document.getElementById('prog').textContent = '완료 ' + dn + ' / ' + rows.length; document.getElementById('allBtn').style.display = dn === rows.length ? 'none' : '';
     var tel = String(D.코디 || '').replace(/[^0-9]/g, ''), call = document.getElementById('call'); if (tel) call.href = 'tel:' + tel; else call.style.display = 'none';
-    var pl = document.getElementById('plan'); if (pl && window.JJMark) JJMark.img(pl.querySelector('img'), { id: D.의뢰ID || D.도면ID });
+    var pl = document.getElementById('plan'); if (pl) JJMark.img(pl.querySelector('img'), { id: D.의뢰ID || D.도면ID });
     if (pl) pl.onclick = function () { pl.classList.toggle('big'); };
   }
   function send(body, btn) {

@@ -147,7 +147,7 @@
       if (m.t === 'cook') [[-95, -95], [95, -95], [-95, 95], [95, 95]].forEach(function (o) { s += '<circle cx="' + (r.c[0] + o[0]) + '" cy="' + (r.c[1] + o[1]) + '" r="65" fill="none" stroke="' + INK + '" stroke-width="' + fs * 0.1 + '"/>'; });
       if (m.t === 'corner') { var gc = geo[m.run], cp = function (a, b) { return (gc.x + gc.ux * a + gc.nx * b) + ',' + (gc.y + gc.uy * a + gc.ny * b); }; s += '<polyline points="' + cp(m.a + 400, 0) + ' ' + cp(m.a + 400, L.o.depth) + '" fill="none" stroke="' + PEN + '" stroke-width="' + fs * 0.08 + '" stroke-dasharray="' + fs * 0.4 + ' ' + fs * 0.3 + '"/>'; }
       if (m.t !== 'filler') s += '<text x="' + (r.lc || r.c)[0] + '" y="' + (r.lc || r.c)[1] + '" font-size="' + fs + '" font-weight="600" fill="' + INK + '" text-anchor="middle" dominant-baseline="middle">' + m.no + '</text>'; });
-    s += '</svg>'; return root.JJMark ? root.JJMark.addSvg(s) : s;   // 도면 표식(assets/watermark.js)
+    s += '</svg>'; return root.JJGate ? root.JJGate(s) : root.JJMark ? root.JJMark.addSvg(s) : '';   // 도면 표식(assets/watermark.js)
   }
   function elevSvg(L, run) {
     var o = L.o, len = L.runs[run].len, B = L.base.filter(function (m) { return m.run === run; }), U = L.upper.filter(function (m) { return m.run === run; }), top = o.ceil, W = len + 500, fs = Math.max(110, W / 34), Y = function (v) { return top - v; };
@@ -174,7 +174,7 @@
       s += door(x, upY0, upY1, w, doorsOf(m), '#fff'); });
     s += '<line x1="0" y1="' + (top + 40) + '" x2="' + len + '" y2="' + (top + 40) + '" stroke="' + PEN + '" stroke-width="' + fs * 0.06 + '"/><text x="' + (len / 2) + '" y="' + (top + 160 + fs * 3) + '" font-size="' + fs + '" fill="' + PEN + '" text-anchor="middle">' + (run + 1) + '번 벽 전체 ' + len.toLocaleString('ko-KR') + '</text>';
     [[o.baseH, '상판 ' + o.baseH], [upY0, '상부장 밑 ' + upY0], [upY1, '상부장 위 ' + upY1]].forEach(function (h) { s += '<text x="-30" y="' + Y(h[0]) + '" font-size="' + fs * 0.8 + '" fill="' + PEN + '" text-anchor="end" dominant-baseline="middle">' + h[1] + '</text>'; });
-    s += '</svg>'; return root.JJMark ? root.JJMark.addSvg(s) : s;   // 도면 표식(assets/watermark.js)
+    s += '</svg>'; return root.JJGate ? root.JJGate(s) : root.JJMark ? root.JJMark.addSvg(s) : '';   // 도면 표식(assets/watermark.js)
   }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function sheet(L, geo, meta) {
