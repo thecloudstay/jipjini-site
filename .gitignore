@@ -24,3 +24,6 @@ tools/blog/_facts.json
 tools/blog/_post.json
 tools/blog/_shot.js
 codi_work/
+
+# 고객 자료: 견적 저장본·고객별 자료는 저장소에 두지 않는다 (2026-12-28, 견적서는 서버에서만 읽는다)
+/q/

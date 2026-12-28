@@ -1,0 +1,14 @@
+# 2026-12-28 공개 저장소에 고객 자료(견적 저장본 등)가 올라오면 바로 알린다
+name: customer-data
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "customer-data-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/test_no_customer_data.js
