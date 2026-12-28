@@ -59,5 +59,6 @@ jobs:
         env: { PYTHONUTF8: "1" }
         run: |
           mkdir -p out/평면; for f in tools/render/plans/*.json; do python3 tools/render/plan_skp.py "$f" "out/평면/$(basename "$f" .json).skp"; done; ls -la out/평면
+          for f in tools/render/plans/*.json; do n=$(basename "$f" .json); python3 tools/render/plan_glb.py "$f" "out/평면/$n.glb" --대조 "out/평면/$n.skp" || exit 1; done   # 고객 화면용 입체 = 스케치업과 같은 모양인지
       - uses: actions/upload-artifact@v4
         with: { name: render-set, path: out/, retention-days: 14 }
