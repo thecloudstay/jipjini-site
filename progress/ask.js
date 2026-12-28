@@ -258,6 +258,7 @@
   }
   // 맨 위 큰 숫자 = 견적서와 같은 기준: 합계(부가세 별도) = 시공 + 코디 운영비 + 현장관리비. 「바뀌기 전 → 지금」(요청 반영 + 코디가 바꾼 금액)
   function headHtml() {
+    if (D && D.견적준비중) return '<div class="jpt-hd"><span>견적 준비 중</span></div><p class="jpt-e">코디가 금액과 수량을 확인하고 있습니다. 확인이 끝나면 이 자리에 견적이 보입니다.</p>';   // 2026-12-28 보여 줄 견적이 없으면 0원 대신
     var Q = (D && D.견적) || null, M = (Q && Q.금액) || null, V = (D && D.변경) || { 줄: [], 합계: 0, 셈: {} }, n = (V.셈 || {}), L = (V.줄 || []).filter(function (x) { return x.결과 !== '코디 변경'; });
     var build = ((D && D.공종) || []).reduce(function (a, t) { return a + (Number(t.금액) || 0); }, 0), tot = M && M.합계 ? M.합계 : build, dv = Math.round(V.합계 || 0);
     var parts = [['반영', n.반영 || 0, 'jpt-s1'], ['고객 뜻 따름', n.따름 || 0, 'jpt-s2'], ['답변 드림', n.답만 || 0, 'jpt-s3'], ['확인 중', n.확인중 || 0, 'jpt-s4']];
@@ -383,6 +384,7 @@
       (RO ? '<div class="ak-ro">' + (DEMO ? '예시 화면입니다. 저장되지 않습니다.' : staffOn() ? '코디 칸이 붙은 화면입니다. 고객 단추는 저장되지 않습니다.' : '미리보기 화면입니다. 저장되지 않습니다.') + '</div>' : '') +
       headHtml() + memoSecHtml() + chgHtml();
     var TT = (D && D.공종) || [];
+    if (D && D.견적준비중) return h + outsideHtml() + infoHtml() + logHtml();
     h += '<div class="jpt-h3">공정별 금액<span>' + (TT.length ? '공사 순서 · 눌러서 항목 보기' : '') + '</span></div>';
     if (!TT.length) h += '<p class="jpt-e">견적이 나가면 공정과 항목이 여기에 보입니다.</p>';
     return h + (TT.length ? gridHtml() : '') + outsideHtml() + infoHtml() + logHtml();
