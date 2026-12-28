@@ -8,12 +8,13 @@ r"""대표 컴퓨터 일괄 변환 결과를 누리집에 올린다 (2026-11-13 
        칸마다 바닥색이 맞을 때만 열고, 평형 자료에 등급 「검수 전」을 적는다. 같은 그림을 두 단지가 쓰는 평형은 열지 않는다
      · 2026-12-26 독립 감사 뒤: 「검수 전」은 90점 이상만(85~89점대는 무작위 40개 눈검사에서 큰 틀림이 3개를 넘어 모두 내림) ·
        침실 칸 3.5㎡ 이상 · 원본에 적힌 방 이름 글자와 방 칸이 하나씩 맞아야 함(room_text.py)
+     · 2026-12-28: 그림 주인 확인(plan_owner.py) — 주소 속 단지 번호가 다르거나 다른 단지와 같은 그림인데 주인을 못 가리면 열지 않음
      · 같은 그림을 다른 단지도 쓰는 평형은 국토부 세대 넓이 구간에 그 넓이가 있어야 함(area_bins.py, 등급과 상관없이)
    python3 tools/harness/publish_pc.py <변환폴더(상태.json·도면/)> <원본_목록.csv>
    결과: data/plans/<단지코드>.json · index.json · opened.json(날마다 열린 수)"""
 import collections, csv, json, os, subprocess, sys, time
 import cv2, numpy as np
-import form_label, grade_rules, plan_form, room_apply, scale_ledger
+import form_label, grade_rules, plan_form, plan_owner, room_apply, scale_ledger
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 PL = os.path.join(ROOT, 'data', 'plans')
@@ -122,6 +123,8 @@ def main(cdir, listf):
     import area_bins
     try: BINS = area_bins.load(os.path.join(os.path.dirname(listf), BASIS), os.path.join(cdir, '세대넓이구간.json'))
     except OSError: BINS = {}
+    NO = plan_owner.numbers(os.path.join(os.path.dirname(listf), 'plan_ledger.json')); stranger = {}
+    if not NO: print('수집 대장을 못 읽어 그림 주인 확인을 건너뜀')
     doubt = {}; nowhere = []; SCALE = scale_ledger.load(); fixed = collections.Counter(); again = []
     YEAR = {r[0]: int(str(r[4])[:4]) for r in json.load(open(os.path.join(ROOT, 'data', 'apt', 'find.json'), encoding='utf-8')) if str(r[4])[:4].isdigit()}
     rf = collections.Counter()
@@ -147,6 +150,8 @@ def main(cdir, listf):
             w = area_bins.verdict(BINS.get(code), area)
             if w == '없는 넓이': nowhere.append(k); continue
             if w != '있음': doubt[k] = w
+        w = plan_owner.why(code, name, a.get('원래주소'), PEND.src.get(a.get('원래주소'), ()), NO, lambda c: area_bins.verdict(BINS.get(c), area), HOLD)
+        if w: stranger[k] = w; continue
         if grade and PEND.why(k, v, a, d, area):
             continue
         kind = scale_kind(cdir, k, d)
@@ -185,7 +190,8 @@ def main(cdir, listf):
         json.dump(P, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); added += 1
         print(k, '올림', v['점수'], v.get('판정'))
     PEND.save(); PEND.read_names(cdir)
-    json.dump({'없는 넓이(막음)': nowhere, '넓이 자료가 비었거나 의심스러움(막지 않음)': doubt}, open(os.path.join(cdir, '넓이대조.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    if stranger: print('그림 주인이 달라 열지 않은 평형', len(stranger), list(stranger.items())[:10])
+    json.dump({'그림 주인 다름(막음)': stranger, '없는 넓이(막음)': nowhere, '넓이 자료가 비었거나 의심스러움(막지 않음)': doubt}, open(os.path.join(cdir, '넓이대조.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     codes = sorted(os.path.basename(x)[:-5] for x in os.listdir(PL) if x.startswith('A') and x.endswith('.json'))
     json.dump(codes, open(os.path.join(PL, 'index.json'), 'w', encoding='utf-8'))
     low = grade_rules.sweep(PL)      # 새 판으로 바꿔 끼우며 등급이 사라져도 규칙에 걸리면 다시 「검수 전」
