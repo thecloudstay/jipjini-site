@@ -5,6 +5,7 @@ r"""주택형마다 「이 도면이 기본형인지 확장형인지」 표시�
    튼몫 = 발코니였다가 방·거실로 바뀐 넓이 ÷ 첫째 그림의 바닥 전체(발코니 포함). 작으면 거실만 튼 것 같은 부분 확장이다. 확장 범위는 단지마다 다르다.
    평형 자료에 붙는 칸: 형 = {구분: 기본형 | 확장형 | 구분 전, 튼몫, 근거}. 둘째 그림의 방 이름·넓이는 싣지 않는다.
    날마다 올리기(publish_pc.py)가 끝에서 sweep() 을 부르므로 새 판으로 바꿔 끼워도 표시가 남는다. 첫째 그림 파일이 바뀐 주택형은 「구분 전」으로 되돌린다.
+   2026-12-28 첫째 그림이 공개 기준에 못 미쳐 둘째 그림으로 연 주택형은 평형 자료에 그림순서 = 2 를 적는다. 표시는 장부의 「열쇠#2」 줄에서 찾고, 없으면 「구분 전」이다.
    척도.꼴(plan_form.py)은 그림 한 장만 보고 짐작한 내부 값이라 이 표시와 다르다.
    쓰는 법: python3 tools/harness/form_label.py        data/plans 전체에 다시 적용"""
 import json, os
@@ -27,7 +28,7 @@ def sweep(PL, sizes=None):
         if not (f.startswith('A') and f.endswith('.json')): continue
         p = os.path.join(PL, f); P = json.load(open(p, encoding='utf-8')); ch = False
         for t in P.get('평형') or []:
-            k = f[:-5] + '_' + t['이름']; v = label(k, (sizes or {}).get(k)); n[v['구분']] = n.get(v['구분'], 0) + 1
+            k = f[:-5] + '_' + t['이름']; v = label(k + '#2') if t.get('그림순서') == 2 else label(k, (sizes or {}).get(k)); n[v['구분']] = n.get(v['구분'], 0) + 1
             if t.get('형') != v: t['형'] = v; ch = True
         if ch: json.dump(P, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); hit += 1
     return hit, n
