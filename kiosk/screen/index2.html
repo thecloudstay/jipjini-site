@@ -519,10 +519,24 @@
       .then(function(){ btn.disabled=false; });
   }
   function adminEnter(){
-    adminRun($("agGo"), function(p){ try{ sessionStorage.setItem("muin_pin", p); }catch(e){} location.href="/console/muin/index.html"; });
+    adminRun($("agGo"), function(p){ try{ sessionStorage.setItem("muin_pin", p); }catch(e){} location.replace("/console/muin/index.html"); });
   }
   function adminExit(){
-    adminRun($("agExit"), closeWindow, function(p, say){
+    adminRun($("agExit"), function(p){
+      closeWindow();
+      // 브라우저가 스스로 닫기를 막는 경우(일반 창·이동 기록이 있는 창): 발급 프로그램에 닫아 달라고 요청
+      var g=gen;
+      setTimeout(function(){
+        if(g!==gen) return;
+        $("agMsg").textContent="화면을 닫는 중입니다.";
+        rpc("kiosk_exit_request",{p_pin:p}).then(function(r){
+          if(g!==gen) return;
+          if(r==="queued") $("agMsg").textContent="화면을 닫는 중입니다. 5초쯤 걸립니다.";
+          else if(r==="offline") $("agMsg").textContent="발급 프로그램이 응답하지 않습니다. 키보드 Alt+F4 로 닫아 주세요.";
+          else $("agMsg").textContent="이 창은 키오스크가 아니어서 직접 닫아야 합니다. (Alt+F4 또는 창 닫기)";
+        }).catch(function(){ if(g===gen) $("agMsg").textContent="닫지 못했습니다. 키보드 Alt+F4 로 닫아 주세요."; });
+      }, 900);
+    }, function(p, say){
       return pinMatchesLast(p).then(function(ok){
         if(ok) return closeWindow();
         say("인터넷 연결이 필요합니다. 마지막에 쓴 패스코드로만 종료됩니다.");

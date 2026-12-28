@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.27.3",
-  "sha256": "1b820aecce0e7e32799cc1cf13c298891e422a5cdd48c277a0290002f1cc1b92",
+  "version": "2026.12.28.1",
+  "sha256": "50ee4984b8fa2082fea535ed1c68649e70eff7ddc97ea24507b3e54b60e36d74",
   "url": "https://jipjini.com/kiosk/agent/jjkiosk-agent.ps1",
-  "note": "반납 카드 받기(return_card 90초)·초기화(reset) 종류 추가, 결과 줄 기준 성공 판정, 키=값 묶음 보고, 10분마다 발급기 상태 보고. 새 판이 올라오면 10분 안에 스스로 재시작해 교체."
+  "note": "화면 닫기(close_screen) 추가 — 화면의 프로그램 종료가 스스로 못 닫을 때 발급 프로그램이 브라우저를 닫음."
 }

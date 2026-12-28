@@ -6,7 +6,7 @@ param([string]$mode='run')
 $ErrorActionPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 
-$AGENT_VERSION='2026.12.27.3'
+$AGENT_VERSION='2026.12.28.1'
 $HERE=Split-Path -Parent $PSCommandPath
 $READY=Join-Path $HERE 'agent.ready'
 
@@ -184,6 +184,20 @@ if($mode -eq 'selftest'){
 
 # ── 발급 루프 ──
 $H=@{ apikey=$ANON; Authorization="Bearer $ANON"; 'Content-Type'='application/json' }
+# 키오스크 화면(브라우저) 닫기 — 화면의 「프로그램 종료」가 스스로 못 닫을 때 서버를 거쳐 요청된다.
+# 키오스크 주소·전체화면 옵션으로 띄운 브라우저를 찾아 닫고, 못 찾으면 크롬·엣지를 모두 닫는다.
+function Close-Screen{
+  $names=@('chrome.exe','msedge.exe'); $n=0
+  try{
+    $all=@(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $names -contains $_.Name })
+    $hit=@($all | Where-Object { [string]$_.CommandLine -match 'kiosk/screen|--kiosk|--app=' -and [string]$_.CommandLine -notmatch '--type=' })
+    if($hit.Count -eq 0){ $hit=@($all | Where-Object { [string]$_.CommandLine -notmatch '--type=' }) }
+    foreach($h in $hit){ try{ Stop-Process -Id $h.ProcessId -Force -ErrorAction Stop; $n++ }catch{} }
+  }catch{
+    foreach($nm in @('chrome','msedge')){ try{ $ps=@(Get-Process -Name $nm -ErrorAction SilentlyContinue); foreach($q in $ps){ try{ $q.Kill(); $n++ }catch{} } }catch{} }
+  }
+  return $n
+}
 function Rpc($name,$obj){ Invoke-RestMethod -Method Post -Uri "$SB_URL/rest/v1/rpc/$name" -Headers $H -Body ($obj|ConvertTo-Json -Compress -Depth 6) -TimeoutSec 20 }
 function Finish($cmd,$ok,$err,$out,$kv){
   $okb=[bool]$ok; if($null -eq $kv){ $kv=@{} }
@@ -218,6 +232,12 @@ while($true){
       Log "명령 집음 cmd=$cmd kind=$kind room=$room"
       try{
         if($kind -eq 'issue_key' -and $ALLOWED -notcontains $room){ Finish $cmd $false ("bad_room:"+$room) $null $null; Log "허용안됨 room=$room" }
+        elseif($kind -eq 'close_screen'){
+          $n=Close-Screen
+          $cerr=$null; if($n -le 0){ $cerr='no_browser' }
+          Finish $cmd ($n -gt 0) $cerr "CLOSE_RESULT=$n" @{CLOSE_RESULT=[string]$n}
+          Log "화면 닫기 cmd=$cmd 닫은 프로세스=$n"
+        }
         elseif($kind -eq 'issue_key' -or $OPMODE.ContainsKey($kind)){
           if($kind -eq 'issue_key'){ $o=Run-Issuer 'room' $room }
           elseif($kind -eq 'return_card'){ $o=Run-Issuer 'return' $RETURN_WAIT_SEC $RETURN_LIMIT_MS }
