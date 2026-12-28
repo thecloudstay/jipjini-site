@@ -15,7 +15,8 @@
   function won(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR'); }
   function call(op, extra) {
     var b = { k: k, op: op, pv: PV ? 1 : 0 }; for (var x in (extra || {})) b[x] = extra[x];
-    return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error((j && j.err) || '연결이 원활하지 않습니다.'); return j; });
+    if (PV) b.pvk = qs.get('pvk') || '';   // 2026-12-28 직원 미리보기 확인(콘솔 로그인 또는 열쇠) — ask.js JJStaffHead
+    return (PV && window.JJStaffHead ? window.JJStaffHead() : Promise.resolve({})).then(function (H) { return fetch(FN, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, H), body: JSON.stringify(b) }); }).then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error((j && j.err) || '연결이 원활하지 않습니다.'); return j; });
   }
   var CSS = '#cpSlot:not(:empty)+section.top{margin-top:14px}' +
     '.cpx{font-family:"IBM Plex Sans KR",Pretendard,sans-serif;color:#1C1F1B;background:#fff;border:1px solid #DCDFD8;border-radius:4px;margin-top:18px;padding:0 0 18px;overflow:hidden;box-shadow:0 1px 0 rgba(28,31,27,.04)}' +
@@ -60,16 +61,16 @@
 
   function html(v) {
     var m = v.견적 || {}, got = v.받은할인 || 0, can = v.쿠폰.filter(function (c) { return !c.받음 && c.상태 !== '만료'; }), canSum = can.reduce(function (a, c) { return a + c.금액; }, 0);
-    var h = ['<div class="rib"></div><div class="hd"><small>집지니 크리스마스 쿠폰</small><h2>' + (v.소멸 ? '쿠폰 기간이 끝났어요' : got ? '쿠폰을 받았어요. 견적에서 ' + won(got) + '원이 빠져요' : '쿠폰 ' + v.쿠폰.length + '장이 도착했어요') + '</h2></div>'];
+    var h = ['<div class="rib"></div><div class="hd"><small>집지니 크리스마스 쿠폰</small><h2>' + (v.소멸 ? '쿠폰 기간이 끝났어요' : got ? '쿠폰을 받았어요. 견적에서 ' + won(got) + '원이 빠져요' : !m.합계전 && v.쿠폰.some(function (c) { return c.받음; }) ? '쿠폰을 받았어요. 견적이 나오면 10%씩 빠져요' : '쿠폰 ' + v.쿠폰.length + '장이 도착했어요') + '</h2></div>'];
     h.push('<div class="dl"><span>' + mmdd(v.마감일) + ' 계약분까지</span><span>' + (v.소멸 ? '이후 소멸됨' : '남은 날 <b>' + leftText(v) + '</b>') + '</span></div>');
     v.쿠폰.forEach(function (c) {
       var dead = c.상태 === '만료';
-      h.push('<div class="tk' + (c.종류 === '코디비' ? '' : ' k2') + (c.받음 && !dead ? ' on' : '') + (dead ? ' dead' : '') + '" data-kind="' + esc(c.종류) + '"><div class="l"><span class="cptg">크리스마스 쿠폰</span><div class="nm">' + esc(c.이름) + ' 할인</div><div class="am">−' + won(c.금액) + '<span>원</span></div><div class="bs">이 견적의 ' + (c.종류 === '코디비' ? '코디 운영비' : '현장관리비') + ' ' + won(c.기준) + '원 기준</div></div>' +
+      h.push('<div class="tk' + (c.종류 === '코디비' ? '' : ' k2') + (c.받음 && !dead ? ' on' : '') + (dead ? ' dead' : '') + '" data-kind="' + esc(c.종류) + '"><div class="l"><span class="cptg">크리스마스 쿠폰</span><div class="nm">' + esc(c.이름) + ' 할인</div>' + (c.금액 ? '<div class="am">−' + won(c.금액) + '<span>원</span></div><div class="bs">이 견적의 ' + (c.종류 === '코디비' ? '코디 운영비' : '현장관리비') + ' ' + won(c.기준) + '원 기준</div>' : '<div class="am">' + (v.비율 || 10) + '<span>%</span></div><div class="bs">' + (m.합계전 ? '이 견적에는 ' + (c.종류 === '코디비' ? '코디 운영비' : '현장관리비') + '가 없습니다' : '금액은 견적이 나오면 정해집니다') + '</div>') + '</div>' +
         '<div class="r">' + (dead ? '기간<br>끝남' : c.받음 ? '<div class="ok">' + CHECK + '받았어요</div>' : (PV ? '<span style="font-size:12.5px">받기 전</span>' : '<button type="button" data-cp="' + esc(c.종류) + '">받기</button>')) + '</div></div>');
     });
     if (!v.소멸 && can.length > 1 && !PV) h.push('<button type="button" class="all" data-cp="*">두 장 한 번에 받기 · −' + won(canSum) + '원</button>');
     if (m.합계전) {
-      h.push('<div class="cps"><div><small>견적 합계</small><b>' + won(m.합계전) + '원</b></div>' +
+      h.push('<div class="cps"><div><small>쿠폰 전 합계</small><b>' + won(m.합계전) + '원</b></div>' +
         '<div class="off"><small>받은 쿠폰</small><b>' + (got ? '<span class="op">−</span>' + won(got) + '원' : '0원') + '</b></div>' +
         '<div class="fin"><small>쿠폰 적용 뒤</small><b><span class="was"' + (got ? '' : ' style="display:none"') + '>' + won(m.합계전) + '원</span><span id="cpFin">' + won(shownTotal || m.합계전) + '</span><i>원</i></b></div></div>');
       h.push('<p class="nt">부가세 10% 별도 · 쿠폰은 집지니가 받는 코디 운영비·현장관리비에서만 빠지고, 자재비·인건비는 그대로입니다. ' + mmdd(v.마감일) + '까지 계약하시면 적용되고, 이후에는 소멸합니다.</p>');
@@ -114,10 +115,10 @@
       if (!root || !/^[A-Za-z0-9_-]{12,64}$/.test(k)) return;
       css();
       call('get', { q: quoteId || '', where: '견적서' }).then(function (v) {
-        if (!v.있음) return; var m = v.견적 || {}, box = document.createElement('div'); box.className = 'cpq';
+        if (!v.있음 || !v.견적 || (quoteId && v.견적.견적ID !== quoteId)) return; var m = v.견적, box = document.createElement('div'); box.className = 'cpq';
         var applied = v.쿠폰.some(function (c) { return c.상태 === '적용' || c.상태 === '사용'; });
         if (v.소멸) box.innerHTML = '<div class="kv"><span>크리스마스 쿠폰</span><b>' + mmdd(v.마감일) + '까지 · 기간 끝남</b></div>';
-        else if (applied) box.innerHTML = '<div class="kv off"><span>크리스마스 쿠폰 적용 (위 금액에 반영됨)</span><b>−' + won(v.받은할인) + '원</b></div>';
+        else if (applied) box.innerHTML = '<div class="kv"><span>쿠폰 전 합계</span><b>' + won(m.합계전) + '원</b></div><div class="kv off"><span>크리스마스 쿠폰 (위 합계에 이미 뺌)</span><b>−' + won(v.받은할인) + '원</b></div>';
         else if (v.받은할인) box.innerHTML = '<div class="kv"><span>견적 합계 (쿠폰 전)</span><b>' + won(m.합계전) + '원</b></div><div class="kv off"><span>크리스마스 쿠폰 적용</span><b>−' + won(v.받은할인) + '원</b></div><div class="kv fin"><span>쿠폰 적용 뒤 합계 (부가세 별도)</span><b>' + won(v.합계후) + '원</b></div><div class="kv"><span>' + mmdd(v.마감일) + ' 계약분까지 · ' + leftText(v) + '</span><b></b></div>';
         else box.innerHTML = '<div class="kv off"><span>받을 수 있는 크리스마스 쿠폰 ' + v.쿠폰.length + '장</span><b>−' + won(v.받을수있는할인) + '원</b></div><div class="kv"><span>' + mmdd(v.마감일) + ' 계약분까지 · ' + leftText(v) + '</span><a href="/progress/?k=' + encodeURIComponent(k) + '">쿠폰 받기</a></div>';
         root.appendChild(box);
