@@ -134,13 +134,13 @@ a{color:inherit;text-decoration:none}
   }
   function fail(){app.innerHTML='<div class="err">견적서를 찾을 수 없습니다.<br>링크가 정확한지 확인해 주시거나<br>카카오톡 채널 <b>@집지니</b>로 문의해 주세요.<a class="cta" href="https://pf.kakao.com/_NjpxhC/chat">카톡 상담하기</a></div>'}
   if(!id){fail();return}
-  // 실시간 데이터: 코디 콘솔 시트에서 바로 읽는 조회 웹앱 (「집지니 카톡봇」 프로젝트 quote_api.gs). 비어 있으면 사이트 JSON만 사용.
+  // 실시간 데이터: 코디 콘솔 시트에서 바로 읽는 조회 웹앱 (「집지니 카톡봇」 프로젝트 quote_api.gs). 비어 있으면 서버 저장본만 사용(저장소에는 견적 저장본을 두지 않는다, 2026-12-28).
   var QUOTE_API='https://script.google.com/macros/s/AKfycbyTMw196qwKBmpz_TA3erW4OcBsmRFWTYioecO5evjq4poPOEXpyqkSKZZ91eTHWUI-/exec'; // 집지니 카톡봇 웹앱 ?q=토큰 (2026-10-01)
   // 2026-11-14 대표 「견적서 로딩이 너무 느려」: 콘솔이 보낸 견적을 슈퍼베이스에 미리 올려 둠 → 그걸 먼저 그리고(0.2초 안팎), 웹앱 최신 자료로 뒤따라 고침
   var SB_Q='https://pnqyysuyrovgnmrchrrg.supabase.co/storage/v1/object/public/marketing/quotes/';
   function getJ(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
   // 2026-12-28 저장본은 지금 견적과 번호·금액이 같다고 서버가 확인해 줄 때만 그린다(옛 금액이 먼저 뜨거나, 실시간 조회가 안 될 때 그대로 남던 것). 아니면 실시간 조회를 기다린다
-  function getStatic(){return getJ(SB_Q+encodeURIComponent(id)+'.json').catch(function(){return getJ('/q/'+id+'.json')}).then(function(j){if(!j||!j.sections||!j.quoteId||!j.requestId)throw 0;
+  function getStatic(){return getJ(SB_Q+encodeURIComponent(id)+'.json').then(function(j){if(!j||!j.sections||!j.quoteId||!j.requestId)throw 0;
     return fetch('https://pnqyysuyrovgnmrchrrg.supabase.co/functions/v1/jj-portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'quote_check',rid:j.requestId,q:j.quoteId,sum:(j.total||0)+Math.round(j.codi||0)+Math.round(j.pm||0)})}).then(function(r){return r.json()}).then(function(c){if(!c||!c.맞음)throw 0;return j})})}
   // 2026-11-20 대표 「내가 연 거를 고객이 열었다고 보고 있는 거 아니니?」: 대표·직원이 연 것은 「견적조회기록」에 남기지 않는다(고객 열람 알림·루프 점검에서 빠짐).
   //   직원 표시 = 콘솔을 연 적 있는 브라우저(localStorage jj_staff) 또는 링크 끝 &pv=1 · &staff=1 · &jj_staff=1 (텔레그램 안 브라우저처럼 저장소가 따로인 곳은 링크로)
