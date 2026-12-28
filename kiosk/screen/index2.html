@@ -150,6 +150,7 @@
     <p class="loc">운휴원 석모점</p>
     <h1>무인 키오스크</h1>
     <span class="touch">화면을 터치해 시작하세요</span>
+    <p id="idleNotice" style="display:none;margin-top:28px;font-size:17px;line-height:1.7;color:var(--pencil);white-space:pre-line;word-break:keep-all"></p>
   </div>
 </div>
 
@@ -265,6 +266,7 @@
   </div>
   <div class="body"><div class="inner">
     <p class="lead" id="walkLead">이용하실 객실을 선택하세요</p>
+    <p id="walkNote" style="display:none;margin:-6px 0 18px;font-size:16px;line-height:1.7;color:var(--pencil);white-space:pre-line;word-break:keep-all"></p>
     <div class="msg" id="walkMsg"></div>
     <div class="rooms" id="roomList"></div>
   </div></div>
@@ -382,10 +384,24 @@
   var idleTimer=null, busyTimer=null, doneTimer=null, busy=false, gen=0, prompting=false, current="idle";
   var SCREENS=["idle","menu","phone","pick","resv","walkRooms","walkConfirm","staff","result","adminGate"];
   var STALE={stale:true};
+  // 콘솔 설정(공지·현장 판매 안내·기본 퇴실 시각)을 읽어 화면에 반영 — 5분에 한 번
+  var CFG={coH:11,coM:0}, cfgAt=0;
+  function setNote(id, t){ var el=$(id); if(!el) return; t=String(t||"").trim(); el.textContent=t; el.style.display=t?"":"none"; }
+  function loadCfg(){
+    if(Date.now()-cfgAt<300000) return; cfgAt=Date.now();
+    rpc("kiosk_config",{},6000).then(function(rows){
+      var c=first(rows); if(!c) return;
+      setNote("idleNotice", c.notice); setNote("walkNote", c.walkin_msg);
+      var m=/^(\d{1,2}):(\d{2})$/.exec(String(c.checkout_time||""));
+      if(m){ CFG.coH=+m[1]; CFG.coM=+m[2]; }
+    }).catch(function(){ cfgAt=Date.now()-270000; });
+  }
+  loadCfg();
   function show(name){
     clearTimeout(doneTimer); prompting=false;
     if(name==="idle") resetAll();
     current=name;
+    if(name==="idle"||name==="menu") loadCfg();
     SCREENS.forEach(function(s){ var el=$(s); if(el) el.classList.toggle("on", s===name); });
     logEvent("screen", name);
     armIdle();
@@ -767,12 +783,12 @@
       }))
       .catch(function(e){ if(e===STALE) return; logEvent("walk_rooms_fail", e.code); $("walkMsg").className="msg bad"; $("walkMsg").textContent=errText(e)[0].replace(/\n/g," "); });
   }
-  // 퇴실 시각은 서버와 같은 규칙: 숙박은 다음에 오는 오전 11시, 대실은 4시간 뒤
+  // 퇴실 시각은 서버와 같은 규칙: 숙박은 다음에 오는 기본 퇴실 시각(설정값), 대실은 4시간 뒤
   function walkEnd(now){
     var end=new Date(now);
     if(walkKind==="rent"){ end.setTime(now.getTime()+4*3600*1000); return end; }
-    if(now.getHours()>=11) end.setDate(end.getDate()+1);
-    end.setHours(11,0,0,0); return end;
+    if(now.getHours()*60+now.getMinutes()>=CFG.coH*60+CFG.coM) end.setDate(end.getDate()+1);
+    end.setHours(CFG.coH,CFG.coM,0,0); return end;
   }
   function pickWalkRoom(r){
     walkRoom=r; var now=new Date();

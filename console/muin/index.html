@@ -502,6 +502,10 @@ const SB_KEY="sb_publishable_vJoGJLJlFZA7STLh9NawoA_SfKgVh3N";
 let PIN="", B=null, SEARCH=null, FORM={nb:{id:null},eb:{id:null}};
 
 const $=id=>document.getElementById(id);
+// 설정의 기본 입·퇴실 시각 — 예약 양식 기본값에 쓴다
+let CI=[15,0], CO=[11,0];
+function hm(v,d){ const m=/^(\d{1,2}):(\d{2})$/.exec(String(v||"")); return m&&+m[1]<24&&+m[2]<60?[+m[1],+m[2]]:d; }
+function loadCfg(pin){ rpc("admin_settings_get",{p_pin:pin}).then(d=>{ const r=(d&&d.settings&&d.settings.reservation)||{}; CI=hm(r.checkin_time,CI); CO=hm(r.checkout_time,CO); }).catch(()=>{}); }
 async function rpc(fn,args){
   const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",
     headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
@@ -557,7 +561,7 @@ async function enter(){
       if(t&&typeof t==="object") t=Object.values(t)[0];
       if(typeof t==="string"&&t.length>=32) sess=t;
     }catch(e){}
-    B=await rpc("admin_board",{p_pin:sess});
+    B=await rpc("admin_board",{p_pin:sess}); loadCfg(sess);
     PIN=sess; $("gate").classList.add("hide"); $("app").classList.remove("hide");
     setForm("nb",null); draw(); loadLog(); loadFeeds(); loadRev(); startClock();
   }catch(e){ $("pinMsg").textContent=rpcErr(e); }
@@ -953,7 +957,7 @@ function bindForm(p){
   $(p+"Form").innerHTML=formHtml(p);
   $(p+"Quick").querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{
     const now=new Date(), e=new Date(now), k=b.dataset.q; $(p+"Kind").value=k;
-    if(k==="dayuse") e.setHours(e.getHours()+4); else { e.setDate(e.getDate()+1); e.setHours(11,0,0,0); }
+    if(k==="dayuse") e.setHours(e.getHours()+4); else { e.setDate(e.getDate()+1); e.setHours(CO[0],CO[1],0,0); }
     $(p+"Start").value=fmtLocal(now); $(p+"End").value=fmtLocal(e); roomOptions(p);
     if(p==="nb") $("nbNow").checked=true;
   });
@@ -962,7 +966,7 @@ function bindForm(p){
   });
   $(p+"Kind").addEventListener("change",()=>{
     const s=$(p+"Start").value; if(!s) return; const e=new Date(s);
-    if($(p+"Kind").value==="dayuse") e.setHours(e.getHours()+4); else { e.setDate(e.getDate()+1); e.setHours(11,0,0,0); }
+    if($(p+"Kind").value==="dayuse") e.setHours(e.getHours()+4); else { e.setDate(e.getDate()+1); e.setHours(CO[0],CO[1],0,0); }
     $(p+"End").value=fmtLocal(e); roomOptions(p);
   });
   [p+"Type",p+"Start",p+"End"].forEach(id=>$(id).addEventListener("change",()=>roomOptions(p)));
@@ -988,7 +992,7 @@ function roomOptions(p,keep){
 }
 function setForm(p,b){
   FORM[p]={id:b?b.id:null};
-  const sd=new Date(); sd.setHours(15,0,0,0); const out=new Date(sd); out.setDate(out.getDate()+1); out.setHours(11,0,0,0); // 입실 15시·퇴실 11시 자동
+  const sd=new Date(); sd.setHours(CI[0],CI[1],0,0); const out=new Date(sd); out.setDate(out.getDate()+1); out.setHours(CO[0],CO[1],0,0); // 입실 15시·퇴실 11시 자동
   $(p+"Type").value="";
   $(p+"Kind").value=b?(b.stay_type||"stay"):"stay";
   $(p+"Start").value=fmtLocal(b?new Date(b.start_at):sd); $(p+"End").value=fmtLocal(b?new Date(b.end_at):out);
@@ -1010,7 +1014,7 @@ async function saveForm(p,msg,extra){
 }
 function prefill(room,day){
   setForm("nb",null);
-  if(day){ const s=new Date(day); s.setHours(15,0,0,0); const e=new Date(day); e.setDate(e.getDate()+1); e.setHours(11,0,0,0);
+  if(day){ const s=new Date(day); s.setHours(CI[0],CI[1],0,0); const e=new Date(day); e.setDate(e.getDate()+1); e.setHours(CO[0],CO[1],0,0);
     const now=new Date(); $("nbStart").value=fmtLocal(s<now?now:s); $("nbEnd").value=fmtLocal(e); }
   roomOptions("nb",room); $("nbNow").checked=false; say($("nbMsg"),"","");
   $("nbSec").scrollIntoView({behavior:"smooth",block:"start"}); setTimeout(()=>$("nbName").focus(),400);
