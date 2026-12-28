@@ -1,16 +1,18 @@
 # -*- coding: utf-8 -*-
 """집지니 평면 자료(data/plans/<단지>.json) → 교환용 캐드 파일(층·기호 규격은 plan_cad_spec.md)
 
-  python3 plan_cad.py <단지 json> <출력 폴더>          평형마다 한 파일: <단지코드>_<평형>.dxf
+  python3 plan_cad.py <단지 json> <출력 폴더> [--있는것만]          평형마다 한 파일: <단지코드>_<평형>.dxf
 누리집·견적·캐드가 같은 자료 한 벌에서 나오게 하는 것이 목적(데이터 사업용 2026-11-12 대표 지시).
 """
 import json, math, os, sys
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'render'))
+import watermark
 import ezdxf
 from ezdxf.enums import TextEntityAlignment
 
 LAYERS = [('A-WALL-EXTR', 7, 50), ('A-WALL-STRC', 7, 50), ('A-WALL-PRTN', 8, 35), ('A-WALL-PATT', 8, 9),
           ('A-DOOR', 4, 25), ('A-GLAZ', 5, 25), ('A-AREA', 9, 13), ('A-AREA-IDEN', 7, 18), ('A-ANNO-DIMS', 3, 13),
-          ('A-FLOR-STRS', 8, 18), ('A-FLOR-EVTR', 8, 18), ('A-AREA-PUBL', 9, 13)]
+          ('A-FLOR-STRS', 8, 18), ('A-FLOR-EVTR', 8, 18), ('A-AREA-PUBL', 9, 13), ('JJ-MARK', 254, 9)]
 WALL_LAYER = {250: 'A-WALL-EXTR', 200: 'A-WALL-STRC', 120: 'A-WALL-PRTN'}
 FONT = 'Malgun Gothic'
 STD_DOOR = {'욕실': 750, '현관': 1000, '드레스룸': 800, '피트': 600, '발코니': 900, '다용도': 800, '다용도실': 800, '수납': 800, '알파룸': 900}   # 집지니 표준 문 폭(mm)
@@ -136,6 +138,12 @@ def export(plan, out_path, title=''):
     W, H = (X1 - X0) * mm, (Y1 - Y0) * mm
     msp.add_linear_dim(base=(0, H + 900), p1=(0, H), p2=(W, H), dimstyle='EZDXF', dxfattribs={'layer': 'A-ANNO-DIMS'}).render()
     msp.add_linear_dim(base=(-900, 0), p1=(0, 0), p2=(0, H), angle=90, dimstyle='EZDXF', dxfattribs={'layer': 'A-ANNO-DIMS'}).render()
+    # 도면 표식: 집 자리 안에 옅은 회색 글(누리집에서 저장한 파일과 같은 층 JJ-MARK)
+    s = watermark.text(); h = 130; L = len(s) * h * .8 + 700; y = 500; k = 0
+    while y < H:
+        x = L / 2 + (L / 2 if k % 2 else 0)
+        while x < W: msp.add_mtext(kor(s), dxfattribs={'layer': 'JJ-MARK', 'char_height': h, 'attachment_point': 5, 'insert': (x, y)}); x += L
+        y += 1500; k += 1
     if title: msp.add_mtext(kor(title, True), dxfattribs={'layer': 'A-AREA-IDEN', 'char_height': 300, 'insert': (0, -900)})
     doc.saveas(out_path)
     b = open(out_path, 'rb').read()   # 파일 속성에 남는 도구 이름 대신 만든이를 적는다(치수 양식 이름도 같이 바뀐다)
@@ -150,4 +158,5 @@ if __name__ == '__main__':
         p = t.get('plan')
         if not p or not p.get('그림'): continue
         fn = os.path.join(out, '%s_%s.dxf' % (code, t['이름']))
+        if '--있는것만' in sys.argv and not os.path.exists(fn): continue
         print(fn, export(p, fn, '%s %s' % (d.get('단지명', code), t['이름'])))

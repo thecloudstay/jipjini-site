@@ -16,7 +16,7 @@ def main(a):
     if opt('--그림'):
         for k, f in rooms: g = glob.glob(os.path.join(opt('--그림'), k+'_*_고객용.png'))[0]; im = Image.open(g).convert('RGB'); watermark.save(im if watermark.tagged(g) else watermark.mark(im), os.path.join(out, f+'.webp'), quality=86)
     if opt('--표지'): watermark.save(watermark.mark(Image.open(opt('--표지'))), os.path.join(out, 'model.webp'), quality=80)
-    if opt('--모형'): shutil.copy(opt('--모형'), os.path.join(out, 'model.glb'))
+    if opt('--모형'): shutil.copy(opt('--모형'), os.path.join(out, 'model.glb')); watermark.glb(os.path.join(out, 'model.glb'))
     if opt('--스케치업'): shutil.copy(opt('--스케치업'), os.path.join(out, S['세트']+'.skp'))
     if opt('--빈집'): shutil.copy(opt('--빈집'), os.path.join(out, S['세트']+'_empty.skp'))
     K = S['미터_화소']; ox, oy = S['기준점_화소']; P = lambda q: [round((q[0]-ox)*K, 3), q[2], round(-(oy-q[1])*K, 3)]; xs = [v for w in S['벽'] for v in w[:2]]; ys = [v for w in S['벽'] for v in w[2:]]; c = P([(min(xs)+max(xs))/2, (min(ys)+max(ys))/2, 0]); D = (max(ys)-min(ys))*K

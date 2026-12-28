@@ -102,7 +102,8 @@ a{color:inherit;text-decoration:none}
 </head>
 <body>
 <div class="wrap" id="app"><div class="err">견적서를 불러오는 중입니다…</div></div>
-<script src="/assets/watermark.js?v=20261228a"></script>
+<script src="/assets/watermark.js?v=20261228c"></script>
+<script>/* 도면 표식을 못 불러오면 원본을 보이지 않는다 (2026-12-28) */window.JJGate=function(s,o){return !s?'':window.JJMark?JJMark.addSvg(s,o):'<p class="jjgate" role="status" style="margin:0;padding:24px 16px;font-size:15px;line-height:1.7;color:#6B7067">그림을 불러오지 못했습니다. <button type="button" onclick="location.reload()" style="font:inherit;font-weight:600;color:#1C1F1B;background:#fff;border:1px solid #DCDFD8;border-radius:4px;padding:8px 14px;margin-left:6px;cursor:pointer">다시 불러오기</button></p>'}</script>
 <script>
 (function(){
   var app=document.getElementById('app');
@@ -151,6 +152,12 @@ a{color:inherit;text-decoration:none}
     var post=function(u,h,b){return fetch(u,{method:'POST',headers:Object.assign({'Content-Type':'application/json',apikey:c.anon},h),body:JSON.stringify(b)}).then(function(r){return r.json()})};
     var tok=(s.expires_at||0)*1000>Date.now()+90000?Promise.resolve(s.access_token):post(c.url+'/auth/v1/token?grant_type=refresh_token',{},{refresh_token:s.refresh_token}).then(function(n){if(!n||!n.access_token)throw 0;var k=Object.assign({},s,n);if(!n.expires_at&&n.expires_in)k.expires_at=Math.floor(Date.now()/1000)+n.expires_in;localStorage.setItem(key,JSON.stringify(k));return n.access_token});
     return tok.then(function(t){return post('https://pnqyysuyrovgnmrchrrg.supabase.co/functions/v1/jj-portal',{Authorization:'Bearer '+t},{op:'quote_pvk',t:id})}).then(function(j){return j&&j.pvk||''}).catch(function(){return''})}
+  var SOK=null;function staffOk(){if(SOK)return SOK;var q=new URLSearchParams(location.search),u=q.get('pvk')||'',k=q.get('pk')||'';
+    if(!JJ_STAFF)SOK=Promise.resolve(false);
+    else if(!/^[0-9a-f]{24}$/.test(u))SOK=staffKey().then(function(p){return !!p});
+    else if(!/^[A-Za-z0-9_-]{12,64}$/.test(k))SOK=Promise.resolve(false);
+    else SOK=fetch('https://pnqyysuyrovgnmrchrrg.supabase.co/functions/v1/jj-portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'get',k:k,pv:1,pvk:u})}).then(function(r){return r.json()}).then(function(j){return !!(j&&j.ok&&j.직원확인===true)}).catch(function(){return false});
+    return SOK}
   function getLive(){if(!QUOTE_API)return Promise.resolve(null);return staffKey().then(function(pk){return fetch(QUOTE_API+'?q='+encodeURIComponent(id)+(JJ_STAFF?'&pv=1'+(pk?'&pvk='+pk:''):'&v=1'),{redirect:'follow'})}).then(function(r){return r.json()}).then(function(j){if(j&&j.err==='preparing')return{preparing:true};return j&&j.ok?j:null}).catch(function(){return{down:true}})}
   // 2026-12-28 보여 줄 수 있는 견적이 없으면(중복·대체됨뿐이거나 금액이 비정상) 틀린 금액 대신 「견적 준비 중」
   function preparing(){rendered=true;app.innerHTML='<div class="err">견적 준비 중입니다.<br>코디가 금액과 수량을 확인하고 있습니다.<br>확인이 끝나면 이 화면에 견적이 보입니다.<a class="cta" href="https://pf.kakao.com/_NjpxhC/chat">카톡 상담하기</a></div>'}
@@ -225,18 +232,20 @@ a{color:inherit;text-decoration:none}
       '<a class="cta" href="https://pf.kakao.com/_NjpxhC/chat">카톡으로 상담하기</a>'+
       '<div class="foot">집지니 · 박찬영 · 사업자번호 874-10-00088<br>서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 · 카카오톡 @집지니<br>'+(d.measured?'실측 치수로 산출한 정밀 견적입니다. 자재 등급·수량 변경 시 금액이 달라질 수 있습니다.':d.precise?'고르신 사양으로 낸 정밀 견적입니다. 수량은 현장 실측 후 확정됩니다.':'금액은 예상 견적이며 현장 실측 후 확정됩니다.')+'</div>';
     CUR_PDF=d.pdfDownload||d.pdfUrl||'';
-    app.innerHTML=h;if(window.JJMark)JJMark.page({id:d.quoteId,screen:true,alpha:.08});document.title='집지니 · '+d.name+' 고객님 견적서';
+    if(!window.JJMark){app.innerHTML='<div class="err">견적서를 불러오지 못했습니다.<br>잠시 뒤 다시 열어 주세요.<a class="cta" href="javascript:location.reload()">다시 불러오기</a></div>';return}
+    app.innerHTML=h;JJMark.page({id:d.quoteId,screen:true,alpha:.08});document.title='집지니 · '+d.name+' 고객님 견적서';
     // 2026-12-14 견적 항목 문의 — 줄 옆에 작은 「이 항목 문의」·「문의함」 표시만. 누르면 고객 페이지 그 공정이 그 항목을 고른 채 열린다 (progress/ask.js, 고객 페이지 열쇠가 있을 때만)
     // 2026-12-15 크리스마스 쿠폰 — 합계 아래 「쿠폰 적용 −○○원 · 최종 합계」 (progress/coupon.js, 고객 페이지 열쇠가 있을 때만)
     (function(){var x=document.querySelector('.total');if(!x||document.querySelector('.cpq'))return;var go=function(){window.JJCoupon.markQuote(x,d.quoteId||'')};if(window.JJCoupon)go();else{var sc=document.querySelector('script[data-cpn]');if(!sc){sc=document.createElement('script');sc.src='/progress/coupon.js?v=5';sc.setAttribute('data-cpn','1');document.head.appendChild(sc)}sc.addEventListener('load',go)}})();
-    (function(){var x=document.getElementById('p-q');if(!x)return;var go=function(){window.JJAsk.markQuote(x,d.quoteId||'')};if(window.JJAsk)go();else{var sc=document.querySelector('script[data-ask]');if(!sc){sc=document.createElement('script');sc.src='/progress/ask.js?v=12';sc.setAttribute('data-ask','1');document.head.appendChild(sc)}sc.addEventListener('load',go)}})();
+    (function(){var x=document.getElementById('p-q');if(!x)return;var go=function(){window.JJAsk.markQuote(x,d.quoteId||'')};if(window.JJAsk)go();else{var sc=document.querySelector('script[data-ask]');if(!sc){sc=document.createElement('script');sc.src='/progress/ask.js?v=13';sc.setAttribute('data-ask','1');document.head.appendChild(sc)}sc.addEventListener('load',go)}})();
     [].forEach.call(document.querySelectorAll('.tab'),function(b){b.onclick=function(){
       [].forEach.call(document.querySelectorAll('.tab'),function(x){x.classList.remove('on')});
       [].forEach.call(document.querySelectorAll('.pane'),function(x){x.classList.remove('on')});
       b.classList.add('on');document.getElementById('p-'+b.dataset.p).classList.add('on');window.scrollTo(0,0)}});
     if(keep&&keep!=='q'){var kb=document.querySelector('.tab[data-p="'+keep+'"]');if(kb)kb.onclick()}
     // 2026-12-22 의뢰서 대조 — 직원 보기(&pv=1 · 콘솔을 연 기기)에만 넷째 탭. 의뢰서에서 고른 것과 견적 줄을 한 화면에 나란히 (progress/reqcmp.js)
-    if(JJ_STAFF)(function(){var go=function(){window.JJReqCmp.mark(d,id,QUOTE_API)};if(window.JJReqCmp)go();else{var sc=document.querySelector('script[data-rc]');if(!sc){sc=document.createElement('script');sc.src='/progress/reqcmp.js?v=1';sc.setAttribute('data-rc','1');document.head.appendChild(sc)}sc.addEventListener('load',go)}})();
+    //   2026-12-28 주소에 pv=1 만 붙여서는 열리지 않는다: 콘솔 로그인(서버가 열쇠를 내준 때)이나 고객 페이지 열쇠+미리보기 열쇠를 서버가 맞다고 한 때만
+    staffOk().then(function(ok){if(!ok)return;var go=function(){window.JJReqCmp.mark(d,id,QUOTE_API)};if(window.JJReqCmp)go();else{var sc=document.querySelector('script[data-rc]');if(!sc){sc=document.createElement('script');sc.src='/progress/reqcmp.js?v=1';sc.setAttribute('data-rc','1');document.head.appendChild(sc)}sc.addEventListener('load',go)}});
   }
   var _opened=[];window.addEventListener('beforeprint',function(){_opened=[];[].forEach.call(document.querySelectorAll('details:not([open])'),function(x){x.open=true;_opened.push(x)})});
   window.addEventListener('afterprint',function(){_opened.forEach(function(x){x.open=false});_opened=[]});

@@ -87,6 +87,7 @@ def find_blender(p):
         if c and os.path.exists(c): return c
     raise SystemExit('블렌더를 못 찾음 — --블렌더 로 알려 줄 것')
 def main(a):
+    import watermark; a = watermark.take(a)      # --번호 를 주면 완성 그림·스케치업에 모두 들어간다(아래에서 부르는 프로그램에도 이어짐)
     def opt(k, d=None): return a[a.index(k)+1] if k in a else d
     T = {}; t0 = time.time(); src = a[0] if os.path.exists(a[0]) else os.path.join(HERE, 'sets', a[0]+'.json'); S = rd(src)
     if not S: raise SystemExit('세트 파일을 못 읽음: '+src)

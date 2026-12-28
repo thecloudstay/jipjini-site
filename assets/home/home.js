@@ -21,7 +21,7 @@
                 : '<line class="win" x1="' + ((a + c) / 2) + '" y1="' + b + '" x2="' + ((a + c) / 2) + '" y2="' + d + '" stroke="#1F5E2E" stroke-width="3"/>'); });
     (G.창선 || []).forEach(function (q) { var hz = q[0] === 'h';
       h.push('<line class="win" x1="' + (hz ? q[2] : q[1]) + '" y1="' + (hz ? q[1] : q[2]) + '" x2="' + (hz ? q[3] : q[1]) + '" y2="' + (hz ? q[1] : q[3]) + '" stroke="#1F5E2E" stroke-width="3"/>'); });
-    h.push('</svg>'); return (window.JJMark ? JJMark.addSvg(h.join('')) : h.join(''));
+    h.push('</svg>'); return JJGate(h.join(''));
   }
   // 방 좌표와 벽 그림의 자리 맞춤이 평면마다 달라, 그린 뒤 벽 크기에 맞춰 화면 틀을 다시 잡는다
   function fit(el) { var v = el && el.querySelector('svg'), w = v && v.querySelector('.wall'); if (!w) return; try { var b = w.getBBox(), m = Math.max(b.width, b.height) * 0.04; v.setAttribute('viewBox', [b.x - m, b.y - m, b.width + 2 * m, b.height + 2 * m].map(function (x) { return x.toFixed(1); }).join(' ')); } catch (e) {} }

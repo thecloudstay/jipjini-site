@@ -2,7 +2,7 @@
    tools/render/plan_glb.py 가 스케치업 변환과 같은 자료·같은 규칙으로 뽑은 .glb 를 그린다. 보기만 되고 치수 재기·고치기는 없다.
    plan3d.js 와 단추가 같다: var v = JJPlan3DModel.mount(요소, { url: 주소, id: 도면번호 }); v.setMode('orbit'|'walk'); v.top(); v.rotate(0.5); v.destroy();
    three.js 는 저장소의 r128(assets/vendor). plan3d.js 가 쓰는 다른 판과 섞이지 않게 window.THREE 를 잠깐 빌리고 되돌린다.
-   도면 표식은 그림 안에 굽는다. 공통 표식(assets/watermark.js)이 있으면 그것을, 없으면 아래 plain() 을 쓴다(공통 표식이 자리 잡으면 plain() 은 지운다). */
+   도면 표식(assets/watermark.js)은 그림 안에 굽는다. */
 (function (W) {
   'use strict';
   var BASE = (document.currentScript && document.currentScript.src || '').replace(/plan3d_model\.js.*$/, '') || '../assets/', KIT = null, INK = 0x4E534B;
@@ -14,12 +14,7 @@
     KIT = js('vendor/three-r128.min.js').then(function () { var T = W.THREE; back(); return add(T, 'vendor/three-r128-orbit.js').then(function () { return add(T, 'vendor/three-r128-gltf.js'); }).then(function () { return T; }); });
     KIT.catch(function () { KIT = null; }); return KIT;
   }
-  function mark() { return W.JJMark ? Promise.resolve(W.JJMark) : js('watermark.js?v=20261228a').then(function () { return W.JJMark || plain; }, function () { return plain; }); }
-  var plain = { text: function (o) { var id = String(o && o.id || ''); return '집지니 jipjini.com' + (/^[A-Za-z][A-Za-z0-9_-]{2,31}$/.test(id) && /\d/.test(id) ? ' · ' + id : '') + ' · ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); },
-    gl: function (T, r, o) {
-      var c = document.createElement('canvas'), sc = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), mt = new T.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false }); sc.add(new T.Mesh(new T.PlaneGeometry(2, 2), mt));
-      return { size: function (w, h) { c.width = w * 2; c.height = h * 2; var g = c.getContext('2d'), t = plain.text(o), f = Math.max(20, Math.max(w, h) / 27); g.translate(w, h); g.rotate(-Math.PI / 6); g.font = '600 ' + f + "px 'IBM Plex Sans KR',sans-serif"; g.textAlign = 'center'; g.globalAlpha = .12; g.fillStyle = '#1C1F1B'; var L = g.measureText(t).width + f * 3, R = w + h; for (var j = -Math.ceil(R / f / 5); j * f * 5 < R; j++) for (var i = -Math.ceil(R / L) - 1; i * L < R; i++) g.fillText(t, (i + (j % 2 ? .5 : 0)) * L, j * f * 5); if (mt.map) mt.map.dispose(); mt.map = new T.CanvasTexture(c); mt.map.generateMipmaps = false; mt.map.minFilter = T.LinearFilter; mt.map.encoding = T.sRGBEncoding; mt.needsUpdate = true; }, draw: function () { r.render(sc, cam); } };
-    } };
+  function mark() { return W.JJMark ? Promise.resolve(W.JJMark) : js('watermark.js?v=20261228c').then(function () { if (!W.JJMark) throw new Error('표식'); return W.JJMark; }); }   // 못 불러오면 입체를 열지 않는다
   // 파일 그대로거나, 고객 열쇠 통로가 주는 { ok, 자료: 글자로 바꾼 파일 }
   function open(b) {
     var u = new Uint8Array(b); if (u[0] === 0x67 && u[1] === 0x6C && u[2] === 0x54 && u[3] === 0x46) return b;

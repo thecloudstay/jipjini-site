@@ -21,7 +21,7 @@
     'JJ-WORK': [{ k: 'arc', lay: '0', c: [0, 0], r: 150, a0: 0, a1: 360 }, { k: 'attdef', tag: 'NAME', prompt: '공사 이름', p: [200, 0] }, { k: 'attdef', tag: 'TRADE', prompt: '공종', p: [200, -100] }, { k: 'attdef', tag: 'NOTE', prompt: '쪽지', p: [200, -200] }, { k: 'attdef', tag: 'KEY', prompt: '집지니 기호', p: [200, -300] }, { k: 'attdef', tag: 'FORM', prompt: '모양', p: [200, -400] }, { k: 'attdef', tag: 'VTX', prompt: '꼭짓점(mm)', p: [200, -500] }, { k: 'attdef', tag: 'STATE', prompt: '상태', p: [200, -600] }],
     'JJ-EVTR': [L0([0, 0], [1000, 0]), L0([1000, 0], [1000, 1000]), L0([1000, 1000], [0, 1000]), L0([0, 1000], [0, 0]), L0([0, 0], [1000, 1000]), L0([1000, 0], [0, 1000])]
   };
-  var VERSION = '20261112zu';
+  var VERSION = '20261228c';
   // 2026-12-14 오토캐드 쓰기 도구는 이 파일이 있는 자리에서 부른다 — 'assets/…' 로 고정해 두어 /progress/ 같은 아래 폴더 화면에서는 .dwg 저장이 안 됐다
   var BASE = ((root.document && root.document.currentScript && root.document.currentScript.src) || '').replace(/cad_io\.js.*$/, '') || 'assets/';
   function u(s) { return String(s == null ? '' : s).replace(/[^\x20-\x7e]/g, function (c) { var h = c.charCodeAt(0).toString(16).toUpperCase(); return '\\U+' + ('0000' + h).slice(-4); }); }
@@ -35,7 +35,7 @@
   // ── 1단계: 편집기 상태 → 중립 도면 목록(실제 mm, 캐드 좌표 y 위로). 교환용·고유 형식·다시 읽기가 모두 이것 하나를 쓴다
   // 도면 표식: 집 넓이 안에 옅은 글을 줄줄이. 다시 열 때는 toPlan 이 이 층을 빼고 읽는다
   function markText(E, rooms, P) { var xs = [], ys = []; rooms.forEach(function (r) { r.pts.forEach(function (p) { var q = P(p[0], p[1]); xs.push(q[0]); ys.push(q[1]); }); }); if (!xs.length) return;
-    var s = root.JJMark ? root.JJMark.text() : '집지니 jipjini.com', x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), h = 130, L = s.length * h * 0.8 + 700, k = 0;
+    var s = root.JJMark.text(), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), h = 130, L = s.length * h * 0.8 + 700, k = 0;
     for (var y = y0 + 500; y < y1; y += 1500, k++) for (var x = x0 + L / 2 + (k % 2 ? L / 2 : 0); x < x1; x += L) E.push({ k: 'text', lay: 'JJ-MARK', s: s, p: [x, y], h: h, center: true }); }
   function model(state, opt) {
     opt = opt || {};

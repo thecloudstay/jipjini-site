@@ -7,7 +7,7 @@
   function fail() { msg.textContent = '입체를 불러오지 못했습니다. 새로 고침해 주세요.'; }
   function start() {
     if (started) return; started = true; msg.textContent = '입체를 불러오는 중';
-    (window.THREE ? Promise.resolve() : js(base + '.min.js')).then(function () { return js(base + '-orbit.js'); }).then(function () { return js(base + '-gltf.js'); }).then(function () { return window.JJMark ? 0 : js('/assets/watermark.js?v=20261228a'); }).then(build).catch(fail);
+    (window.THREE ? Promise.resolve() : js(base + '.min.js')).then(function () { return js(base + '-orbit.js'); }).then(function () { return js(base + '-gltf.js'); }).then(function () { return window.JJMark ? 0 : js('/assets/watermark.js?v=20261228c'); }).then(build).catch(fail);
   }
   function build() {
     var T = window.THREE, r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.outputEncoding = T.sRGBEncoding;

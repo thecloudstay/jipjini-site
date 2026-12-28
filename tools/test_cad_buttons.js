@@ -65,12 +65,13 @@ async function run(browser, port, mode) {
       if (ty === 'progress') { const b = rows.find(r => !/\[공정별 작업도면\]/.test(r.메모)); return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, 고객: '시험 고객', 현장: '시험 단지 101동', 진행률: 0, 공정: [], 포털: { 도면: { 목록: [{ 도면ID: b.도면ID, 이름: b.이름, 표시: b.표시 }], 건물: { 전용면적: 84.9, 전용평: 25.7, 단지명: '시험 단지' } }, 서류: [], AS목록: [] } }) }); }
       if (ty === 'rpc') { let v, e = ''; try { const j = JSON.parse(route.request().postData() || '{}'); v = be.call(j.fn, (j.args || [])[0]); } catch (x) { e = x.message; } return route.fulfill({ contentType: 'application/json', body: JSON.stringify(e ? { ok: false, e } : { ok: true, v }) }); }
       return route.fulfill({ contentType: 'application/json', body: '{"ok":false}' }); }
+    if (/\/functions\/v1\/jj-portal$/.test(u)) { const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }; let q = {}; try { q = JSON.parse(route.request().postData() || '{}'); } catch (_j) {} return route.fulfill({ contentType: 'application/json', headers: H, body: JSON.stringify(q.op === 'get' && q.pvk === 'a'.repeat(24) ? { ok: true, 직원확인: true, 공종: [], 메모: [] } : { ok: false }) }); }   // 직원 화면은 서버가 열쇠를 확인해야 열린다
     return route.abort(); });
   const page = await ctx.newPage(); page.setDefaultTimeout(5000);
   page.on('pageerror', e => errs.push('오류: ' + String(e.message || e).slice(0, 200)));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('콘솔: ' + m.text().slice(0, 200)); });
   const dlg = { drop: 'accept', seen: [] }; page.on('dialog', d => { const m = d.message(); dlg.seen.push(m.slice(0, 40)); (/줄었습니다/.test(m) && dlg.drop === 'dismiss' ? d.dismiss() : d.accept('84')).catch(() => {}); });
-  await page.goto('http://127.0.0.1:' + port + (mode.frame ? '/__wrap.html' : '/progress/') + '?k=TESTKEYTESTKEYTEST&pv=1', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://127.0.0.1:' + port + (mode.frame ? '/__wrap.html' : '/progress/') + '?k=TESTKEYTESTKEYTEST&pv=1&pvk=' + 'a'.repeat(24), { waitUntil: 'domcontentloaded' });
   if (mode.frame) { for (let i = 0; i < 50 && !page.frames().some(f => /\/progress\//.test(f.url())); i++) await page.waitForTimeout(200); }
   const fr = mode.frame ? page.frameLocator('#prPvFrame') : page, F = mode.frame ? page.frames().find(f => /\/progress\//.test(f.url())) : page;
   const rec = (name, ok, note) => { out.push({ name, ok: !!ok, note: note || '' }); if (process.env.LIVE) console.log((ok ? '  ○ ' : '  ✗ ') + name.trim() + (note ? ' — ' + note : '')); };

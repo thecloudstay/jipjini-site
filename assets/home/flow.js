@@ -93,7 +93,7 @@
     s.push('<text transform="translate(' + (dx - 12) + ' ' + ((y0 + y1) / 2) + ') rotate(-90)" font-size="19" text-anchor="middle" fill="#1C1F1B" paint-order="stroke" stroke="#fff" stroke-width="6">' + num(Hm) + '</text>');
     R.forEach(function (r) { if (r.a > 4 || r.k === '욕실') s.push('<text class="nm" x="' + r.cx.toFixed(0) + '" y="' + (r.cy + 2).toFixed(0) + '" font-size="18" font-weight="600" text-anchor="middle" fill="#1C1F1B">' + r.n + '</text><text class="ar" x="' + r.cx.toFixed(0) + '" y="' + (r.cy + 24).toFixed(0) + '" font-size="16" text-anchor="middle" fill="#1F5E2E">' + r.a.toFixed(1) + '㎡</text>'); });
     s.push('</g></svg>');
-    box.querySelector('.fsvg').innerHTML = (window.JJMark ? JJMark.addSvg(s.join('')) : s.join(''));
+    box.querySelector('.fsvg').innerHTML = JJGate(s.join(''));
 
     // ⑤ 적산서: 방 넓이·둘레 × 콘솔 물량 묶음표(data/takeoff-map.json)와 같은 계수 — 공종별 상세 물량
     var FL = /거실|방|주방|드레스/, flR = R.filter(function (r) { return FL.test(r.k) && r.a > 1; }), baR = R.filter(function (r) { return r.k === '욕실' && r.a > 1; }), enR = R.filter(function (r) { return r.k === '현관' && r.a > 0.5; });
