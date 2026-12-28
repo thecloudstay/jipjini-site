@@ -27,7 +27,7 @@
       s.push('<g class="rm k-' + r.k + '" data-i="' + r.i + '" tabindex="0" role="button" aria-label="' + r.n + '"><polygon points="' + r.pts.map(function (q) { return q.join(','); }).join(' ') + '"/>' +
         (r.a > 3 ? '<text x="' + r.cx.toFixed(0) + '" y="' + (r.cy - 2).toFixed(0) + '">' + r.n + '</text><text class="s" x="' + r.cx.toFixed(0) + '" y="' + (r.cy + 16).toFixed(0) + '">' + r.a.toFixed(1) + '㎡</text>' : '') + '</g>');
     });
-    s.push('</svg>'); box.innerHTML = s.join('');
+    s.push('</svg>'); box.innerHTML = (window.JJMark ? JJMark.addSvg(s.join('')) : s.join(''));
     [].forEach.call(box.querySelectorAll('.rm'), function (g) {
       var go = function () { var i = +g.dataset.i, r = R[i]; if (!W[CUR].k.test(r.k)) return; if (SEL[CUR][i]) delete SEL[CUR][i]; else SEL[CUR][i] = 1; draw(); };
       g.addEventListener('click', go); g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });

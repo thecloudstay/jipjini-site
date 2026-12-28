@@ -2,18 +2,20 @@
 (function () {
   var box = document.querySelector('.sv'); if (!box) return;
   var V = JSON.parse(box.dataset.v), base = '/assets/vendor/three-r128', msg = box.querySelector('.svm'), started = false;
+  // 표식(assets/watermark.js)은 화면에 굽는다. 못 불러오면 입체를 열지 않는다
   function js(u) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
   function fail() { msg.textContent = '입체를 불러오지 못했습니다. 새로 고침해 주세요.'; }
   function start() {
     if (started) return; started = true; msg.textContent = '입체를 불러오는 중';
-    (window.THREE ? Promise.resolve() : js(base + '.min.js')).then(function () { return js(base + '-orbit.js'); }).then(function () { return js(base + '-gltf.js'); }).then(build).catch(fail);
+    (window.THREE ? Promise.resolve() : js(base + '.min.js')).then(function () { return js(base + '-orbit.js'); }).then(function () { return js(base + '-gltf.js'); }).then(function () { return window.JJMark ? 0 : js('/assets/watermark.js?v=20261228a'); }).then(build).catch(fail);
   }
   function build() {
     var T = window.THREE, r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.outputEncoding = T.sRGBEncoding;
     var sc = new T.Scene(); sc.background = new T.Color(0xF6F7F4); sc.add(new T.HemisphereLight(0xffffff, 0xd9d6cf, .82)); var sun = new T.DirectionalLight(0xffffff, .42); sun.position.set(-6, 14, 9); sc.add(sun);
     var cam = new T.PerspectiveCamera(40, 1, .05, 200), c = new T.OrbitControls(cam, r.domElement); c.enablePan = false; c.enableDamping = false; c.maxDistance = 40;
-    function draw() { r.render(sc, cam); } c.addEventListener('change', draw);
-    function size() { var w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; r.setSize(w, h); cam.aspect = w / h; fit(); draw(); }
+    var MK = window.JJMark.gl(T, r);
+    function draw() { r.render(sc, cam); MK.draw(); } c.addEventListener('change', draw);
+    function size() { var w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; r.setSize(w, h); MK.size(w, h); cam.aspect = w / h; fit(); draw(); }
     var now; function fit() { cam.fov = now ? now[2] * (now[3] && cam.aspect < 1.33 ? Math.min(1.75, 1.33 / cam.aspect) : 1) : 40; cam.updateProjectionMatrix(); }
     function go(k) { now = V[k]; var inside = !now[3]; c.minDistance = inside ? .2 : 3; c.maxPolarAngle = inside ? Math.PI * .62 : Math.PI * .49; c.enableZoom = !inside; c.rotateSpeed = inside ? -.35 : .8; cam.position.set.apply(cam.position, now[0]); c.target.set.apply(c.target, now[1]);
       if (inside) { var d = c.target.clone().sub(cam.position).setLength(.6); c.target.copy(cam.position).add(d); } fit(); c.update(); draw();

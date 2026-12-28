@@ -227,7 +227,7 @@
     (r.창 || []).forEach(function (wn) { if (!wn._at || opt.noWinText) return; var t = wn.종류 + (wn.w_m ? ' ' + wn.w_m + 'm' : ''), f0 = fs * 0.5, x = wn._at[0], y = wn._at[1];
       if (wn._at[2]) h.push('<text x="' + x.toFixed(1) + '" y="' + (y + f0 * 0.34).toFixed(1) + '" text-anchor="middle" font-size="' + f0.toFixed(1) + '" font-weight="600" fill="' + ACC + '" stroke="' + PAPER + '" stroke-width="' + (f0 * 0.5).toFixed(1) + '" paint-order="stroke">' + esc(t) + '</text>');
       else h.push('<text transform="translate(' + (x + f0 * 0.34).toFixed(1) + ' ' + y.toFixed(1) + ') rotate(-90)" text-anchor="middle" font-size="' + f0.toFixed(1) + '" font-weight="600" fill="' + ACC + '" stroke="' + PAPER + '" stroke-width="' + (f0 * 0.5).toFixed(1) + '" paint-order="stroke">' + esc(t) + '</text>'); });
-    if (bare) { if (!opt.noMark) h.push('<rect width="100%" height="100%" fill="url(#' + id + 'w)" pointer-events="none"/>'); h.push('</svg>'); return h.join(''); }
+    if (bare) { if (!opt.noMark) h.push(root.JJMark ? root.JJMark.svg(0, 0, VW, VH, { dark: DK }) : '<rect width="100%" height="100%" fill="url(#' + id + 'w)" pointer-events="none"/>'); h.push('</svg>'); return h.join(''); }
     // 2026-11-10 치수선: 축척을 알면 네 변의 구간 치수와 전체 치수를 기본으로 그린다 (대표 지시 「치수선 모두 추론하여 기본으로」). 끄려면 opt.noDims
     if (mm && !opt.noDims) (function () {
       var tol = D * 0.014, band = D * 0.05, off1 = D * 0.034, off2 = D * 0.066, tk = D * 0.008, f0 = fs * 0.58, sw = (D / 800).toFixed(2), minSeg = 300 / mm;
@@ -265,7 +265,7 @@
     })();
     var m0b = 0;
     // 비침 무늬(재가공 표시)
-    if (!opt.plain) h.push('<rect x="' + m0.toFixed(1) + '" y="' + (m0 + head * 0.82).toFixed(1) + '" width="' + (VW - m0 * 2).toFixed(1) + '" height="' + (VH - m0 * 2 - head * 0.82 - foot * 0.62).toFixed(1) + '" fill="url(#' + id + 'w)" pointer-events="none"/>');
+    if (!opt.plain) h.push(root.JJMark ? root.JJMark.svg(0, 0, VW, VH, { dark: DK }) : '<rect x="' + m0.toFixed(1) + '" y="' + (m0 + head * 0.82).toFixed(1) + '" width="' + (VW - m0 * 2).toFixed(1) + '" height="' + (VH - m0 * 2 - head * 0.82 - foot * 0.62).toFixed(1) + '" fill="url(#' + id + 'w)" pointer-events="none"/>');
     // 발: 축척 막대 + 안내
     var fy = VH - m0 - foot * 0.62; h.push('<line x1="' + m0.toFixed(1) + '" y1="' + fy.toFixed(1) + '" x2="' + (VW - m0).toFixed(1) + '" y2="' + fy.toFixed(1) + '" stroke="' + INK + '" stroke-width="' + (D / 500).toFixed(2) + '"/>');
     var gx = m0 + D * 0.035, gy = fy + foot * 0.3;
@@ -276,10 +276,14 @@
     h.push('<text x="' + (VW - m0 - D * 0.035).toFixed(1) + '" y="' + (gy + fs * 1.15).toFixed(1) + '" text-anchor="end" font-size="' + (fs * 0.64).toFixed(1) + '" fill="' + SUBT + '">' + esc((by ? by + '  ·  ' : '') + (mm && !opt.noDims ? '치수 단위 mm · ' : '') + '문·창 위치와 정확한 치수는 현장 실측으로 확정합니다.') + '</text>');
     h.push('</svg>'); return h.join('');
   }
+  // 2026-12-28 도면 표식은 assets/watermark.js 하나로. 이 파일을 쓰는 곳이면 어디서나 따라 들어오게 여기서 부른다(오기 전에 그린 화면 그림에는 옛 비침 무늬가 들어간다)
+  var MBASE = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src || '').replace(/plan_style\.js.*$/, '') || 'assets/', mark = function () { return root.JJMark ? Promise.resolve(root.JJMark) : (root.JJMarkP = root.JJMarkP || new Promise(function (ok, no) { var s = document.createElement('script'); s.src = MBASE + 'watermark.js?v=20261228a'; s.onload = function () { root.JJMark ? ok(root.JJMark) : no(new Error('표식')); }; s.onerror = function () { root.JJMarkP = null; no(new Error('표식')); }; document.head.appendChild(s); })); };
+  if (typeof document !== 'undefined' && document.head && document.currentScript) mark().catch(function () {});
+  // 파일로 나가는 그림: 표식을 못 불러오면 내보내지 않는다
   function png(r, opt, width) {
-    return new Promise(function (ok, no) { var s = svg(r, opt); if (!s) return no(new Error('그릴 내용이 없습니다.')); var m = /viewBox="0 0 (\d+) (\d+)"/.exec(s), W = width || 1800, H = Math.round(W * Number(m[2]) / Number(m[1]));
+    return mark().then(function () { return new Promise(function (ok, no) { var s = svg(r, opt); if (!s) return no(new Error('그릴 내용이 없습니다.')); var m = /viewBox="0 0 (\d+) (\d+)"/.exec(s), W = width || 1800, H = Math.round(W * Number(m[2]) / Number(m[1]));
       s = s.replace('<svg ', '<svg width="' + W + '" height="' + H + '" '); var img = new Image(); img.onload = function () { var c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(img, 0, 0, W, H); ok(c.toDataURL('image/png')); };
-      img.onerror = function () { no(new Error('그림으로 바꾸지 못했습니다.')); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); });
+      img.onerror = function () { no(new Error('그림으로 바꾸지 못했습니다.')); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); }); });
   }
   root.JJPlanStyle = { svg: svg, png: png, version: '2026-11-10b' };
 })(typeof window !== 'undefined' ? window : this);

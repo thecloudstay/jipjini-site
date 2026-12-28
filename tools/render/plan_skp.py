@@ -13,7 +13,7 @@ r"""평면.json(plan_read.py 결과) → 스케치업 파일. 사람 손 없이,
 import json, math, os, sys
 from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import skp
+import skp, watermark
 from shapely import set_precision
 from shapely.geometry import Polygon, LineString, box
 from shapely.ops import unary_union
@@ -193,7 +193,7 @@ def fixtures(P, walls):
 def build(P, out, full=True):
     heights(P); m = skp.blank(); L = {t: m.add_layer(t, c) for t, c in WORK.items()}
     for t in SWAP: L[t] = m.add_layer(t, (90, 160, 90))
-    L[IN] = m.add_layer(IN, (120, 160, 220)); L[SHUT] = m.add_layer(SHUT, (210, 120, 110)); L[OUT] = m.add_layer(OUT, (140, 140, 140), hidden=True); L['여는 방향 선'] = m.add_layer('여는 방향 선', (90, 90, 90)); L['천장'] = m.add_layer('천장', (230, 230, 230), hidden=True)
+    L[IN] = m.add_layer(IN, (120, 160, 220)); L[SHUT] = m.add_layer(SHUT, (210, 120, 110)); L[OUT] = m.add_layer(OUT, (140, 140, 140), hidden=True); L['여는 방향 선'] = m.add_layer('여는 방향 선', (90, 90, 90)); L['천장'] = m.add_layer('천장', (230, 230, 230), hidden=True); L['표식'] = m.add_layer('집지니 표식', (180, 184, 176))
     M = {k: m.add_material(f'집지니_{k}', c, opacity=.35 if k == '유리' else None) for k, c in COL.items()}; O = openings(P); mk = lambda rs: unary_union([Polygon(w['밖'], w['구멍']).buffer(0) for w in rs]) if rs else Polygon()
     old = unary_union([o['옛'] for o in O]) if O else Polygon(); hole = unary_union([o['구멍'] for o in O]) if O else Polygon(); base = set_precision(mk(P['벽']).union(old), 1); W = set_precision(base.difference(hole), 1); zs = sorted({0, H} | {o['lo'] for o in O} | {o['hi'] for o in O})
     sec = [W.union(unary_union([o['속'].intersection(base.buffer(3)) for o in O if not o['lo'] <= z0 < o['hi']] or [Polygon()])) for z0 in zs[:-1]]; sec = [set_precision(unary_union(polys(s)), 1) for s in sec]
@@ -251,6 +251,7 @@ def build(P, out, full=True):
         for f in FX:      # 가구와 기구를 비켜섬
             o, X, Y = f['원점'], f['X'], f['Y']; z_ = lambda a, b: (o[0]+X[0]*a+Y[0]*b, o[1]+X[1]*a+Y[1]*b); q2 = q.difference(Polygon([z_(0, 0), z_(f['W'], 0), z_(f['W'], -f['D']), z_(0, -f['D'])]).buffer(200)); q = q2 if polys(q2) else q
         q = max(polys(q), key=lambda z: z.area) if polys(q) else p; c = q.representative_point() if not q.contains(q.centroid) else q.centroid; V = [v for v in q.exterior.coords]; vis = [v for v in V if q.buffer(30).contains(LineString([v, (c.x, c.y)]))] or V; e = max(vis, key=lambda v: math.dist(v, (c.x, c.y))); far = max(V, key=lambda v: math.dist(v, e)+(0 if q.buffer(30).contains(LineString([v, e])) else -5000)); m.add_scene(r['이름'], s3(e[0], e[1], 1500), s3(far[0], far[1], 900), fov=62, hidden_layers=[L[OUT]])
+    watermark.skp(m, None, s3(x0, y0-600, 0), L['표식'])
     title = f"{P['단지']} {P['평형']}"+('' if full else ' 빈집')+(' '+P['판정']['판매 등급'] if P['판정'].get('판매 등급') else ''); m.set_model_attributes({'만든 곳': '집지니', '단지': P['단지'], '평형': P['평형'], '전용_㎡': P['전용'] or '모름', '크기 근거': str(P['축척']['쓴근거']), '구분': P['판정'].get('판매 등급', ''), '준공': str(P.get('준공') or '모름'), '먼저 읽어 주세요': P.get('안내글') or '\n'.join(notice(P)), }, '집지니'); m.set_model_attributes({'Name': title, 'Description': '집지니 · '+P['판정'].get('판매 등급', '')+('. 실측 도면 치수로 만듦. 시공 치수는 착공 전 실측으로 확정' if P.get('안내글') else '. 실측 전 검토용. 문 폭·벽 두께·높이·기구 크기는 표준값'), 'Tags': '', 'IsDynamic': False, 'IsLive': False}, 'ModelProperties'); m.save(out)
     return {'놓음': placed, '정의': kit.bb, '개구부': O, '기구': FX, '벽': base, '방': rooms}
 def skpm(X, Y): return (X[0], Y[0], 0, X[1], Y[1], 0, 0, 0, 1)      # 가로축, 두께축, 높이축
@@ -285,7 +286,7 @@ def check(P, out, empty, B):
         if g.intersection(wl).area > 2000: b_ = g.bounds; dp = g.intersection(wl).area/max(b_[2]-b_[0], b_[3]-b_[1]); (W_ if dp > 20 else N_).append(f"{f['이름']}({f['방']}) 벽과 {dp:.0f}밀리 겹침")      # 넓이를 긴 변으로 나눈 깊이. 20밀리까지는 스친 것
         for o_ in B['개구부']:
             if o_['종류'] != '창' and g.intersection(o_['속'].buffer(60)).area > 20000: W_.append(f"{f['이름']}({f['방']}) {o_['종류']} 앞")
-    row('방 그룹', [r['이름'] for r in P['방']], [t[0] for t in S if t[1] == IN and t[0] in {r['이름'] for r in P['방']}]); row('놓인 컴포넌트', len(B['놓음']), len(C)); row('컴포넌트 정의', len(B['정의']), len({t[2].ref_idx for t in C})); row('문·창', len(P['개구부']), sum(t[1] in SWAP[:2] for t in C)); row('장면', 2+len(P['방']), len(M.pages)); row('단위', 'Millimeter', M.units); row('빈집에 남은 컴포넌트', 0, sum(t[1] in SWAP for t in etop)); row('컴포넌트를 뺀 나머지 = 빈집(면 수)', len(fb), len(fa)); row('원점·축 규칙 위반', 0, len(bad))
+    row('방 그룹', [r['이름'] for r in P['방']], [t[0] for t in S if t[1] == IN and t[0] in {r['이름'] for r in P['방']}]); row('놓인 컴포넌트', len(B['놓음']), len(C)); row('컴포넌트 정의', len(B['정의']), len({t[2].ref_idx for t in C})); row('문·창', len(P['개구부']), sum(t[1] in SWAP[:2] for t in C)); row('장면', 2+len(P['방']), len(M.pages)); row('단위', 'Millimeter', M.units); row('표식(글과 출처)', [True, True], [watermark.in_skp(M), watermark.in_skp(E)]); row('빈집에 남은 컴포넌트', 0, sum(t[1] in SWAP for t in etop)); row('컴포넌트를 뺀 나머지 = 빈집(면 수)', len(fb), len(fa)); row('원점·축 규칙 위반', 0, len(bad))
     k = Counter(t[0].split('_')[0] for t in C); return {'대조': rows, '위반': bad, '확인할 자리': W_, '스친 자리': N_, '종류별_개수': dict(k), '종류별_정의': dict(Counter(n.split('_')[0] for n in B['정의'])), '목록': dict(Counter(t[0] for t in C)), '파일메가': [round(os.path.getsize(f)/1e6, 2) for f in (out, empty)], '판정': '통과' if all(r['맞음'] for r in rows) else '다름'}
 def main(a):
     import time; out = a[1]; stem = os.path.splitext(out)[0]

@@ -25,7 +25,7 @@ class Box:
     def add_polyline(s, pts, **k): s.lines.append(pts)
     def add_instance(s, D, name='', translation=(0, 0, 0), matrix3x3=None, layer=None, attributes=None, **k): s.put.append((D, name, translation, matrix3x3, layer, attributes or {}))
     def __getattr__(s, k):
-        if k in ('set_camera', 'add_scene', 'set_model_attributes', 'save'): return lambda *a, **q: None
+        if k in ('set_camera', 'add_scene', 'set_model_attributes', 'save', 'add_text'): return lambda *a, **q: None
         raise AttributeError(k)      # 변환이 새 기능을 쓰면 조용히 빠지지 않고 여기서 멈춤
 def record(P, full=True):
     m = Box('뿌리'); m.mats = {}; old, K.skp.blank = K.skp.blank, lambda: m

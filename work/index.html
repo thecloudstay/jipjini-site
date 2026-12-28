@@ -45,6 +45,7 @@ h2{font-size:13px;color:var(--sub);margin:18px 0 0;letter-spacing:.2px}
 <body>
 <div class="wrap" id="app"><div class="msg">집지니가 작업지시서를 불러오고 있습니다…</div></div>
 <div class="bar" id="bar" style="display:none"><div class="in"><div class="prog" id="prog"></div><a class="btn line" id="call" href="#">코디에게 전화</a><button class="btn" id="allBtn">모두 완료</button></div></div>
+<script src="/assets/watermark.js?v=20261228a"></script>
 <script>
 (function () {
   var EXEC = 'https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec';
@@ -68,7 +69,8 @@ h2{font-size:13px;color:var(--sub);margin:18px 0 0;letter-spacing:.2px}
     app.innerHTML = h.join('');
     document.getElementById('bar').style.display = D.바뀜 ? 'none' : ''; document.getElementById('prog').textContent = '완료 ' + dn + ' / ' + rows.length; document.getElementById('allBtn').style.display = dn === rows.length ? 'none' : '';
     var tel = String(D.코디 || '').replace(/[^0-9]/g, ''), call = document.getElementById('call'); if (tel) call.href = 'tel:' + tel; else call.style.display = 'none';
-    var pl = document.getElementById('plan'); if (pl) pl.onclick = function () { pl.classList.toggle('big'); };
+    var pl = document.getElementById('plan'); if (pl && window.JJMark) JJMark.img(pl.querySelector('img'), { id: D.의뢰ID || D.도면ID });
+    if (pl) pl.onclick = function () { pl.classList.toggle('big'); };
   }
   function send(body, btn) {
     if (busy) return; busy = true; var old = btn ? btn.textContent : ''; if (btn) btn.textContent = '집지니가 기록 중…';

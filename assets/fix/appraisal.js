@@ -48,7 +48,7 @@
     root.JJ_ASSET_BASE = root.JJ_ASSET_BASE || '/assets/';
     var p = root.JJPlanAuto ? Promise.resolve() : loadScript('/assets/plan_auto.js?v=20261114f');
     return p.then(function () { return root.JJPlanTools ? null : loadScript('/assets/plan_tools.js?v=20261114f'); })
-      .then(function () { return root.JJPlanStyle ? null : loadScript('/assets/plan_style.js?v=20261114f'); });
+      .then(function () { return root.JJPlanStyle ? null : loadScript('/assets/plan_style.js?v=20261228a'); });
   }
   function slow(pr, ms, v) { return Promise.race([pr, new Promise(function (ok) { setTimeout(function () { ok(v); }, ms); })]); }
   function rowsText(items) {

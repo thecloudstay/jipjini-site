@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var doc = document, $ = function (id) { return doc.getElementById(id); };
-  var VER = '20261221a', S = { plan: null, srv: null, i: 0, name: '', apt: '', ceil: 2300, proc: '', row: -1, res: null }, IDX = null, IDXP = null, tT = 0;
+  var VER = '20261228a', S = { plan: null, srv: null, i: 0, name: '', apt: '', ceil: 2300, proc: '', row: -1, res: null }, IDX = null, IDXP = null, tT = 0;
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tT); tT = setTimeout(function () { el.classList.remove('on'); }, 2600); }
   function num(v) { var n = Math.round(v * 10) / 10; return n.toLocaleString('ko-KR', { maximumFractionDigits: 1 }); }
@@ -86,7 +86,7 @@
     return { rs: rs, col: col };
   }
   function draw() {
-    var p = S.plan, cr = curRooms(), svg = S.apt ? S.srv.svg : root.JJPlanStyle.svg(p, { bare: p.W && p.H ? { W: p.W, H: p.H } : null, cadStyle: false, noDims: true, noMark: true }), ov = '';
+    var p = S.plan, cr = curRooms(), svg = S.apt ? S.srv.svg : root.JJPlanStyle.svg(p, { bare: p.W && p.H ? { W: p.W, H: p.H } : null, cadStyle: false, noDims: true }), ov = '';
     if (!svg) { $('plan').innerHTML = '<p class="small" style="padding:16px">도면을 그리지 못했습니다.</p>'; }
     else {
       cr.rs.forEach(function (i) { var r = S.res.방[i]; if (!r) return; ov += '<polygon points="' + r.pts.map(function (q) { return q[0] + ',' + q[1]; }).join(' ') + '" fill="' + cr.col + '" fill-opacity=".34" stroke="' + cr.col + '" stroke-width="2" stroke-opacity=".9"/>'; });
