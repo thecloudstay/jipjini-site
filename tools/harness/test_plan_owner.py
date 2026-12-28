@@ -16,6 +16,13 @@ T = [
     ('섞임이 확인 안 된 단지는 넓이만으로 막지 않음', po.why('상봉', '95A', P, {'상봉'}, NO, N, {}), False),
     ('번호를 모르면 막지 않음', po.why('x', '1', 'https://x/411_1_1_1.jpg', {'x', 'y'}, {}, Y, {}), False),
 ]
+T += [('원룸 단지의 59㎡', po.too_big([[249, 0, 0, 0], 249, 249 * 14.9], 57.63), True), ('임대 단지의 84㎡', po.too_big([[2034, 0, 0, 0], 2034, 2034 * 32.8], 84.88), True),
+      ('여러 넓이가 섞인 단지는 판단 안 함', po.too_big([[383, 463, 154, 28], 1028, 1028 * 75], 134), False), ('평균과 비슷하면 통과', po.too_big([[495, 0, 0, 0], 495, 495 * 44.3], 59.9), False)]
+import json, os, tempfile
+d = tempfile.mkdtemp()
+for c in 'XYZ': json.dump({'평형': [{'이름': '1'}, {'이름': '2'}]}, open(os.path.join(d, c + '.json'), 'w'))
+g = po.sweep(d, {'X': {}, 'Y': {'평형': ['1']}})
+T.append(('보류된 평형만 내림', g == ['X_1', 'X_2', 'Y_1'] and sorted(os.listdir(d)) == ['Y.json', 'Z.json'], True))
 bad = [n for n, got, want in T if bool(got) != want]
 print('통과 %d/%d' % (len(T) - len(bad), len(T)), bad or '')
 raise SystemExit(bool(bad))

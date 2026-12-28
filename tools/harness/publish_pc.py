@@ -124,7 +124,7 @@ def main(cdir, listf):
     try: BINS = area_bins.load(os.path.join(os.path.dirname(listf), BASIS), os.path.join(cdir, '세대넓이구간.json'))
     except OSError: BINS = {}
     NO = plan_owner.numbers(os.path.join(os.path.dirname(listf), 'plan_ledger.json')); stranger = {}
-    if not NO: print('수집 대장을 못 읽어 그림 주인 확인을 건너뜀')
+    if not NO: raise SystemExit('수집 대장(plan_ledger.json)을 못 읽어 그림 주인을 확인할 수 없음 — 공개를 멈춤')
     doubt = {}; nowhere = []; SCALE = scale_ledger.load(); fixed = collections.Counter(); again = []
     YEAR = {r[0]: int(str(r[4])[:4]) for r in json.load(open(os.path.join(ROOT, 'data', 'apt', 'find.json'), encoding='utf-8')) if str(r[4])[:4].isdigit()}
     rf = collections.Counter()
@@ -150,7 +150,7 @@ def main(cdir, listf):
             w = area_bins.verdict(BINS.get(code), area)
             if w == '없는 넓이': nowhere.append(k); continue
             if w != '있음': doubt[k] = w
-        w = plan_owner.why(code, name, a.get('원래주소'), PEND.src.get(a.get('원래주소'), ()), NO, lambda c: area_bins.verdict(BINS.get(c), area), HOLD)
+        w = plan_owner.why(code, name, a.get('원래주소'), PEND.src.get(a.get('원래주소'), ()), NO, lambda c: area_bins.verdict(BINS.get(c), area), HOLD, BINS.get(code), area)
         if w: stranger[k] = w; continue
         if grade and PEND.why(k, v, a, d, area):
             continue
@@ -190,6 +190,8 @@ def main(cdir, listf):
         json.dump(P, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); added += 1
         print(k, '올림', v['점수'], v.get('판정'))
     PEND.save(); PEND.read_names(cdir)
+    gone = plan_owner.sweep(PL, HOLD)
+    if gone: print('보류 목록에 올라 내린 평형', len(gone), gone[:20])
     if stranger: print('그림 주인이 달라 열지 않은 평형', len(stranger), list(stranger.items())[:10])
     json.dump({'그림 주인 다름(막음)': stranger, '없는 넓이(막음)': nowhere, '넓이 자료가 비었거나 의심스러움(막지 않음)': doubt}, open(os.path.join(cdir, '넓이대조.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     codes = sorted(os.path.basename(x)[:-5] for x in os.listdir(PL) if x.startswith('A') and x.endswith('.json'))
