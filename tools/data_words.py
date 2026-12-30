@@ -3,6 +3,8 @@
    원인: 같은 내용이 자료 소개, 카탈로그, 투자 설명, 가격표에 서로 다른 말로 적혀 고칠 때마다 한두 곳이 옛말로 남았다.
    고침: 정확도, 1건의 뜻, 받는 것, 등급, 보유 범위는 여기에만 적고 모든 쪽이 가져다 쓴다. 값(원)은 tools/price_table.py 에만 있다.
    공개 쪽에 숫자로 적지 않는 것: 가산금, 하루 한도, 저장 시간, 누계 상한 → 「공정 이용 기준이 있습니다」 로만 적는다."""
+import json, os
+
 ACC = '방 넓이는 벽 안쪽 기준입니다. 도면에 치수가 적힌 주택형은 그 치수로 크기를 잡았고, 치수가 없는 주택형은 전용면적에 맞춘 추정값입니다. 발주 전 현장 실측을 권합니다.'
 SKP_HONEST = '실측 전 검토용 배치 시안입니다. 방·문·창 자리를 원본 평면에서 옮겼고, 치수는 어림값이라 벽마다 다를 수 있습니다.'
 SKP_ACC = '집 전체 크기는 대체로 5% 안입니다. 벽 하나하나는 시험에서 100곳 가운데 6곳이 10% 넘게 달랐고 가장 큰 차이는 26%였습니다.'
@@ -54,8 +56,23 @@ def form_have(N):
     return f'수도권 보유 주택형 {N["열린_평형"]:,}개 가운데 {N["형_기본형"] + N["형_확장형"]:,}개'
 
 
+LOCAL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'catalog', 'local.json')
+kday = lambda d: f'{d[:4]}년 {int(d[5:7])}월 {int(d[8:])}일'
+
+
+def local_have(more=True):
+    """서울·경기·인천 밖 보유 수 한 마디(2026-12-30 대표: 견적·도면 쪽은 수도권만, 지방은 자료 판매 쪽에 숫자로만).
+       수는 data/catalog/local.json 에서만 온다. 수도권 수, 공개율, 목표(GOAL)와 더하거나 섞지 않는다. 자료가 없으면 빈 글"""
+    try: L = json.load(open(LOCAL, encoding='utf-8'))
+    except FileNotFoundError: return ''
+    R = [r for r in L['시도별'] if r[2]]
+    if not R: return ''
+    s = f'수도권 밖에서는 {", ".join(f"{a} {b:,}단지, {c:,} 주택형" for a, b, c in R)}의 평면을 따로 갖고 있습니다({kday(L["기준일"])} 기준).'
+    return s + (' 수도권과 같은 공개 기준을 통과한 것만 세었고, 수도권 숫자에는 넣지 않았습니다. 지방 자료는 문의해 주십시오.' if more else '')
+
+
 def have(N):
-    """보유 범위 한 문장. N 은 data/catalog/numbers.json"""
+    """수도권 보유 범위 한 문장. N 은 data/catalog/numbers.json. 지방은 local_have() 로 따로 적는다"""
     d = N['기준일']
     return (f'수도권 아파트 {N["단지_원천"]:,}단지 가운데 {N["열린_단지"]:,}단지, {N["열린_평형"]:,} 주택형을 갖고 있습니다'
-            f'({d[:4]}년 {int(d[5:7])}월 {int(d[8:])}일 기준). {GOAL}입니다.')
+            f'({kday(d)} 기준). {GOAL}입니다.')

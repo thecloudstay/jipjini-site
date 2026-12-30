@@ -80,6 +80,7 @@ def build():
   {table(['시·도', '전체 단지', '평면 자료가 있는 단지', '주택형'], sido, 'num', (1, 2, 3))}
   <div class="two"><div><h3>전용면적별 주택형 수</h3>{bars(N['면적대'], '')}</div><div><h3>준공 연대별 단지 수</h3>{bars(N['준공'], '')}</div></div>
   <p class="nt">시·군·구별 세부표는 계약 협의 때 드립니다.</p>
+  {f'<h3>수도권 밖 보유분</h3><p class="nt">{W.local_have()}</p>' if W.local_have() else ''}
 </section>
 <section class="p">
   <h2>2. 자료 목록</h2>

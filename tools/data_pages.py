@@ -129,6 +129,11 @@ def gap():
     s = spread()['84']; return s, s['높은'] - s['낮은'], round((s['높은'] / s['낮은'] - 1) * 100)
 
 
+def local_nt(tail):
+    """수도권 밖 보유 수 한 문단. 자료가 없으면 아무것도 넣지 않는다"""
+    x = W.local_have(False); return f'\n  <p class="nt">{x} {tail}</p>' if x else ''
+
+
 # ── 가격 토막 ──
 def price_rows():
     sub = ', '.join(f'{a.replace(" 전체", "")} {v:,}만' for a, v in P.WHOLE)
@@ -244,7 +249,7 @@ def sketchup():
 <section id="grade">
   <h2>등급과 치수</h2>
   {tb(['등급', '치수', '상태'], [('배치 시안', W.SKP_HONEST, W.ON), ('원본 치수 반영', '도면에 적힌 치수를 벽마다 반영하는 등급입니다', W.SOON)])}
-  <p class="nt">문 폭, 벽 두께, 천장과 창 높이, 기구 크기는 표준값입니다. {W.SKP_SCOPE}</p>
+  <p class="nt">문 폭, 벽 두께, 천장과 창 높이, 기구 크기는 표준값입니다. {W.SKP_SCOPE}</p>{local_nt("지방 주택형을 스케치업 파일로 만들 수 있는지는 확인한 뒤 답을 드립니다.")}
   <p class="nt">{W.SKP_ACC}</p>
   <p class="nt">{W.SKP_CELL}</p>
   <p class="nt">{W.SKP_FIX}</p>
@@ -320,7 +325,7 @@ def api():
 <section>
   <h2>방식마다 받는 것</h2>
   {tb(['방식', '받는 것', '상태'], [('건당 이용', W.GET_USE, W.OPEN), ('범위 구독', W.GET_SUB, W.OPEN), ('구입형, 혼합형', W.GET_BUY + ' 드립니다. 연동창구로 보내는 방별 물량은 준비 중입니다', '방별 면적표 지금 제공'), W.USAGE])}
-  <p class="nt">{W.ACC} {W.GRADE}</p>
+  <p class="nt">{W.ACC} {W.GRADE}</p>{local_nt("연동창구로 받으시는 값은 수도권 주택형이며, 지방 자료는 문의해 주십시오.")}
 </section>
 <section id="price">
   <h2>쓴 만큼 내는 요금</h2>
@@ -349,7 +354,7 @@ def api():
 def faq():
     st = P.STEPS; buy = P.WHOLE[0][1] * P.BUY
     G = [('자료와 정확도', [
-        ('어느 아파트까지 있나요?', W.have(N) + ' 찾는 단지가 있는지는 <a href="apt/">아파트별 도면 목록</a>에서 바로 확인하실 수 있습니다.'),
+        ('어느 아파트까지 있나요?', W.have(N) + ' 찾는 단지가 있는지는 <a href="apt/">아파트별 도면 목록</a>에서 바로 확인하실 수 있습니다.' + (f' {W.local_have()}' if W.local_have() else '')),
         ('방 넓이는 얼마나 정확한가요?', W.ACC),
         ('원본 평면도 그림도 받을 수 있나요?', '원본 평면 그림은 드리지 않습니다. 집지니가 다시 그린 도면과 거기서 계산한 값을 드립니다.'),
         ('등급은 무엇인가요?', W.GRADE + ' 「검수 전」은 사람이 한 장씩 확인하기 전이라는 뜻입니다.')]),
@@ -453,7 +458,7 @@ def data_ld():
 
 def facts():
     st = P.STEPS
-    return [W.have(N), f'건당 이용: 월 {w1(P.BASE)}에 {P.FREE}건 포함, 그다음부터 건당 {st[0][1]}·{st[1][1]}·{st[2][1]}원. {W.GET_USE}를 받는다. {W.OPEN}.',
+    return [W.have(N), *filter(None, [W.local_have()]), f'건당 이용: 월 {w1(P.BASE)}에 {P.FREE}건 포함, 그다음부터 건당 {st[0][1]}·{st[1][1]}·{st[2][1]}원. {W.GET_USE}를 받는다. {W.OPEN}.',
             '범위 구독(연): ' + ', '.join(f'{a} {won(v)}' for a, v in P.WHOLE) + f'. {W.GET_SUB}를 받는다. {W.OPEN}.', f'구입형은 연 이용료의 {P.BUY}배를 한 번, 혼합형은 2년째부터 연 이용료의 {P.KEEP * 100:.0f}%를 더 낸다. {W.GET_BUY} 받는다.',
             f'스케치업 입체 파일: 월 {P.SKP[0][0]}개 {w1(P.SKP[0][1])}, 월 {P.SKP[1][0]}개 {w1(P.SKP[1][1])}, 낱개 {won(P.SKP_ONE / 10000)}. {W.SKP_GRADE} {W.SKP_HONEST}', '정확도: ' + W.ACC, *GD().facts(), '모든 금액은 부가세 별도이다.']
 
@@ -478,7 +483,7 @@ def fill():
         if s != o: open(fp, 'w', encoding='utf-8', newline='').write(s); print('채움', path)
     samp = '<!--UNITS-->' + ' · '.join(f'<a href="plan/{slug(c, n)}.html">{esc(J("plans", c + ".json")["단지"])} {esc(n)}</a>' for c, n in SAMPLES) + '<!--/UNITS-->'
     nav = '<!--NAV-->' + ''.join(f'<a href="{h}"{" aria-current=page" if h == "data.html" else ""}>{t}</a>' for h, t in LINKS) + '<!--/NAV-->'
-    put('data.html', NAV=nav, REAL=GD().real_block(), GET=GD().get_block(), WHO=GD().who_block(), PRICE=price_block(), WHY=why_block(), LD=data_ld(), UNITS=samp); put('index.html', DATAHOME=home_block()); put('ai-answers.html', DATAQ=ai_block())
+    put('data.html', LOCAL='<!--LOCAL-->' + (f'<p class="covn">{W.local_have()}</p>' if W.local_have() else '') + '<!--/LOCAL-->', NAV=nav, REAL=GD().real_block(), GET=GD().get_block(), WHO=GD().who_block(), PRICE=price_block(), WHY=why_block(), LD=data_ld(), UNITS=samp); put('index.html', DATAHOME=home_block()); put('ai-answers.html', DATAQ=ai_block())
     for p in ('llms.txt', 'llms-full.txt'): put(p, DATA=llms_block())
 
 

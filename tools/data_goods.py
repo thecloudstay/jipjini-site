@@ -477,7 +477,7 @@ def prices():
 </section>
 <section id="plan">
   <h2>평면 자료의 상태</h2>
-  {T}
+  {T}{D.local_nt("평면 자료의 요금은 수도권 자료의 값입니다. 지방 자료는 문의해 주십시오.")}
 </section>''' + sec(A, S, SK) + sec(g[0], i='area') + sec(g[1], g[2]) + sec(g[3], i='pack') + sec(g[4], i='try') + sec(R, X) + f'''
 <section>
   <h2>주문에서 받기까지</h2>

@@ -1,0 +1,17 @@
+# 2026-12-30 견적·도면 자료에 서울·경기·인천 밖 단지가 들어오면 실패한다. 실패하면 「자동화 실패 점검」이 아침에 알린다
+name: 수도권만 점검
+on:
+  push:
+    branches: [main]
+    paths: ["data/plans/**", "data/apt/**", "data/catalog/local.json", "data/apt-costs.json", "tools/capital_only.py", "tools/open_list.py", ".github/workflows/capital-only.yml"]
+  pull_request:
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: "capital-only-${{ github.ref }}", cancel-in-progress: true}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/capital_only.py
