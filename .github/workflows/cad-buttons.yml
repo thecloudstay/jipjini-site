@@ -4,9 +4,9 @@ name: cad-buttons
 on:
   push:
     branches: [main]
-    paths: ["assets/cad_editor.js", "assets/cad_io.js", "assets/cad_dwg.js", "assets/plan_style.js", "assets/plan3d.js", "assets/kitchen_plan.js", "assets/watermark.js", "assets/plan_api.js", "assets/sian/view.js", "assets/data/*", "sian/**", "quote.html", "work/index.html", "tools/test_watermark.js", "tools/render/watermark.py", "data/cad/**", "assets/home/*.js", "progress/index.html", "tools/test_cad_buttons.js", ".github/workflows/cad-buttons.yml"]
+    paths: ["cad.html", "assets/cad_app.js", "assets/cad_find.js", "assets/cad_draw.js", "assets/aptsearch.js", "tools/test_cad_find.js", "assets/cad_editor.js", "assets/cad_io.js", "assets/cad_dwg.js", "assets/plan_style.js", "assets/plan3d.js", "assets/kitchen_plan.js", "assets/watermark.js", "assets/plan_api.js", "assets/sian/view.js", "assets/data/*", "sian/**", "quote.html", "work/index.html", "tools/test_watermark.js", "tools/render/watermark.py", "data/cad/**", "assets/home/*.js", "progress/index.html", "tools/test_cad_buttons.js", ".github/workflows/cad-buttons.yml"]
   pull_request:
-    paths: ["assets/cad_editor.js", "assets/cad_io.js", "assets/cad_dwg.js", "assets/plan_style.js", "assets/plan3d.js", "assets/kitchen_plan.js", "assets/watermark.js", "assets/plan_api.js", "assets/sian/view.js", "assets/data/*", "sian/**", "quote.html", "work/index.html", "tools/test_watermark.js", "tools/render/watermark.py", "data/cad/**", "assets/home/*.js", "progress/index.html", "tools/test_cad_buttons.js"]
+    paths: ["cad.html", "assets/cad_app.js", "assets/cad_find.js", "assets/cad_draw.js", "assets/aptsearch.js", "tools/test_cad_find.js", "assets/cad_editor.js", "assets/cad_io.js", "assets/cad_dwg.js", "assets/plan_style.js", "assets/plan3d.js", "assets/kitchen_plan.js", "assets/watermark.js", "assets/plan_api.js", "assets/sian/view.js", "assets/data/*", "sian/**", "quote.html", "work/index.html", "tools/test_watermark.js", "tools/render/watermark.py", "data/cad/**", "assets/home/*.js", "progress/index.html", "tools/test_cad_buttons.js"]
   workflow_dispatch:
 concurrency:
   group: cad-buttons-${{ github.ref }}
@@ -27,6 +27,9 @@ jobs:
         run: |
           command -v pdftoppm >/dev/null || sudo apt-get install -y -qq poppler-utils >/dev/null
           node tools/test_watermark.js
+      - name: 단지 찾기 → 평형 → 편집기 흐름 시험 (2026-12-30)
+        env: { NODE_PATH: /tmp/pw/node_modules }
+        run: node tools/test_cad_find.js
       - name: 단추 전수 시험
         env:
           NODE_PATH: /tmp/pw/node_modules
