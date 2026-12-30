@@ -21,7 +21,7 @@
     'JJ-WORK': [{ k: 'arc', lay: '0', c: [0, 0], r: 150, a0: 0, a1: 360 }, { k: 'attdef', tag: 'NAME', prompt: '공사 이름', p: [200, 0] }, { k: 'attdef', tag: 'TRADE', prompt: '공종', p: [200, -100] }, { k: 'attdef', tag: 'NOTE', prompt: '쪽지', p: [200, -200] }, { k: 'attdef', tag: 'KEY', prompt: '집지니 기호', p: [200, -300] }, { k: 'attdef', tag: 'FORM', prompt: '모양', p: [200, -400] }, { k: 'attdef', tag: 'VTX', prompt: '꼭짓점(mm)', p: [200, -500] }, { k: 'attdef', tag: 'STATE', prompt: '상태', p: [200, -600] }],
     'JJ-EVTR': [L0([0, 0], [1000, 0]), L0([1000, 0], [1000, 1000]), L0([1000, 1000], [0, 1000]), L0([0, 1000], [0, 0]), L0([0, 0], [1000, 1000]), L0([1000, 0], [0, 1000])]
   };
-  var VERSION = '20261228c';
+  var VERSION = '20261230b';
   // 2026-12-14 오토캐드 쓰기 도구는 이 파일이 있는 자리에서 부른다 — 'assets/…' 로 고정해 두어 /progress/ 같은 아래 폴더 화면에서는 .dwg 저장이 안 됐다
   var BASE = ((root.document && root.document.currentScript && root.document.currentScript.src) || '').replace(/cad_io\.js.*$/, '') || 'assets/';
   function u(s) { return String(s == null ? '' : s).replace(/[^\x20-\x7e]/g, function (c) { var h = c.charCodeAt(0).toString(16).toUpperCase(); return '\\U+' + ('0000' + h).slice(-4); }); }
@@ -74,7 +74,7 @@
       if (P.length === 3) out.push([P[0], P[1], P[2]]);
       return out;
     };
-    var cnt = { 벽: 0, 문: 0, 창: 0, 방: 0 };
+    var cnt = { 벽: 0, 문: 0, 창: 0, 미닫이: 0, 방: 0 };
     // 벽(집지니 표준 두께): 바탕 평면 자료의 벽선
     var G = base && base.그림, wthick = {};
     if (G && G.벽선) {
@@ -110,12 +110,15 @@
     // 창: 바탕 자료가 있으면 그 샷시(바깥·발코니 쪽만)를 쓰고, 자동으로 놓인 창 도형은 겹치므로 뺀다
     var wins = shapes.filter(function (q) { return q.t === 'win' && !(G && G.샷시 && q.auto); });
     if (G && G.샷시) G.샷시.forEach(function (s) { var ax = s[0], x0 = s[1], y0 = s[2], x1 = s[3], y1 = s[4];
-      wins.push(ax === 'h' ? { x1: x0, y1: (y0 + y1) / 2, x2: x1, y2: (y0 + y1) / 2, tmm: Math.max(120, Math.abs(y1 - y0) * mm) } : { x1: (x0 + x1) / 2, y1: y1, x2: (x0 + x1) / 2, y2: y0, tmm: Math.max(120, Math.abs(x1 - x0) * mm) }); });
+      wins.push(ax === 'h' ? { x1: x0, y1: (y0 + y1) / 2, x2: x1, y2: (y0 + y1) / 2, tmm: Math.max(120, Math.abs(y1 - y0) * mm), hw: Math.abs(y1 - y0) / 2 } : { x1: (x0 + x1) / 2, y1: y1, x2: (x0 + x1) / 2, y2: y0, tmm: Math.max(120, Math.abs(x1 - x0) * mm), hw: Math.abs(x1 - x0) / 2 }); });
+    // 2026-12-30 집 안 방과 방 사이의 것은 창이 아니라 미닫이·칸막이다. 가르는 기준은 tools/plan_cad.py outer_sash 와 같다: 벽 양쪽 낯에서 600mm 밖 를 보아 한쪽이라도 바깥이거나 발코니 쪽 공간이면 창
+    var OUTK = { 발코니: 1, 실외기실: 1, 대피공간: 1, 다용도실: 1, 다용도: 1, '세대 밖': 1 };
+    var slide = function (q) { var L = Math.hypot(q.x2 - q.x1, q.y2 - q.y1) || 1, nx = -(q.y2 - q.y1) / L, ny = (q.x2 - q.x1) / L, mx = (q.x1 + q.x2) / 2, my = (q.y1 + q.y2) / 2, off = 600 / mm + (q.hw == null ? 125 / mm : q.hw), a = sideK(mx + nx * off, my + ny * off), b = sideK(mx - nx * off, my - ny * off); return !!a && !!b && !OUTK[a] && !OUTK[b]; };
     wins.forEach(function (q) {
       var A = P(q.x1, q.y1), B = P(q.x2, q.y2), Lm = Math.hypot(B[0] - A[0], B[1] - A[1]); if (Lm < 200) return;
       var ang = Math.atan2(B[1] - A[1], B[0] - A[0]) * 180 / Math.PI, th = q.tmm || 250;
-      ins('JJ-WIN-DOUBLE', 'A-GLAZ', A, Lm / 1000, th / 1000, ang, { WIDTH: String(Math.round(Lm / 10) * 10), TYPE: q.kind || '이중창' });
-      cnt.창++; });
+      ins('JJ-WIN-DOUBLE', 'A-GLAZ', A, Lm / 1000, th / 1000, ang, { WIDTH: String(Math.round(Lm / 10) * 10), TYPE: q.kind || (slide(q) ? '미닫이' : '이중창') });
+      if (!q.kind && slide(q)) cnt.미닫이++; else cnt.창++; });
     // 방
     rooms.forEach(function (r) { var q = r.pts.map(function (p) { return P(p[0], p[1]); }); poly('A-AREA', q, true);
       var cx = 0, cy = 0; q.forEach(function (p) { cx += p[0]; cy += p[1]; }); cx /= q.length; cy /= q.length;
