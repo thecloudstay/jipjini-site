@@ -30,15 +30,29 @@
       .replace(/(^|\s)[가-힣A-Za-z0-9·]{2,}(?:로|길)(?:\s*\d+(?:번)?길)?\s*\d+(?:-\d+)?(?=\s|$)/g, ' ').replace(/([가-힣]\d?(?:동|읍|면|리))\s+\d+-?\d*(?:번지)?(?=\s|$)/g, '$1 ').replace(/\s+/g, ' ').trim();
     return s || q; }
 
+  // 자주 틀리게 치는 이름. 자료(1만여 단지)에 한 번도 없는 표기만 왼쪽에 둔다
+  var TYPO = [[/레미[안않]|래미않/g, '래미안'], [/푸르지[요호]|프르지오|푸르죠/g, '푸르지오'], [/힐스테이[드츠]|힐스테잇|힐스테이크/g, '힐스테이트'], [/[롯롣]데\s?(?:케슬|캐술|켓슬|케쓸|캐쓸)|롯대\s?캐슬/g, '롯데캐슬'], [/쟈이/g, '자이'], [/아이팍|아이파그|아이팤/g, '아이파크'], [/더[샾샆삽]/g, '더샵'], [/센트래빌|쎈트레빌/g, '센트레빌'], [/꿈의그린/g, '꿈에그린'], [/데시안/g, '데시앙'], [/헤링턴/g, '해링턴'], [/스윗첸/g, '스위첸'], [/핼리오|헬리어/g, '헬리오']];
+  // 자료에 두 표기가 섞인 이름은 둘 다 찾는다
+  var SAME = [['e편한', '이편한'], ['sk뷰', '에스케이뷰'], ['lh', '엘에이치'], ['lg', '엘지']];
+  function spell(q) { var s = q; TYPO.forEach(function (t) { s = s.replace(t[0], t[1]); }); return s; }
+  function both(q) { var L = [q], s = q.toLowerCase().replace(/e-\s?편한/g, 'e편한'); SAME.forEach(function (p) { [[0, 1], [1, 0]].forEach(function (d) { if (s.indexOf(p[d[0]]) >= 0) L.push(s.replace(p[d[0]], p[d[1]])); }); }); return L; }
+  // 지방 이름을 낱말로 친 때. 「부산동」(오산) 「구미동」(분당) 같은 수도권 동 이름은 걸리지 않는다
+  function far(q) { return q.split(/\s+/).some(function (t) { var m = FAR.exec(t); return m && m.index === 0 && /^(특별시|광역시|특별자치시|특별자치도|남도|북도|도|시|군|구)?$/.test(t.slice(m[0].length)); }); }
+
   // ── 찾기
   function find(q0, limit) {
-    var S = root.JJSearch, q = clean(q0), k = S.norm(q), g = function (x) { return S.norm(x[2] + x[3]); }, H = S.find(q, ROWS, pickOf, function (x) { return x[0]; }, TYPES, limit);
+    var S = root.JJSearch, q = spell(clean(q0)), k = S.norm(q), g = function (x) { return S.norm(x[2] + x[3]); }, seen = {}, H = [], N = [];
+    both(q).forEach(function (v) { S.find(v, ROWS, pickOf, function (x) { return x[0]; }, TYPES, 60).forEach(function (h) { var id = h.r[0] + (h.t ? h.t.이름 : ''); if (seen[id]) return; seen[id] = 1; if (h.t) H.push(h); else { h.s = S.score(v, pickOf(h.r)); h.b = Math.round(h.s + Math.min(8, S.norm(h.r[1]).length / 4)); N.push(h); } }); });
+    // 같은 정도로 맞으면 도면 있는 단지가 먼저, 그다음이 이름이 더 꼭 맞는 단지
+    N.sort(function (a, b) { return b.b - a.b || (b.r[6] ? 1 : 0) - (a.r[6] ? 1 : 0) || b.s - a.s; });
+    H = (H.length && N.length && N[0].b >= 65 && root.JJUnit.parse(q) && root.JJUnit.parse(q).bare && S.norm(N[0].r[1]).indexOf(k) >= 0 ? N.concat(H) : H.concat(N)).slice(0, limit);
     // 동·구 이름만 친 때는 도면 있는 단지, 세대수 많은 단지부터
     if (!H.length || (!H[0].t && S.norm(H[0].r[1]).indexOf(k) < 0) || (/[동읍면리가]$/.test(k) && ROWS.some(function (x) { return S.norm(x[3]) === k; }))) { var ks = q.split(' ').map(function (t) { t = S.norm(t); return t.length > 2 ? t.replace(/시$/, '') : t; }).filter(Boolean), A = ROWS.filter(function (x) { var w = g(x); return ks.every(function (t) { return w.indexOf(t) >= 0; }); });
       if (A.length) H = A.sort(function (a, b) { return (b[6] ? 1 : 0) - (a[6] ? 1 : 0) || (b[5] || 0) - (a[5] || 0); }).slice(0, limit).map(function (x) { return { r: x, t: null, n: 0 }; }); }
     return H;
   }
   function search(keep) {
+    $('cfFar').hidden = true;
     var q = query(), list = $('cfList'); if (!keep) { SEL = -1; MORE = false; }
     $('cfClear').hidden = !$('cfQ').value;
     if (!OPEN || (keep && !$('cadApt').hidden)) return;   // 뒤늦게 온 자료가 고르던 평형을 닫지 않게
@@ -49,7 +63,7 @@
     if (!H.length && (doc.activeElement === $('cfQ') && $('cfQ')._ime) && HIT.length) return;   // 받침이 옮겨 가는 사이(「헬링」→「헬리오」)에는 앞 목록을 그대로 둔다
     HIT = H; SEL = Math.min(SEL, H.length - 1); close();
     if (!H.length) { list.hidden = true; expand(false); if (!REST || ROWS === OPEN) { $('cfNone').hidden = true; if (!REST) loadRest(); if (REST) REST.catch(function () { none(q); }); return; } none(q); return; }
-    $('cfNone').hidden = true; list.hidden = false; expand(true);
+    $('cfNone').hidden = true; list.hidden = false; expand(true); $('cfFar').hidden = !far(q);
     list.innerHTML = H.map(function (h, i) { var x = h.r, U = root.JJUnit;
       return '<li role="option" id="cf' + i + '" data-i="' + i + '" aria-selected="' + (i === SEL) + '"><span class="nm">' + esc(x[1]) + (h.t ? ' <b>' + esc(h.t.이름) + '</b>' : '') + '</span><span class="at">' + esc(x[2] + ' ' + x[3]) + (h.t ? ' · ' + esc(U.sub(h.t)) : (x[4] ? ' · ' + x[4] + '년' : '') + (x[5] ? ' · ' + num(x[5]) + '세대' : '')) + '</span><span class="ct">' + (h.t ? '바로 열기' : x[6] ? '평형 ' + x[6] + '개' : '도면 없음') + '</span></li>'; }).join('') + (more ? '<li role="option" id="cf' + H.length + '" data-more="1" aria-selected="' + (SEL === H.length) + '" class="more">단지 더 보기</li>' : '');
     HIT.more = more; mark(); $('cfSay').textContent = '단지 ' + H.length + '곳' + (more ? ' 넘게' : '') + ' 찾았습니다.';
@@ -68,14 +82,14 @@
   // ── 막힌 길마다 다음 길
   function ways(name) { return '<div class="cf-ways"><button type="button" class="cbtn dark" data-way="file" data-n="' + esc(name || '') + '">평면도 그림·캐드 파일 올리기</button><button type="button" class="cbtn" data-way="draw" data-n="' + esc(name || '') + '">크기만 넣고 직접 그리기</button></div>'; }
   function none(q) {
-    var b = $('cfNone'), far = FAR.test(q), house = HOUSE.test(q); b.hidden = false;
-    b.innerHTML = '<h2>' + (far ? '서울·경기·인천 아파트만 있습니다' : house ? '주택·빌라·상가 도면은 없습니다' : '「' + esc(q) + '」 단지를 찾지 못했습니다') + '</h2><p>' + (far || house ? '도면을 올리거나 직접 그려서 시작할 수 있습니다.' : '단지 이름만, 또는 동 이름만 넣어 다시 찾아보세요. 바로 시작하려면 아래에서 고르세요.') + '</p>' + ways('');
+    var b = $('cfNone'), out = FAR.test(q), house = HOUSE.test(q); b.hidden = false;
+    b.innerHTML = '<h2>' + (out ? '서울·경기·인천 아파트만 있습니다' : house ? '주택·빌라·상가 도면은 없습니다' : '「' + esc(q) + '」 단지를 찾지 못했습니다') + '</h2><p>' + (out || house ? '평면도를 올리거나 직접 그려 시작하세요.' : '단지 이름만, 또는 동 이름만 넣어 다시 찾아보세요. 바로 시작하려면 아래에서 고르세요.') + '</p>' + ways('');
     $('cfSay').textContent = b.querySelector('h2').textContent;
   }
-  function panel(html) { var b = $('cadApt'); b.hidden = false; b.innerHTML = html; $('cfList').hidden = true; $('cfNone').hidden = true; expand(false); var h = b.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } top(); }
+  function panel(html) { var b = $('cadApt'); b.hidden = false; b.innerHTML = html; $('cfList').hidden = true; $('cfNone').hidden = true; $('cfFar').hidden = true; expand(false); var h = b.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } top(); }
   function top() { var y = $('cadApt').getBoundingClientRect().top; if (y < 70 || y > root.innerHeight * 0.45) root.scrollTo(0, Math.max(0, y + root.pageYOffset - 84)); }
-  function lack(name) { CUR = null; tick++; panel('<h2>' + esc(name || '고르신 단지') + '</h2><p>이 단지 도면은 아직 없습니다. 아래 두 방법으로 바로 시작할 수 있습니다.</p>' + ways(name)); }
-  function fail(why, again, name) { panel('<h2>' + esc(name || '도면을 열지 못했습니다') + '</h2><p role="alert">' + esc(why) + '</p><button type="button" class="cbtn cf-again" id="cfAgain">다시 열기</button><p class="cf-or">급하시면 이렇게 시작할 수 있습니다.</p>' + ways(name)); $('cfAgain').addEventListener('click', again); }
+  function lack(name) { CUR = null; tick++; panel('<h2>' + esc(name || '고르신 단지') + '</h2><p>이 단지 도면은 아직 없습니다. 평면도를 올리거나 직접 그려 시작하세요.</p>' + ways(name)); }
+  function fail(why, again, name) { panel('<h2>' + esc(name || '도면을 열지 못했습니다') + '</h2><p role="alert">' + esc(why) + '</p><button type="button" class="cbtn cf-again" id="cfAgain">다시 열기</button><p class="cf-or">기다리지 않고 시작하기</p>' + ways(name)); $('cfAgain').addEventListener('click', again); }
   function close() { CUR = null; tick++; var b = $('cadApt'); b.hidden = true; b.innerHTML = ''; }
 
   // ── 평형 고르기: 그림은 보이는 것부터 하나씩
@@ -94,7 +108,7 @@
       if (mine !== tick) return; var L = j && j.평형 || []; if (!L.length) return lack(name); name = j.단지 || name; CUR = { c: code, n: name, L: L };
       if (!$('cfQ').value) { $('cfQ').value = name; $('cfClear').hidden = false; }
       var f = function (t, k) { return 'data/cad/' + encodeURIComponent(code + '_' + t.이름) + '.' + k; }, m2 = L.map(function (t) { return Math.floor(t.전용 || 0); }).filter(function (v, i, A) { return v && A.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
-      panel('<h2>' + esc(name) + '</h2><p>우리 집 평형을 누르면 바로 열립니다. 실제와 다른 곳은 열어서 고칩니다.</p>' +
+      panel('<h2>' + esc(name) + '</h2><p>우리 집 평형을 고르세요. 다른 곳은 연 뒤에 고칠 수 있습니다.</p>' +
         (L.length > AUTO && m2.length > 1 ? '<div class="cf-m2" role="group" aria-label="전용면적으로 좁히기"><span>전용</span>' + m2.map(function (v) { return '<button type="button" data-m2="' + v + '" aria-pressed="false">' + v + '㎡</button>'; }).join('') + '</div>' : '') + '<ul class="cf-types"></ul>' +
         '<details class="cf-more"><summary>오토캐드 파일로 받기</summary><table><tbody>' + L.map(function (t) { var nm = esc(name + '_' + t.이름); return '<tr><th scope="row">' + esc(t.이름) + '</th><td><a href="' + f(t, 'dwg') + '" download="' + nm + '.dwg">오토캐드(.dwg)</a></td><td><a href="' + f(t, 'dxf') + '" download="' + nm + '.dxf">교환용(.dxf)</a></td></tr>'; }).join('') + '</tbody></table></details>' +
         '<p class="cf-or">우리 집 평형이 없으면</p>' + ways(name));

@@ -5,7 +5,7 @@
      → 올리기 걸음과 떨어져 있어, 나중에 「우리 집 검색」으로 미리 다시 그려 둔 도면을 받아도 같은 편집기를 그대로 쓴다.
    지키는 선: 올린 원본 그림은 이 기기 밖으로 보내지 않고 보관하지도 않는다(다시 그린 도면 자료와 표시만 localStorage 에 둔다). 인쇄·저장물에는 다시 그린 도면만 들어간다. 바깥 꾸러미 없음. */
 (function (root) {
-  var KEY = 'jj_cad_v2', PREV = 'jj_cad_prev', OLDKEY = 'jj_cad_v1', VER = '20261230a', REQ_URL = 'https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec?type=request_form', doc = document, $ = function (id) { return doc.getElementById(id); };
+  var KEY = 'jj_cad_v2', KEEP = 'jj_cad_keep', KEEPN = 5, OLDKEY = 'jj_cad_v1', VER = '20261230b', REQ_URL = 'https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec?type=request_form', doc = document, $ = function (id) { return doc.getElementById(id); };
   var S = { state: null, file: null, pending: null, src: null, name: '' }, F = null;   // src = 지금 도면이 온 곳 { c 단지코드, g 등급 }, name = 도면 없는 단지에서 올리기·그리기로 넘어온 단지 이름
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function ev(name, prm) { try { if (root.gtag) root.gtag('event', name, prm || {}); } catch (e) {} }
@@ -24,11 +24,14 @@
   function dlLog(href) { try { var d = new Date().toISOString().slice(0, 10), k = 'jj_dl_' + d, n = (+localStorage.getItem(k) || 0) + 1; localStorage.setItem(k, n); ev('cad_file_download', { file: decodeURIComponent(String(href).split('/').pop()), today_count: n }); if (n >= 10) ev('cad_file_download_bulk', { today_count: n }); } catch (e) {} }
   function r1(v) { return Math.round(v * 10) / 10; }
   var toastT = 0;
-  function toast(t) { var el = $('cadToast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, 3200); }
+  function toast(t, ms) { var el = $('cadToast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, ms || 3200); }
+  function later(t, ms) { if (!doc.hidden) return toast(t, ms); var f = function () { if (doc.hidden) return; doc.removeEventListener('visibilitychange', f); toast(t, ms); }; doc.addEventListener('visibilitychange', f); }   // 의뢰서 창을 보고 돌아왔을 때 보이게
   function today() { var d = new Date(); return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.'; }
 
   // ───── 보관(이 기기에만) ─────
-  function save() { try { if (S.state) S.state.src = S.src || undefined; if (S.state) localStorage.setItem(KEY, JSON.stringify(S.state)); } catch (e) {} }
+  // 자리가 모자라면 보관해 둔 앞선 작업을 오래된 것부터 지우고 다시 담는다. 기기 저장이 막혀 있어도 화면은 그대로 돈다
+  function put(k, v) { for (;;) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { var L = kept(); if (k === KEEP) { if (!v.length) return false; v = v.slice(0, -1); continue; } if (!L.length) return false; try { localStorage.setItem(KEEP, JSON.stringify(L.slice(0, -1))); } catch (x) { try { localStorage.removeItem(KEEP); } catch (y) {} return false; } } } }
+  function save() { if (!S.state) return; S.state.src = S.src || undefined; S.state.sig = S.sig || undefined; if (!put(KEY, S.state) && !S.full) { S.full = 1; toast('이 기기에 도면을 담아 둘 수 없습니다. 「저장」으로 파일을 받아 두세요.', 8000); } }
   // 옛 판(jj_cad_v1: 번호 스티커·방 빗금)으로 남은 작업은 지금 도형으로 바꿔 연다. 못 바꾸면 조용히 지우고 새로 시작한다.
   function load(cb) {
     var o = null, old = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
@@ -37,10 +40,13 @@
     if (!(old && old.plan && old.plan.rooms && old.plan.rooms.length)) { if (old) { try { localStorage.removeItem(OLDKEY); } catch (e) {} } return cb(null); }
     loadEditor(function () { var st = null; try { st = root.JJCadEditor.fromV1(old); if (st) st.at = old.at || Date.now(); } catch (e) { st = null; } if (!st) { try { localStorage.removeItem(OLDKEY); } catch (e) {} } cb(st); });
   }
-  // 새 도면을 열면 하던 작업을 덮어쓴다 — 작업 표시가 있던 것은 한 벌 물러 두었다가 첫 화면에서 되살릴 수 있게 한다
+  // 새 도면을 열면 하던 작업을 덮어쓴다 — 손댄 것은 최근 다섯 벌까지 물러 두었다가 첫 화면에서 되살릴 수 있게 한다
   function read(k) { try { var o = JSON.parse(localStorage.getItem(k) || 'null'); return o && o.v === 2 && o.shapes && o.shapes.length && o.W ? o : null; } catch (e) { return null; } }
   function works(o) { return o.shapes.filter(function (q) { return q.t === 'wk'; }).length; }
-  function setBack() { var o = read(KEY); if (o && (works(o) || !o.src)) { try { localStorage.setItem(PREV, JSON.stringify(o)); } catch (e) {} } }
+  function kept() { try { var L = JSON.parse(localStorage.getItem(KEEP) || '[]'); return Array.isArray(L) ? L.filter(function (o) { return o && o.shapes && o.shapes.length && o.W; }) : []; } catch (e) { return []; } }
+  // 처음 연 모양의 지문. 기호를 놓지 않고 이름·방·벽·치수만 고친 것도 손댄 작업이다
+  function sigOf(o) { var t = JSON.stringify([o.shapes, o.name, o.ceil, o.pick, o.chk, o.meth]), h = 5381; for (var i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return t.length + '.' + h; }
+  function setBack() { var o = S.state || read(KEY); if (o && (!o.src || !o.sig || sigOf(o) !== o.sig)) put(KEEP, [o].concat(kept()).slice(0, KEEPN)); }
   function drop() { try { localStorage.removeItem(KEY); localStorage.removeItem(OLDKEY); } catch (e) {} }
 
   // ───── 걸음 바꾸기 ─────
@@ -75,7 +81,8 @@
     S.file = file; ev('cad_upload'); askFile(file);
   }
   // 전용면적은 그림을 올린 때만 묻는다(그림 읽기가 이 값으로 방 크기를 맞춘다)
-  function askFile(file) { $('cadAsk').hidden = !file; if (!file) return; $('cadFileName').textContent = file.name || '붙여 넣은 그림'; $('cadAsk').scrollIntoView({ block: 'center' }); $('cadM2').focus({ preventScroll: true }); }
+  function askFile(file) { if (file && !$('pane1').classList.contains('on')) { push({ jj: 'find' }); S.seq = (S.seq || 0) + 1; go(1); F.home(); }   // 읽은 도면을 보다가 다른 그림을 고른 때도 묻는 칸이 있는 첫 화면으로
+    $('cadAsk').hidden = !file; if (!file) return; $('cadFileName').textContent = file.name || '붙여 넣은 그림'; $('cadAsk').scrollIntoView({ block: 'center' }); $('cadM2').focus({ preventScroll: true }); }
   // 캐드 파일(.dwg·.dxf) 올리기 — 2026-11-12 대표 지시 「반대로 캐드 파일을 집지니 캐드에서 쉽게 수정」
   //   집지니가 낸 파일이면 방·벽·문·창을 그대로 되살려 바로 편집으로, 남의 도면이면 선을 그림으로 그려 그림 읽기로 넘기고 축척은 캐드 단위로 고친다.
   function openCadFile(file) {
@@ -149,8 +156,8 @@
     return true;
   }
   function show(st, fresh) {
-    go(3); if (!root.JJCadEditor.open(st)) { toast('도면을 열지 못했습니다.'); go(1); return; } S.state = st; if (!fresh) S.src = st.src || null; save();
-    root.JJCadEditor.note(S.src && S.src.g ? '자동 변환본 · ' + S.src.g + '. 우리 집과 다른 곳은 고쳐서 쓰세요.' : '');
+    go(3); if (!root.JJCadEditor.open(st)) { toast('도면을 열지 못했습니다.'); go(1); return; } S.state = root.JJCadEditor.getState(); if (fresh) S.sig = sigOf(S.state); else { S.src = st.src || null; S.sig = st.sig || ''; } save();
+    root.JJCadEditor.note(S.src && S.src.g ? '자동 변환본 · ' + S.src.g + '. 우리 집과 다른 곳은 고쳐서 쓰세요.' : '', S.src && S.src.g ? '자동 변환본 · ' + S.src.g : '');
     if (fresh) root.JJCadEditor.say(root.innerWidth <= 860 ? '아래 「공사 고르기」에서 할 공사를 켜면 도면에 놓입니다. 두 손가락으로 키워 봅니다.' : '오른쪽 「공사 고르기」에서 할 공사를 켜면 도면에 놓입니다. 마우스 바퀴로 키워 봅니다.', 9000);
   }
   function back() { try { if (root.history.state && root.history.state.jj === 'edit') return root.history.back(); } catch (e) {} flush(); go(1); F.home(); }
@@ -165,7 +172,7 @@
   function aptOpen(o) { ev('cad_apt_open'); S.src = { c: o.code, g: o.type.등급 || '' }; S.name = ''; o.plan.name = (o.name + ' ' + o.type.이름).slice(0, 30); if (!open(o.plan)) toast('도면을 열지 못했습니다.'); }
   function way(kind, name) { S.name = String(name || '').slice(0, 30); if (kind === 'draw') return drawSelf(); $('cadFile').click(); }
   function findInit() {
-    F = root.JJCadFind.mount({ open: aptOpen, way: way, file: gateDl, onTypes: function (c, n) { ev('cad_apt_pick', { apt: c }); push({ jj: 'apt', c: c, n: n }); } });
+    F = root.JJCadFind.mount({ open: aptOpen, way: way, file: gateDl, onTypes: function (c, n) { ev('cad_apt_pick'); push({ jj: 'apt', c: c, n: n }); } });
     var P = new URLSearchParams(root.location.search), c = P.get('apt') || '', n = P.get('n') || '', t = P.get('t'); if (!/^[A-Za-z0-9]+$/.test(c)) c = '';
     try { root.history.replaceState(c ? { jj: 'apt', c: c, n: n } : { jj: 'find' }, ''); } catch (e) {}
     if (c) { if (n) { $('cfQ').value = n; $('cfClear').hidden = false; } F.types(c, n).then(function () { if (t) F.open(c, n, t); }); }
@@ -181,15 +188,16 @@
 
   // ───── 하던 작업 이어 하기(이 기기에만) ─────
   function resume(first) {
-    var box = $('cadResume'), L = [[KEY, first || read(KEY)], [PREV, read(PREV)]].filter(function (x) { return x[1]; }); box.hidden = !L.length;
-    box.innerHTML = L.map(function (x, i) { var o = x[1], d = new Date(o.at || Date.now()), n = works(o); return '<div class="cr"><p><b>' + (i || x[0] === PREV ? '앞서 하던 작업' : '하던 작업') + '</b> <span>' + esc(o.name || '우리 집') + '</span><small>' + (n ? '작업 표시 ' + n + '개 · ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일</small></p><button type="button" class="cbtn dark" data-go="' + x[0] + '">이어서 하기</button><button type="button" class="cr-x" data-x="' + x[0] + '" aria-label="' + esc(o.name || '우리 집') + ' 작업 지우기">지우기</button></div>'; }).join('');
+    var box = $('cadResume'), now = first || read(KEY), K = kept(), row = function (o, k) { var d = new Date(o.at || Date.now()), n = works(o); return '<div class="cr"><p><b>' + (k === 'now' ? '하던 작업' : '앞서 하던 작업') + '</b> <span>' + esc(o.name || '우리 집') + '</span><small>' + (n ? '작업 표시 ' + n + '개 · ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일</small></p><button type="button" class="cbtn' + (k === 'now' ? ' dark' : '') + '" data-go="' + k + '">이어서 하기</button><button type="button" class="cr-x" data-x="' + k + '" aria-label="' + esc(o.name || '우리 집') + ' 작업 지우기">지우기</button></div>'; };
+    S.K = K; box.hidden = !now && !K.length;
+    box.innerHTML = (now ? row(now, 'now') : '') + (K.length ? '<details' + (now ? '' : ' open') + '><summary>앞서 하던 작업 ' + K.length + '개</summary>' + K.map(function (o, i) { return row(o, i); }).join('') + '</details>' : '');
   }
   function resumeClick(e) {
-    var b = e.target.closest('button'); if (!b) return; var k = b.getAttribute('data-x');
-    if (k) { if (!root.confirm('이 작업을 지울까요? 지우면 되살릴 수 없습니다.')) return; try { localStorage.removeItem(k); if (k === KEY) { S.state = null; localStorage.removeItem(OLDKEY); } } catch (x) {} resume(); return; }
-    k = b.getAttribute('data-go'); var o = read(k) || S.old; if (!o) return; ev('cad_resume');
-    if (k === PREV) { var cur = read(KEY); try { if (cur) localStorage.setItem(PREV, JSON.stringify(cur)); else localStorage.removeItem(PREV); } catch (x) {} }
-    open(o);
+    var b = e.target.closest('button'); if (!b) return; var k = b.getAttribute('data-x'), at = function (o) { return function (x) { return x.at !== o.at || x.name !== o.name; }; };
+    if (k !== null) { if (!root.confirm('이 작업을 지울까요? 지우면 되살릴 수 없습니다.')) return; if (k === 'now') { drop(); S.state = null; } else put(KEEP, kept().filter(at(S.K[k]))); resume(); return; }
+    k = b.getAttribute('data-go'); if (k === null) return; ev('cad_resume');
+    if (k === 'now') { var o = read(KEY) || S.state || S.old; if (o) open(o); return; }
+    var p = S.K[k]; if (!p) return; put(KEEP, kept().filter(at(p))); setBack(); open(p);
   }
 
   // ───── 이어 붙이기 ─────
@@ -211,11 +219,12 @@
       // 누르는 순간에만: 공간·면적·고른 공사·작업 목록을 의뢰서 주소에 실어 보낸다(그림·도면 파일은 보내지 않는다)
       // 2026-11-17 대표 「고객이 그린 도면도 저장」: 도면 그림과 작업 상태를 열쇠(tk)로 임시 보관 → 의뢰서가 접수 직후 그 열쇠로 의뢰에 붙인다
       var tk = ''; try { var A = new Uint8Array(16); (root.crypto || root.msCrypto).getRandomValues(A); tk = Array.prototype.map.call(A, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); } catch (_t) { tk = ''; }
-      if (tk && root.JJCadEditor && root.JJCadEditor.sheet) { try { root.JJCadEditor.sheet(function (url) { if (!url) return; var st = null; try { st = root.JJCadEditor.getState(); } catch (_s) {}
-        fetch(REQ_URL.replace(/\?type=.*$/, '?type=cad_draft'), { method: 'POST', redirect: 'follow', keepalive: url.length < 60000, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ tk: tk, dataUrl: url, state: st, 이름: (st && st.name) || '' }) }).catch(function () {}); }); } catch (_d) {} }
+      if (tk && root.JJCadEditor && root.JJCadEditor.sheet) { try { root.JJCadEditor.sheet(function (url) { if (!url) return; var st = null; try { st = root.JJCadEditor.getState(); if (S.src) st.src = S.src; } catch (_s) {}
+        fetch(REQ_URL.replace(/\?type=.*$/, '?type=cad_draft'), { method: 'POST', redirect: 'follow', keepalive: url.length < 60000, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ tk: tk, dataUrl: url, state: st, 이름: (st && st.name) || '' }) }).then(function (r) { if (!r.ok) throw 0; later('지금 그린 도면을 의뢰서에 담았습니다. 원본 그림은 보내지 않습니다.', 12000); }).catch(function () { later('도면을 의뢰서에 담지 못했습니다. 「저장」으로 받은 그림을 상담 때 보내 주세요.', 12000); }); }); } catch (_d) {} }
       try { var pk = root.JJCadEditor && root.JJCadEditor.quote && root.JJCadEditor.quote(); if (pk && tk) pk.tk = tk; if (pk && (pk.r.length || pk.c)) { var enc = function (o) { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, b = enc(pk); if (b.length > 5200) { pk.t = pk.t.slice(0, 250) + ' …(이하 줄임)'; b = enc(pk); } if (b.length > 5200) { pk.t = ''; b = enc(pk); } this.href = REQ_URL + '&cad=' + b; } } catch (e) { this.href = 'request.html'; } });
     $('cadNew').addEventListener('click', back);
     $('cadResume').addEventListener('click', resumeClick); root.addEventListener('popstate', onPop); root.addEventListener('pagehide', flush);
+    $('cadHelp').addEventListener('click', function () { var h = $('jjc-btn'); if (h) h.click(); });
     findInit(); resume();
     load(function (old) { if (old && !read(KEY)) { S.old = old; resume(old); } });   // 옛 판으로 남은 작업
   }

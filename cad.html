@@ -98,7 +98,10 @@
 .cf-more th,.cf-more td{border-bottom:1px solid #DCDFD8;text-align:left;padding:0 12px 0 0;font-weight:500}
 .cf-more a{display:inline-flex;align-items:center;min-height:44px}
 /* 하던 작업 */
+.cf-far{margin:18px 0 0!important;font-weight:600}
+#cadHelp{display:none}
 .cad-resume{margin-top:22px}
+.cad-resume details{border-bottom:1px solid #DCDFD8}
 .cr{display:flex;align-items:center;gap:10px 18px;padding:12px 0;border-top:1px solid #DCDFD8}
 .cr:last-child{border-bottom:1px solid #DCDFD8}
 .cr p{margin:0;flex:1;min-width:0;line-height:1.55}
@@ -172,6 +175,8 @@ body.cad-sheet-on #jjc-btn{display:none!important}
   .cad-two .cbtn{width:100%}
   .cad-tbl.stack tr,.cad-tbl.stack th,.cad-tbl.stack td{display:block;padding-right:0}.cad-tbl.stack th{border:0;padding-bottom:0}.cad-tbl.stack td{padding-top:2px}
   .crow .cbtn{width:100%}
+  /* 떠 있는 상담 단추가 아래 단추를 가려, 이 쪽에서는 맨 아래 줄로 옮긴다 */
+  #jjc-btn{display:none!important}#cadHelp{display:inline-block;font-size:15.5px;color:#1C1F1B;padding:0}
 }
 @media print{
   body>*{display:none!important}
@@ -203,6 +208,7 @@ body.cad-sheet-on #jjc-btn{display:none!important}
     </div>
     <p class="cf-count" id="cfCount">서울·경기·인천 아파트 도면이 있습니다.</p>
     <p class="cf-count" id="cfErr" role="alert" hidden>단지 목록을 불러오지 못했습니다. <button type="button" class="cr-x" id="cfReload">다시 불러오기</button></p>
+    <p class="cf-far" id="cfFar" hidden>서울·경기·인천 아파트만 있습니다</p>
     <ul class="cf-list" id="cfList" role="listbox" aria-label="찾은 단지" hidden></ul>
     <div class="cf-none" id="cfNone" hidden></div>
     <div class="cad-resume" id="cadResume" hidden></div>
@@ -218,7 +224,7 @@ body.cad-sheet-on #jjc-btn{display:none!important}
     <div class="cad-two">
       <div>
         <h2>도면이 있으면 올리기</h2>
-        <p>평면도 그림이나 캐드 파일(.dwg · .dxf)을 올립니다. 이 기기에서만 읽고 어디로도 보내지 않습니다.</p>
+        <p>평면도 그림이나 캐드 파일(.dwg · .dxf)을 올립니다.<br>올린 파일은 이 기기에서만 읽습니다. 견적을 의뢰할 때만 다시 그린 도면을 보냅니다.</p>
         <button type="button" class="cbtn" id="cadPick" data-way="file">파일 고르기</button>
         <input type="file" id="cadFile" accept="image/*,.dwg,.dxf" aria-label="평면도 그림이나 캐드 파일" hidden>
       </div>
@@ -261,7 +267,7 @@ body.cad-sheet-on #jjc-btn{display:none!important}
           <p class="sub" style="margin-top:12px">손으로 그린 그림, 여러 세대가 한 장에 든 도면, 비스듬히 찍은 사진은 잘 읽히지 않습니다.</p>
         </div>
       </details>
-      <p class="lk"><a href="cad-guide.html">사용법</a><a href="kitchen/">싱크대만 설계하기</a><a href="qty.html">물량만 뽑기</a></p>
+      <p class="lk"><a href="cad-guide.html">사용법</a><a href="kitchen/">싱크대만 설계하기</a><a href="qty.html">물량만 뽑기</a><button type="button" class="cr-x" id="cadHelp">상담 도우미</button></p>
     </div>
   </div>
 
@@ -332,11 +338,11 @@ window.JJ_ASSET_BASE = '/assets/';
 <script>/* 도면 표식을 못 불러오면 원본을 보이지 않는다 (2026-12-28) */window.JJGate=function(s,o){return !s?'':window.JJMark?JJMark.addSvg(s,o):'<p class="jjgate" role="status" style="margin:0;padding:24px 16px;font-size:15px;line-height:1.7;color:#6B7067">그림을 불러오지 못했습니다. <button type="button" onclick="location.reload()" style="font:inherit;font-weight:600;color:#1C1F1B;background:#fff;border:1px solid #DCDFD8;border-radius:4px;padding:8px 14px;margin-left:6px;cursor:pointer">다시 불러오기</button></p>'}</script>
 <script src="assets/plan_style.js?v=20261228c"></script>
 <script src="assets/cad_io.js?v=20261228c"></script>
-<script src="assets/cad_editor.js?v=20261230a"></script>
+<script src="assets/cad_editor.js?v=20261230b"></script>
 <script src="assets/aptsearch.js?v=20261227d"></script>
 <script src="assets/plan_api.js?v=20261228a"></script>
-<script src="assets/cad_find.js?v=20261230a"></script>
-<script src="assets/cad_app.js?v=20261230a"></script>
+<script src="assets/cad_find.js?v=20261230b"></script>
+<script src="assets/cad_app.js?v=20261230b"></script>
 <footer class="jjfoot">
   <div class="fl"><a href="apt/">아파트별 공사비</a><a href="pricing.html">가격</a><a href="cases/">견적 사례</a><a href="showroom.html">샘플실</a><a href="faq.html">자주 묻는 질문</a><a href="interior-coordinator.html">코디방식이란</a><a href="workflow.html">진행 방식 8단계</a><a href="sitemap.html">사이트 지도</a></div>
   <p class="fid"><b>집지니 — 집에서 나가는 돈을 줄여 주는 지니.</b> 공사비·관리비·수선비를 데이터로 계산하고 비교해서 줄입니다. 평면도와 건물 도형에서 물량을 세고, 그 숫자대로 코디방식으로 공사까지 진행합니다. <a href="interior-coordinator.html">* 코디방식이란?</a></p>

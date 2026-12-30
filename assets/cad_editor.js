@@ -868,7 +868,10 @@
   }
   // 2026-12-30 끼워 쓰는 화면이 위 띠에 제 단추를 넣는 자리: OPT.bar = [{ id, t, first(맨 앞), go(강조) }] → OPT.onBar(id). 공개 쪽 cad.html 만 준다(주지 않으면 콘솔·고객 페이지는 그대로)
   function barHtml(first) { return (OPT.bar || []).filter(function (b) { return !!b.first === first; }).map(function (b) { return '<button type="button" class="jje-b jje-bar' + (b.go ? ' go' : '') + '" data-bar="' + esc(b.id) + '">' + esc(b.t) + '</button>'; }).join(''); }
-  function note(t) { var el = $('jjeNote'); if (!el) return; el.hidden = !t; el.textContent = t || ''; setTimeout(function () { if (active()) fit(); }, 30); }
+  // 도면 등급(「자동 변환본 · 검수 전」): 화면 띠와 함께, 밖으로 나가는 파일·견적 자료에도 싣는다. 부르지 않는 화면(콘솔·고객 페이지)은 늘 비어 있다
+  var STAMP = '';
+  function titled(t) { return STAMP ? t + ' · ' + STAMP : t; }
+  function note(t, stamp) { STAMP = String(stamp || '').slice(0, 40); var el = $('jjeNote'); if (!el) return; el.hidden = !t; el.textContent = t || ''; setTimeout(function () { if (active()) fit(); }, 30); }
   function mount(el, opt) {
     EL = el; OPT = opt || {}; css(); MK().catch(function () {}); kitLoad(); need('JJPlanStyle', 'plan_style.js?v=20261228c', function () { if (shapes.length) { BG = null; bgApply(); } }); need('JJCadIO', 'cad_io.js?v=20261228c');
     el.innerHTML = '<div class="jje" id="jjeRoot"><div class="jje-top">' + barHtml(true) + '<h3>집지니 CAD</h3><span class="nm" id="jjeNm"></span>' + barHtml(false) +
@@ -1467,7 +1470,7 @@
     if (ci != null) { var fx = [], fy = [], add = function (P) { P.forEach(function (p) { fx.push(p[0]); fy.push(p[1]); }); }; shapes.forEach(function (q) { if (q.t !== 'wk' || !ciHas(ci, catOf(q.k)) || !visible(q)) return; if (q.pts) add(q.pts); else add([[q.x, q.y]]); var rm = shapeRoom(q); if (rm) add(rm.pts); });
       if (fx.length) { var pd = D0 * 0.09, a0 = Math.max(x0, Math.min.apply(null, fx) - pd), b0 = Math.max(y0, Math.min.apply(null, fy) - pd), a1 = Math.min(x1, Math.max.apply(null, fx) + pd), b1 = Math.min(y1, Math.max.apply(null, fy) + pd); if ((a1 - a0) * (b1 - b0) < (x1 - x0) * (y1 - y0) * 0.6 && a1 - a0 > D0 * 0.15 && b1 - b0 > D0 * 0.12) { if ((a1 - a0) < (b1 - b0) * 1.2) { var need = (b1 - b0) * 1.2 - (a1 - a0); a0 = Math.max(x0, a0 - need / 2); a1 = Math.min(x1, a1 + need / 2); } x0 = a0; y0 = b0; x1 = a1; y1 = b1; } } }
     var k = cw / (x1 - x0), c = doc.createElement('canvas'); c.width = cw; c.height = Math.round((y1 - y0) * k);
-    var g = c.getContext('2d'), fin = function (img) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); if (img) { try { g.drawImage(img, B.x, B.y, B.w, B.h); } catch (e) {} } var keepSel = sel, keepBg = bgOn; sheetMode = true; sel = -1; bgOn = !!img; try { paint(g, only, true); } finally { sheetMode = false; sel = keepSel; bgOn = keepBg; } g.setTransform(1, 0, 0, 1, 0, 0); root.JJMark.canvas(g, 0, 0, c.width, c.height); var url = ''; try { url = c.toDataURL('image/png'); } catch (e) { url = ''; } cb(url, c.width, c.height); };
+    var g = c.getContext('2d'), fin = function (img) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); if (img) { try { g.drawImage(img, B.x, B.y, B.w, B.h); } catch (e) {} } var keepSel = sel, keepBg = bgOn; sheetMode = true; sel = -1; bgOn = !!img; try { paint(g, only, true); } finally { sheetMode = false; sel = keepSel; bgOn = keepBg; } g.setTransform(1, 0, 0, 1, 0, 0); if (STAMP) { g.font = '600 26px ' + FONT; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; var sw = g.measureText(STAMP).width; g.fillStyle = '#fff'; g.fillRect(14, c.height - 52, sw + 20, 40); g.fillStyle = '#1C1F1B'; g.fillText(STAMP, 24, c.height - 23); } root.JJMark.canvas(g, 0, 0, c.width, c.height); var url = ''; try { url = c.toDataURL('image/png'); } catch (e) { url = ''; } cb(url, c.width, c.height); };
     if (!B) { fin(null); return; } var s = B.svg.replace('fill="#f7f4ee"/>', 'fill="#ffffff"/>').replace('background:#f7f4ee', 'background:#ffffff');
     var im = new Image(); im.onload = function () { fin(im); }; im.onerror = function () { fin(null); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
   }
@@ -1484,7 +1487,7 @@
     sheetImage(ci, function (url, iw, ih) {
       var lg = legendIcons(rows), h = '';
       if (ci == null && rows.length > 20 && cats.length > 1) h += '<p class="nop" style="margin:0 0 10px;font-size:14.5px;color:#b4232a">지시가 ' + rows.length + '건이라 한 장에서는 그림이 겹칩니다. 위의 공종 단추를 눌러 필요한 공종만 켜거나, 「공종별로 나눠 인쇄」로 공종마다 한 장씩 뽑으세요.</p>';
-      h += '<div class="tb"><div class="ti"><h2>작업지시서</h2><div class="s">' + esc(planName) + ' · ' + esc(ttl) + '</div></div><dl><dt>작성일</dt><dd>' + today() + '</dd><dt>공종</dt><dd>' + esc(ttl) + '</dd><dt>지시</dt><dd>' + rows.length + '건</dd><dt>도면</dt><dd>집지니 CAD · 축척 없음' + (mm ? ' (치수 단위 mm)' : '') + '</dd></dl></div>';
+      h += '<div class="tb"><div class="ti"><h2>작업지시서</h2><div class="s">' + esc(planName) + ' · ' + esc(ttl) + (STAMP ? '<br>도면 ' + esc(STAMP) : '') + '</div></div><dl><dt>작성일</dt><dd>' + today() + '</dd><dt>공종</dt><dd>' + esc(ttl) + '</dd><dt>지시</dt><dd>' + rows.length + '건</dd><dt>도면</dt><dd>집지니 CAD · 축척 없음' + (mm ? ' (치수 단위 mm)' : '') + '</dd></dl></div>';
       if (url) h += '<img class="dw" src="' + url + '" alt="공사 계획 도면">';
       h += '<div class="lg"><b>범례</b>' + lg.map(function (x) { return '<span>' + (x.url ? '<img src="' + x.url + '" alt="">' : '') + esc(x.label) + '</span>'; }).join('') + '<span style="color:#555">회색 = 유지 · 점선과 화살표 = 이설 · 붉은 가위표 = 철거 · 번호 = 아래 지시 목록의 번호' + (shapes.some(function (q) { return q.t === 'guide' && visible(q); }) ? ' · 일점쇄선 = 기준선(숫자는 가까운 벽에서 띄운 거리 mm)' : '') + '</span></div>';
       h += '<h3>수량표</h3><table><tr><th style="width:120px">공종</th><th>항목</th><th class="c" style="width:60px">구분</th><th class="r" style="width:90px">수량</th><th class="c" style="width:50px">단위</th></tr>';
@@ -1544,14 +1547,14 @@
   function saveBlob(blob, name, msg) { var url = URL.createObjectURL(blob), a = doc.createElement('a'); a.href = url; a.download = name; doc.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 2000); toast(msg); }
   function cadSave(kind) { if (!root.JJMark) { MK().then(function () { cadSave(kind); }, noMark); return; } var IO = root.JJCadIO; if (!IO) { toast('캐드 저장 기능을 불러오지 못했습니다. 새로 고친 뒤 다시 눌러 주세요.'); return; }
     var st = getState(), say2 = function (c) { return '(벽 ' + c.벽 + ' · 문 ' + c.문 + ' · 창 ' + c.창 + ' · 방 ' + c.방 + (c.공사 ? ' · 공사 표시 ' + c.공사 : '') + ')'; };
-    if (kind === 'dwg') { toast('오토캐드 파일을 만들고 있습니다…'); IO.dwg(st, { title: planName, syms: SYMS }, function (r, why) { if (!r) { toast(why === '척도' ? '축척(1m 막대)이 없어 실제 크기로 저장할 수 없습니다. 축척을 먼저 맞춰 주세요.' : '오토캐드 파일을 만들지 못했습니다. 캐드 교환 파일(.dxf)로 저장해 보세요.'); return; } saveBlob(new Blob([r.bytes], { type: 'application/acad' }), fileName('dwg'), '오토캐드 파일로 저장했습니다' + say2(r.count) + '.'); }); return; }
-    var r = null; try { r = IO.dxf(st, { title: planName, syms: SYMS }); } catch (e) { r = null; }
+    if (kind === 'dwg') { toast('오토캐드 파일을 만들고 있습니다…'); IO.dwg(st, { title: titled(planName), syms: SYMS }, function (r, why) { if (!r) { toast(why === '척도' ? '축척(1m 막대)이 없어 실제 크기로 저장할 수 없습니다. 축척을 먼저 맞춰 주세요.' : '오토캐드 파일을 만들지 못했습니다. 캐드 교환 파일(.dxf)로 저장해 보세요.'); return; } saveBlob(new Blob([r.bytes], { type: 'application/acad' }), fileName('dwg'), '오토캐드 파일로 저장했습니다' + say2(r.count) + '.'); }); return; }
+    var r = null; try { r = IO.dxf(st, { title: titled(planName), syms: SYMS }); } catch (e) { r = null; }
     if (!r) { toast('축척(1m 막대)이 없어 실제 크기로 저장할 수 없습니다. 축척을 먼저 맞춰 주세요.'); return; }
     saveBlob(new Blob([r.text], { type: 'application/dxf' }), fileName('dxf'), '캐드 교환 파일로 저장했습니다' + say2(r.count) + '. 어느 캐드에서나 열립니다.'); }
   // 사진(jpg)·피디에프: 집지니 도면 그림(바탕 평면 + 이름·치수)을 흰 바탕 사진으로 — 피디에프는 그 사진을 A3 가로 한 장에
   //   2026-12-14 기호·치수·메모가 놓인 도면(공정 시트)은 그것까지 든 그림으로 낸다 — 전에는 바탕 평면만 나가서 공정 시트를 피디에프로 받아도 기호가 하나도 없었다
   function imgSave(kind) { if (!root.JJPlanStyle) { toast('도면 그림 도구를 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.'); return; }
-    var d = bgData(), marks = shapes.some(function (q) { return !/^(room|win|door|scale|guide)$/.test(q.t) && visible(q); }), src = marks ? new Promise(function (ok, no) { sheetImage(null, function (u) { u ? ok(u) : no(); }); }) : root.JJPlanStyle.png(d, { title: planName || '평면 구성도', date: today(), cadBg: 'light' }, 2400);
+    var d = bgData(), marks = shapes.some(function (q) { return !/^(room|win|door|scale|guide)$/.test(q.t) && visible(q); }), src = marks ? new Promise(function (ok, no) { sheetImage(null, function (u) { u ? ok(u) : no(); }); }) : root.JJPlanStyle.png(d, { title: titled(planName || '평면 구성도'), date: today(), cadBg: 'light' }, 2400);
     toast(kind === 'jpg' ? '사진 파일을 만들고 있습니다…' : '피디에프를 만들고 있습니다…');
     src.then(function (u) { var im = new Image(); im.onload = function () {
       var c = doc.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0);
@@ -1562,7 +1565,7 @@
   function download(c, name) { var done = function (url) { var a = doc.createElement('a'); a.href = url; a.download = name; doc.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); if (/^blob:/.test(url)) URL.revokeObjectURL(url); }, 1500); toast('그림으로 저장했습니다. 내려받은 파일을 확인하세요.'); };
     try { if (c.toBlob) c.toBlob(function (b) { b ? done(URL.createObjectURL(b)) : done(c.toDataURL('image/png')); }, 'image/png'); else done(c.toDataURL('image/png')); } catch (e) { toast('그림으로 바꾸지 못했습니다. 「인쇄」를 써 주세요.'); } }
   function pngNow() { sheetImage(null, function (url) { if (!url) { toast('그림으로 만들지 못했습니다.'); return; } var a = doc.createElement('a'); a.href = url; a.download = '집지니CAD_도면_' + planName.replace(/[\\/:*?"<>|\s]+/g, '_') + '.png'; doc.body.appendChild(a); a.click(); a.remove(); toast('그림으로 저장했습니다.'); }); }
-  function styledSave() { if (!root.JJPlanStyle) return; var d = bgData(); root.JJPlanStyle.png(d, { title: planName || '평면 구성도', date: today(), cadBg: 'light' }, 2200).then(function (u) { var a = doc.createElement('a'); a.href = u; a.download = '집지니_도면_' + planName.replace(/[\\/:*?"<>|\s]+/g, '_') + '.png'; doc.body.appendChild(a); a.click(); a.remove(); toast('집지니 도면을 그림으로 저장했습니다.'); }, function () { toast('저장하지 못했습니다.'); }); }
+  function styledSave() { if (!root.JJPlanStyle) return; var d = bgData(); root.JJPlanStyle.png(d, { title: titled(planName || '평면 구성도'), date: today(), cadBg: 'light' }, 2200).then(function (u) { var a = doc.createElement('a'); a.href = u; a.download = '집지니_도면_' + planName.replace(/[\\/:*?"<>|\s]+/g, '_') + '.png'; doc.body.appendChild(a); a.click(); a.remove(); toast('집지니 도면을 그림으로 저장했습니다.'); }, function () { toast('저장하지 못했습니다.'); }); }
 
   // ── 측정
   function measureAll() {
@@ -1597,7 +1600,8 @@
     Object.keys(chk).forEach(function (key) { if (chk[key]) addW(key.split('.')[0]); });
     TRADES.forEach(function (tt) { var t = tt[0], S = sums.filter(function (s) { return s.trade === t && s.st !== 'keep'; }); if (!S.length) return; lines.push(t + ': ' + S.map(function (s) { return s.label + (s.st !== 'new' ? '(' + s.stLabel + ')' : '') + ' ' + qtyTx(s); }).join(', ')); });
     var text = lines.join('\n'); if (text.length > 700) text = text.slice(0, 690) + ' …(이하 줄임)';
-    return { v: 1, n: String(planName).slice(0, 30), a: mm ? Math.round(inner * 10) / 10 : 0, h: ceilH, r: R, w: works, c: rows.length, t: text };
+    if (STAMP) text = '[도면] ' + STAMP + (text ? '\n' + text : '');
+    return { v: 1, g: STAMP || undefined, n: String(planName).slice(0, 30), a: mm ? Math.round(inner * 10) / 10 : 0, h: ceilH, r: R, w: works, c: rows.length, t: text };
   }
   // ── 입체로 보기 (사이트에 이미 있는 공용 입체 보기 도구를 불러 쓴다)
   var v3 = null;
