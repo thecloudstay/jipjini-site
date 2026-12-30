@@ -67,7 +67,10 @@ def local_have(more=True):
     except FileNotFoundError: return ''
     R = [r for r in L['시도별'] if r[2]]
     if not R: return ''
-    s = f'수도권 밖에서는 {", ".join(f"{a} {b:,}단지, {c:,} 주택형" for a, b, c in R)}의 평면을 따로 갖고 있습니다({kday(L["기준일"])} 기준).'
+    if len(R) == 1: what = f'{R[0][0]} {R[0][1]:,}단지, {R[0][2]:,} 주택형'
+    elif len(R) <= 4: what = ', '.join(f'{a} {b:,}단지 {c:,} 주택형' for a, b, c in R)
+    else: what = f'{", ".join(r[0] for r in R)} {len(R)}곳을 합해 {sum(r[1] for r in R):,}단지, {sum(r[2] for r in R):,} 주택형'
+    s = f'수도권 밖에서는 {what}의 평면을 따로 갖고 있습니다({kday(L["기준일"])} 기준).'
     return s + (' 수도권과 같은 공개 기준을 통과한 것만 세었고, 수도권 숫자에는 넣지 않았습니다. 지방 자료는 문의해 주십시오.' if more else '')
 
 

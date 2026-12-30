@@ -10,6 +10,7 @@ CROLL = r"D:\croll"
 REPO = os.path.join(CROLL, "site", "jipjini-site")
 OUT = os.path.join(CROLL, "자료", "변환")
 LIST = os.path.join(CROLL, "자료", "원본_목록.csv")
+LOCAL = os.path.join(CROLL, "자료", "지방", "보유수.json")
 LOG = os.path.join(CROLL, "기록", "공개_자동.txt")
 LOCK = os.path.join(CROLL, "기록", "공개_자동.잠금")
 ENV = dict(os.environ, PATH=os.environ.get("PATH", "") + r";C:\Program Files\Git\cmd;C:\Program Files\GitHub CLI",
@@ -58,6 +59,32 @@ def sync_code():
     if done: log("코드 맞춤(저장소 → 컴퓨터): " + ", ".join(done))
 
 
+def capital_only():
+    """견적·도면 자료에 서울·경기·인천 밖 단지가 있으면 그 까닭, 없으면 빈 글 (2026-12-30 대표 「견적 및 도면쪽은 서울경기인천만」). 검사를 못 돌려도 막는다"""
+    try:
+        p = subprocess.run([sys.executable, "-X", "utf8", os.path.join(REPO, "tools", "capital_only.py")], cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600, creationflags=NOWIN)
+        return "" if p.returncode == 0 else (" / ".join((p.stdout or "").strip().splitlines()[:3]) + " " + (p.stderr or "")[-200:]).strip() or "까닭 모름"
+    except Exception as e:
+        return "검사를 못 돌림: " + str(e)[:150]
+
+
+def local_count():
+    """지방 보유 수(코드\\지방\\지방_보유수.py 가 하루 한 번 센 것)가 누리집과 다르면 data/catalog/local.json 을 바꾼다. 자료 판매 쪽 숫자로만 쓰인다.
+       바꿨으면 기록에 붙일 말, 아니면 빈 글. 여기서 무슨 일이 나도 도면 올리기는 그대로 간다"""
+    dst = os.path.join(REPO, "data", "catalog", "local.json"); old = None
+    try:
+        if not os.path.exists(LOCAL): return ""
+        new = open(LOCAL, encoding="utf-8").read(); old = open(dst, encoding="utf-8").read(); a, b = json.loads(old), json.loads(new)
+        if a["시도별"] == b["시도별"]: return ""
+        with open(dst, "w", encoding="utf-8", newline="\n") as f: f.write(new)
+        bad = capital_only()
+        if bad: raise RuntimeError(bad)
+        return " · 지방 보유 수 %s → %s" % tuple(", ".join("%s %d단지 %d주택형" % tuple(r) for r in x["시도별"]) for x in (a, b))
+    except Exception as e:
+        if old is not None: open(dst, "w", encoding="utf-8", newline="\n").write(old)
+        log("지방 보유 수는 바꾸지 않음: " + str(e)[:200]); return ""
+
+
 def main():
     try:   # 2026-11-26 대표 「게임 중 모드인데도 꺼진다」: 매시간 공개 올리기(git·변환 검사)가 게임 중에도 돌았다
         sys.path.insert(0, os.path.join(CROLL, "코드")); import game_check
@@ -99,12 +126,15 @@ def main():
             subprocess.run([py, _have, _led], cwd=REPO, capture_output=True, timeout=900, creationflags=NOWIN)
         else:
             subprocess.run([py, os.path.join(REPO, "tools", "apt_ready.py")], cwd=REPO, capture_output=True, timeout=900, creationflags=NOWIN)
+        bad = capital_only()
+        if bad: log("올리지 않음: 견적·도면 자료에 수도권 밖 단지 — " + bad[:300]); return 1
+        extra = local_count()
         if not sh(["git", "status", "--porcelain", "data"]).strip():
             log("새로 열 도면 없음"); return 0
         sys.path.insert(0, os.path.join(REPO, "tools", "harness")); import publish_pc
         keys = sorted({k for k, v in st.items() if publish_pc.ok(v)} | {os.path.basename(f)[:-5] + '_' + t['이름'] for f in glob.glob(os.path.join(REPO, 'data', 'plans', 'A*.json')) for t in json.load(open(f, encoding='utf-8'))['평형'] if t.get('등급')})
         tot = json.load(open(os.path.join(REPO, "data", "apt", "index.json"), encoding="utf-8")).get("합계")
-        summ = (out.stdout.strip().splitlines() or [""])[-1]
+        summ = (out.stdout.strip().splitlines() or [""])[-1] + extra
         br = "plans-auto-" + time.strftime("%Y%m%d%H%M")
         sh(["git", "checkout", "-q", "-b", br]); sh(["git", "add", "data"], t=3600)   # 12-11: 밀린 날이 많으면 자료 수천 개 — 하드디스크에서 240초로는 안 끝나 매번 처음부터 다시 했음
         msg = "도면 자동 공개 · %s · 합계 %s\n\n대표 컴퓨터 일괄 변환에서 기준(85점 이상·통과/예외·주방 과대/욕실 놓침 없음, 창 없는 방은 원본에도 창이 없을 때만 「검수 전」으로)을 넘은 평형만. 원본 그림은 싣지 않음.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" % (summ, tot)
