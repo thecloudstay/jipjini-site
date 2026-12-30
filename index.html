@@ -22,7 +22,7 @@
 <meta name="twitter:image" content="https://jipjini.com/og-cover.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/home/home.css?v=20261122d">
+<link rel="stylesheet" href="assets/home/home.css?v=20261230a">
 <link rel="stylesheet" href="assets/home/data.css?v=20261114a">
 <link rel="stylesheet" href="assets/home/first.css?v=20261227d">
 <link rel="stylesheet" href="assets/home/docform.css?v=20261120a">
@@ -106,8 +106,8 @@
         </ul>
         <p class="save fnum">차이 <b id="f1-vs"></b></p>
         <div class="fcta">
-          <a id="f1-a1" href="cad.html"><span>직접 할게요</span><small>도면에서 물량 뽑기</small></a>
-          <a id="f1-a2" class="fgo" href="req/"><span>맡길게요</span><small>24시간 안에 견적서</small></a>
+          <a id="f1-a1" href="cad.html"><span>도면에서 바꿔 보기</span><small>무료, 바로 열립니다</small></a>
+          <a id="f1-a2" class="fgo" href="req/"><span>이 집 견적 받기</span><small>24시간 안에 견적서</small></a>
         </div>
         <p class="fnote">금액은 부가세 10% 별도입니다. 집지니 실제 견적 <span class="fnum" id="f1-nq">12</span>건의 평당 금액 가운데값에 이 집 공급 평수를 곱한 어림값이며, 현장 실측 뒤 확정합니다. 턴키 금액은 업체 몫 약 30%를 더한 추정입니다.</p>
       </div>
@@ -136,6 +136,7 @@
     <div class="gofi"><input id="goq" type="search" autocomplete="off" placeholder="단지 이름 · 예: 래미안위브, 검단 에코비스타"><ul id="gol"></ul></div>
     <p class="gop" id="gop">고르면 아래 견적·도면·적산 도구가 우리 집 평형으로 바로 열립니다. 빌라·주택·오피스텔은 단지 없이 전용면적만 넣으면 됩니다.</p>
   </div>
+  <div class="gon" id="gon" aria-live="polite" hidden></div>
   <div class="go6">
     <a href="#map" data-go="find" data-ev="home_go_map"><svg viewBox="0 0 150 70" aria-hidden="true"><rect x="2" y="12" width="130" height="14" fill="#C9CDC4"/><rect x="2" y="40" width="85" height="14" fill="#1F5E2E"/><text x="2" y="9" font-size="9.5" fill="#6B7067">업체 턴키 6,500만</text><text x="2" y="37" font-size="9.5" fill="#1F5E2E" font-weight="600">집지니 4,230만</text></svg><b>우리 집 공사비 보기</b><span>단지 이름만 넣으면 10초. 32평 올수리 기준 2,270만 원 차이.</span></a>
     <a href="banself-interior.html" data-ev="home_go_banself"><svg viewBox="0 0 150 70" aria-hidden="true"><rect x="2" y="12" width="130" height="14" fill="#C9CDC4"/><rect x="2" y="40" width="0.5" height="14" fill="#1F5E2E"/><text x="2" y="9" font-size="9.5" fill="#6B7067">업체 몫 약 30%</text><text x="8" y="51" font-size="9.5" fill="#1F5E2E" font-weight="600">집지니 코디 마진 0</text></svg><b>셀인·반셀인 코디 받기</b><span>자재상·기술자와 직접 거래하고 코디만 붙입니다.</span></a>
@@ -584,22 +585,23 @@
   function norm(s) { return String(s || '').replace(/\s|아파트|단지|\(.*?\)/g, '').toLowerCase(); }
   function load() { return rows ? Promise.resolve(rows) : fetch('data/apt/find.json').then(function (r) { return r.json(); }).then(function (d) { rows = d; return d; }); }
   function apply(r, t) { [].forEach.call(document.querySelectorAll('#go a[data-apt]'), function (a) { var h = a.getAttribute('href').split('?')[0]; a.setAttribute('href', r ? h + '?apt=' + r[0] + (t ? '&t=' + encodeURIComponent(t) : '') : h); });
-    if (r) { p.innerHTML = '<b>' + esc(r[1] + (t ? ' ' + t : '')) + '</b> · ' + esc(r[2] + ' ' + r[3]) + (r[6] ? ' · 집지니 도면 있음' : ' · 도면 준비 중(전용면적으로 계산)') + ' — 아래 줄을 누르면 이 집으로 열립니다. <button type="button" id="gox">다른 집</button>'; document.getElementById('gox').onclick = function () { q.value = ''; apply(null); try { localStorage.removeItem('jj_go_apt'); } catch (e) {} q.focus(); }; }
-    else p.textContent = base; }
+    if (r) { p.innerHTML = '<b>' + esc(r[1] + (t ? ' ' + t : '')) + '</b> · ' + esc(r[2] + ' ' + r[3]) + (r[6] ? ' · 집지니 도면 있음' : ' · 도면 준비 중(전용면적으로 계산)') + ' <button type="button" id="gox">다른 집</button>'; document.getElementById('gox').onclick = function () { q.value = ''; apply(null); try { localStorage.removeItem('jj_go_apt'); } catch (e) {} q.focus(); }; }
+    else p.textContent = base; if (!r && window.JJNext) JJNext.show(null); }
   function show() { var k = norm(q.value), raw = q.value; if (k.length < 2) { l.innerHTML = ''; return; } JJSearch.needTypes(raw, '').then(function (T) { if (q.value === raw) put(JJSearch.find(raw, rows, function (r) { return { n: r[1], g: r[2], d: r[3], h: r[5] }; }, function (r) { return r[0]; }, T, 8)); }); }
   function put(hit) {
     l.innerHTML = hit.map(function (h) { var r = h.r; return '<li><button type="button" data-c="' + r[0] + '"' + (h.t ? ' data-t="' + esc(h.t['이름']) + '"' : '') + '>' + esc(r[1]) + (h.t ? ' ' + esc(h.t['이름']) + '<small style="white-space:nowrap">' + esc(JJUnit.sub(h.t)) + '</small>' : '') + '<small' + (h.t ? ' style="display:block;margin-left:0"' : '') + '>' + esc(r[2] + ' ' + r[3]) + (r[6] ? ' · 도면 있음' : '') + '</small></button></li>'; }).join('') || '<li><button type="button" disabled>못 찾았습니다 — 전용면적만 넣어도 됩니다</button></li>'; }
   q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { load().then(show).catch(function () {}); }, 180); });
-  l.addEventListener('click', function (e) { var b = e.target.closest('button[data-c]'); if (!b) return; var r = rows.filter(function (x) { return x[0] === b.getAttribute('data-c'); })[0]; var ty = b.getAttribute('data-t') || ''; l.innerHTML = ''; q.value = r[1] + (ty ? ' ' + ty : ''); apply(r, ty); try { localStorage.setItem('jj_go_apt', JSON.stringify(r)); } catch (e2) {} });
+  l.addEventListener('click', function (e) { var b = e.target.closest('button[data-c]'); if (!b) return; var r = rows.filter(function (x) { return x[0] === b.getAttribute('data-c'); })[0]; var ty = b.getAttribute('data-t') || ''; l.innerHTML = ''; q.value = r[1] + (ty ? ' ' + ty : ''); apply(r, ty); if (window.JJNext) JJNext.show(r, ty); try { localStorage.setItem('jj_go_apt', JSON.stringify(r)); } catch (e2) {} });
   document.addEventListener('click', function (e) { if (!e.target.closest('.gofi')) l.innerHTML = ''; });
-  try { var sv = JSON.parse(localStorage.getItem('jj_go_apt') || 'null'); if (sv && sv[0]) { q.value = sv[1]; apply(sv); } } catch (e) {}
+  try { var sv = JSON.parse(localStorage.getItem('jj_go_apt') || 'null'); if (sv && sv[0]) { q.value = sv[1]; apply(sv); document.addEventListener('DOMContentLoaded', function () { if (window.JJNext) JJNext.later(sv); }); } } catch (e) {}
 })();
 </script>
 <script src="assets/home/flow.js?v=20261228c" defer></script>
 <script src="assets/home/estim.js?v=20261228c"></script>
 <script src="assets/home/motion.js?v=20261227a"></script>
 <script src="assets/aptsearch.js?v=20261227d"></script>
-<script src="assets/home/first.js?v=20261228c" data-page="home"></script>
+<script src="assets/home/first.js?v=20261230a" data-page="home"></script>
+<script src="assets/home/next.js?v=20261230a"></script>
 <script src="assets/chatbot.js" defer></script>
 <!--SITENAV--><style>.jj-map{max-width:900px;margin:32px auto 0;padding:22px 16px 26px;border-top:1px solid #1C1F1B;font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1C1F1B;word-break:keep-all;line-height:1.7}.jj-map .ttl{font-size:15px;font-weight:700;color:#1C1F1B;margin-bottom:14px}.jj-map .grp{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:8px 0;border-top:1px solid #DCDFD8;font-size:15px}.jj-map .grp b{min-width:84px;color:#6B7067;font-weight:600;font-size:14px}.jj-map .grp a{display:inline-block;padding:2px 0;color:#1C1F1B;text-decoration:underline;text-decoration-color:#C9CDC4;text-underline-offset:3px;font-size:15px;font-weight:400}.jj-map .grp a:hover{color:#1F5E2E;text-decoration-color:#1F5E2E}.jj-map .grp a[aria-current=page]{color:#1F5E2E;font-weight:700;text-decoration:none}.jj-map .grp a[aria-current=page]::after{content:" (지금 보는 쪽)";font-size:13px;font-weight:400;color:#6B7067}.jj-map .ft{font-size:14px;color:#6B7067;margin-top:14px;padding-top:12px;border-top:1px solid #DCDFD8;line-height:1.8}.jj-where{max-width:1200px;margin:0 auto;padding:8px 16px;font-size:14px;color:#2a2a2a;background:#fff;border-bottom:1px solid #DCDFD8;display:flex;gap:6px;align-items:center;flex-wrap:wrap;word-break:keep-all}.jj-where a{color:#1F5E2E;text-decoration:none;font-weight:600}.jj-where .now{color:#1C1F1B;font-weight:700;font-size:14px}.nav-item.is-current>.nav-top{color:#1e4d3a!important;font-weight:800!important;box-shadow:inset 0 -3px 0 #1e4d3a}.nav-dropdown a.is-current{background:#e6efe9!important;color:#1e4d3a!important;font-weight:700!important}@media(max-width:640px){.jj-map .grp b{min-width:100%}}</style><div class="jj-map"><div class="ttl">집지니 사이트 지도</div><div class="grp"><b>시작하기</b><a href="index.html">홈</a><a href="self-interior-agency.html">셀인대행이란</a><a href="request.html">무료 견적 신청</a><a href="prepare.html">사전 준비</a></div><div class="grp"><b>집지니 데이터</b><a href="data.html">아파트 평면 자료 소개</a><a href="sketchup.html">스케치업 입체 파일</a><a href="data-api.html">견적 프로그램 연동</a><a href="data/catalog/">자료 카탈로그·가격표</a><a href="data-faq.html">자료 질문과 답</a></div><div class="grp"><b>집지니 CAD</b><a href="cad.html">집지니 CAD — 무료 공사 계획 도면</a></div><div class="grp"><b>현장 도구</b><a href="pro/">현장 도구 전체</a><a href="pro/daily/">작업일보</a><a href="pro/photo/">사진대지</a><a href="pro/plan/">공정표 작성기</a><a href="calc/">물량 계산</a><a href="pro/terms/">현장 용어</a></div><div class="grp"><b>샘플실</b><a href="showroom.html">가양동 샘플실 · 상담 예약</a></div><div class="grp"><b>진행 방식</b><a href="workflow.html">진행 방식 8단계</a><a href="interior-coordinator.html">코디네이터란</a></div><div class="grp"><b>가격·견적</b><a href="pricing.html">가격·코디비</a><a href="interior-price-table.html">실견적 시세표</a><a href="cases/">견적 사례</a><a href="portfolio/">시공 사진</a><a href="py/">평형별 비용</a><a href="trade/">공종별 비용</a></div><div class="grp"><b>가이드</b><a href="banself-interior.html">반셀프 코디</a><a href="jikyoung-interior.html">직영 인테리어</a><a href="interior-margin-30.html">마진 30%</a><a href="interior-estimate-compare.html">견적서 비교</a><a href="apt-olsuri-cost.html">32평 올수리</a><a href="bathroom-remodel-cost.html">욕실 리모델링</a><a href="interior-scam-types.html">사기 유형</a></div><div class="grp"><b>회사</b><a href="about.html">회사소개</a><a href="faq.html">자주 묻는 질문</a><a href="ai-answers.html">AI에게 물어볼 때</a><a href="sitemap.html">사이트 지도</a></div><div class="ft">서울·경기·인천 수도권 전역 · 자재상·기술자 직거래 · 정찰제 코디비 · 부가세 10% 별도<br>샘플실: <a href="showroom.html" style="color:#1F5E2E;font-weight:600">서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 (가양동)</a> · 상담 예약 010-9806-0422</div></div><script>(function(){try{
 var here=location.pathname.replace(/\/index\.html$/,"/");

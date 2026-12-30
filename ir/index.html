@@ -10,7 +10,7 @@
 <meta property="og:description" content="아무 단지나 골라 보세요. 30초 안에 도면과 공사비가 나옵니다.">
 <meta property="og:image" content="https://jipjini.com/og-cover.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="../assets/home/home.css?v=20261122c">
+<link rel="stylesheet" href="../assets/home/home.css?v=20261230a">
 <link rel="stylesheet" href="../assets/home/data.css?v=20261114a">
 <link rel="stylesheet" href="../assets/home/first.css?v=20261227d">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-35EM7T3M9W"></script>
@@ -43,6 +43,7 @@
 .grow span{margin-top:8px;font-size:13px;color:var(--pencil)}
 .growc{margin-top:14px;font-size:14px;color:var(--pencil)}
 .fun{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--rule);border-radius:4px;margin-top:8px}
+.fun.f3{grid-template-columns:repeat(3,1fr)}
 .fun div{padding:24px 22px}
 .fun div+div{border-left:1px solid var(--rule)}
 .fun em{display:block;font-style:normal;font-size:38px;line-height:1.2;font-weight:300;letter-spacing:-1px;color:var(--g);font-variant-numeric:tabular-nums}
@@ -63,6 +64,7 @@
   .fun{grid-template-columns:1fr 1fr}
   .fun div:nth-child(3){border-left:0}
   .fun div:nth-child(n+3){border-top:1px solid var(--rule)}
+  .fun.f3{grid-template-columns:1fr}.fun.f3 div+div{border-left:0;border-top:1px solid var(--rule)}
   .rev li{grid-template-columns:30px 1fr}
   .rev span{grid-column:2}
   .mapf iframe{height:440px}
@@ -104,7 +106,7 @@
       <div><dt>도면 공개 비율</dt><dd><span data-num="공개율">55.3</span>%</dd></div>
       <div><dt>도면 공개 단지</dt><dd id="irOpen" data-live="open">5,670</dd></div>
       <div><dt>도면 · 물량 공개 평형 · 사람 손 없이</dt><dd data-live="types">15,362</dd></div>
-      <div><dt>계약 · 보낸 견적 23건 중</dt><dd>4건</dd></div>
+      <div><dt>견적 의뢰 · 2026년 7월부터</dt><dd>37건</dd></div>
       <div><dt>관리비 비교 단지</dt><dd>9,620</dd></div>
       <div><dt>공용부 입찰 자료 · 2024~2026년</dt><dd><span data-num="입찰_건">213,335</span>건</dd></div>
       <div><dt>건물 입체 자료 단지</dt><dd data-num="입체_단지">5,393</dd></div>
@@ -144,8 +146,8 @@
         </ul>
         <p class="save fnum">차이 <b id="f1-vs"></b></p>
         <div class="fcta">
-          <a id="f1-a1" href="../cad.html"><span>직접 할게요</span><small>도면에서 물량 뽑기</small></a>
-          <a id="f1-a2" class="fgo" href="../req/"><span>맡길게요</span><small>24시간 안에 견적서</small></a>
+          <a id="f1-a1" href="../cad.html"><span>도면에서 바꿔 보기</span><small>무료, 바로 열립니다</small></a>
+          <a id="f1-a2" class="fgo" href="../req/"><span>이 집 견적 받기</span><small>24시간 안에 견적서</small></a>
         </div>
         <p class="fnote">금액은 부가세 10% 별도입니다. 집지니 실제 견적 <span class="fnum" id="f1-nq">12</span>건의 평당 금액 가운데값에 이 집 공급 평수를 곱한 어림값이며, 현장 실측 뒤 확정합니다. 턴키 금액은 업체 몫 약 30%를 더한 추정입니다.</p>
       </div>
@@ -277,12 +279,11 @@
 
 <section class="irx" id="num">
   <h2>지금까지의 숫자</h2>
-  <p class="sub">11월 12일에 도면을 열었습니다. 계약은 아직 적지만, 들어오는 속도는 매달 빨라지고 있습니다.</p>
-  <div class="fun">
-    <div><em>39건</em><b>견적 의뢰 · 고객 공사 규모 12.2억 원</b><span>공사 총액은 매출이 아닙니다. 회사 매출은 코디 수수료(실견적 14건 평균 공사비의 약 6%)</span></div>
-    <div><em>+133%</em><b>월 견적 9월 6건 → 10월 14건</b><span>11월은 20일까지 17건으로 이미 10월을 넘었습니다</span></div>
-    <div><em>4건</em><b>계약 · 공사액 8천만 원</b><span>보낸 견적 23건 중(계약률 17%) · 숨기지 않고 그대로 적습니다</span></div>
-    <div><em>290배</em><b>공개 주택형 45일 성장</b><span>11월 12일 53개 → 12월 27일 15,406개, 사람 손 없이</span></div>
+  <p class="sub">11월 12일에 도면을 열었습니다. 견적 의뢰는 매달 늘고 있습니다.</p>
+  <div class="fun f3">
+    <div><em>37건</em><b>견적 의뢰 · 견적 보낸 공사 규모 10.3억 원</b><span>7월부터 12월 30일까지, 겹친 의뢰를 뺀 수. 공사 총액은 매출이 아니며, 회사 매출은 코디 수수료(보낸 견적 33건 공사비의 약 6%)입니다</span></div>
+    <div><em>+143%</em><b>월 견적 의뢰 11월 7건 → 12월 17건</b><span>9월 5건, 10월 6건, 11월 7건, 12월은 30일까지 17건</span></div>
+    <div><em>290배</em><b>공개 주택형 48일 성장</b><span>11월 12일 53개 → 12월 30일 15,362개, 사람 손 없이</span></div>
   </div>
 </section>
 
@@ -339,7 +340,7 @@
 
 <script src="../assets/aptsearch.js?v=20261227d"></script>
 <script src="../assets/plan_api.js?v=20261227q"></script>
-<script src="../assets/home/first.js?v=20261227r" data-base="../" data-page="ir"></script>
+<script src="../assets/home/first.js?v=20261230a" data-base="../" data-page="ir"></script>
 <script src="../assets/live_stats.js?v=20261227b" defer></script>
 <script>
 (function () {

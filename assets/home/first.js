@@ -15,7 +15,7 @@
   // 공급 넓이: 평형 이름 앞 숫자(공급 ㎡)가 전용보다 조금 큰 값이면 그대로, 아니면 전용 × 1.32 로 어림
   function supply(t) { var n = parseFloat(String(t['이름']).replace(/[^0-9.].*$/, '')), e = Number(t['전용']) || 0; return (n && e && n > e && n < e * 1.7) ? n : (e ? e * 1.32 : n || 0); }
 
-  function drawPlan(p) {
+  function planSvg(p) {
     var g = p['그림'] || {}, f = g['틀'], x0 = f ? f[0] - 12 : 0, y0 = f ? f[1] - 12 : 0, w = f ? f[2] - f[0] + 24 : p.W, h = f ? f[3] - f[1] + 24 : p.H, s = [];
     s.push('<svg viewBox="' + [x0, y0, w, h].join(' ') + '" role="img" aria-label="평면도">');
     (p.rooms || []).forEach(function (r) { s.push('<polygon points="' + r.pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="' + (FILL[r.kind] || '#FFFFFF') + '" stroke="#DCDFD8" stroke-width="1"/>'); });
@@ -27,8 +27,12 @@
       if (n > 4) { cx = sx / n; cy = sy / n; }
       s.push('<text x="' + cx.toFixed(0) + '" y="' + (cy - 3).toFixed(0) + '" text-anchor="middle" font-size="' + (w / 46).toFixed(1) + '" font-weight="600" fill="#1C1F1B">' + esc(r.name) + '</text><text x="' + cx.toFixed(0) + '" y="' + (cy + w / 52 + 2).toFixed(0) + '" text-anchor="middle" font-size="' + (w / 58).toFixed(1) + '" fill="#6B7067">' + r.area.toFixed(1) + '㎡</text>');
     });
-    s.push('</svg>'); $('plan').innerHTML = JJGate(s.join(''));
+    s.push('</svg>'); return JJGate(s.join(''));
   }
+  function drawPlan(p) { $('plan').innerHTML = planSvg(p); }
+  // 단지 고르기 다음 걸음(next.js)이 같은 그림·같은 셈을 쓴다 (2026-12-30)
+  var okPR, PRJ = new Promise(function (ok) { okPR = ok; });
+  window.JJFirst = { svg: planSvg, price: function (t) { return PRJ.then(function (P) { var T = P && P.trades, m = 0; if (!T) return ''; ORDER.forEach(function (k) { if (T[k] && k !== '샷시' && k !== '베란다' && k !== '필름') m += T[k].p50 * supply(t) / 3.3058; }); return m ? man(m) : ''; }); } };
 
   function calc() {
     if (!CUR || !PR) return; var t = CUR['평형'][TI], py = supply(t) / 3.3058, T = PR.trades, lo = 0, mid = 0, hi = 0, mx = 0;
@@ -63,7 +67,7 @@
     else { $('plan').innerHTML = ''; JJPlans.view(cur.c, { i: ti }).then(function (d) { cur['그림'][ti] = d.plan; if (CUR === cur && TI === ti) drawPlan(d.plan); }).catch(function (e) { if (CUR === cur && TI === ti) $('plan').textContent = JJPlans.why(e); }); }
     $('pcap').innerHTML = '<span>평형 <b>' + esc(t['이름']) + '</b></span><span>전용 <b>' + JJUnit.area(t) + '㎡</b></span>' + (JJUnit.py(t) ? '<span>공급 약 <b>' + JJUnit.py(t) + '평</b></span>' : '') + '<span><span>방 <b>' + (s['방'] || 0) + '</b> · 욕실 <b>' + (s['욕실'] || 0) + '</b> · 발코니 <b>' + (s['발코니'] || 0) + '</b></span>' + (t['등급'] ? '<span>자동 변환본 · ' + esc(t['등급']) + '</span>' : '');
     var q = '?apt=' + encodeURIComponent(CUR.c) + '&n=' + encodeURIComponent(CUR['단지']);
-    $('a1').href = BASE + 'cad.html' + q; $('a2').href = BASE + 'req/' + q;
+    q += '&t=' + encodeURIComponent(t['이름']); $('a1').href = BASE + 'cad.html' + q; $('a2').href = BASE + 'req/' + q;
     calc();
   }
   $('a1').addEventListener('click', function () { ev('f1_cta_self', false, { apt: CUR && CUR.c }); });
@@ -98,7 +102,7 @@
   $('meta').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { ev('f1_pick', false, { apt: b.dataset.c, apt_name: b.textContent, via: 'chip' }); q.value = b.textContent; show(b.dataset.c, false); } });
 
   Promise.all([fetch(BASE + 'data/plans/open.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }), fetch(BASE + 'data/repair-prices.json').then(function (r) { return r.json(); })]).then(function (a) {
-    LIST = a[0]['목록']; PR = a[1];
+    LIST = a[0]['목록']; PR = a[1]; okPR(PR);
     if ($('p1')) $('p1').textContent = a[0]['단지'].toLocaleString('ko-KR') + '곳';
     var m = String(PR.source || '').match(/실견적\s*(\d+)건/), o = String(PR.source || '').match(/올수리\s*(\d+)건/);
     if (m && $('p2')) $('p2').textContent = m[1] + '건'; if (o) $('nq').textContent = o[1];
@@ -106,5 +110,5 @@
     $('meta').innerHTML = '지금 도면이 열린 단지 ' + a[0]['단지'].toLocaleString('ko-KR') + '곳 · 평형 ' + a[0]['평형'].toLocaleString('ko-KR') + '개' + (ex.length ? '<br>바로 보기 ' + ex.map(function (x) { return '<button type="button" data-c="' + x[0] + '">' + esc(x[1].replace(/아파트$/, '')) + '</button>'; }).join(' ') : '');
     var first = (LIST.filter(function (x) { return /송도파크자이/.test(x[1]); })[0] || LIST[0]);
     show(first[0], true);
-  }).catch(function () { $('meta').textContent = '자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; });
+  }).catch(function () { okPR(PR); $('meta').textContent = '자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; });
 })();
