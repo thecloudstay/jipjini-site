@@ -234,7 +234,7 @@ async function run(browser, port, mode) {
 }
 
 (async () => {
-  const srv = await serve(), port = srv.address().port, browser = await chromium.launch();
+  const srv = await serve(), port = srv.address().port, browser = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });
   const MODES = [{ key: 'desk-solo', label: '컴퓨터 · 단독 주소', vp: { width: 1440, height: 900 } }, { key: 'tab-solo', label: '태블릿 · 단독 주소', vp: { width: 820, height: 1180 }, touch: true }, { key: 'desk-frame', label: '컴퓨터 · 콘솔 안 틀', vp: { width: 1440, height: 900 }, frame: true }, { key: 'tab-frame', label: '태블릿 · 콘솔 안 틀', vp: { width: 1024, height: 768 }, touch: true, frame: true }, { key: 'phone-solo', label: '휴대폰(360폭) · 단독 주소', vp: { width: 360, height: 760 }, touch: true }, { key: 'phone-frame', label: '휴대폰(360폭) · 콘솔 안 틀', vp: { width: 360, height: 760 }, touch: true, frame: true }].filter(m => !ONLY || ONLY.split(',').includes(m.key));
   let bad = 0; const table = {};
   for (const m of MODES) { let r; try { r = await run(browser, port, m); } catch (e) { r = { out: [{ name: '시험 자체가 멈춤', ok: false, note: String(e.message || e).split('\n')[0] }], errs: [] }; }

@@ -16,7 +16,7 @@ let bad = 0, n = 0; const ok = (c, t, x) => { n++; if (!c) bad++; console.log((c
 
 (async () => {
   const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': CT[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
-  await new Promise(k => srv.listen(0, '127.0.0.1', k)); const B = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch();
+  await new Promise(k => srv.listen(0, '127.0.0.1', k)); const B = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });   // 새 창(견적 의뢰)은 흉내를 비켜 갈 수 있어, 브라우저가 이 컴퓨터 밖을 아예 못 찾게 한다
   for (const [이름, w, h] of [['넓은화면', 1440, 900], ['태블릿', 820, 1180], ['휴대전화', 390, 844]]) {
     if (process.env.ONLY && process.env.ONLY !== 이름) continue; console.log('\n── ' + 이름 + ' ' + w);
     const errs = [];
