@@ -5,7 +5,7 @@ on:
   schedule: [{cron: "50 21 * * *"}]   # 한국 06:50
   push:
     branches: [main]
-    paths: ["data/plans/opened.json", "assets/qty_calc.js", "tools/wall_spread.js", "tools/catalog_data.py", "tools/catalog_count.js", "tools/live_numbers.py", "tools/catalog_page.py", "tools/price_table.py", "tools/data_words.py", "tools/data_pages.py", "tools/plan_img.py"]
+    paths: ["data/plans/opened.json", "assets/qty_calc.js", "tools/wall_spread.js", "tools/catalog_data.py", "tools/catalog_count.js", "tools/live_numbers.py", "tools/catalog_page.py", "tools/price_table.py", "tools/data_words.py", "tools/data_pages.py", "tools/plan_img.py", "data/catalog/local.json", "tools/capital_only.py"]
   workflow_dispatch:
 permissions: {contents: write}
 concurrency: {group: site-numbers, cancel-in-progress: false}
@@ -24,6 +24,7 @@ jobs:
         run: |
           git config user.name "jipjini-bot"; git config user.email "thecloudstay@gmail.com"
           make_all() {
+            python3 tools/capital_only.py || return 1   # 2026-12-30 견적·도면 자료는 서울·경기·인천만
             python3 tools/open_list.py && python3 tools/catalog_data.py && python3 tools/live_numbers.py || return 1
             if [ -f tools/catalog_page.py ]; then python3 tools/catalog_page.py || return 1; fi
             python3 tools/data_pages.py || return 1   # 2026-12-27 집지니 데이터 쪽(스케치업·연동창구·질문·면적표 견본)
