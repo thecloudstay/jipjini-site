@@ -102,22 +102,41 @@ def rate_of(t):
 won = lambda n: "{:,}".format(int(n))
 man = lambda n: "{:,}만원".format(int(round(n/10000)))
 
-CSS = ("*{margin:0;padding:0;box-sizing:border-box}"
-"body{font-family:'Noto Serif KR',serif;background:#F5F1E8;color:#2A2A2A;line-height:1.7}"
-".wrap{max-width:760px;margin:0 auto;background:#FBF8F1;padding:0 0 60px}"
-"header{background:#2A2A2A;color:#F5F1E8;padding:44px 32px;text-align:center}"
-"header .eb{font-size:11px;letter-spacing:5px;color:#C98E7E}"
-"header h1{font-size:24px;font-weight:600;margin-top:14px;line-height:1.5}"
-"main{padding:36px 32px}h2{font-size:18px;margin:30px 0 10px;padding-left:11px;border-left:3px solid #C98E7E}"
-"p{margin:10px 0}table{width:100%;border-collapse:collapse;margin:12px 0;background:#fff;font-size:14px}@media(max-width:680px){table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}"
-"th{background:#2A2A2A;color:#F5F1E8;padding:10px;text-align:left}"
-"td{border-bottom:1px solid #C8C4BC;padding:9px 10px}td.r{text-align:right;white-space:nowrap}"
-"tr.tot td{background:#FBF8F1;font-weight:700}"
-".cta{background:#2A2A2A;color:#F5F1E8;border-radius:12px;padding:26px;text-align:center;margin-top:32px}"
-".cta a{display:inline-block;margin:12px 6px 0;background:#F5F1E8;color:#2A2A2A;padding:11px 22px;border-radius:8px;text-decoration:none;font-weight:600}"
-".note{font-size:13px;color:#6B6B6B;margin-top:20px}"
-".rel{margin-top:28px;border-top:1px solid #ddd;padding-top:16px;font-size:14px}"
-".rel a{display:inline-block;margin:4px 8px 4px 0;padding:5px 12px;background:#F1EDE3;border-radius:16px;color:#2A2A2A;text-decoration:none}")
+CSS = """*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#fff;color:#1C1F1B;font-size:16px;line-height:1.8;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:800px;margin:0 auto;background:#fff;padding:0 0 24px}
+header{background:#fff;color:#1C1F1B;padding:56px 20px 8px;text-align:left}
+header .eb{display:none}
+header h1{font-size:clamp(26px,4vw,36px);font-weight:600;margin-top:0;line-height:1.4;letter-spacing:-.4px;text-wrap:balance}
+nav.bc{font-size:13.5px;color:#6B7067;padding:14px 20px 0}nav.bc a{color:#6B7067}
+main{padding:20px 20px}
+h2{font-size:21px;font-weight:600;line-height:1.45;margin:52px 0 14px;padding:0;border:0}
+p{margin:12px 0}
+main a{color:#1F5E2E;text-underline-offset:3px}
+table{width:100%;border-collapse:collapse;margin:14px 0;background:#fff;font-size:15px;border-top:1.5px solid #1C1F1B;font-variant-numeric:tabular-nums}@media(max-width:680px){table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}
+th{background:#fff;color:#6B7067;font-weight:500;font-size:14px;padding:10px 12px 10px 0;text-align:left;border-bottom:1px solid #DCDFD8}
+td{border-bottom:1px solid #DCDFD8;padding:11px 12px 11px 0}
+td.r,th.r{text-align:right;white-space:nowrap}
+tr.tot td{background:#fff;font-weight:700;border-bottom:1.5px solid #1C1F1B}
+.kv{display:flex;flex-wrap:wrap;margin:18px 0;border-top:1px solid #1C1F1B;border-bottom:1px solid #DCDFD8}
+.kv div{flex:1 1 150px;background:none;border:0;border-radius:0;padding:12px 14px 12px 0;font-size:13.5px;color:#6B7067}
+.kv b{display:block;color:#1C1F1B;font-size:20px;font-weight:600}
+details{background:#fff;border:0;border-bottom:1px solid #DCDFD8;border-radius:0;margin:0;overflow:hidden}
+details summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:16px}
+details[open] summary{border-bottom:1px solid #DCDFD8;background:#fff}
+summary .sum{float:right;font-weight:700}
+table.dl{font-size:14px;margin:0;border-top:0}table.dl th{padding:8px 10px 8px 0;font-size:13px}table.dl td{padding:8px 10px 8px 0}
+table.dl td.d{color:#6B7067;font-size:13px}
+.okbox{background:#fff;border-left:2px solid #1F5E2E;padding:6px 0 6px 16px;font-size:15px;margin:16px 0;border-radius:0}
+.faq .q{font-weight:600;font-size:17px;margin-top:28px}.faq .a{margin:6px 0 0}
+.cta{background:#fff;color:#1C1F1B;border:0;border-top:1px solid #DCDFD8;border-radius:0;padding:28px 0 0;text-align:left;margin-top:48px}
+.cta a{display:inline-block;margin:14px 10px 0 0;background:#fff;color:#1C1F1B;border:1px solid #1C1F1B;padding:12px 20px;border-radius:4px;text-decoration:none;font-weight:600}
+.cta a:first-of-type{background:#1F5E2E;border-color:#1F5E2E;color:#fff}
+.note{font-size:14px;color:#6B7067;margin-top:24px}
+ul.rel{padding-left:18px}ul.rel li{margin:8px 0}
+@media(max-width:520px){main{padding:16px 16px}header{padding:36px 16px 4px}nav.bc{padding:12px 16px 0}table{font-size:14px}}
+.rel{margin-top:36px;border-top:1px solid #DCDFD8;padding-top:16px;font-size:15px}
+.rel a{display:inline-block;margin:4px 16px 4px 0;color:#1F5E2E;text-underline-offset:3px}"""   # 2026-12-31 사이트 양식(흰 바탕·가는 선)으로 통일. tools/gen_real_quotes.py 의 CSS 와 같은 것에 .rel 만 더함
 
 def render(c, related):
     rows = "".join('<tr><td>%s</td><td class="r">%s%s</td><td class="r">%s</td></tr>' % (i["n"], i["q"], i["u"], won(i["a"])) for i in c["items"])
@@ -212,7 +231,7 @@ def deploy():
 <link rel="canonical" href="https://jipjini.com/cases/">
 <title>인테리어 견적 사례 모음 — 평형·공정별 실제 명세 공개 · 집지니</title>
 <meta name="description" content="평형별·공정별 인테리어 견적 사례 %d건. 공종별 수량·단가와 턴키 대비 절감액을 전부 공개합니다. 마진 0원 다이렉트 코디.">
-<style>body{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:#F5F1E8;color:#2A2A2A;max-width:780px;margin:0 auto;padding:44px 22px;line-height:1.75}
+<style>body{font-family:'IBM Plex Sans KR',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#fff;color:#1C1F1B;margin:0;padding:0;line-height:1.8;word-break:keep-all}body>*:not(.jjh):not(.jjc):not(.jjf):not(script):not(link){max-width:780px;margin-left:auto;margin-right:auto;padding-left:20px;padding-right:20px;box-sizing:border-box}body>h1{margin-top:52px;font-weight:600;line-height:1.4}a{color:#1F5E2E;text-underline-offset:3px}
 h1{font-size:26px}p.sub{color:#6B6B6B;font-size:14px;margin:8px 0 26px}
 ul{padding-left:18px}li{margin:9px 0;font-size:15px}a{color:#2A2A2A}
 .cta{background:#2A2A2A;color:#F5F1E8;border-radius:12px;padding:24px;text-align:center;margin-top:34px}

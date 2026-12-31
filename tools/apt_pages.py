@@ -13,6 +13,7 @@
 """
 import os, re, sys, json, html, datetime, math, csv
 import data_words as W, plan_img, unit_name as U
+import seo_hygiene as HY   # 2026-12-31 모든 쪽 공통 머리·꼬리(SITEHEAD·SITENAV)를 여기서 바로 넣는다
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://jipjini.com/"
@@ -347,20 +348,13 @@ def head(url, title, desc, ld, depth, kw="", canon=None):
 {"".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld)}
 </head>
 <body>
-<header class="top">
-  <a href="{up}" class="brand"><span class="mark">집</span>집지니<small class="btag">집에서 나가는 돈을 줄입니다</small></a>
-  <nav class="links"><a href="{up}#f1">우리 집 공사비</a><a href="{up}apt/">아파트별 공사비</a><a href="{up}compare/">견적서 검토</a><a href="{up}req/" class="go">무료 견적</a></nav>
-</header>
+{HY.head_block(depth)}
 """
 
 
 def foot(depth):
     up = "../" * depth
-    return f"""<footer class="foot">
-  <div class="fl"><a href="{up}apt/">아파트별 공사비</a><a href="{up}pricing.html">가격</a><a href="{up}cases/">견적 사례</a><a href="{up}showroom.html">샘플실</a><a href="{up}faq.html">자주 묻는 질문</a></div>
-  <p class="fid"><b>집지니 — 집에서 나가는 돈을 줄여 주는 지니.</b> 공사비·관리비·수선비를 데이터로 계산하고 비교해서 줄입니다. 평면도와 건물 도형에서 물량을 세고, 그 숫자대로 코디방식으로 공사까지 진행합니다. <a href="{up}interior-coordinator.html">* 코디방식이란?</a></p>
-  <p>© {TODAY[:4]} 집지니. 서울, 경기, 인천. 대표 박찬영, 사업자등록번호 874-10-00088</p>
-</footer>
+    return f"""{HY.nav_block(depth, "apt/")}
 </body>
 </html>
 """
@@ -780,7 +774,7 @@ def apt_page(code, row, d, pr, nq):
 <section>
   <table class="tb"><thead><tr><th>평형</th><th class=n>전용</th><th class=n>방 / 욕실</th><th class=n>올수리 기본</th><th class=n>샷시 포함</th></tr></thead><tbody>{tr}</tbody></table>
   <p class="note">올수리 기본은 샷시·필름·베란다를 뺀 금액, 부가세 10% 별도. 기본형·확장형은 집지니 도면이 어느 쪽인지 적은 것이며, 실제 세대가 확장했는지는 이 표시로 알 수 없습니다. 평형을 누르면 도면과 공종별 금액, 셀인(셀프 인테리어)·반셀인(반셀프)·직영 인테리어로 할 때의 비용이 나옵니다.</p>
-  <div class="cta"><a class="go" href="../../req/?apt={code}">우리 집 견적서 받기<small>무료 · 24시간 안에</small></a><a href="../../?apt={code}#f1">첫 화면 계산기에서 공사 빼 보기</a></div>
+  <div class="cta"><a class="go" href="../../req/?apt={code}">우리 집 견적서 받기<small>무료 · 24시간 안에</small></a><a href="../../cad.html?apt={code}">도면에서 바꿀 곳 골라 보기<small>무료 · 방마다 물량이 나옵니다</small></a></div>
 </section>
 <section id="plans"><h2>{esc(name)} 평형별 집지니 도면</h2><div class="plans">{figs}</div><!--DATALINK--><p class="note">업무에 쓰실 방별 넓이와 물량표, 스케치업 파일은 <a href="../../data.html" style="text-decoration:underline">집지니 데이터</a>에서 드립니다.</p><!--/DATALINK--></section>
 {matrix}

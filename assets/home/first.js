@@ -51,14 +51,26 @@
     $('vj').textContent = man(mid); $('vt').textContent = man(turn); $('vs').textContent = man(turn - mid) + ' 적게 듭니다';
   }
 
-  function show(code, example, want) {
+  // 고른 집 기억: 고객이 직접 고른 단지만 적는다(예시는 적지 않는다). 공통 머리·꼬리(assets/site/chrome.js)와 같은 열쇠
+  var PKEY = 'jj_pick', OKC = /^[A-Za-z0-9_-]{3,20}$/;
+  function getPick() { try { var v = JSON.parse(localStorage.getItem(PKEY) || 'null'); return v && OKC.test(v.apt || '') && Date.now() - v.at < 30 * 864e5 ? v : null; } catch (e) { return null; } }
+  function setPick(apt, n, t) { try { if (!OKC.test(apt)) return; localStorage.setItem(PKEY, JSON.stringify({ apt: apt, n: String(n || '').slice(0, 60), t: String(t || '').slice(0, 20), at: Date.now() })); } catch (e) {} tell(); }
+  function clearPick() { try { localStorage.removeItem(PKEY); } catch (e) {} tell(); }
+  function tell() { try { document.dispatchEvent(new CustomEvent('jj-pick')); } catch (e) {} }
+  function qs(code, name, t) { return '?apt=' + encodeURIComponent(code) + '&n=' + encodeURIComponent(name) + (t ? '&t=' + encodeURIComponent(t) : ''); }
+  function show(code, example, want, quiet) {
     var mine = ++WANT;
     JJPlans.view(code, want ? { name: want } : { near: 84 }).then(function (d) {   // 전용 84㎡에 가장 가까운 평형 그림과 평형 이름들
-      if (mine !== WANT) return; CUR = { c: code, '단지': d['단지'], '평형': d['평형'], '그림': {} }; TI = d.i; CUR['그림'][TI] = d.plan;
+      if (mine !== WANT) return; CUR = { c: code, ex: !!example, '단지': d['단지'], '평형': d['평형'], '그림': {} }; TI = d.i; CUR['그림'][TI] = d.plan;
       var row = LIST.filter(function (x) { return x[0] === code; })[0] || [];
-      $('rtag').hidden = !example; $('rname').textContent = d['단지']; $('rsub').textContent = [row[2], row[3], row[4] ? row[4] + '년' : ''].filter(Boolean).join(' · ');
-      pick(); if (!example) $('res').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }).catch(function (e) { if (mine === WANT) $('rname').textContent = JJPlans.why(e); });
+      $('rtag').hidden = false; $('rtag').textContent = example ? '예시' : '고르신 집'; if ($('clear')) $('clear').hidden = !!example; $('rname').textContent = d['단지']; $('rsub').textContent = [row[2], row[3], row[4] ? row[4] + '년' : ''].filter(Boolean).join(' · ');
+      pick(); if (!example && !quiet) $('res').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }).catch(function (e) {
+      if (mine !== WANT) return; $('rname').textContent = JJPlans.why(e);
+      // 도면을 못 불러와도 고객이 고른 집이면 견적 길은 그 집으로 남긴다
+      var row = LIST.filter(function (x) { return x[0] === code; })[0];
+      if (!example && row) { CUR = null; $('rtag').hidden = false; $('rtag').textContent = '고르신 집'; if ($('clear')) $('clear').hidden = false; $('a1').href = BASE + 'cad.html'; $('a2').href = BASE + 'req/' + qs(code, row[1], want); setPick(code, row[1], want); }
+    });
   }
   function pick() {
     var t = CUR['평형'][TI], p = CUR['그림'][TI], s = t.sum || {}, cur = CUR, ti = TI;
@@ -66,8 +78,10 @@
     if (p) drawPlan(p);
     else { $('plan').innerHTML = ''; JJPlans.view(cur.c, { i: ti }).then(function (d) { cur['그림'][ti] = d.plan; if (CUR === cur && TI === ti) drawPlan(d.plan); }).catch(function (e) { if (CUR === cur && TI === ti) $('plan').textContent = JJPlans.why(e); }); }
     $('pcap').innerHTML = '<span>평형 <b>' + esc(t['이름']) + '</b></span><span>전용 <b>' + JJUnit.area(t) + '㎡</b></span>' + (JJUnit.py(t) ? '<span>공급 약 <b>' + JJUnit.py(t) + '평</b></span>' : '') + '<span><span>방 <b>' + (s['방'] || 0) + '</b> · 욕실 <b>' + (s['욕실'] || 0) + '</b> · 발코니 <b>' + (s['발코니'] || 0) + '</b></span>' + (t['등급'] ? '<span>자동 변환본 · ' + esc(t['등급']) + '</span>' : '');
-    var q = '?apt=' + encodeURIComponent(CUR.c) + '&n=' + encodeURIComponent(CUR['단지']);
-    q += '&t=' + encodeURIComponent(t['이름']); $('a1').href = BASE + 'cad.html' + q; $('a2').href = BASE + 'req/' + q;
+    var q = qs(CUR.c, CUR['단지'], t['이름']);
+    // 예시 단지는 의뢰서에 싣지 않고 기억하지도 않는다. 도면 구경만 예시로 열린다(ex=1 은 「기억하지 말라」는 표시)
+    if (CUR.ex) { $('a1').href = BASE + 'cad.html' + q + '&ex=1'; $('a2').href = BASE + 'req/'; }
+    else { $('a1').href = BASE + 'cad.html' + q; $('a2').href = BASE + 'req/' + q; setPick(CUR.c, CUR['단지'], t['이름']); }
     calc();
   }
   $('a1').addEventListener('click', function () { ev('f1_cta_self', false, { apt: CUR && CUR.c }); });
@@ -79,7 +93,8 @@
   // 찾기
   var q = $('q'), sug = $('sug');
   function norm(t) { return String(t || '').replace(/\s+|아파트/g, '').toLowerCase(); }
-  var TYPES = null;
+  var TYPES = null, ALLP = null;
+  function allRows() { return ALLP || (ALLP = fetch(BASE + 'data/apt/find.json').then(function (r) { return r.json(); }).catch(function () { return []; })); }
   function suggest() {
     var k = norm(q.value); SEL = -1;
     if (!TYPES && JJSearch.unit.parse(q.value)) JJSearch.needTypes(q.value, BASE).then(function (t) { if (t && !TYPES) { TYPES = t; if (document.activeElement === q) suggest(); } });
@@ -87,6 +102,8 @@
     HIT = JJSearch.find(q.value, LIST, function (x) { return { n: x[1], g: x[2], d: x[3], h: x[5] }; }, function (x) { return x[0]; }, TYPES, 8);
     if (!HIT.length) HIT = LIST.filter(function (x) { return norm(x[1]).indexOf(k) >= 0 || norm(x[3]).indexOf(k) >= 0 || norm(x[2]).indexOf(k) >= 0; }).slice(0, 8).map(function (x) { return { r: x, t: null }; });   // 동·구 이름만 친 경우
     sug.innerHTML = HIT.length ? HIT.map(function (h, i) { var x = h.r; return '<li role="option" id="f1-s' + i + '" data-i="' + i + '"><b>' + esc(x[1]) + (h.t ? ' ' + esc(h.t['이름']) + '<small>' + esc(JJUnit.sub(h.t)) + '</small>' : '') + '</b><span>' + esc(x[2] + ' ' + x[3]) + (h.t ? '' : ' · 평형 ' + x[6]) + '</span></li>'; }).join('') : '<li class="fnone">아직 도면이 열리지 않은 단지입니다. 평형만 알려 주시면 24시간 안에 견적서를 드립니다. <a href="' + BASE + 'req/">의뢰서 쓰기</a></li>';
+    if (!HIT.length) { var kk = k; allRows().then(function (R) { if (norm(q.value) !== kk || HIT.length) return; var m = R.filter(function (x) { return norm(x[1]).indexOf(kk) >= 0; }).slice(0, 5); if (!m.length) return;
+      sug.innerHTML = '<li class="fnone">도면을 준비하고 있는 단지입니다. 고르시면 그 집으로 견적을 받습니다.</li>' + m.map(function (x) { return '<li class="fnone"><a href="' + BASE + 'req/' + qs(x[0], x[1]) + '"><b>' + esc(x[1]) + '</b> ' + esc((x[2] || '') + ' ' + (x[3] || '')) + ' · 이 집으로 견적 받기</a></li>'; }).join(''); }); }
     sug.hidden = false; q.setAttribute('aria-expanded', 'true');
   }
   function choose(i) { var h = HIT[i], x = h && h.r; if (!x) return; ev('f1_pick', false, { apt: x[0], apt_name: x[1], via: 'search' }); q.value = x[1] + (h.t ? ' ' + h.t['이름'] : ''); sug.hidden = true; q.setAttribute('aria-expanded', 'false'); show(x[0], false, h.t && h.t['이름']); }
@@ -109,6 +126,14 @@
     var ex = LIST.filter(function (x) { return /송도파크자이|반포자이|그랑시티자이/.test(x[1]); }).slice(0, 3);
     $('meta').innerHTML = '지금 도면이 열린 단지 ' + a[0]['단지'].toLocaleString('ko-KR') + '곳 · 평형 ' + a[0]['평형'].toLocaleString('ko-KR') + '개' + (ex.length ? '<br>바로 보기 ' + ex.map(function (x) { return '<button type="button" data-c="' + x[0] + '">' + esc(x[1].replace(/아파트$/, '')) + '</button>'; }).join(' ') : '');
     var first = (LIST.filter(function (x) { return /송도파크자이/.test(x[1]); })[0] || LIST[0]);
-    show(first[0], true);
+    function example() { q.value = ''; show(first[0], true); }
+    if ($('clear')) $('clear').addEventListener('click', function () { clearPick(); example(); });
+    // 처음 뜰 집: ① 주소의 단지 번호(옛 단지 쪽의 /?apt=번호#f1 링크) ② 지난번 고른 집 ③ 예시. 목록에 없는 번호·이상한 값은 버린다
+    var has = function (c) { return OKC.test(c || '') && LIST.some(function (x) { return x[0] === c; }); }, U = null, pk = getPick();
+    try { U = new URLSearchParams(location.search); } catch (e) {}
+    var uc = U && U.get('apt'), ut = U && (U.get('t') || '').slice(0, 20);
+    if (PG === 'home' && has(uc)) show(uc, false, ut || undefined, location.hash !== '#f1');
+    else if (PG === 'home' && pk && has(pk.apt)) show(pk.apt, false, pk.t || undefined, true);
+    else example();
   }).catch(function () { okPR(PR); $('meta').textContent = '자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; });
 })();

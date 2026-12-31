@@ -61,7 +61,7 @@
 .scope-calc-out tr.sum td{border-top:2px solid #232622;font-weight:700;font-size:17px;color:#1e4d3a}
 .scope-calc-out tr.ratio td{color:#6b6a63;font-size:14px}
 .scope-calc-note{grid-column:1/-1;margin:4px 0 0;font-size:13.5px;line-height:1.8;color:#6b6a63}
-@media (max-width:720px){.scope-fee-grid{grid-template-columns:1fr;gap:22px}.scope-calc{grid-template-columns:1fr}.scope-calc-in input{width:100%}}
+@media (max-width:720px){.scope-fee-grid{grid-template-columns:1fr;gap:22px}.scope-calc{grid-template-columns:1fr}.scope-calc-in input{width:100%;min-width:0;box-sizing:border-box}.scope-calc>*{min-width:0}}
 .scope-calc-in span{white-space:nowrap}
 .scope-fee-t thead th:last-child{text-align:right}
 @media (max-width:720px){.scope-calc-in input{width:auto;flex:1;min-width:0}}

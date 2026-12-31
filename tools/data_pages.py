@@ -72,7 +72,7 @@ def page(path, title, desc, body, ld, og='og-data.png', ogt=None):
     nav = ''.join(f'<a href="{up}{h}"{" aria-current=page" if h == cur else ""}>{t}</a>' for h, t in LINKS)
     old = open(os.path.join(ROOT, path), encoding='utf-8').read() if os.path.exists(os.path.join(ROOT, path)) else ''
     import seo_hygiene as H     # 맨 아래 사이트 지도 띠는 사이트 공통 것 그대로
-    foot = H.nav_block(path.count('/')) + f'\n<script src="{up}assets/chatbot.js" defer></script>'
+    foot = H.nav_block(path.count('/'), path) + f'\n<script src="{up}assets/chatbot.js" defer></script>'
     h = f'''<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -92,18 +92,11 @@ def page(path, title, desc, body, ld, og='og-data.png', ogt=None):
 {ld_tag(ORG, *ld)}
 </head>
 <body class="dp">
-<header class="top">
-  <a href="{up or "./"}" class="brand"><span class="mark">집</span>집지니<small class="btag">집에서 나가는 돈을 줄입니다</small></a>
-  <nav class="links"><a href="{up}data.html">집지니 데이터</a><a href="{up}data.html#buy" class="go">구입 문의</a></nav>
-</header>
+{H.head_block(path.count('/'))}
 <nav class="dl" aria-label="집지니 데이터">{nav}</nav>
 <main>
 {body.strip()}
 </main>
-<footer class="foot" style="margin-top:96px">
-  <p class="fid"><b>집지니 데이터</b> · 수도권 아파트 평면을 방별 숫자와 입체 파일로 공급합니다.</p>
-  <p>© 2026 집지니. 대표 박찬영, 사업자등록번호 874-10-00088, thecloudstay@gmail.com</p>
-</footer>
 {foot}
 </body>
 </html>
@@ -187,23 +180,20 @@ def why_block():
 
 
 def home_block():
+    """첫 화면 「스케치업」 줄 (2026-12-31 전면 개편: 첫 화면이 내세우는 셋 가운데 하나. 값은 가격표에서 그대로)"""
     return f'''<!--DATAHOME-->
-<section class="dhome" id="data">
-  <header class="pn"><h3>집지니 데이터</h3><p>수도권 아파트 평면, 단지, 공용부 공사, 관리비 자료를 숫자로 업체에 공급합니다</p></header>
-  <div class="dt">
-    <div class="row"><span class="no">01</span><h3><a href="sketchup.html">스케치업 입체 파일</a><small>디자이너 · 인테리어 업체</small></h3>
-      <p class="what">벽, 문과 창, 주방과 욕실 기구를 세워 둔 밑그림입니다. 단지 이름과 주택형을 알려 주시면 가능한지 먼저 확인해 드립니다.</p>
-      <p class="spec"><b>1개 {won(P.SKP_ONE / 10000)}</b><span>월 {P.SKP[0][0]}개 {w1(P.SKP[0][1])}, 월 {P.SKP[1][0]}개 {w1(P.SKP[1][1])}</span></p></div>
-    <div class="row"><span class="no">02</span><h3><a href="data-api.html">견적 프로그램 연동</a><small>자재 · 견적 · 가구 회사</small></h3>
-      <p class="what">단지와 주택형을 고르면 {W.GET_USE}가 견적 화면에 들어옵니다. {W.OPEN}합니다.</p>
-      <p class="spec"><b>월 {w1(P.BASE)}</b><span>{P.FREE}건 포함</span></p></div>
-    <div class="row"><span class="no">03</span><h3><a href="data.html#price">범위 구독과 파일 구입</a><small>대량으로 쓰는 회사</small></h3>
-      <p class="what">수도권 {N["열린_단지"]:,}단지, {N["열린_평형"]:,} 주택형. 인천·서울·경기 가운데 고르거나 보유분 전체로 받습니다.</p>
-      <p class="spec"><b>연 {won(P.WHOLE[0][1])}부터</b><span>파일로 사시면 그 {P.BUY}배, 한 번</span></p></div>{GD().home_rows()}
-  </div>
-  <p class="note">금액은 부가세 별도입니다.</p>
-  <div class="dact"><a class="btn" href="data.html">자료 소개 보기</a><a class="btn ghost" href="data-price.html">가격표 보기</a></div>
-</section>
+  <article class="hm-row" id="sketchup">
+    <p class="hm-k">스케치업</p>
+    <div class="hm-t">
+      <h3>벽과 문, 창이 세워진<br>우리 집 입체 파일</h3>
+      <p>스케치업에서 바로 열어 가구를 놓고 마감을 입혀 볼 수 있는 밑그림입니다.</p>
+      <p>단지 이름과 주택형을 알려 주시면 가능한지 먼저 확인해 드립니다.</p>
+      <dl class="hm-cmp"><div class="me"><dt>파일 1개</dt><dd>{won(P.SKP_ONE / 10000)}</dd></div><div><dt>월 {P.SKP[0][0]}개까지</dt><dd>{w1(P.SKP[0][1])}</dd></div></dl>
+      <p class="hm-n">부가세 별도. 업체용 평면 자료는 <a href="data.html">집지니 데이터</a>에서 봅니다.</p>
+      <p class="hm-a"><a class="hm-go" href="sketchup.html" data-ev="home_three_skp">스케치업 파일 보기</a><a href="req/" data-ev="home_three_skp_req">이 집 인테리어 견적 받기</a></p>
+    </div>
+    <figure><img src="assets/data/sketchup-iso.webp" alt="아파트 110형 스케치업 입체 도면. 벽, 문, 창, 주방 가구와 욕실이 세워진 모습" loading="lazy" width="962" height="710"><figcaption>110형 스케치업 파일을 비스듬히 본 모습.</figcaption></figure>
+  </article>
 <!--/DATAHOME-->'''
 
 
@@ -270,6 +260,7 @@ def sketchup():
   </ol>
   <div class="hb"><a class="btn" href="data.html#buy-skp">스케치업 파일 문의</a></div>
   <p class="nt">방별 넓이와 벽 물량이 함께 필요하시면 <a href="data.html">집지니 데이터 자료 소개</a>를, 표로 된 견본은 <a href="plan/{slug(*SAMPLES[0])}.html">잠실파크리오 108A 면적표</a>를 보세요.</p>
+  <p class="nt">집을 직접 고치실 분은 같은 도면으로 <a href="cad.html">우리 집 평면도</a>에서 공사 물량을 보고 <a href="req/">무료 견적</a>을 받으실 수 있습니다.</p>
 </section>'''
     prod = {'@type': 'Product', '@id': SITE + 'sketchup.html#product', 'name': '아파트 평면 스케치업 입체 파일', 'category': '건축 입체 도면 파일', 'brand': {'@type': 'Brand', 'name': '집지니 데이터'},
             'image': [SITE + 'assets/data/sketchup-iso.webp', SITE + 'assets/data/sketchup-top.webp'], 'description': '수도권 아파트 주택형의 벽, 문, 창, 주방과 욕실 기구를 세운 스케치업 입체 파일. ' + W.SKP_HONEST, 'offers': SKP_OFFERS}

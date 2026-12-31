@@ -1,4 +1,4 @@
-// 첫 화면 「단지 고르기 → 도면 → 금액 → 견적」 시험 (2026-12-30)   node tools/test_home_next.js   (SHOT=폴더)
+// 첫 화면 「단지 고르기 → 도면 → 금액 → 견적」 시험 (2026-12-30, 2026-12-31 찾기를 #f1 하나로 합친 뒤 고쳐 씀)   node tools/test_home_next.js   (SHOT=폴더)
 //   도면 서버는 흉내, 바깥으로는 아무것도 나가지 않는다
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -20,17 +20,39 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '맞음 '
         return t.fulfill({ status: 200, contentType: 'application/json', headers: H, body: JSON.stringify({ 단지: d.단지, 평형: d.평형.map(S.head), i, plan: S.view(d.평형[i].plan) }) }); }
       if (u.host !== new URL(B).host) return t.abort(); return t.continue(); });
     const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
-    const go = async t => { await p.fill('#goq', ''); await p.type('#goq', t, { delay: 10 }); await p.waitForSelector('#gol button[data-c]'); await p.click('#gol button[data-c] >> nth=0'); };
-    await p.goto(B + '/', { waitUntil: 'load' }); ok(await p.locator('#gon').isHidden(), '고르기 전에는 안 보인다');
-    await go('검단에코비스타'); await p.waitForSelector('#gon .gnv svg'); await p.waitForFunction(() => /만 원/.test((document.querySelector('.gnm b') || {}).textContent || ''));
-    const L = await p.evaluate(() => ({ cad: document.querySelector('.gna .pri').getAttribute('href'), req: document.querySelector('.gna a[data-k=req]').getAttribute('href'), 값: document.querySelector('.gnm b').textContent, 표식: !!document.querySelector('.gnv [data-jjwm]'), 넘침: document.documentElement.scrollWidth - innerWidth, 평형: document.querySelectorAll('.gnt option').length }));
-    ok(/^cad\.html\?apt=A10019996&n=.+&t=.+/.test(L.cad), '도면 주소에 단지·평형', L); ok(/^req\/\?apt=A10019996&n=.+&t=.+/.test(L.req), '의뢰서 주소에 단지·평형', L); ok(L.표식, '그림에 표식'); ok(L.넘침 <= 0, '옆으로 안 넘침', L.넘침); console.log('  ' + L.값 + ' · 평형 ' + L.평형);
-    if (process.env.SHOT) await p.locator('#go').screenshot({ path: path.join(process.env.SHOT, nm + '_고른뒤.png') });
-    if (L.평형 > 1) { const last = await p.evaluate(() => { const s = document.querySelector('.gnt select'); return String((s.selectedIndex + 1) % s.options.length); }); await p.selectOption('.gnt select', last); await p.waitForFunction(o => document.querySelector('.gna .pri') && document.querySelector('.gna .pri').getAttribute('href') !== o, L.cad); ok(true, '평형을 바꾸면 주소도 바뀐다'); }
-    await p.reload({ waitUntil: 'load' }); await p.locator('#gon').scrollIntoViewIfNeeded(); await p.waitForSelector('#gon .gnv svg'); ok(true, '다시 와도 고른 단지가 이어진다');
-    await p.click('#gox'); ok(await p.locator('#gon').isHidden(), '「다른 집」을 누르면 접힌다');
-    if (LACK) { await go(LACK[1]); await p.waitForSelector('#gon .one'); ok(/^req\/\?apt=/.test(await p.getAttribute('#gon a.pri', 'href')), '도면 없는 단지는 견적으로 간다'); }
-    dead = true; await go('헬리오시티'); await p.waitForSelector('#gon .one, #gon .gnv'); ok(await p.locator('#gon a[data-k=req]').count() === 1, '도면이 막혀도 견적 길은 남는다');
+    // 2026-12-31 전면 개편: 단지 찾기는 첫 화면 맨 위 하나(#f1)뿐이다. 예시는 의뢰서에 싣지 않고, 고객이 고른 집만 싣고 기억한다
+    const go = async t => { await p.fill('#f1-q', ''); await p.type('#f1-q', t, { delay: 10 }); await p.waitForSelector('#f1-sug li[data-i]'); await p.locator('#f1-sug li[data-i]').first().dispatchEvent('mousedown'); };
+    const pickNow = () => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('jj_pick') || 'null'); } catch (e) { return 'x'; } });
+    await p.goto(B + '/', { waitUntil: 'load' }); ok(await p.locator('#goq, #gon, #map, #q').count() === 0, '단지 찾기가 한 군데뿐이다');
+    await p.waitForSelector('#f1-plan svg'); ok((await p.textContent('#f1-rtag')).trim() === '예시', '처음에는 예시 단지가 보인다');
+    const E0 = await p.evaluate(() => ({ req: document.getElementById('f1-a2').getAttribute('href'), cad: document.getElementById('f1-a1').getAttribute('href'), foot: document.querySelector('.jjc-go').getAttribute('href'), band: document.querySelector('.jjc-pick').hidden }));
+    ok(E0.req === 'req/' && /ex=1/.test(E0.cad) && E0.foot === 'req/' && E0.band && (await pickNow()) === null, '예시 상태에서는 의뢰서 주소에 단지가 없고 기억도 하지 않는다', E0);
+    await go('검단에코비스타'); await p.waitForFunction(() => /apt=A10019996/.test(document.getElementById('f1-a2').getAttribute('href')));
+    await p.waitForFunction(() => /만/.test(document.getElementById('f1-cbig').textContent));
+    const L = await p.evaluate(() => ({ cad: document.getElementById('f1-a1').getAttribute('href'), req: document.getElementById('f1-a2').getAttribute('href'), 값: document.getElementById('f1-cbig').textContent, 표식: !!document.querySelector('#f1-plan [data-jjwm]'), 넘침: document.documentElement.scrollWidth - innerWidth, 평형: document.querySelectorAll('#f1-types button').length, 꼬리표: document.getElementById('f1-rtag').textContent, 띠: document.querySelector('.jjc-go').getAttribute('href') }));
+    ok(/^cad\.html\?apt=A10019996&n=.+&t=.+/.test(L.cad) && !/ex=1/.test(L.cad), '도면 주소에 단지·평형', L); ok(/^\/?req\/\?apt=A10019996&n=.+&t=.+/.test(L.req), '의뢰서 주소에 단지·평형', L); ok(L.표식, '그림에 표식'); ok(L.넘침 <= 0, '옆으로 안 넘침', L.넘침);
+    ok(L.꼬리표 === '고르신 집' && /apt=A10019996/.test(L.띠) && (await pickNow()).apt === 'A10019996', '고르면 바로 기억하고 꼬리 띠 단추도 같은 집', L);
+    if (process.env.SHOT) await p.locator('#f1').screenshot({ path: path.join(process.env.SHOT, nm + '_고른뒤.png') });
+    if (L.평형 > 1) { const before = L.req; await p.locator('#f1-types button:not(.is-on)').first().click(); await p.waitForFunction(o => document.getElementById('f1-a2').getAttribute('href') !== o, before); const h2 = await p.getAttribute('#f1-a2', 'href'); ok(/&t=/.test(h2) && new URL(h2, B).searchParams.get('t') === (await pickNow()).t && new URL(await p.getAttribute('.jjc-go', 'href'), B).searchParams.get('t') === (await pickNow()).t, '평형을 바꾸면 주소·기억·꼬리 띠가 함께 바뀐다'); }
+    const want = await p.getAttribute('#f1-a2', 'href');
+    await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => /apt=A10019996/.test(document.getElementById('f1-a2').getAttribute('href')));
+    ok((await p.textContent('#f1-rtag')) === '고르신 집' && new URL(await p.getAttribute('#f1-a2', 'href'), B).search === new URL(want, B).search && /apt=A10019996/.test(await p.getAttribute('.jjc-go', 'href')), '다시 와도 고른 단지가 이어진다(예시가 아니다)');
+    await p.click('#f1-a2'); await p.waitForURL(/\/req\/\?apt=A10019996/); ok(true, '「이 집 견적 받기」가 의뢰서로 간다');
+    await p.goto(B + '/pricing.html', { waitUntil: 'load' }); await p.waitForFunction(() => /apt=A10019996/.test((document.querySelector('.jjh-go') || {}).href || ''));
+    ok(/apt=A10019996.*&t=/.test(await p.getAttribute('.jjh-go', 'href')), '다른 쪽에서도 고른 단지가 의뢰서 주소에 따라간다 (' + want.slice(0, 30) + '…)');
+    ok(await p.locator('.jjc-pick .jjc-x').isVisible() && await p.locator('.jjc-pick .jjc-ch').isVisible(), '꼬리 띠에 「다른 집 고르기」와 「지우기」가 보인다');
+    await p.goto(B + '/', { waitUntil: 'load' }); await p.waitForFunction(() => /apt=A10019996/.test(document.getElementById('f1-a2').getAttribute('href')));
+    await p.click('#f1-clear'); await p.waitForFunction(() => document.getElementById('f1-rtag').textContent === '예시');
+    ok((await p.getAttribute('#f1-a2', 'href')) === 'req/' && (await p.getAttribute('.jjc-go', 'href')) === 'req/' && (await pickNow()) === null, '「지우기」를 누르면 예시로 돌아가고 어디에도 실리지 않는다');
+    // 옛 단지 쪽의 /?apt=번호#f1 링크: 그 단지가 뜬다. 목록에 없는 번호·이상한 값은 버리고 예시
+    await p.goto(B + '/?apt=A10019996#f1', { waitUntil: 'load' }); await p.waitForFunction(() => /apt=A10019996/.test(document.getElementById('f1-a2').getAttribute('href'))); ok((await p.textContent('#f1-rname')).length > 2, '주소의 단지 번호로 들어오면 그 단지가 뜬다');
+    await p.evaluate(() => localStorage.removeItem('jj_pick'));
+    for (const badv of ['ZZZ99999', '%3Cscript%3E', 'A1']) { await p.goto(B + '/?apt=' + badv + '#f1', { waitUntil: 'load' }); await p.waitForSelector('#f1-plan svg'); await p.waitForFunction(() => document.getElementById('f1-rtag').textContent.length > 0); ok((await p.textContent('#f1-rtag')) === '예시' && (await p.getAttribute('#f1-a2', 'href')) === 'req/' && (badv !== '%3Cscript%3E' || (await pickNow()) === null), '잘못된 단지 번호(' + badv + ')는 버린다'); await p.evaluate(() => localStorage.removeItem('jj_pick')); }
+    await p.goto(B + '/', { waitUntil: 'load' }); await p.waitForSelector('#f1-plan svg');
+    if (LACK) { await p.fill('#f1-q', ''); await p.type('#f1-q', LACK[1], { delay: 5 }); await p.waitForSelector('#f1-sug a[href*="apt=' + LACK[0] + '"]'); ok(new URL(await p.getAttribute('#f1-sug a[href*="apt=' + LACK[0] + '"]', 'href'), B).pathname === '/req/', '도면 없는 단지는 그 단지 번호를 달고 견적으로 간다'); }
+    else ok(false, '도면 없는 단지 표본을 찾지 못했다');
+    const HEL = FIND.find(x => /헬리오시티/.test(x[1]) && x[6]); dead = true; const before429 = calls.length; await go('헬리오시티'); await p.waitForFunction(c => new RegExp('apt=' + c).test(document.getElementById('f1-a2').getAttribute('href')), HEL[0]);
+    ok(calls.length > before429 && !(await p.locator('#f1-types button').count() && /헬리오/.test(await p.textContent('#f1-pcap').catch(() => ''))), '도면 서버를 실제로 막았다(429)'); ok(/^\/?req\/\?apt=/.test(await p.getAttribute('#f1-a2', 'href')) && (await pickNow()).apt === HEL[0], '도면이 막혀도 견적 길은 고른 집으로 남는다'); dead = false;
     ok(!errs.length, '화면 오류 없음', errs);
     await p.goto(B + '/ir/#num', { waitUntil: 'load' }); ok(!/계약 · 보낸|계약률|4건<|계약은 아직/.test(await p.content()), '투자 안내에 계약 건수가 없다'); if (process.env.SHOT) { await p.locator('#num').screenshot({ path: path.join(process.env.SHOT, nm + '_숫자.png') }); await p.locator('.irh').screenshot({ path: path.join(process.env.SHOT, nm + '_투자첫화면.png') }); }
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '투자 안내 옆으로 안 넘침'); await c.close();

@@ -1,0 +1,64 @@
+/* 첫 화면 아래쪽 (2026-12-31 전면 개편). 내세우는 셋 · 시공 사진 · 샘플실. 가는 선과 여백으로만 나눈다 */
+main{display:block}
+.f1 .fh{padding-top:56px}
+.hm-steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);margin:56px 0 0;padding:0;border-top:1.5px solid var(--jj-ink,#1C1F1B);counter-reset:s}
+.hm-steps li{counter-increment:s;padding:16px 16px 4px 0;font-size:15px;line-height:1.6}
+.hm-steps li+li{padding-left:16px;border-left:1px solid var(--jj-rule,#DCDFD8)}
+.hm-steps b{display:block;font-weight:600;font-size:16px}
+.hm-steps b::before{content:counter(s) ". ";color:var(--jj-pencil,#6B7067);font-weight:500}
+.hm-steps span{color:var(--jj-pencil,#6B7067);font-size:14px}
+section.hm{max-width:1120px;margin:0 auto;padding:112px 20px 0}
+.hm>h2{font-size:clamp(26px,3vw,36px);line-height:1.38;letter-spacing:-.5px;font-weight:600;margin:0 0 8px;text-wrap:balance}
+.hm-sub{font-size:16.5px;line-height:1.8;color:var(--jj-pencil,#6B7067);max-width:34em;margin:10px 0 0;text-wrap:pretty}
+.hm-row{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1.15fr);gap:20px 40px;align-items:start;padding:44px 0 48px;border-top:1px solid var(--jj-rule,#DCDFD8);margin-top:40px}
+.hm-row+.hm-row,.hm-row+.hm-row,#three .hm-row~.hm-row{margin-top:0}
+.hm-k{font-size:15px;font-weight:600;color:var(--jj-g,#1F5E2E);line-height:1.6;padding-top:6px}
+.hm-t h3{font-size:clamp(22px,2.3vw,28px);line-height:1.42;font-weight:600;letter-spacing:-.3px;margin:0 0 16px}
+.hm-t p{font-size:16.5px;line-height:1.8;margin:0 0 10px;max-width:30em;text-wrap:pretty}
+.hm-t p.hm-n{font-size:14px;color:var(--jj-pencil,#6B7067);margin-top:10px}
+.hm-t p.hm-n a{text-decoration:underline;text-underline-offset:3px}
+.hm-cmp{display:flex;gap:0;margin:22px 0 0;border-top:1px solid var(--jj-ink,#1C1F1B);border-bottom:1px solid var(--jj-rule,#DCDFD8);max-width:26em}
+.hm-cmp div{flex:1;padding:12px 14px 12px 0}
+.hm-cmp div+div{padding-left:14px;border-left:1px solid var(--jj-rule,#DCDFD8)}
+.hm-cmp dt{font-size:13.5px;color:var(--jj-pencil,#6B7067)}
+.hm-cmp dd{font-size:24px;font-weight:300;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hm-cmp .me dd{font-weight:600;color:var(--jj-g,#1F5E2E)}
+.hm-a{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0!important}
+.hm-a a{display:inline-block;font-size:16px;font-weight:600;line-height:1.4;padding:13px 20px;border-radius:4px;border:1px solid var(--jj-ink,#1C1F1B);background:#fff;color:var(--jj-ink,#1C1F1B)}
+.hm-a a:hover{background:#F6F7F4}
+.hm-a a.hm-go{background:var(--jj-g,#1F5E2E);border-color:var(--jj-g,#1F5E2E);color:#fff}
+.hm-a a.hm-go:hover{background:#174A23}
+.hm-row figure{margin:0}
+.hm-row figure img{width:100%;height:auto;border:1px solid var(--jj-rule,#DCDFD8);border-radius:4px;background:#fff}
+.hm-row figcaption,.hm-pg span{font-size:13.5px;color:var(--jj-pencil,#6B7067);line-height:1.6;margin-top:8px;display:block}
+.hm-pg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:32px 0 0}
+.hm-pg img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;background:#EEF0EB}
+.hm-room{padding-bottom:0}
+section.how,section.safe{padding-top:112px}
+@media(max-width:980px){
+  .hm-row{grid-template-columns:1fr;gap:10px;padding:32px 0 36px}
+  .hm-row figure{margin-top:18px}
+  .hm-k{padding-top:0}
+}
+@media(max-width:640px){
+  section.hm,section.how,section.safe{padding-top:76px}
+  section.hm{padding-left:16px;padding-right:16px}
+  .hm-steps{grid-template-columns:1fr 1fr;margin-top:40px}
+  .hm-steps li:nth-child(3){padding-left:0;border-left:0}
+  .hm-steps li:nth-child(n+3){border-top:1px solid var(--jj-rule,#DCDFD8)}
+  .hm-pg{grid-template-columns:1fr 1fr}
+  .hm-a a{flex:1 1 100%;text-align:center}
+  .hm-cmp dd{font-size:21px}
+}
+.hm-pg img{height:auto}
+section.how,section.safe{max-width:1120px;padding-left:20px;padding-right:20px}
+.how .donutw{display:block;max-width:760px}
+.hm-bar{display:flex;height:22px;margin:28px 0 22px;gap:2px}
+.hm-bar i{display:block;min-width:3px}
+.hm-bar .c1{background:#DCDFD8}.hm-bar .c2{background:#B4B8AF}.hm-bar .c3{background:#6B7067}.hm-bar .c4{background:#1C1F1B}
+@media(max-width:640px){section.how,section.safe{padding-left:16px;padding-right:16px}}
+.f1 .rhead .ftag{position:static;z-index:auto;padding:1px 8px;background:none;border:1px solid var(--jj-rule,#DCDFD8)}
+.f1 .rhead .hm-x{font:inherit;font-size:14px;font-weight:500;color:var(--jj-g,#1F5E2E);background:none;border:0;padding:0;margin-left:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;vertical-align:2px}
+.f1 .sug li.fnone a{display:block;text-decoration:none}.f1 .sug li.fnone a b{font-weight:600}
+/* 휴대전화: 평형 단추를 한 줄씩 쌓지 않고 두 칸 격자로 */
+@media(max-width:640px){.f1 .types{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.f1 .types button{width:100%;min-width:0;margin:0}}

@@ -114,13 +114,13 @@ h1{{font-size:28px;margin:0 0 6px;letter-spacing:-.3px}}.sub{{color:var(--sub);f
 .empty{{color:var(--sub);padding:30px 0}}
 @media(max-width:560px){{h1{{font-size:23px}}.grid{{grid-template-columns:1fr}}.photos{{grid-template-columns:repeat(2,1fr)}}}}
 </style></head><body><div class="wrap">
-<div class="top"><a class="home" href="/">집지니</a><span><a href="/portfolio/">포트폴리오</a> · <a href="/cases/">견적 사례</a> · <a href="/request.html">의뢰하기</a></span></div>
+<div class="top"><a class="home" href="/">집지니</a><span><a href="/portfolio/">포트폴리오</a> · <a href="/cases/">견적 사례</a> · <a href="/req/">의뢰하기</a></span></div>
 """
 
 
 CAM = '<svg class="ico" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
 CTA = """<div class="cta"><p>같은 방식으로 우리 집도 맡겨 보세요 — 공종별 실제 단가 그대로, 마진 없는 코디</p>
-<a href="/request.html">무료 견적 의뢰</a><a href="/cases/">견적 사례 보기</a></div>"""
+<a href="/req/">무료 견적 의뢰</a><a href="/cases/">견적 사례 보기</a></div>"""
 FOOT = "</div></body></html>\n"
 
 

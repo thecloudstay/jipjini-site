@@ -9,58 +9,74 @@
 import os, re, glob, sys, json
 from html import unescape as html_unescape
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP_DIRS = ("admin", "console", "kiosk", "sojt", "freeota", "assets", "q", "node_modules", ".github", "progress", "measure", "wage", "genie-plan")   # progress·measure·wage = 고객·기사 개인 화면 (2026-11-09) · genie-plan = 집지니 CAD(cad.html)로 넘기는 빈 쪽(색인 제외. 2026-11-11)
+SKIP_DIRS = ("admin", "console", "kiosk", "sojt", "assets", "q", "node_modules", ".github", "progress", "measure", "wage", "genie-plan",
+             "os", "checkin", "crew", "work", "stay", "freeota", "story", "tools", "apt")   # 2026-12-31 숙소·현장 화면은 손대지 않는다. apt/ 는 apt_pages.py 가 같은 머리·꼬리를 직접 넣는다   # progress·measure·wage = 고객·기사 개인 화면 (2026-11-09) · genie-plan = 집지니 CAD(cad.html)로 넘기는 빈 쪽(색인 제외. 2026-11-11)
+# freeota = 숙소 운영 프로그램 — 인테리어 상품으로 오해되지 않게 머리·꼬리를 넣지 않는다(2026-12-31)
 # sojt = 운휴원 훈련 컨설팅 — 인테리어 사이트 지도·상담 도우미가 붙으면 훈련 비용으로 오해된다(2026-12-23 감사 41번)
-# freeota = 숙소 운영 프로그램 — 인테리어 사이트 지도·상담 도우미가 붙으면 인테리어 상품으로 오해된다(2026-12-31)
-SKIP_FILES = {"quote.html", "client-input.html", "schedule.html", "sign.html", "contract.html", "payment.html", "doc.html", "order.html"}   # 고객 개인 화면
+SKIP_FILES = {"data-price-print.html", "quote.html", "client-input.html", "schedule.html", "sign.html", "contract.html", "payment.html", "doc.html", "order.html"}   # 고객 개인 화면
 OG = '<meta property="og:image" content="https://jipjini.com/og-cover.png">'
 TW = '<meta name="twitter:card" content="summary_large_image">'
 PRE = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
 START, END = "<!--SITENAV-->", "<!--/SITENAV-->"
 
+# ── 2026-12-31 전면 개편: 모든 쪽 공통 머리(SITEHEAD)와 꼬리(SITENAV) ──
+#   머리  메뉴 다섯 개 + 「무료 견적 받기」. 쪽에 손으로 쓴 <header class="top|jjtop"> 은 이것으로 바꿔 끼운다.
+#   꼬리  「견적 의뢰」 띠 + 네 묶음 링크 + 사업자 정보. 전에 쪽마다 길게 붙던 「사이트 지도」 40줄을 대신한다(전체 목록은 sitemap.html).
+#   양식·동작은 assets/site/chrome.css · chrome.js 한 벌. 다른 도구(apt_pages·data_pages)도 head_block·nav_block 을 불러 같은 것을 쓴다.
+VER = "20261231c"
+HSTART, HEND = "<!--SITEHEAD-->", "<!--/SITEHEAD-->"
+MENU = [("workflow.html", "인테리어", "self-interior-agency banself-interior jikyoung-interior interior-coordinator showroom"),
+        ("cad.html", '<span class="w">우리 집 </span>평면도', "cad-guide /apt/ /plan/"),
+        ("sketchup.html", "스케치업", ""),
+        ("portfolio/", "시공 사진", ""),
+        ("pricing.html", "비용", "/cases/ /py/ /trade/ /region/ interior-price-table")]
 GROUPS = [
-    ("시작하기", [("index.html", "홈"), ("self-interior-agency.html", "셀인대행이란"), ("request.html", "무료 견적 신청"), ("prepare.html", "사전 준비")]),
-    ("집지니 데이터", [("data.html", "아파트 평면 자료 소개"), ("sketchup.html", "스케치업 입체 파일"), ("data-api.html", "견적 프로그램 연동"), ("data/catalog/", "자료 카탈로그·가격표"), ("data-faq.html", "자료 질문과 답")]),   # 2026-12-27
-    ("집지니 CAD", [("cad.html", "집지니 CAD — 무료 공사 계획 도면")]),
-    ("현장 도구", [("pro/", "현장 도구 전체"), ("pro/daily/", "작업일보"), ("pro/photo/", "사진대지"), ("pro/plan/", "공정표 작성기"), ("calc/", "물량 계산"), ("pro/terms/", "현장 용어")]),
-    ("샘플실", [("showroom.html", "가양동 샘플실 · 상담 예약")]),
-    ("진행 방식", [("workflow.html", "진행 방식 8단계"), ("interior-coordinator.html", "코디네이터란")]),
-    ("가격·견적", [("pricing.html", "가격·코디비"), ("interior-price-table.html", "실견적 시세표"), ("cases/", "견적 사례"), ("portfolio/", "시공 사진"), ("py/", "평형별 비용"), ("trade/", "공종별 비용")]),
-    ("가이드", [("banself-interior.html", "반셀프 코디"), ("jikyoung-interior.html", "직영 인테리어"), ("interior-margin-30.html", "마진 30%"), ("interior-estimate-compare.html", "견적서 비교"), ("apt-olsuri-cost.html", "32평 올수리"), ("bathroom-remodel-cost.html", "욕실 리모델링"), ("interior-scam-types.html", "사기 유형")]),
-    ("회사", [("about.html", "회사소개"), ("faq.html", "자주 묻는 질문"), ("ai-answers.html", "AI에게 물어볼 때"), ("sitemap.html", "사이트 지도")]),
+    ("인테리어", [("workflow.html", "진행 방식"), ("self-interior-agency.html", "셀인·반셀인 코디"), ("pricing.html", "비용과 코디비"), ("cases/", "견적 사례"), ("portfolio/", "시공 사진"), ("showroom.html", "가양동 샘플실")]),
+    ("평면도와 도구", [("cad.html", "우리 집 평면도 찾기"), ("apt/", "아파트별 공사비"), ("sketchup.html", "스케치업 입체 파일"), ("compare/", "받은 견적서 검토"), ("calc/", "물량 계산"), ("kitchen/", "싱크대 설계")]),
+    ("알아보기", [("interior-price-table.html", "실견적 시세표"), ("py/", "평형별 비용"), ("trade/", "공종별 비용"), ("faq.html", "자주 묻는 질문"), ("start.html", "처음 하는 인테리어"), ("sitemap.html", "글 전체 보기")]),
+    ("그 밖의 일", [("leak/", "누수 복구비 산정"), ("disaster/", "재난 복구비"), ("auction/", "경매 수리비"), ("acb/", "관리비 비교"), ("data.html", "기업용 평면 자료"), ("pro/", "현장 도구"), ("freeota/", "프리오타 숙소 운영 프로그램"), ("about.html", "회사소개")]),
 ]
-NAV_CSS = ('<style>.jj-map{max-width:900px;margin:32px auto 0;padding:22px 16px 26px;border-top:1px solid #1C1F1B;font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1C1F1B;word-break:keep-all;line-height:1.7}'
-           '.jj-map .ttl{font-size:15px;font-weight:700;color:#1C1F1B;margin-bottom:14px}'
-           '.jj-map .grp{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:8px 0;border-top:1px solid #DCDFD8;font-size:15px}'
-           '.jj-map .grp b{min-width:84px;color:#6B7067;font-weight:600;font-size:14px}'
-           '.jj-map .grp a{display:inline-block;padding:2px 0;color:#1C1F1B;text-decoration:underline;text-decoration-color:#C9CDC4;text-underline-offset:3px;font-size:15px;font-weight:400}'
-           '.jj-map .grp a:hover{color:#1F5E2E;text-decoration-color:#1F5E2E}'
-           '.jj-map .grp a[aria-current=page]{color:#1F5E2E;font-weight:700;text-decoration:none}'
-           '.jj-map .grp a[aria-current=page]::after{content:" (지금 보는 쪽)";font-size:13px;font-weight:400;color:#6B7067}'
-           '.jj-map .ft{font-size:14px;color:#6B7067;margin-top:14px;padding-top:12px;border-top:1px solid #DCDFD8;line-height:1.8}'
-           '.jj-where{max-width:1200px;margin:0 auto;padding:8px 16px;font-size:14px;color:#2a2a2a;background:#fff;border-bottom:1px solid #DCDFD8;display:flex;gap:6px;align-items:center;flex-wrap:wrap;word-break:keep-all}'
-           '.jj-where a{color:#1F5E2E;text-decoration:none;font-weight:600}.jj-where .now{color:#1C1F1B;font-weight:700;font-size:14px}'
-           '.nav-item.is-current>.nav-top{color:#1e4d3a!important;font-weight:800!important;box-shadow:inset 0 -3px 0 #1e4d3a}'
-           '.nav-dropdown a.is-current{background:#e6efe9!important;color:#1e4d3a!important;font-weight:700!important}'
-           '@media(max-width:640px){.jj-map .grp b{min-width:100%}}</style>')
-NAV_JS = r"""<script>(function(){try{
-var here=location.pathname.replace(/\/index\.html$/,"/");
-var norm=function(h){var a=document.createElement("a");a.href=h;return a.pathname.replace(/\/index\.html$/,"/");};
-var isCur=function(h){var p=norm(h);return p===here||(p!=="/"&&p.slice(-1)==="/"&&here.indexOf(p)===0);};
-var map=document.querySelector(".jj-map"),curName="",grpName="";
-if(map){map.querySelectorAll(".grp").forEach(function(g){g.querySelectorAll("a").forEach(function(a){if(isCur(a.getAttribute("href"))){a.setAttribute("aria-current","page");if(!curName){curName=a.textContent;var b=g.querySelector("b");grpName=b?b.textContent.replace(/\s*[·:]\s*$/,""):"";}}});});}
-document.querySelectorAll(".nav-item").forEach(function(it){var top=it.querySelector(".nav-top"),hit=false;it.querySelectorAll("a").forEach(function(a){var h=a.getAttribute("href")||"";if(h.indexOf("http")===0)return;if(norm(h)===here){hit=true;if(a!==top)a.classList.add("is-current");}});it.classList.remove("active");if(hit)it.classList.add("is-current");});
-if(here!=="/"&&!document.querySelector(".jj-where")){var ttl=curName||(document.title.split(/[|—–]/)[0]||"").trim();var up=location.pathname.split("/").length>2?"../":"";
-var bar=document.createElement("div");bar.className="jj-where";bar.innerHTML='<a hr'+'ef="'+up+'index.html">홈</a><span>›</span>'+(grpName?'<span>'+grpName+'</span><span>›</span>':'')+'<span class="now">지금 보는 쪽 · '+ttl+'</span>';
-var hdr=document.querySelector("header, .site-header, nav.site-nav, .navbar, .nav");if(hdr)hdr.insertAdjacentElement("afterend",bar);else document.body.insertBefore(bar,document.body.firstChild);}
-}catch(e){}})();</script>"""
+NO_CTA = ("req/", "request.html", "404.html", "privacy.html", "pm/")          # 의뢰서 안, 넘김 쪽 등에는 「견적 의뢰」 띠를 두지 않는다
+NO_HEAD = ("req/", "request.html", "data-price-print.html")                    # 자기 머리가 따로 있는 쪽
 
-def nav_block(depth):
+
+def head_block(depth):
     r = "../" * depth
-    rows = "".join('<div class="grp"><b>' + g + '</b>' + "".join(f'<a href="{r}{h}">{t}</a>' for h, t in items) + '</div>' for g, items in GROUPS)
-    return (f'{START}{NAV_CSS}<div class="jj-map"><div class="ttl">집지니 사이트 지도</div>{rows}'
-            f'<div class="ft">서울·경기·인천 수도권 전역 · 자재상·기술자 직거래 · 정찰제 코디비 · 부가세 10% 별도<br>'
-            f'샘플실: <a href="{r}showroom.html" style="color:#1F5E2E;font-weight:600">서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 (가양동)</a> · 상담 예약 010-9806-0422</div></div>{NAV_JS}{END}')
+    nav = "".join(f'<a href="{r}{h}"' + (f' data-also="{al}"' if al else "") + f'>{t}</a>' for h, t, al in MENU)
+    return (f'{HSTART}<link rel="stylesheet" href="{r}assets/site/chrome.css?v={VER}">'
+            f'<header class="jjh"><a class="jjh-b" href="{r or "./"}"><span class="jjh-m">집</span>집지니</a>'
+            f'<nav class="jjh-n" aria-label="주 메뉴">{nav}</nav><a class="jjh-go" href="{r}req/" data-ev="head_req">무료 견적 받기</a></header>{HEND}')
+
+
+def nav_block(depth, rel=""):
+    r = "../" * depth
+    cols = "".join('<div><b>' + g + '</b>' + "".join(f'<a href="{r}{h}">{t}</a>' for h, t in items) + '</div>' for g, items in GROUPS)
+    cta = "" if rel.startswith(NO_CTA) else (
+        '<section class="jjc" aria-label="견적 의뢰"><div><h2>우리 집 견적, 24시간 안에 받아 보세요</h2>'
+        '<p>단지와 평형만 알려 주셔도 됩니다. 도면에서 물량을 세어 공종마다 자재와 단가를 적어 보내 드립니다.</p><p class="jjc-pick" hidden></p></div>'
+        f'<div class="jjc-a"><a class="jjc-go" href="{r}req/" data-ev="foot_req">무료 견적 받기</a><a href="{r}cad.html" data-ev="foot_cad">우리 집 평면도 먼저 보기</a></div></section>')
+    return (f'{START}<link rel="stylesheet" href="{r}assets/site/chrome.css?v={VER}">{cta}'
+            f'<footer class="jjf"><div class="jjf-g">{cols}</div>'
+            f'<p class="jjf-i">집지니 · 대표 박찬영 · 사업자등록번호 874-10-00088 · <span>서울·경기·인천</span> · 금액은 모두 부가세 별도<br>'
+            f'샘플실 <a href="{r}showroom.html">서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호</a> · <span>상담 예약 010-9806-0422</span> · '
+            f'<a href="https://pf.kakao.com/_NjpxhC/chat" target="_blank" rel="noopener">카카오톡 문의</a> · <a href="{r}privacy.html">개인정보 처리방침</a></p></footer>'
+            f'<script src="{r}assets/site/chrome.js?v={VER}" defer></script>{END}')
+
+
+OLD_HEAD = re.compile(r'<header class="(?:top|jjtop)"[^>]*>.*?</header>', re.S)
+OLD_FOOT = re.compile(r'<footer class="(?:foot|jjfoot)"[^>]*>.*?</footer>\s*', re.S)
+
+
+def put_head(s, rel):
+    """공통 머리를 넣는다. 이미 있으면 갈아 끼우고, 손으로 쓴 옛 머리가 있으면 그 자리에, 없으면 <body> 바로 뒤에."""
+    if rel.startswith(NO_HEAD): return s
+    block = head_block(rel.count("/"))
+    if HSTART in s: return re.sub(re.escape(HSTART) + ".*?" + re.escape(HEND), lambda m: block, s, count=1, flags=re.S)
+    m = OLD_HEAD.search(s)
+    if m and 'class="brand"' in m.group(0): return s[:m.start()] + block + s[m.end():]
+    m = re.search(r"<body[^>]*>", s)
+    return s[:m.end()] + "\n" + block + s[m.end():] if m else s
+
 
 def main():
     files = []
@@ -87,7 +103,9 @@ def main():
                        "mainEntityOfPage": "https://jipjini.com/" + rel.replace("index.html", ""), "inLanguage": "ko"}
                 if dt: art["datePublished"] = f"{dt.group(1)}-{dt.group(2)}-{dt.group(3)}"
                 s = s.replace("</head>", '<script type="application/ld+json">' + json.dumps(art, ensure_ascii=False) + "</script>\n</head>", 1)
-        block = nav_block(depth)
+        if 'http-equiv="refresh"' in s[:3000]: continue      # 넘기는 빈 쪽은 그대로 둔다
+        s = OLD_FOOT.sub("", put_head(s, rel))                # 공통 머리 넣고, 손으로 쓴 옛 꼬리는 걷는다
+        block = nav_block(depth, rel)
         if START in s:
             s = re.sub(re.escape(START) + ".*?" + re.escape(END), lambda m: block, s, flags=re.S)
         else:
