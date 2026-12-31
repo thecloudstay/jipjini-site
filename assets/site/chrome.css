@@ -1,0 +1,42 @@
+/* 모든 쪽 공통 머리·꼬리 (2026-12-31 전면 개편). 넣는 도구: tools/seo_hygiene.py — 손으로 쪽에 넣지 않는다 */
+.jjh,.jjc,.jjf{font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1C1F1B;word-break:keep-all;overflow-wrap:break-word;box-sizing:border-box;letter-spacing:0;text-align:left}
+.jjh *,.jjc *,.jjf *{box-sizing:border-box}
+.jjh{display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap;max-width:none;margin:0;padding:12px max(20px,calc((100% - 1180px)/2));background:#fff;border-bottom:1px solid #DCDFD8;position:relative;z-index:30;line-height:1.4}
+.jjh a{text-decoration:none;color:#1C1F1B}
+.jjh-b{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:700;margin-right:auto}
+.jjh-m{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:4px;background:#1F5E2E;color:#fff;font-size:15px;font-weight:600}
+.jjh-n{display:flex;gap:4px 26px;flex-wrap:wrap}
+.jjh-n a{font-size:15.5px;font-weight:500;color:#1C1F1B;padding:8px 0;border-bottom:2px solid transparent}
+.jjh-n a:hover{border-bottom-color:#DCDFD8}
+.jjh-n a[aria-current]{font-weight:700;border-bottom-color:#1C1F1B}
+.jjh .jjh-go{font-size:15px;font-weight:600;color:#fff;background:#1F5E2E;border-radius:4px;padding:10px 16px;white-space:nowrap}
+.jjh .jjh-go:hover{background:#174A23}
+.jjh a:focus-visible,.jjc a:focus-visible,.jjf a:focus-visible{outline:2px solid #1F5E2E;outline-offset:3px}
+@media(max-width:860px){
+  .jjh{padding:10px 16px 0;gap:6px 12px}
+  .jjh-n{order:3;flex:0 0 100%;flex-wrap:nowrap;justify-content:space-between;gap:0;border-top:1px solid #DCDFD8;margin:4px -16px 0;padding:0 16px}
+  .jjh-n a{font-size:14.5px;padding:11px 0 9px;white-space:nowrap}
+  .jjh .jjh-go{padding:9px 14px}
+}
+@media(max-width:400px){.jjh-n a{font-size:13.5px}.jjh-n a .w{display:none}}
+
+.jjc{max-width:1180px;margin:88px auto 0;padding:36px 20px 40px;border-top:1.5px solid #1C1F1B;display:flex;gap:24px 48px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;background:#fff}
+.jjc h2{margin:0 0 10px!important;padding:0!important;border:0!important;background:none!important;text-indent:0;text-align:left;font-size:26px;font-weight:700;line-height:1.4;color:#1C1F1B;text-wrap:balance;letter-spacing:-.2px}
+.jjc p{margin:0;padding:0;text-align:left;font-size:15.5px;line-height:1.75;color:#6B7067;max-width:34em}
+.jjc-pick{margin-top:10px!important;color:#1C1F1B!important;font-weight:600}
+.jjc-a{display:flex;gap:10px;flex-wrap:wrap}
+.jjc-a a{display:inline-block;font-size:16px;font-weight:600;line-height:1.4;padding:14px 22px;border-radius:4px;border:1px solid #1C1F1B;color:#1C1F1B;background:#fff;text-decoration:none}
+.jjc-a a.jjc-go{background:#1F5E2E;border-color:#1F5E2E;color:#fff}
+.jjc-a a.jjc-go:hover{background:#174A23}
+.jjc-a a:hover{background:#F6F7F4}
+@media(max-width:640px){.jjc{margin-top:64px;padding:28px 16px 32px}.jjc h2{font-size:22px}.jjc-a{width:100%}.jjc-a a{flex:1 1 100%;text-align:center}}
+
+.jjf{max-width:1180px;margin:0 auto;padding:36px 20px 44px;border-top:1px solid #DCDFD8;background:#fff;font-size:14.5px;line-height:1.7}
+.jjf-g{display:grid;grid-template-columns:repeat(4,1fr);gap:28px 32px}
+.jjf-g b{display:block;font-size:14px;font-weight:600;color:#6B7067;margin-bottom:10px}
+.jjf-g a{display:block;border:0;background:none;color:#1C1F1B;text-decoration:none;padding:4px 0;font-size:14.5px;font-weight:400}
+.jjf-g a:hover{text-decoration:underline;text-underline-offset:3px}
+.jjf-i{margin:32px 0 0;padding-top:18px;border-top:1px solid #DCDFD8;color:#6B7067;font-size:13.5px;line-height:1.9}
+.jjf-i a{color:#6B7067;text-decoration:underline;text-underline-offset:3px}
+.jjf-i span{white-space:nowrap}
+@media(max-width:760px){.jjf{padding:28px 16px 40px}.jjf-g{grid-template-columns:repeat(2,1fr);gap:26px 20px}}
