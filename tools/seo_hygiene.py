@@ -24,8 +24,8 @@ START, END = "<!--SITENAV-->", "<!--/SITENAV-->"
 #   양식·동작은 assets/site/chrome.css · chrome.js 한 벌. 다른 도구(apt_pages·data_pages)도 head_block·nav_block 을 불러 같은 것을 쓴다.
 VER = "20261231a"
 HSTART, HEND = "<!--SITEHEAD-->", "<!--/SITEHEAD-->"
-MENU = [("workflow.html", "인테리어", "how-we-work self-interior-agency banself-interior jikyoung-interior interior-coordinator showroom"),
-        ("cad.html", '<span class="w">우리 집 </span>평면도', "cad-guide /apt/ /plan/ qty.html"),
+MENU = [("workflow.html", "인테리어", "self-interior-agency banself-interior jikyoung-interior interior-coordinator showroom"),
+        ("cad.html", '<span class="w">우리 집 </span>평면도', "cad-guide /apt/ /plan/"),
         ("sketchup.html", "스케치업", ""),
         ("portfolio/", "시공 사진", ""),
         ("pricing.html", "비용", "/cases/ /py/ /trade/ /region/ interior-price-table")]
