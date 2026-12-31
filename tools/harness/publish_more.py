@@ -117,7 +117,7 @@ def run(cdir, listf):
     for code, L in by.items():
         p = os.path.join(PL, code + '.json'); P = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {'단지': L[0][1], '평형': []}; new += not P['평형']
         P['평형'] = sorted(P['평형'] + [t for t, _ in L], key=lambda t: (t.get('전용') or 0)); dump(os.path.join(tmp, code + '.json'), P)
-    for x in os.listdir(tmp): shutil.copyfile(os.path.join(tmp, x), os.path.join(PL, x))
+    for x in os.listdir(tmp): shutil.move(os.path.join(tmp, x), os.path.join(PL, x)) if os.path.splitdrive(tmp)[0] != os.path.splitdrive(PL)[0] else os.replace(os.path.join(tmp, x), os.path.join(PL, x))
     json.dump(held, open(os.path.join(MORE, '못올림_그림주인.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     with open(os.path.join(MORE, '공개기록.jsonl'), 'a', encoding='utf-8') as h: h.write(json.dumps({'때': time.strftime('%Y-%m-%d %H:%M:%S'), '열림': [key_of(c, t) for c, L in by.items() for t, _ in L], '내림': down, '까닭': dict(why)}, ensure_ascii=False) + '\n')
     print('새 읽기로 연 주택형', n, '(확장형 %d)' % sum(t.get('도면') == '확장형' for L in by.values() for t, _ in L), '· 새 단지', new, '·', dict(why)); return n
