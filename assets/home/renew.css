@@ -57,3 +57,4 @@ section.how,section.safe{max-width:1120px;padding-left:20px;padding-right:20px}
 .hm-bar i{display:block;min-width:3px}
 .hm-bar .c1{background:#DCDFD8}.hm-bar .c2{background:#B4B8AF}.hm-bar .c3{background:#6B7067}.hm-bar .c4{background:#1C1F1B}
 @media(max-width:640px){section.how,section.safe{padding-left:16px;padding-right:16px}}
+.f1 .rhead .ftag{position:static;z-index:auto;padding:1px 8px;background:none;border:1px solid var(--jj-rule,#DCDFD8)}
