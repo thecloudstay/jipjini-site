@@ -26,7 +26,8 @@ const exists = p => { const f = path.join(ROOT, decodeURIComponent(p)); try { co
   const stat = { 쪽: pages.length, 연쪽: 0, 오류: 0, 넘침: 0, 머리없음: 0, 견적길없음: 0, 본문견적없음: 0, 깨진링크: 0, 본링크: 0, 없는자리표: 0, 본자리표: 0 }, seen = new Map(), anch = new Map();
   const CORE = ['index.html', 'workflow.html', 'cad.html', 'sketchup.html', 'portfolio/index.html', 'pricing.html', 'cases/index.html', 'faq.html', 'showroom.html', 'about.html', 'apt.html', 'plans/index.html'];
   // 다른 쪽의 자리표(#이름)는 그 쪽 파일에 id 나 name 으로 적혀 있는지 본다
-  const hasId = (pa, id) => { let f = path.join(ROOT, decodeURIComponent(pa)); try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); const t = fs.readFileSync(f, 'utf8'); return t.includes('id="' + id + '"') || t.includes("id='" + id + "'") || t.includes('name="' + id + '"') || t.includes('id=' + id + ' ') || t.includes('id=' + id + '>'); } catch (e) { return false; } };
+  const hasId = (pa, id) => { if (/^\/portfolio\/(index\.html)?$/.test(pa)) { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'portfolio/data.json'), 'utf8')).some(x => x.id === id); } catch (e) { return false; } }   // 시공 사진의 #현장번호 는 그 현장 사진 창을 연다
+    let f = path.join(ROOT, decodeURIComponent(pa)); try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); const t = fs.readFileSync(f, 'utf8'); return t.includes('id="' + id + '"') || t.includes("id='" + id + "'") || t.includes('name="' + id + '"') || t.includes('id=' + id + ' ') || t.includes('id=' + id + '>'); } catch (e) { return false; } };
 
   for (const [w, h] of process.env.FLOW ? [] : [[1440, 900], [820, 1180], [390, 844]]) {
     const c = await ctx(w, h); let i = 0;
@@ -38,7 +39,7 @@ const exists = p => { const f = path.join(ROOT, decodeURIComponent(p)); try { co
           if (stub) { await p.close(); continue; }
           await p.goto(B + '/' + f.replace(/index\.html$/, ''), { waitUntil: 'load', timeout: 30000 }); await p.waitForTimeout(350); stat.연쪽++;
           const r = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, head: !!document.querySelector('header.jjh'), foot: !!document.querySelector('footer.jjf'), olds: document.querySelectorAll('.jj-map, header.top, header.jjtop, footer.foot, footer.jjfoot').length,
-            req: [].some.call(document.querySelectorAll('a[href]'), a => /\/req\/(\?|#|$)/.test(a.href)), inreq: [].some.call(document.querySelectorAll('a[href]'), a => /\/req\/(\?|#|$)/.test(a.href) && !a.closest('.jjh, .jjc, .jjf')),
+            req: [].some.call(document.querySelectorAll('a[href]'), a => /\/req\/(\?|#|$)/.test(a.href)), inreq: [].some.call(document.querySelectorAll('a[href]'), a => (/\/req\/(\?|#|$)/.test(a.href) || /^https:\/\/jipjini\.com\/(req\/|request\.html)/.test(a.href)) && !a.closest('.jjh, .jjc, .jjf')),   // 자동 생성 글 쪽은 운영 주소(jipjini.com)로 적는다
             hash: [].map.call(document.querySelectorAll('a[href*="#"]'), a => { try { const u = new URL(a.href); return u.host === location.host && u.hash.length > 1 ? [u.pathname, decodeURIComponent(u.hash.slice(1)), u.pathname === location.pathname ? !!(document.getElementById(decodeURIComponent(u.hash.slice(1))) || document.getElementsByName(decodeURIComponent(u.hash.slice(1))).length) : null] : null; } catch (e) { return null; } }).filter(Boolean), links: [].map.call(document.querySelectorAll('a[href], link[rel=stylesheet][href], script[src], img[src]'), a => a.href || a.src) }));
           if (errs.length) { stat.오류++; ok(false, f + ' ' + w + ' 화면 오류', errs.slice(0, 2)); }
           if (r.over > 1) { stat.넘침++; ok(false, f + ' ' + w + ' 옆으로 넘침', r.over); }

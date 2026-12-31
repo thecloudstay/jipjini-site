@@ -112,7 +112,7 @@ function grid(){
   timers.forEach(clearInterval);timers=[];
   var g=$('g');g.innerHTML='';
   D.filter(function(p){return(Y==='전체'||p.y===Y)&&(T==='전체'||p.t===T)}).forEach(function(p,idx){
-    var s=seq(p),c=el('button','c');c.type='button';c.setAttribute('aria-label',p.n+' 사진 '+s.length+'장 크게 보기');
+    var s=seq(p),c=el('button','c');c.type='button';c.id=p.id;c.setAttribute('aria-label',p.n+' 사진 '+s.length+'장 크게 보기');
     var ims=s.slice(0,4).map(function(it,i){var im=el('img');im.loading='lazy';im.decoding='async';im.alt=it.t;if(i===0){im.src='img/'+it.b+'-t.webp';im.className='on'}else im.dataset.s='img/'+it.b+'-t.webp';c.appendChild(im);return im});
     c.appendChild(el('span','k',p.t));
     var n=el('span','n',p.n);n.appendChild(el('i',null,lab(p.y)+' · '+s.length+'장'));c.appendChild(n);
