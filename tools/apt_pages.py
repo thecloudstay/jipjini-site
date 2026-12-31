@@ -774,7 +774,7 @@ def apt_page(code, row, d, pr, nq):
 <section>
   <table class="tb"><thead><tr><th>평형</th><th class=n>전용</th><th class=n>방 / 욕실</th><th class=n>올수리 기본</th><th class=n>샷시 포함</th></tr></thead><tbody>{tr}</tbody></table>
   <p class="note">올수리 기본은 샷시·필름·베란다를 뺀 금액, 부가세 10% 별도. 기본형·확장형은 집지니 도면이 어느 쪽인지 적은 것이며, 실제 세대가 확장했는지는 이 표시로 알 수 없습니다. 평형을 누르면 도면과 공종별 금액, 셀인(셀프 인테리어)·반셀인(반셀프)·직영 인테리어로 할 때의 비용이 나옵니다.</p>
-  <div class="cta"><a class="go" href="../../req/?apt={code}">우리 집 견적서 받기<small>무료 · 24시간 안에</small></a><a href="../../?apt={code}#f1">첫 화면 계산기에서 공사 빼 보기</a></div>
+  <div class="cta"><a class="go" href="../../req/?apt={code}">우리 집 견적서 받기<small>무료 · 24시간 안에</small></a><a href="../../cad.html?apt={code}">도면에서 바꿀 곳 골라 보기<small>무료 · 방마다 물량이 나옵니다</small></a></div>
 </section>
 <section id="plans"><h2>{esc(name)} 평형별 집지니 도면</h2><div class="plans">{figs}</div><!--DATALINK--><p class="note">업무에 쓰실 방별 넓이와 물량표, 스케치업 파일은 <a href="../../data.html" style="text-decoration:underline">집지니 데이터</a>에서 드립니다.</p><!--/DATALINK--></section>
 {matrix}

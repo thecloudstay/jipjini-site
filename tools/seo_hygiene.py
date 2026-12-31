@@ -22,7 +22,7 @@ START, END = "<!--SITENAV-->", "<!--/SITENAV-->"
 #   머리  메뉴 다섯 개 + 「무료 견적 받기」. 쪽에 손으로 쓴 <header class="top|jjtop"> 은 이것으로 바꿔 끼운다.
 #   꼬리  「견적 의뢰」 띠 + 네 묶음 링크 + 사업자 정보. 전에 쪽마다 길게 붙던 「사이트 지도」 40줄을 대신한다(전체 목록은 sitemap.html).
 #   양식·동작은 assets/site/chrome.css · chrome.js 한 벌. 다른 도구(apt_pages·data_pages)도 head_block·nav_block 을 불러 같은 것을 쓴다.
-VER = "20261231a"
+VER = "20261231c"
 HSTART, HEND = "<!--SITEHEAD-->", "<!--/SITEHEAD-->"
 MENU = [("workflow.html", "인테리어", "self-interior-agency banself-interior jikyoung-interior interior-coordinator showroom"),
         ("cad.html", '<span class="w">우리 집 </span>평면도', "cad-guide /apt/ /plan/"),

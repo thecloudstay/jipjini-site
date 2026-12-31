@@ -58,3 +58,7 @@ section.how,section.safe{max-width:1120px;padding-left:20px;padding-right:20px}
 .hm-bar .c1{background:#DCDFD8}.hm-bar .c2{background:#B4B8AF}.hm-bar .c3{background:#6B7067}.hm-bar .c4{background:#1C1F1B}
 @media(max-width:640px){section.how,section.safe{padding-left:16px;padding-right:16px}}
 .f1 .rhead .ftag{position:static;z-index:auto;padding:1px 8px;background:none;border:1px solid var(--jj-rule,#DCDFD8)}
+.f1 .rhead .hm-x{font:inherit;font-size:14px;font-weight:500;color:var(--jj-g,#1F5E2E);background:none;border:0;padding:0;margin-left:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;vertical-align:2px}
+.f1 .sug li.fnone a{display:block;text-decoration:none}.f1 .sug li.fnone a b{font-weight:600}
+/* 휴대전화: 평형 단추를 한 줄씩 쌓지 않고 두 칸 격자로 */
+@media(max-width:640px){.f1 .types{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.f1 .types button{width:100%;min-width:0;margin:0}}

@@ -62,6 +62,8 @@
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.5/dist/cdn.min.js" defer></script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   /* 2026-11-10 전면 개편: 한 가지 색 체계(먹색·짙은 녹색·오트밀), 한 가지 글꼴, 선은 가늘게·그림자 없이·그림문자 없이 */
   :root { --ink:#1f2421; --sub:#5d655f; --mute:#8b918c; --line:#e6e1d5; --line2:#d6d0c2; --bg:#f6f3ec; --panel:#faf8f3; --acc:#1f3d2b; --acc2:#2f5a41; --warn:#9a4a2f; }
@@ -133,6 +135,14 @@
   .auto dd { font-size:13.5px; color:var(--ink); margin:0; padding:8px 0; border-bottom:1px solid var(--line); font-weight:500; }
   .auto dl > :nth-last-child(-n+2) { border-bottom:0; }
   .auto-f { font-size:12px; color:var(--sub); padding:0 14px 12px; margin:0; }
+  /* 2026-12-31 누리집 새 모양에 맞춤 — 겉모양만(흰 바탕·먹선·모서리 4px·알약 없음). 받는 값·보내는 동작은 그대로 */
+  :root { --ink:#1C1F1B; --sub:#6B7067; --mute:#6B7067; --line:#DCDFD8; --line2:#B4B8AF; --bg:#fff; --panel:#F6F7F4; --acc:#1F5E2E; --acc2:#174A23; }
+  body { font-family:"IBM Plex Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:0; line-height:1.7; }
+  .card, .room-card, .rf-guide, .panel, .auto, .frq-drop, .btn-add, .btn-remove, .btn-submit, .rf-kakao,
+  input[type=text], input[type=tel], input[type=email], input[type=number], input[type=date], select, textarea,
+  button[style*="border-radius"], a[style*="border-radius"], div[style*="border-radius:1"], div[style*="border-radius:2"], [style*="border-radius:999px"] { border-radius:4px !important; }
+  .btn-submit { background:var(--acc); } .btn-submit:hover { background:var(--acc2); }
+  label.lbl { font-size:13.5px; }
 </style>
 <meta property="og:image" content="https://jipjini.com/og-cover.png"><meta name="twitter:card" content="summary_large_image">
 </head>
@@ -1446,7 +1456,7 @@
 <footer class="text-center text-xs text-gray-500 mt-4 pb-6">
   집지니 · <a href="https://pf.kakao.com/_NjpxhC/chat" target="_blank" style="color:#1a472a;font-weight:700;text-decoration:none;">카카오톡 @집지니</a> · thecloudstay@gmail.com<br>
   문의사항은 카카오톡으로 부탁드립니다 (유선통화는 카톡 상담 이후 가능)<br>
-  코디 운영비 정찰제 (500만↓15% / 1천만↓11% / 2천만↓8.5% / 3천만↓7% / 4천만↓6% / 5천만↓5% / 7천만↓4.5% / 1억↓4% / 1억+ 3.5%, 공급가액 기준 · 청구 시 부가세 10% 포함) · 자재·인건비 마진 0% · 사업자 874-10-00088
+  코디 운영비 정찰제 (500만↓15% / 1천만↓11% / 2천만↓8.5% / 3천만↓7% / 4천만↓6% / 5천만↓5% / 7천만↓4.5% / 1억↓4% / 1억+ 3.5%, 공급가액 기준 · 부가세 10% 별도) · 자재·인건비 마진 0% · 사업자 874-10-00088
 </footer>
 
 <script>
@@ -2485,12 +2495,12 @@ function formApp() {
       // 2026-10-01: 방·욕실 기본 줄(2·1) 초기 상태 기억 → 고객이 손대지 않았으면 개수를 빈 값으로 전송
       this._spaceRowBase = { rooms: JSON.stringify(this.data.spaceList.rooms || []), bathrooms: JSON.stringify(this.data.spaceList.bathrooms || []) };
       this.cadApply_();
-      // 2026-11-17 아파트별 공사비 쪽(apt/단지/평형)에서 「이 집 도면으로 견적서 받기」로 오면 단지 주소·평형을 미리 채움
+      // 2026-11-17 누리집에서 단지를 고르고 오면(주소의 apt·t) 단지 주소·평형을 미리 채움
       try { const qp = new URLSearchParams(location.search), ac = qp.get('apt'), at = qp.get('t');
         if (ac && !this.data.address) fetch('/data/apt/find.json').then(function (r) { return r.json(); }).then(function (rows) {
           const r = (rows || []).filter(function (x) { return x[0] === ac; })[0]; if (!r) return;
           if (!self.data.address) self.data.address = [r[2], r[3], r[1]].filter(Boolean).join(' ');
-          const note = '[아파트별 공사비 쪽에서 신청] ' + r[1] + (at ? ' ' + at + ' 평형' : '');
+          const note = '[누리집에서 고른 단지] ' + r[1] + (at ? ' ' + at + ' 평형' : '');   // 2026-12-31 첫 화면·평면도·단지 쪽 어디서 골라도 실려 오므로 사실대로 적는다
           if ((self.data.memo || '').indexOf(note) < 0) self.data.memo = note + (self.data.memo ? '\n' + self.data.memo : '');
         }).catch(function () {}); } catch (_ap) {}
       // 2026-12-31 시공 사진 쪽(portfolio/)에서 「이런 느낌으로 우리 집 견적 받기」로 오면 보던 현장 이름을 메모 첫 줄에 적어 둠 (받는 항목·보내는 형식은 그대로)
@@ -2664,7 +2674,7 @@ function formApp() {
   };
 }
 </script>
-<!--SITENAV--><link rel="stylesheet" href="../assets/site/chrome.css?v=20261231a"><footer class="jjf"><div class="jjf-g"><div><b>인테리어</b><a href="../workflow.html">진행 방식</a><a href="../self-interior-agency.html">셀인·반셀인 코디</a><a href="../pricing.html">비용과 코디비</a><a href="../cases/">견적 사례</a><a href="../portfolio/">시공 사진</a><a href="../showroom.html">가양동 샘플실</a></div><div><b>평면도와 도구</b><a href="../cad.html">우리 집 평면도 찾기</a><a href="../apt/">아파트별 공사비</a><a href="../sketchup.html">스케치업 입체 파일</a><a href="../compare/">받은 견적서 검토</a><a href="../calc/">물량 계산</a><a href="../kitchen/">싱크대 설계</a></div><div><b>알아보기</b><a href="../interior-price-table.html">실견적 시세표</a><a href="../py/">평형별 비용</a><a href="../trade/">공종별 비용</a><a href="../faq.html">자주 묻는 질문</a><a href="../start.html">처음 하는 인테리어</a><a href="../sitemap.html">글 전체 보기</a></div><div><b>그 밖의 일</b><a href="../leak/">누수 복구비 산정</a><a href="../disaster/">재난 복구비</a><a href="../auction/">경매 수리비</a><a href="../acb/">관리비 비교</a><a href="../data.html">기업용 평면 자료</a><a href="../pro/">현장 도구</a><a href="../about.html">회사소개</a></div></div><p class="jjf-i">집지니 · 대표 박찬영 · 사업자등록번호 874-10-00088 · <span>서울·경기·인천</span> · 금액은 모두 부가세 별도<br>샘플실 <a href="../showroom.html">서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호</a> · <span>상담 예약 010-9806-0422</span> · <a href="https://pf.kakao.com/_NjpxhC/chat" target="_blank" rel="noopener">카카오톡 문의</a> · <a href="../privacy.html">개인정보 처리방침</a></p></footer><script src="../assets/site/chrome.js?v=20261231a" defer></script><!--/SITENAV-->
+<!--SITENAV--><link rel="stylesheet" href="../assets/site/chrome.css?v=20261231c"><footer class="jjf"><div class="jjf-g"><div><b>인테리어</b><a href="../workflow.html">진행 방식</a><a href="../self-interior-agency.html">셀인·반셀인 코디</a><a href="../pricing.html">비용과 코디비</a><a href="../cases/">견적 사례</a><a href="../portfolio/">시공 사진</a><a href="../showroom.html">가양동 샘플실</a></div><div><b>평면도와 도구</b><a href="../cad.html">우리 집 평면도 찾기</a><a href="../apt/">아파트별 공사비</a><a href="../sketchup.html">스케치업 입체 파일</a><a href="../compare/">받은 견적서 검토</a><a href="../calc/">물량 계산</a><a href="../kitchen/">싱크대 설계</a></div><div><b>알아보기</b><a href="../interior-price-table.html">실견적 시세표</a><a href="../py/">평형별 비용</a><a href="../trade/">공종별 비용</a><a href="../faq.html">자주 묻는 질문</a><a href="../start.html">처음 하는 인테리어</a><a href="../sitemap.html">글 전체 보기</a></div><div><b>그 밖의 일</b><a href="../leak/">누수 복구비 산정</a><a href="../disaster/">재난 복구비</a><a href="../auction/">경매 수리비</a><a href="../acb/">관리비 비교</a><a href="../data.html">기업용 평면 자료</a><a href="../pro/">현장 도구</a><a href="../about.html">회사소개</a></div></div><p class="jjf-i">집지니 · 대표 박찬영 · 사업자등록번호 874-10-00088 · <span>서울·경기·인천</span> · 금액은 모두 부가세 별도<br>샘플실 <a href="../showroom.html">서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호</a> · <span>상담 예약 010-9806-0422</span> · <a href="https://pf.kakao.com/_NjpxhC/chat" target="_blank" rel="noopener">카카오톡 문의</a> · <a href="../privacy.html">개인정보 처리방침</a></p></footer><script src="../assets/site/chrome.js?v=20261231c" defer></script><!--/SITENAV-->
 <script src="../assets/chatbot.js" defer></script>
 </body>
 </html>

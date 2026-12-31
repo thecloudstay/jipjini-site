@@ -38,3 +38,21 @@ section.pg-s{max-width:none;margin:0;padding:96px 0 0}
   .pg-t{font-size:15px}.pg-t tbody th{white-space:normal;width:auto;padding-right:14px}
   .pg-cmp dd{font-size:18px}
 }
+/* 비용 쪽 */
+.pg-cmp3{max-width:none;margin-top:40px}.pg-cmp3 dd{font-size:30px;font-weight:600;color:var(--jj-g,#1F5E2E)}.pg-cmp3 p{font-size:13.5px;color:var(--jj-pencil,#6B7067);line-height:1.6;margin:2px 0 0}
+.pg-h3{font-size:19px;font-weight:600;line-height:1.5;margin:44px 0 12px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.pg-h3 small{font-size:13.5px;font-weight:500;color:var(--jj-g,#1F5E2E)}
+.pg-num td,.pg-t .r{font-variant-numeric:tabular-nums}.pg-t .r{text-align:right;white-space:nowrap}
+.pg-t tr.sum th,.pg-t tr.sum td{font-weight:700;border-top:1.5px solid var(--jj-ink,#1C1F1B);color:var(--jj-g,#1F5E2E)}
+.pg-t tr.pg-th th{font-size:14px;color:var(--jj-g,#1F5E2E);padding-top:22px;white-space:normal}.pg-t tr.pg-th small{font-weight:400;color:var(--jj-pencil,#6B7067);margin-left:8px}
+.pg-t th small{display:block;font-weight:400;font-size:13px;color:var(--jj-pencil,#6B7067);white-space:normal}
+.pg-sum{max-width:36em;margin-top:18px}.pg-sum td{text-align:right;white-space:nowrap}.pg-sum tbody th,.pg-sum th{white-space:normal;width:auto}
+.pg-q{font-size:14.5px;min-width:640px}
+.pg-calc{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;align-items:center;max-width:34em}
+.pg-calc>*{min-width:0}.pg-calc label{font-weight:600}.pg-calc-pm{grid-column:1/-1;font-weight:400!important;display:flex;gap:8px;align-items:center}
+.pg-calc-in{display:flex;align-items:center;gap:8px}.pg-calc-in input{width:170px;max-width:100%;font:inherit;font-size:20px;padding:9px 12px;border:1px solid var(--jj-ink,#1C1F1B);border-radius:4px;text-align:right;font-variant-numeric:tabular-nums;background:#fff;color:inherit}
+.pg-calc table{grid-column:1/-1}.pg-calc td{text-align:right}
+.pg-d{border-top:1.5px solid var(--jj-ink,#1C1F1B);border-bottom:1px solid var(--jj-rule,#DCDFD8);margin:22px 0 0}
+.pg-d>summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:16.5px}.pg-d>summary small{font-weight:400;color:var(--jj-pencil,#6B7067);margin-left:8px;font-size:14px}
+.pg-d .pg-t{border-top:1px solid var(--jj-rule,#DCDFD8)}.pg-d>.pg-n{margin-bottom:18px}
+.pg-ul{margin:22px 0 0;padding:0 0 0 1.1em;max-width:46em}.pg-ul li{margin:0 0 12px;line-height:1.8;font-size:16px}
+@media(max-width:760px){.pg-cmp3{flex-direction:column}.pg-cmp3 div+div{border-left:0;padding-left:0;border-top:1px solid var(--jj-rule,#DCDFD8)}.pg-calc{grid-template-columns:1fr}.pg-calc-in input{width:100%}}

@@ -41,3 +41,4 @@
 .jjf-i a{color:#6B7067;text-decoration:underline;text-underline-offset:3px}
 .jjf-i span{white-space:nowrap}
 @media(max-width:760px){.jjf{padding:28px 16px 40px}.jjf-g{grid-template-columns:repeat(2,1fr);gap:26px 20px}}
+.jjc-pick a.jjc-ch,.jjc-pick .jjc-x{font:inherit;font-size:14.5px;font-weight:500;color:#1F5E2E;background:none;border:0;padding:0;margin-left:10px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
