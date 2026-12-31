@@ -18,6 +18,7 @@ r"""대표 컴퓨터 일괄 변환 결과를 누리집에 올린다 (2026-11-13 
    결과: data/plans/<단지코드>.json · index.json · opened.json(날마다 열린 수)"""
 import collections, csv, json, os, subprocess, sys, time
 import cv2, numpy as np
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))      # tools\plan_check.py 를 kitchen_cause·second_look 이 쓴다. 없으면 이 파일이 아예 뜨지 않는다(2026-12-31 밤 5회차 실패)
 import form_label, grade_rules, plan_form, plan_owner, publish_more, release_list, room_apply, scale_ledger, second_look
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -120,6 +121,11 @@ class Pending:
         """이 판에서 이미 막힌 것. 도면 파일을 읽지 않고 건너뛴다"""
         m = self.looks.get(k); return bool(m) and m[1] is None and m[0] == second_look.stamp(v)
 
+    def full(self, k):
+        """이번 회차 몫을 다 봤으면, 아직 판정이 없는 것은 도면 파일을 읽지 않고 다음 회차로 넘긴다. 전에는 남은 2만 개를 모두 읽어 회차가 30분에 걸렸다(2027-01-01)"""
+        if k in self.looks or not (self.looked >= LOOKS or time.time() - self.t0 > LOOK_SEC): return False
+        self.wait += 1; return True
+
     def kind(self, a):
         """그림 분류표의 종류(평면 / 그 밖)"""
         if self.kinds is None:
@@ -198,7 +204,7 @@ def main(cdir, listf):
         grade = '' if ok(v) else '검수 전' if only_r8(v) else None; new = None; chk = v.get('점검') or []
         if not (isinstance(v.get('점수'), (int, float)) and v['점수'] >= CUT) or v.get('판정') == '오류':
             continue
-        if grade != '' and not cand and PEND.shut(k, v): continue
+        if grade != '' and not cand and (PEND.shut(k, v) or PEND.full(k)): continue
         f = os.path.join(cdir, '도면', k + '.json')
         if not (cand or os.path.exists(f)) or k not in A:
             skipped += 1; continue
