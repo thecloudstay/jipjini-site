@@ -297,6 +297,12 @@ def pending(t):
     return f' · 자동 변환본 · {esc(t["등급"])}' if t.get('등급') else ''
 
 
+def loose(t):
+    """벽 없이 이어진 곳을 어림으로 가른 방(room_apply.py 의 경계 「임의」) 표시. 방 넓이 뒤 작은 글씨"""
+    k = sorted({str(r.get("kind")) for r in t["plan"].get("rooms") or [] if r.get("경계") == "임의"})
+    return f" · {esc('·'.join(k))} 나눈 선은 어림" if k else ""
+
+
 def plan_pic(code, name, t, lazy):
     """평면도 그림 한 장. 단지 쪽과 평형 쪽이 같은 파일을 쓴다"""
     fn = slug(t["이름"]) + ".webp"
@@ -581,7 +587,7 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
 <p class="ans">{esc(ans)}</p>
 <div class="types">{sib}</div>
 <section class="hero">
-  <figure class="plan">{plan_pic(code, name, t, False)}<figcaption>집지니가 다시 그린 {esc(name)} {esc(U.paren(t))} 도면{form_cap(t)}{pending(t)} · {plan_rooms(t)}<br><small>{form_note(t)}</small></figcaption></figure>
+  <figure class="plan">{plan_pic(code, name, t, False)}<figcaption>집지니가 다시 그린 {esc(name)} {esc(U.paren(t))} 도면{form_cap(t)}{pending(t)} · {plan_rooms(t)}{loose(t)}<br><small>{form_note(t)}</small></figcaption></figure>
   <div class="cost">
     <p class="k">올수리 기본 예상 공사비 <small>샷시·필름·베란다 제외 · 부가세 10% 별도</small></p>
     <p class="big">{man(base[1])}</p>

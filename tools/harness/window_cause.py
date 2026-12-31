@@ -6,9 +6,12 @@ r"""「창 없는 방(R8)」이 왜 걸렸는지 원본 평면도와 대조해 �
      바닥색: 방 베이지 · 거실·주방 마루 · 욕실 하늘 · 발코니 크림 타일 · 세대 밖 흰색/회색. 색이 다른 칸은 잘못 읽은 칸이다.
    고른 뒤 새로 뽑은 100개 눈검사: 큰 틀림 4개(4%). 그 4개의 까닭도 아래에 더했다. 고르기 전 100개는 34개(34%)였다.
    2026-12-26 독립 감사 뒤 더한 것: 침실 칸이 3.5㎡보다 작으면 붙박이장·싱크대·글자 조각이거나 쪼개진 방이다(감사가 짚은 10개가 원본 대조에서 모두 틀림)
+   2026-12-29 지나친 두 곳을 품: 이름이 다용도실·실외기실 따위인 발코니의 바닥색, 칸 바로잡기가 원본 글자로 이름을 붙인 칸의 「세대 밖」(눈검사 16개 중 도면이 맞은 것 12개)
    reasons(d, img, r8, area) → 막는 까닭 목록([] 이면 열어도 됨)"""
+import re
 import cv2, numpy as np
-VER = '3'      # 규칙을 바꾸면 올린다(저장해 둔 판정을 다시 한다)
+VER = '4'      # 규칙을 바꾸면 올린다(저장해 둔 판정을 다시 한다)
+UTIL = re.compile('다용도실|실외기실|대피공간|테라스|세탁실|보일러실')      # 발코니로 세지만 바닥이 크림 타일이 아닌 칸
 MIN_BED = 3.5  # 침실로 볼 수 있는 가장 작은 칸(㎡)
 WHITE, GRAY, BLUE, CREAM, BEIGE, WOOD, BROWN, DARK, ETC = range(9)
 
@@ -79,7 +82,7 @@ def measure(d, im, r8):
 
 def reasons(d, im, r8, area):
     if im is None or im.shape[:2] != (d['H'], d['W']): return ['원본 그림 크기 다름']
-    R, miss, gap, dg = measure(d, im, set(r8)); o = []; kitchen = 0
+    R, miss, gap, dg = measure(d, im, set(r8)); o = []; kitchen = 0; read = {q.get('name') for q in d['rooms'] if q.get('근거') == '글자'}      # 원본에 적힌 글자로 이름을 붙인 칸
     for nm, kd, a, c in R:
         f = lambda why: o.append('%s(%s)' % (why, nm)); big = a >= 1
         if kd == '주방': kitchen += a
@@ -96,7 +99,7 @@ def reasons(d, im, r8, area):
         elif kd == '욕실':
             if a >= .8 and c[BLUE] < .2: f('욕실 바닥 아님')
         elif kd == '발코니' and big:
-            if c[CREAM] < .4: f('발코니 바닥 아님')
+            if c[CREAM] < .4 and not UTIL.search(str(nm)): f('발코니 바닥 아님')
             if c[WOOD] * a > .6: f('실내를 발코니로')
         elif kd == '피트':
             if a >= .5 and c[CREAM] * a > .2: f('발코니 누락')
@@ -105,7 +108,7 @@ def reasons(d, im, r8, area):
             if kd == '현관' and c[WOOD] * a > 4: f('마루를 현관으로')
             if c[BLUE] * a > .35 and c[BLUE] > .15: f('욕실 누락')
             if c[CREAM] * a > 1: f('발코니 누락')
-            if kd != '현관' and a >= 3 and c[WHITE] + c[GRAY] > .6: f('세대 밖일 수 있는 칸')
+            if kd != '현관' and a >= 3 and c[WHITE] + c[GRAY] > .6 and nm not in read: f('세대 밖일 수 있는 칸')
     if kitchen < min(4, .1 * area): o.append('주방 없음')
     for k, lim, why in ((CREAM, 1.0, '발코니 누락'), (BLUE, .6, '욕실 누락'), (BEIGE, 1.5, '방 누락'), (WOOD, 2.5, '마루 누락')):
         if miss[k] > lim: o.append(why)

@@ -13,10 +13,12 @@
     var o = { 이름: t.이름, 전용: t.전용, 평: py(t), 표기: '전용 ' + (Number(t.전용) || 0).toFixed(2) + '㎡', 점수: t.점수 == null ? null : Math.round(t.점수), sum: t.plan.sum || {}, 방: c('방') + c('안방'), 욕실: c('욕실') };
     if (t.등급) { o.등급 = t.등급; o.등급사유 = t.등급사유; } return o;
   }
+  // 벽 없이 이어진 곳을 어림으로 가른 방 종류(room_apply.py 의 경계 「임의」). 예: ['거실', '주방']
+  function loose(p) { var o = []; (p.rooms || []).forEach(function (r) { if (r.경계 === '임의' && o.indexOf(r.kind) < 0) o.push(r.kind); }); return o.sort(); }
   // 화면 그림용: 척도·벽선·칸·창·문·기구·출처는 주지 않는다
   function view(p) {
     var G = p.그림 || {};
-    return { W: p.W, H: p.H, sum: p.sum || {}, rooms: (p.rooms || []).map(function (r) { return { name: r.name, kind: r.kind, area: r.area, pts: r.pts.map(function (q) { return [Math.round(q[0]), Math.round(q[1])]; }) }; }),
+    return { W: p.W, H: p.H, sum: p.sum || {}, 어림: loose(p), rooms: (p.rooms || []).map(function (r) { return { name: r.name, kind: r.kind, area: r.area, pts: r.pts.map(function (q) { return [Math.round(q[0]), Math.round(q[1])]; }) }; }),
       그림: { 틀: G.틀, 벽: G.벽 ? rough(G.벽) : '', 벽채움: G.벽채움, 샷시: (G.샷시 || []).map(function (a) { return a.map(function (v) { return typeof v === 'number' ? Math.round(v) : v; }); }), 창선: (G.창선 || []).map(function (a) { return a.map(function (v) { return typeof v === 'number' ? Math.round(v) : v; }); }) } };
   }
   // 넓이 계산용: 좌표 없이 방마다 넓이·둘레·가로·세로(m)만

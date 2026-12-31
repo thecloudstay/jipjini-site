@@ -28,6 +28,7 @@ def sweep(PL, sizes=None):
         if not (f.startswith('A') and f.endswith('.json')): continue
         p = os.path.join(PL, f); P = json.load(open(p, encoding='utf-8')); ch = False
         for t in P.get('평형') or []:
+            if t.get('도면') == '확장형': n['확장형 도면'] = n.get('확장형 도면', 0) + 1; continue      # 확장형을 따로 실은 것은 표시가 이미 적혀 있다(publish_more.py)
             k = f[:-5] + '_' + t['이름']; v = label(k + '#2') if t.get('그림순서') == 2 else label(k, (sizes or {}).get(k)); n[v['구분']] = n.get(v['구분'], 0) + 1
             if t.get('형') != v: t['형'] = v; ch = True
         if ch: json.dump(P, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); hit += 1
