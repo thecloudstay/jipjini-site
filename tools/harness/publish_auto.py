@@ -105,6 +105,8 @@ def main():
         if _auth:
             log("설정 필요: 깃허브 로그인이 안 됐습니다 — D:\\croll\\실행\\깃허브_설정.bat 을 한 번 실행"); return 1
         sh(["git", "checkout", "-q", "main"], t=1200); sh(["git", "reset", "-q", "--hard", "origin/main"], t=1800); sh(["git", "pull", "-q", "--ff-only"], t=1800)   # 2026-12-26 평면도 그림(apt)이 통째로 바뀐 날은 240초로 모자라 하루 두 번 멈췄다
+        try: subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=os.path.join(CROLL, "site", "jipjini-site"), env=ENV, capture_output=True, timeout=300, creationflags=NOWIN)   # 지방 보유 수 집계가 예전 자리의 origin/main 을 읽는다 — 파일은 안 건드리고 기록만 받아 둠
+        except Exception: pass
         try: sync_code()
         except Exception as e: log("코드 맞추기 실패: " + str(e)[:150])
         # 변환 중인 여러 줄의 조각 결과까지 합친 상태로 고른다(원본 상태.json 은 건드리지 않음)
