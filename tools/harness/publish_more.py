@@ -2,7 +2,8 @@
 r"""새 읽기 엔진(plan_read, 2026-12-30 감사 판)으로 다시 읽어 통과한 도면을 누리집에 더한다 (2026-12-31 대표 「15,000개 수준에서 40,000개 수준으로 최대한 많이 올려. 감사 반드시」).
    까닭: 옛 변환의 규칙에 막힌 주택형 2만여 개와, 주택형마다 하나씩 더 있는 확장형 도면은 옛 길(publish_pc.py)로는 열리지 않는다.
    재료: MORE 폴더의 올릴것\<키>.json (키 = 단지_주택형, 확장형은 끝에 @2). 원본 그림은 싣지 않는다 — 다시 그린 도면만.
-   허락: MORE 폴더의 공개허락.json 이 있을 때만 돈다. {"엔진": 지문, "옮김판": 판, "기본형": true, "확장형": true, "막음": [키], "감사": "근거", "회차": 한 번에 여는 수}
+   허락: MORE 폴더의 공개허락.json 이 있을 때만 돈다. {"엔진": 지문, "옮김판": 판, "기본형": [묶음 번호], "확장형": [묶음 번호], "막음": [키], "감사": "근거", "회차": 한 번에 여는 수}
+         묶음 1 = 엔진이 통과시킨 것, 2 = 배치는 온전하나 크기 근거가 전용면적뿐인 것 등(올릴것만들기.py 의 둘째묶음). 감사는 묶음마다 따로 받는다
          독립 감사가 끝난 엔진·옮김판만 적는다. 지문이 다르면 열지 않는다.
    지키는 것
      · 이미 열린 주택형은 건드리지 않는다. 옛 길이 새로 변환해 통과시켜도 여기서 연 것은 덮지 않는다(publish_pc.py 가 출처를 본다)
@@ -70,7 +71,8 @@ def run(cdir, listf):
     for f in sorted(os.listdir(box)):
         if not f.endswith('.json'): continue
         k = f[:-5]; ext = k.endswith('@2'); code, name = (k[:-2] if ext else k).split('_', 1); nm = name + EXT if ext else name
-        if not OK.get('확장형' if ext else '기본형'): why['허락 없음'] += 1; continue
+        be = OK.get('확장형' if ext else '기본형') or []
+        if not be: why['허락 없음'] += 1; continue
         if k in BAD: why['막음 목록'] += 1; continue
         if code not in open_:
             try: open_[code] = {t['이름'] for t in json.load(open(os.path.join(PL, code + '.json'), encoding='utf-8'))['평형']}
@@ -87,6 +89,7 @@ def run(cdir, listf):
         if w: why['그림 주인'] += 1; held[k] = w; continue
         v = json.load(open(os.path.join(box, f), encoding='utf-8'))
         if v.get('엔진') != OK.get('엔진') or v.get('옮김판') != OK.get('옮김판'): why['감사받은 판이 아님'] += 1; continue
+        if (v.get('묶음') or 1) not in be: why['묶음 허락 없음'] += 1; continue
         if abs((v.get('전용') or 0) - area) > .011: why['전용면적이 바뀜'] += 1; continue
         t = {'이름': nm, '전용': area, '점수': v['점수'], 'plan': v['plan'], '출처': '%s %s·%s' % (SRC, v['엔진'], v['옮김판'])}
         if ext: t.update(도면='확장형', 형={'구분': '확장형', '근거': '두 그림 겹쳐 가림'})
