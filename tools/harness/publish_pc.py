@@ -205,6 +205,9 @@ def main(cdir, listf):
         if not (isinstance(v.get('점수'), (int, float)) and v['점수'] >= CUT) or v.get('판정') == '오류':
             continue
         if grade != '' and not cand and (PEND.shut(k, v) or PEND.full(k)): continue
+        if not cand and '_' in k:      # 이미 같은 판으로 열린 것은 도면 파일을 읽지 않는다. 뒤에서도 그대로 두던 것이라 결과는 같고, 회차마다 하드디스크에서 1만 3천 개를 읽느라 30분을 넘기던 것이 없어진다(2027-01-01)
+            z = plans_of(k.split('_', 1)[0]).get(k.split('_', 1)[1])
+            if z and (publish_more.mine(z) or str(v.get('판') or '') and str(v.get('판')) in str(z.get('출처', ''))): continue
         f = os.path.join(cdir, '도면', k + '.json')
         if not (cand or os.path.exists(f)) or k not in A:
             skipped += 1; continue
