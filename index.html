@@ -23,11 +23,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/home/home.css?v=20261230a">
-<link rel="stylesheet" href="assets/home/data.css?v=20261114a">
 <link rel="stylesheet" href="assets/home/first.css?v=20261227d">
-<link rel="stylesheet" href="assets/home/docform.css?v=20261120a">
-<link rel="stylesheet" href="assets/home/motion.css?v=20261116a">
-<script>try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('jm')}catch(e){}</script>
+<link rel="stylesheet" href="assets/home/renew.css?v=20261231a">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-35EM7T3M9W"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -62,11 +59,11 @@
 
 <!--SITEHEAD--><link rel="stylesheet" href="assets/site/chrome.css?v=20261231a"><header class="jjh"><a class="jjh-b" href="./"><span class="jjh-m">집</span>집지니</a><nav class="jjh-n" aria-label="주 메뉴"><a href="workflow.html" data-also="how-we-work self-interior-agency banself-interior jikyoung-interior interior-coordinator showroom">인테리어</a><a href="cad.html" data-also="cad-guide /apt/ /plan/ qty.html"><span class="w">우리 집 </span>평면도</a><a href="sketchup.html">스케치업</a><a href="portfolio/">시공 사진</a><a href="pricing.html" data-also="/cases/ /py/ /trade/ /region/ interior-price-table">비용</a></nav><a class="jjh-go" href="req/" data-ev="head_req">무료 견적 받기</a></header><!--/SITEHEAD-->
 
+<main>
 <!-- 첫 화면 (2026-11-16 개편): 아파트 이름 하나 → 우리 집 도면과 올수리 예상 공사비. 양식 assets/home/first.css, 동작 assets/home/first.js -->
 <div class="f1" id="f1">
   <div class="fh">
-    <nav class="doors" aria-label="무슨 일로 오셨나요"><a class="is-on" href="#f1" aria-current="true">인테리어</a><a href="leak/">누수·보험</a><a href="auction/">경매</a><a href="acb/">관리비</a></nav>
-    <p class="fk"><span class="fnb">집에서 나가는 돈을 줄여 주는 지니 <b>집지니</b></span><a class="patb" href="#patent">특허 출원 중</a></p>
+    <p class="fk"><span class="fnb">집에서 나가는 돈을 줄여 주는 지니 <b>집지니</b></span></p>
     <h1>우리 집 공사비,<br>30초 안에 <span class="fnb">30% 줄여드립니다.</span></h1>
     <p>아파트 이름만 넣으세요.<br>우리 집 도면과 올수리 예상 금액이 <span class="fnb">바로 나옵니다.</span></p>
     <div class="ff">
@@ -91,7 +88,7 @@
         <p class="fbig fnum" id="f1-cbig">&nbsp;</p>
         <p class="rng fnum" id="f1-crng">&nbsp;</p>
         <ul class="bars">
-          <li><div class="t"><span>같은 범위를 턴키 업체에 맡기면 (추정)</span><b class="fnum" id="f1-vt"></b></div><div class="b"><i id="f1-bt" style="width:100%"></i></div></li>
+          <li><div class="t"><span>같은 범위를 업체에 통째로 맡기면 (추정)</span><b class="fnum" id="f1-vt"></b></div><div class="b"><i id="f1-bt" style="width:100%"></i></div></li>
           <li class="is-me"><div class="t"><span>집지니로 직접 거래하면</span><b class="fnum" id="f1-vj"></b></div><div class="b"><i id="f1-bj" style="width:70%"></i></div></li>
         </ul>
         <p class="save fnum">차이 <b id="f1-vs"></b></p>
@@ -99,213 +96,75 @@
           <a id="f1-a1" href="cad.html"><span>도면에서 바꿔 보기</span><small>무료, 바로 열립니다</small></a>
           <a id="f1-a2" class="fgo" href="req/"><span>이 집 견적 받기</span><small>24시간 안에 견적서</small></a>
         </div>
-        <p class="fnote">금액은 부가세 10% 별도입니다. 집지니 실제 견적 <span class="fnum" id="f1-nq">12</span>건의 평당 금액 가운데값에 이 집 공급 평수를 곱한 어림값이며, 현장 실측 뒤 확정합니다. 턴키 금액은 업체 몫 약 30%를 더한 추정입니다.</p>
+        <p class="fnote">금액은 부가세 10% 별도입니다. 집지니 실제 견적 <span class="fnum" id="f1-nq">12</span>건의 평당 금액 가운데값에 이 집 공급 평수를 곱한 어림값이며, 현장 실측 뒤 확정합니다. 통째로 맡기는 금액은 업체 몫 약 30%를 더한 추정입니다.</p>
       </div>
     </div>
 
   </div>
 
-  <div class="fproof">
-    <h3>이 숫자가 나오는 근거</h3>
-    <p class="s">어림이 아니라 실제 도면과 실제 견적에서 가져옵니다. <span class="fmore"><a href="#map">지도에서 찾기</a><a href="ir/#data">데이터</a><a href="ir/#tech">기술 구성</a><a href="ir/">투자자용 안내</a></span></p>
-    <div class="three fnum">
-      <div><em id="f1-p1"><span data-live="open">5,670</span>곳</em><b>도면이 열린 단지</b><span>수시로 추가하며 주택형마다 등급(정식 / 검수 전)을 표시합니다.</span></div>
-      <div><em id="f1-p2">15건</em><b>공개한 실제 견적</b><span>줄마다 자재와 단가를 그대로 보여 드립니다.</span></div>
-      <div><em>24시간</em><b>견적서 받는 시간</b><span>맡기시면 우리 집 도면 기준으로 다시 셉니다.</span></div>
-    </div>
-  </div>
+  <ol class="hm-steps" aria-label="견적까지 네 걸음">
+    <li><b>단지 고르기</b><span>이름만 넣습니다</span></li>
+    <li><b>도면에서 바꿔 보기</b><span>무료, 가입 없음</span></li>
+    <li><b>예상 금액 보기</b><span>공사를 켜고 끄면 바뀝니다</span></li>
+    <li><b>견적 받기</b><span>24시간 안에 견적서</span></li>
+  </ol>
 </div>
 
+<!-- 내세우는 셋: 인테리어 · 우리 집 평면도 · 스케치업 (2026-12-31 전면 개편) -->
+<section class="hm" id="three">
+  <h2>집지니에서 하는 일은 셋입니다</h2>
 
-
-<section class="go4" id="go">
-  <h2>어떻게 고치실 건가요?</h2>
-  <p class="go4s">모두 무료, 가입 없이 바로 씁니다.</p>
-  <div class="gof">
-    <label for="goq">아파트에 사시면 단지부터 고르세요</label>
-    <div class="gofi"><input id="goq" type="search" autocomplete="off" placeholder="단지 이름 · 예: 래미안위브, 검단 에코비스타"><ul id="gol"></ul></div>
-    <p class="gop" id="gop">고르면 아래 견적·도면·적산 도구가 우리 집 평형으로 바로 열립니다. 빌라·주택·오피스텔은 단지 없이 전용면적만 넣으면 됩니다.</p>
-  </div>
-  <div class="gon" id="gon" aria-live="polite" hidden></div>
-  <div class="go6">
-    <a href="#map" data-go="find" data-ev="home_go_map"><svg viewBox="0 0 150 70" aria-hidden="true"><rect x="2" y="12" width="130" height="14" fill="#C9CDC4"/><rect x="2" y="40" width="85" height="14" fill="#1F5E2E"/><text x="2" y="9" font-size="9.5" fill="#6B7067">업체 턴키 6,500만</text><text x="2" y="37" font-size="9.5" fill="#1F5E2E" font-weight="600">집지니 4,230만</text></svg><b>우리 집 공사비 보기</b><span>단지 이름만 넣으면 10초. 32평 올수리 기준 2,270만 원 차이.</span></a>
-    <a href="banself-interior.html" data-ev="home_go_banself"><svg viewBox="0 0 150 70" aria-hidden="true"><rect x="2" y="12" width="130" height="14" fill="#C9CDC4"/><rect x="2" y="40" width="0.5" height="14" fill="#1F5E2E"/><text x="2" y="9" font-size="9.5" fill="#6B7067">업체 몫 약 30%</text><text x="8" y="51" font-size="9.5" fill="#1F5E2E" font-weight="600">집지니 코디 마진 0</text></svg><b>셀인·반셀인 코디 받기</b><span>자재상·기술자와 직접 거래하고 코디만 붙입니다.</span></a>
-    <a href="compare/" data-ev="home_go_compare"><svg viewBox="0 0 150 70" aria-hidden="true"><path d="M40 4h52l16 16v46H40z" stroke="#1C1F1B" stroke-width="1.5" fill="none"/><path d="M92 4v16h16" stroke="#1C1F1B" stroke-width="1.5" fill="none"/><path d="M50 30h48M50 52h34" stroke="#C9CDC4" stroke-width="1.5"/><rect x="48" y="36" width="52" height="10" fill="#F4E3E1"/><path d="M50 41h48" stroke="#B3261E" stroke-width="1.5"/><text x="114" y="44" font-size="9.5" fill="#B3261E">과다</text></svg><b>받은 견적서 검토</b><span>올리면 비싼 줄과 빠진 공사를 바로 짚습니다.</span></a>
-    <a href="cad.html" data-ev="home_go_cad"><svg viewBox="0 0 150 70" aria-hidden="true"><rect x="30" y="8" width="90" height="56" stroke="#1C1F1B" stroke-width="1.5" fill="none"/><path d="M30 34h42M72 8v26M96 34h24M96 34v30" stroke="#1C1F1B" stroke-width="1.5" fill="none"/><circle cx="50" cy="22" r="6" fill="#1F5E2E"/><circle cx="108" cy="50" r="6" fill="#1F5E2E"/></svg><b>도면에 바꿀 곳 찍어 보기</b><span>방마다 바닥·벽 면적과 물량표가 바로 나옵니다.</span></a>
-    <a href="kitchen/" data-ev="home_go_kitchen"><svg viewBox="0 0 150 70" aria-hidden="true"><path d="M20 20h110v14H20z" stroke="#1C1F1B" stroke-width="1.5" fill="none"/><path d="M20 34v28h110V34M56 34v28M92 34v28" stroke="#1C1F1B" stroke-width="1.5" fill="none"/><text x="20" y="14" font-size="9.5" fill="#6B7067">상판 2,700mm</text></svg><b>싱크대 설계</b><span>벽 길이만 넣으면 1분에 배치와 금액.</span></a>
-    <a href="request.html" data-ev="home_go_request" class="pri"><svg viewBox="0 0 150 70" aria-hidden="true"><circle cx="75" cy="36" r="26" stroke="#1F5E2E" stroke-width="1.5" fill="none"/><path d="M75 18v18l12 8" stroke="#1F5E2E" stroke-width="2" fill="none" stroke-linecap="round"/><text x="112" y="40" font-size="11" fill="#1F5E2E" font-weight="600">24시간</text></svg><b>무료 견적 신청</b><span>도면·물량·공종별 금액을 24시간 안에 보내드립니다.</span></a>
-  </div>
-  <details class="gomore">
-  <summary>인테리어 도구 전체 <small>10가지</small></summary>
-  <div class="go4g">
-    <div>
-      <h3>집을 고칩니다</h3>
-      <ul class="cal">
-        <li><a href="#map" data-go="find" data-ev="home_go_map"><b>우리 집 공사비 보기</b><span>10초</span></a></li>
-        <li><a href="request.html" data-ev="home_go_request"><b>무료 견적 신청</b><span>24시간 안에</span></a></li>
-        <li><a href="banself-interior.html" data-ev="home_go_banself"><b>셀인·반셀인 코디 받기</b><span>마진 0</span></a></li>
-        <li><a href="jikyoung-interior.html" data-ev="home_go_jik"><b>직영 인테리어 하는 법</b><span>순서 안내</span></a></li>
-        <li><a href="compare/" data-ev="home_go_compare"><b>받은 견적서 검토</b><span>바로</span></a></li>
-        <li><a href="showroom.html" data-ev="home_go_room"><b>샘플실 상담 예약</b><span>가양동</span></a></li>
-      </ul>
+  <article class="hm-row" id="interior">
+    <p class="hm-k">인테리어</p>
+    <div class="hm-t">
+      <h3>같은 자재, 같은 기술자.<br>업체 몫만 뺍니다</h3>
+      <p>자재상과 기술자에게 직접 결제하시고, 집지니는 순서와 사람과 날짜를 맞춥니다.</p>
+      <p>코디비는 견적서에 따로 한 줄로 적습니다.</p>
+      <dl class="hm-cmp"><div><dt>통째로 맡기면</dt><dd>6,500만 원</dd></div><div class="me"><dt>집지니로 하면</dt><dd>4,230만 원</dd></div></dl>
+      <p class="hm-n">32평 전체 수리 어림입니다. 부가세 별도.</p>
+      <p class="hm-a"><a class="hm-go" href="req/" data-ev="home_three_req">무료 견적 받기</a><a href="workflow.html" data-ev="home_three_flow">진행 방식 보기</a></p>
     </div>
-    <div>
-      <h3>현장에서 일합니다</h3>
-      <ul class="cal">
-        <li><a href="calc/" data-apt data-ev="home_go_calc"><b>공정별 간편 적산기</b><span>도배·타일·바닥</span></a></li>
-        <li><a href="pro/" data-ev="home_go_pro"><b>작업일보·사진대지·공정표</b><span>무료 5종</span></a></li>
-        <li><a href="cad.html" data-ev="home_go_takeoff"><b>도면에서 물량표 뽑기</b><span>17공종</span></a></li>
-        <li><a href="cad.html" data-ev="home_go_dwg"><b>오토캐드 파일 받기</b><span>.dwg</span></a></li>
-        <li><a href="cad-guide.html" data-ev="home_go_guide"><b>도면 화면 사용법</b><span>사진 안내</span></a></li>
-      </ul>
+    <figure><img src="assets/home/shot-sheet.jpg" alt="방마다 공사 위치와 수량이 적힌 집지니 작업지시서 도면" loading="lazy" width="1100" height="1033"><figcaption>기술자에게 가는 작업지시서. 도면에 공사 위치와 수량이 적혀 있습니다.</figcaption></figure>
+  </article>
+
+  <article class="hm-row" id="plan">
+    <p class="hm-k">우리 집 평면도</p>
+    <div class="hm-t">
+      <h3>단지 이름만 넣으면<br>우리 집 도면이 열립니다</h3>
+      <p>서울·경기·인천 <span data-live="open">5,670</span>단지, <span data-live="types">15,362</span>평형이 열려 있습니다.</p>
+      <p>바꿀 곳을 고르면 방마다 바닥과 벽 넓이, 자재 물량이 바로 나옵니다. 무료이고 가입이 없습니다.</p>
+      <p class="hm-a"><a class="hm-go" href="cad.html" data-ev="home_three_cad">우리 집 평면도 찾기</a><a href="apt/" data-ev="home_three_apt">아파트별 공사비 보기</a></p>
     </div>
-  </div>
-  </details>
-</section>
+    <figure><img src="assets/home/cap/est-take.jpg" alt="평면도 옆에 공사별 물량이 나온 집지니 도면 화면" loading="lazy" width="2040" height="1230"><figcaption>도면 옆에 공사별 물량이 함께 나옵니다.</figcaption></figure>
+  </article>
 
-
-
-
-<!-- 지도 -->
-<section class="mapsec" id="map">
-  <div class="mh">
-    <header class="pn"><h3>집지니 DB</h3><p>수도권 아파트 <span data-live="all">10,245</span>단지에서 우리 집을 찾습니다</p></header>
-    <form class="find" id="find" autocomplete="off">
-      <input id="q" type="search" placeholder="아파트 이름" aria-label="아파트 이름">
-      <button type="submit">찾기</button>
-      <ul id="hits" hidden></ul>
-    </form>
-  </div>
-  <div class="mapw">
-    <div id="hmap" class="hmap"></div>
-    <aside class="card" id="card" hidden>
-      <button class="x" id="cardX" aria-label="닫기">×</button>
-      <p class="cg" id="cardG"></p>
-      <h3 id="cardN"></h3>
-      <div class="pv" id="cardPv"></div>
-      <p class="cm" id="cardM"></p>
-      <a class="btn" id="cardGo" href="cad.html">이 도면으로 꾸미기</a>
-    </aside>
-  </div>
-  <dl class="stats">
-    <div><dt>수도권 아파트 단지</dt><dd data-live="all">10,245</dd></div>
-    <div class="hot"><dt>도면이 열린 단지</dt><dd id="nOpen" data-live="open">5,670</dd></div>
-    <div><dt>도면이 열린 주택형</dt><dd data-live="types">15,362</dd></div>
-  </dl>
-  <div class="lv"><p><b>도면 공개 <span data-live="pctAll">55.3</span>%</b><span class="lvm">수도권 <span data-live="all">10,245</span>단지 가운데 <span data-live="open">5,670</span>단지 · 마지막 공개 <span data-live="grew">12월 30일</span> · <span data-live="date">12월 31일</span> 기준</span></p><div class="lvt" role="progressbar" aria-label="도면 공개 비율" aria-valuemin="0" aria-valuemax="100"><i data-live-bar="pctAll" style="width:55.3%"></i></div></div>
-<div class="f3"><figure><div class="fi"><img src="assets/home/cap/db-map.jpg" alt="구역별 도면 공개 현황" loading="lazy" style="object-position:left top"></div><figcaption><b>구역별 도면 공개 현황</b><span>시군구마다 도면이 열린 단지 수가 색으로 보입니다. 짙을수록 많이 열렸습니다.</span></figcaption></figure><figure><div class="fi"><img src="assets/home/cap/db-list.jpg" alt="단지 찾기" loading="lazy" style="object-position:right top"></div><figcaption><b>단지 찾기</b><span>이름이나 동네로 찾으면 세대 수, 사용승인 연도, 평형 수가 함께 나옵니다.</span></figcaption></figure><figure><div class="fi"><img src="assets/home/cap/cad-open.jpg" alt="평형별 도면 바로 열기" loading="lazy" style="object-position:left top"></div><figcaption><b>평형별 도면 바로 열기</b><span>열린 단지는 평형을 고르면 집지니 CAD로 바로 이어집니다.</span></figcaption></figure></div>
-</section>
-
-<!-- 고객의 가려운 곳 → 집지니가 긁는 곳 -->
-<section class="pain" id="pain">
-  <h2>같은 32평인데 6,500만 원과 4,230만 원.<br>왜 다른지 아무도 설명해 주지 않았습니다</h2>
-  <p class="sub">견적을 받아 본 분들이 가장 답답해한 여덟 가지입니다. 하나마다 말이 아니라 도구를 붙였습니다.</p>
-  <ol class="pl">
-    <li><a href="#how"><q>견적이 바가지인지 모르겠다</q><span class="arw"></span><b>단가 100% 공개 견적서</b></a></li>
-    <li><a href="#suite"><q>업체마다 견적이 달라 비교가 안 된다</q><span class="arw"></span><b>내 집 물량부터 뽑는 자동적산기</b></a></li>
-    <li><a href="#ask"><q>견적 하나 받는 데 며칠 걸린다</q><span class="arw"></span><b>24시간 자동 견적서</b></a></li>
-    <li><a href="#map"><q>실측 일정 잡기가 귀찮다</q><span class="arw"></span><b>단지 도면 바로 열기</b></a></li>
-    <li><a href="#suite"><q>공사 중 추가 비용이 계속 붙는다</q><span class="arw"></span><b>도면에서 센 물량, 계약 전에 확정</b></a></li>
-    <li><a href="#suite"><q>기술자가 말한 것과 다르게 했다</q><span class="arw"></span><b>공정별 작업지시서</b></a></li>
-    <li><a href="#suite"><q>공사 잘 되나 매번 전화한다</q><span class="arw"></span><b>휴대폰 공정표·사진·알림</b></a></li>
-    <li><a href="#safe"><q>선금 주고 업체가 사라지면?</q><span class="arw"></span><b>공정 확인 뒤 지급 (PM)</b></a></li>
-  </ol>
-</section>
-
-<!-- 고객 전용 페이지: 고객이 직접 보는 화면 -->
-<section class="cp" id="cp">
-  <header class="pn"><h3>고객 전용 페이지</h3><p>계약하면 문자로 링크 하나를 드립니다. 공사의 모든 것이 그 안에 있습니다.</p></header>
-  <div class="cpg">
-    <figure class="cphone"><div class="scr"><img src="assets/home/crm/full.jpg" alt="고객 전용 페이지 전체 화면" loading="lazy"></div><figcaption>휴대폰에서 보는 고객 전용 페이지 전체. 앱 설치도 가입도 없습니다.</figcaption></figure>
-    <div class="cpt">
-      <ul class="pf">
-        <li><b>링크 하나</b>로 열립니다. 앱 설치, 회원 가입, 비밀번호가 없습니다</li>
-        <li><b>코디가 콘솔에서 입력하는 순간</b> 고객 화면이 바뀝니다. 따로 연락할 필요가 없습니다</li>
-        <li><b>자재 고르기</b>도 여기서 합니다. 공종별 기본·중급·고급을 고르면 그대로 견적에 반영됩니다</li>
-        <li>공정이 바뀌면 <b>알림톡</b>으로 먼저 알려 드리고, 자세한 내용은 이 화면에서 봅니다</li>
-      </ul>
-      <dl class="pk"><div><dt>화면 구역</dt><dd>12</dd></div><div><dt>앱 설치</dt><dd>0</dd></div><div><dt>확인</dt><dd>매일</dd></div></dl>
+<!--DATAHOME-->
+  <article class="hm-row" id="sketchup">
+    <p class="hm-k">스케치업</p>
+    <div class="hm-t">
+      <h3>벽과 문, 창이 세워진<br>우리 집 입체 파일</h3>
+      <p>스케치업에서 바로 열어 가구를 놓고 마감을 입혀 볼 수 있는 밑그림입니다.</p>
+      <p>단지 이름과 주택형을 알려 주시면 가능한지 먼저 확인해 드립니다.</p>
+      <dl class="hm-cmp"><div class="me"><dt>파일 1개</dt><dd>3만 원</dd></div><div><dt>월 10개까지</dt><dd>99,000원</dd></div></dl>
+      <p class="hm-n">부가세 별도. 업체용 평면 자료는 <a href="data.html">집지니 데이터</a>에서 봅니다.</p>
+      <p class="hm-a"><a class="hm-go" href="sketchup.html" data-ev="home_three_skp">스케치업 파일 보기</a><a href="req/" data-ev="home_three_skp_req">이 집 인테리어 견적 받기</a></p>
     </div>
-  </div>
-  <ol class="cpl">
-    <li><figure><img src="assets/home/crm/s00.jpg" alt="지금 어디까지 왔나요" loading="lazy"></figure><b><i>1</i>지금 어디까지 왔나요</b><span>의뢰부터 입주까지 일곱 단계 중 지금 어디인지, 다음에 무엇을 하면 되는지 맨 위에 보입니다. 계약서 서명과 샘플실 예약도 여기서 바로 합니다.</span></li>
-    <li><figure><img src="assets/home/crm/plan.jpg" alt="우리 집 도면" loading="lazy"></figure><b><i>2</i>우리 집 도면</b><span>집지니가 다시 그린 우리 집 도면입니다. 방마다 넓이, 창과 문 크기, 도배·걸레받이·몰딩 물량까지 함께 나옵니다.</span></li>
-    <li><figure><img src="assets/home/crm/s02.jpg" alt="전체 진행률" loading="lazy"></figure><b><i>3</i>전체 진행률</b><span>공정 몇 개 가운데 몇 개가 끝났는지, 착공일과 완공 예정일을 숫자로 봅니다.</span></li>
-    <li><figure><img src="assets/home/crm/s03.jpg" alt="다음 일정" loading="lazy"></figure><b><i>4</i>다음 일정</b><span>지금 진행 중인 공정과 다음에 들어올 공정의 날짜입니다. 언제 집을 비워야 하는지 미리 압니다.</span></li>
-    <li><figure><img src="assets/home/crm/s04.jpg" alt="시공 단계, 담당 기술자, 준비사항" loading="lazy"></figure><b><i>5</i>시공 단계, 담당 기술자, 준비사항</b><span>공정마다 어느 기술자가 오는지, 고객님이 미리 준비할 것(욕실 짐 빼기, 액자 떼기 등)을 알려 드립니다.</span></li>
-    <li><figure><img src="assets/home/crm/s05.jpg" alt="내 서류함" loading="lazy"></figure><b><i>6</i>내 서류함</b><span>의뢰서, 견적서, 계약서, 공정표, 금액을 뺀 공정별 도면을 언제든 다시 엽니다.</span></li>
-    <li><figure><img src="assets/home/crm/s06.jpg" alt="현장 일보" loading="lazy"></figure><b><i>7</i>현장 일보</b><span>매일 오늘 한 일, 내일 할 일, 특이사항이 올라옵니다. 현장에 안 가도 하루가 보입니다.</span></li>
-    <li><figure><img src="assets/home/crm/s07.jpg" alt="입금 현황" loading="lazy"></figure><b><i>8</i>입금 현황</b><span>코디비 약정, 입금, 남은 금액과 기한입니다. 자재비와 시공비는 업체에 직접 내시는 돈이라 따로입니다.</span></li>
-    <li><figure><img src="assets/home/crm/s08.jpg" alt="하자 접수" loading="lazy"></figure><b><i>9</i>하자 접수</b><span>문제가 생기면 여기서 접수합니다. 시공한 기술자를 연결하고, 코디가 재시공까지 조율합니다.</span></li>
-  </ol>
-  <p class="note">실제 고객 전용 페이지에 예시 자료를 넣어 띄운 화면입니다. 이름, 주소, 기술자 이름, 연락처는 가렸습니다.</p>
+    <figure><img src="assets/data/sketchup-iso.webp" alt="아파트 110형 스케치업 입체 도면. 벽, 문, 창, 주방 가구와 욕실이 세워진 모습" loading="lazy" width="962" height="710"><figcaption>110형 스케치업 파일을 비스듬히 본 모습.</figcaption></figure>
+  </article>
+<!--/DATAHOME-->
 </section>
 
-<!-- 시장 포지션: 두 개의 지도 + 차별점 -->
-<section class="pos" id="pos">
-  <h2>편하면 6,500만 원, 아끼면 200시간.<br>집지니는 그 사이에 있습니다</h2>
-  <p class="sub">32평 전체 수리 기준 어림입니다. 통째로 맡기면 편하지만 업체 몫이 붙고, 혼자 하면 2,470만 원을 아끼는 대신 여덟 주를 현장에 매입니다. 집지니는 4,230만 원에 코디가 순서와 사람과 날짜를 맞춥니다.</p>
-  <svg width="0" height="0" style="position:absolute"><defs><pattern id="pgx" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#EEF0EB"/></pattern><marker id="gx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1F5E2E"/></marker></defs></svg>
-  <div class="maps">
-    <figure><figcaption><b>돈과 수고</b><span>대개 돈을 아끼면 고생하고, 편하면 비쌉니다.</span></figcaption><svg viewBox="0 40 720 545" class="mchart" role="img">
-<g>
-<rect x="60" y="50" width="640" height="480" fill="url(#pgx)"/>
-<rect x="60" y="290" width="320" height="240" fill="#EAF2E6"/>
-<line x1="60" y1="530" x2="700" y2="530" stroke="#1C1F1B" stroke-width="1.5"/><line x1="60" y1="50" x2="60" y2="530" stroke="#1C1F1B" stroke-width="1.5"/>
-<text x="380" y="566" text-anchor="middle" class="ax">내가 들이는 시간과 수고 (적음 → 많음)</text>
-<text x="24" y="290" text-anchor="middle" class="ax" transform="rotate(-90 24 290)">공사비 (낮음 → 높음)</text>
-<text x="686" y="72" text-anchor="end" class="qd">편하지만 비싸다</text><text x="686" y="516" text-anchor="end" class="qd">싸지만 힘들다</text><text x="74" y="516" class="qg">싸고 편하다</text>
-
-<g><circle cx="110" cy="80" r="9" fill="#fff" stroke="#1C1F1B" stroke-width="2"/><text x="126" y="84" class="n">대형 브랜드 리모델링</text><text x="126" y="101" class="d">약 115 · 상담부터 시공까지 한 회사</text></g>
-<g><circle cx="130" cy="140" r="9" fill="#fff" stroke="#1C1F1B" stroke-width="2"/><text x="146" y="144" class="n">동네 인테리어 업체 (턴키)</text><text x="146" y="161" class="d">100 · 전화 한 통</text></g>
-<g><circle cx="200" cy="190" r="9" fill="#fff" stroke="#1C1F1B" stroke-width="2"/><text x="216" y="194" class="n">견적 비교 앱으로 고른 업체</text><text x="216" y="211" class="d">약 95 · 비교는 쉽지만 결국 턴키</text></g>
-<g><circle cx="460" cy="290" r="9" fill="#fff" stroke="#1C1F1B" stroke-width="2"/><text x="476" y="294" class="n">공정별 따로 맡기기</text><text x="476" y="311" class="d">약 77 · 순서·일정을 내가</text></g>
-<g><circle cx="650" cy="470" r="9" fill="#fff" stroke="#1C1F1B" stroke-width="2"/><text x="634" y="452" text-anchor="end" class="n">직영 (셀프)</text><text x="634" y="436" text-anchor="end" class="d">약 55 · 8주 현장, 200시간 넘게</text></g>
-<g><circle cx="250" cy="380" r="14" fill="#1F5E2E"/><text x="272" y="378" class="me">집지니 반셀프 코디</text><text x="272" y="398" class="md">약 62~70 · 직영 값에 가깝게, 코디가 옆에서</text></g>
-<g><circle cx="165" cy="350" r="9" fill="#fff" stroke="#1F5E2E" stroke-width="2" stroke-dasharray="3 3"/><text x="150" y="335" text-anchor="end" class="md">+ 현장관리(PM)</text></g>
-<path d="M640 472 C 520 500, 340 460, 266 392" fill="none" stroke="#1F5E2E" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#gx)"/>
-<path d="M136 150 C 150 230, 190 310, 238 368" fill="none" stroke="#1F5E2E" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#gx)"/>
-<text x="470" y="505" class="md">수고는 덜고</text><text x="96" y="250" class="md">값은 낮추고</text>
-</g>
-
-</svg></figure>
-    <figure><figcaption><b>얼마나 보이고, 무엇으로 계산하나</b><span>대부분 총액만 보여 주고, 물량은 평수 × 계수로 어림합니다.</span></figcaption><svg viewBox="0 40 720 545" class="mchart" role="img">
-<g>
-<rect x="60" y="50" width="640" height="480" fill="url(#pgx)"/>
-<rect x="380" y="50" width="320" height="240" fill="#EAF2E6"/>
-<line x1="60" y1="530" x2="700" y2="530" stroke="#1C1F1B" stroke-width="1.5"/><line x1="60" y1="50" x2="60" y2="530" stroke="#1C1F1B" stroke-width="1.5"/>
-<text x="380" y="566" text-anchor="middle" class="ax">가격 투명성 (총액만 → 줄마다 수량·단가 공개)</text>
-<text x="24" y="290" text-anchor="middle" class="ax" transform="rotate(-90 24 290)">계산 방식 (말·평수 어림 → 도면에서 셈)</text>
-<text x="686" y="72" text-anchor="end" class="qg">다 보이고, 도면으로 센다</text><text x="74" y="516" class="qd">안 보이고, 어림한다</text>
-<g><circle cx="230" cy="250" r="9" fill="#fff" stroke="#1C1F1B" stroke-width="2"/><text x="246" y="254" class="n">대형 브랜드 리모델링</text><text x="246" y="271" class="d">입체 그림은 있지만 단가는 묶음</text></g>
-<g><circle cx="120" cy="470" r="9" fill="#fff" stroke="#1C1F1B" stroke-width="2"/><text x="136" y="474" class="n">동네 인테리어 업체</text><text x="136" y="491" class="d">총액, 평수 × 계수</text></g>
-<g><circle cx="300" cy="420" r="9" fill="#fff" stroke="#1C1F1B" stroke-width="2"/><text x="316" y="424" class="n">견적 비교 앱</text><text x="316" y="441" class="d">여러 총액을 나란히</text></g>
-<g><circle cx="400" cy="470" r="9" fill="#fff" stroke="#1C1F1B" stroke-width="2"/><text x="416" y="474" class="n">공정별 따로 맡기기</text><text x="416" y="491" class="d">공정 단가는 보이지만 물량은 어림</text></g>
-<g><circle cx="510" cy="380" r="9" fill="#fff" stroke="#1C1F1B" stroke-width="2"/><text x="526" y="384" class="n">직영 (셀프)</text><text x="526" y="401" class="d">내가 다 알지만 직접 셈</text></g>
-<g><circle cx="640" cy="100" r="14" fill="#1F5E2E"/><text x="624" y="132" text-anchor="end" class="me">집지니</text><text x="624" y="152" text-anchor="end" class="md">단가 100% 공개 · 우리 집 도면에서 물량</text></g>
-</g>
-
-</svg></figure>
-  </div>
-  <div class="d5">
-    <div><em>0원</em><b>중간 마진</b><span>자재상·기술자와 직접 거래, 코디비는 견적서에 따로 한 줄</span><i>턴키는 마진이 총액 안에</i></div>
-    <div><em>100%</em><b>단가 공개</b><span>자재 모델, 수량, 단가를 한 줄 한 줄에. 실견적도 공개</span><i>업체는 총액만</i></div>
-    <div><em>+12㎡</em><b>도면에서 센 물량</b><span>84㎡ 실제 사례: 욕실 타일 12㎡, 매입등 15개를 계약 전에</span><i>어림 견적은 모자란 만큼 추가 비용</i></div>
-    <div><em>24시간</em><b>견적서</b><span>의뢰서 실측 그대로 자동 작성, 코디 검토 뒤 카톡으로</span><i>보통은 방문 실측 뒤 며칠</i></div>
-    <div><em>1/10</em><b>직영보다 내 시간</b><span>작업지시서로 지시, 공정과 사진은 휴대폰으로</span><i>셀프는 8주 현장, 하자도 혼자</i></div>
-  </div>
+<section class="hm hm-ph" id="photos">
+  <h2>이렇게 고쳤습니다</h2>
+  <p class="hm-sub">현장 37곳, 사진 304장을 그대로 올려 두었습니다. 마음에 드는 집을 고르면 그 느낌으로 견적을 받을 수 있습니다.</p>
+  <div class="hm-pg"><a href="portfolio/#7a3bca5f" data-ev="home_photo"><img src="portfolio/img/7a3bca5f-a01-t.webp" alt="길* 래미안 시공 사진" loading="lazy" width="640" height="640"><span>길* 래미안 · 2026년</span></a><a href="portfolio/#15c89f19" data-ev="home_photo"><img src="portfolio/img/15c89f19-a01-t.webp" alt="김* 한강 메트로자이 시공 사진" loading="lazy" width="640" height="640"><span>김* 한강 메트로자이 · 2026년</span></a><a href="portfolio/#01c19f0c" data-ev="home_photo"><img src="portfolio/img/01c19f0c-a01-t.webp" alt="미* 강변 센트럴자이 시공 사진" loading="lazy" width="640" height="640"><span>미* 강변 센트럴자이 · 2026년</span></a><a href="portfolio/#0b75c44c" data-ev="home_photo"><img src="portfolio/img/0b75c44c-a01-t.webp" alt="삼* 아이파크 시공 사진" loading="lazy" width="640" height="640"><span>삼* 아이파크 · 2026년</span></a></div>
+  <p class="hm-a"><a class="hm-go" href="portfolio/" data-ev="home_photo_all">시공 사진 모두 보기</a></p>
 </section>
 
-<!-- 30%는 어디서 -->
 <section class="how" id="how">
   <h2>그 30%는 어디서 나오나요</h2>
   <div class="donutw" id="donut">
-    <svg viewBox="0 0 220 220" class="donut" aria-label="일반 견적 구성">
-      <circle r="80" cx="110" cy="110" pathLength="100" class="d1" style="--o:0;--l:28"/>
-      <circle r="80" cx="110" cy="110" pathLength="100" class="d2" style="--o:-28;--l:25"/>
-      <circle r="80" cx="110" cy="110" pathLength="100" class="d3" style="--o:-53;--l:1"/>
-      <circle r="80" cx="110" cy="110" pathLength="100" class="d4" style="--o:-54;--l:46"/>
-    </svg>
+    <div class="hm-bar" role="img" aria-label="일반 견적 100원 가운데 자재비 28, 인부비 25, 경비 1, 업체 마진과 영업·관리 46"><i style="flex:28" class="c1"></i><i style="flex:25" class="c2"></i><i style="flex:1" class="c3"></i><i style="flex:46" class="c4"></i></div>
     <div class="dtx">
       <p class="dk">일반 인테리어 견적 100원 가운데</p>
       <ul class="dl">
@@ -318,193 +177,14 @@
     </div>
   </div>
   <div class="flowm">
-    <div class="fm"><p class="fmh">도급에서 돈이 가는 길</p>
-      <div class="fr"><span class="nd">건축주</span><i class="ln"></i><span class="nd dark">업체<small>마진 30~46</small></span><i class="ln"></i><span class="nd">자재상, 기술자</span></div></div>
+    <div class="fm"><p class="fmh">업체에 통째로 맡길 때 돈이 가는 길</p>
+      <div class="fr"><span class="nd">집주인</span><i class="ln"></i><span class="nd dark">업체<small>마진 30~46</small></span><i class="ln"></i><span class="nd">자재상, 기술자</span></div></div>
     <div class="fm me"><p class="fmh">집지니에서 돈이 가는 길</p>
-      <div class="fr"><span class="nd">건축주</span><i class="ln g"></i><span class="nd green">자재상, 기술자<small>직접 결제</small></span></div>
+      <div class="fr"><span class="nd">집주인</span><i class="ln g"></i><span class="nd green">자재상, 기술자<small>직접 결제</small></span></div>
       <p class="fmc">집지니 코디비는 견적서에 따로 한 줄로 적습니다.</p></div>
   </div>
 </section>
 
-<!-- 공사 순서대로 쓰이는 시스템 -->
-<section class="sys" id="sys">
-  <h2>견적이 늦고 말이 바뀌는 까닭은<br>사람 손으로 하기 때문입니다</h2>
-  <p class="sub">집지니는 처음 알아볼 때부터 입주 뒤 A/S까지 스물두 걸음을 다섯 제품(DB·CAD·자동적산기·ERP·CRM)이 이어받습니다. 걸음마다 어느 제품이 일하는지 그대로 적었습니다.</p>
-  <div class="phs">
-    <div class="ph2"><p class="pt3"><b>공사 전</b><span>알아보기부터 계약까지</span></p><div class="phb"><ol>
-      <li><button type="button" data-s="assets/home/cap/db-map.jpg" data-k="d" data-c="지도에서 우리 단지를 고르면 평형별 평면도가 나옵니다."><i>1</i><b>단지 찾기</b><em>DB</em></button></li>
-      <li><button type="button" data-s="assets/home/cap/cad-open.jpg" data-k="d" data-c="고른 평면도를 집지니가 다시 그린 캐드 도면으로 엽니다."><i>2</i><b>우리 집 도면 보기</b><em>CAD</em></button></li>
-      <li><button type="button" data-s="assets/home/cap/cad-pick.jpg" data-k="d" data-c="바꿀 방과 공정을 도면 위에서 고릅니다."><i>3</i><b>바꿀 곳 고르기</b><em>CAD</em></button></li>
-      <li><button type="button" data-s="assets/home/cap/est-take.jpg" data-k="d" data-c="고른 곳의 물량과 예상 공사비가 바로 셈해집니다."><i>4</i><b>물량·예상 공사비</b><em>자동적산기</em></button></li>
-      <li><button type="button" data-s="assets/home/sys/req.jpg" data-k="m" data-c="정밀 의뢰서 하나로 실측과 공종별 시공 의향까지 받습니다."><i>5</i><b>정밀 의뢰서</b><em>의뢰서</em></button></li>
-      <li><button type="button" data-s="assets/home/cap/est-sheet.jpg" data-k="d" data-c="공종·수량·단가가 모두 적힌 견적서를 24시간 안에 보냅니다."><i>6</i><b>견적서 24시간</b><em>ERP</em></button></li>
-      <li><button type="button" data-s="assets/home/cap/est-meas.jpg" data-k="d" data-c="현장에서 잰 값을 넣으면 견적이 다시 셈해집니다."><i>7</i><b>상담·실측·수정 견적</b><em>ERP · 샘플실</em></button></li>
-      <li><button type="button" data-s="assets/home/crm/s05.jpg" data-k="m" data-c="계약서는 전자 서명하고, 고객 서류함에 그대로 남습니다."><i>8</i><b>계약·전자 서명</b><em>ERP</em></button></li>
-    </ol><figure class="dev"><div class="dv"><div class="dscr"><img alt="" loading="lazy"><p class="dx"></p></div></div><figcaption></figcaption></figure></div></div>
-    <div class="ph2"><p class="pt3"><b>공사 준비</b><span>자재와 일정</span></p><div class="phb"><ol>
-      <li><button type="button" data-s="assets/home/sys/show.jpg" data-k="m" data-c="샘플실에서 견본을 보고 공종별 자재를 고릅니다."><i>9</i><b>자재 고르기 (7일 전 마감)</b><em>CRM</em></button></li>
-      <li><button type="button" data-s="assets/home/sys/sched.jpg" data-k="m" data-c="날짜별 공정표를 링크 하나로 받습니다."><i>10</i><b>공정표 공유</b><em>CRM</em></button></li>
-      <li><button type="button" data-s="assets/home/sys/order.jpg" data-k="m" data-c="자재상에 가는 발주서입니다. 납품일·현장·요청 사항이 함께 갑니다."><i>11</i><b>자재 주문·기술자 배정</b><em>ERP</em></button></li>
-      <li><button type="button" data-s="assets/home/cap/cad-export.jpg" data-k="d" data-c="공정별 작업지시서 도면을 뽑아 기술자에게 보냅니다."><i>12</i><b>공정별 작업지시서</b><em>CAD</em></button></li>
-    </ol><figure class="dev"><div class="dv"><div class="dscr"><img alt="" loading="lazy"><p class="dx"></p></div></div><figcaption></figcaption></figure></div></div>
-    <div class="ph2"><p class="pt3"><b>공사 중</b><span>철거부터 청소까지</span></p><div class="phb"><ol>
-      <li><button type="button" data-s="assets/home/crm/s04.jpg" data-k="m" data-c="공정마다 담당 기술자와 고객님이 미리 준비할 것이 올라옵니다."><i>13</i><b>철거 → 설비 → 전기 → 목공</b><em>작업지시서</em></button></li>
-      <li><button type="button" data-s="assets/home/crm/plan.jpg" data-k="m" data-c="방마다 도배·바닥·걸레받이 물량이 적힌 도면으로 작업합니다."><i>14</i><b>타일 → 필름 → 도배 → 바닥</b><em>작업지시서</em></button></li>
-      <li><button type="button" data-s="assets/home/crm/s03.jpg" data-k="m" data-c="지금 공정과 다음 공정 날짜를 미리 봅니다."><i>15</i><b>가구·도기 → 조명 → 청소</b><em>작업지시서</em></button></li>
-      <li><button type="button" data-s="assets/home/crm/s06.jpg" data-k="m" data-c="매일 오늘 한 일, 내일 할 일, 특이사항이 올라옵니다."><i>16</i><b>매일 공정 일보·사진</b><em>CRM</em></button></li>
-      <li><button type="button" data-s="assets/home/crm/s02.jpg" data-k="m" data-c="공정이 바뀌면 알림톡을 보내고, 진행률이 바로 바뀝니다."><i>17</i><b>공정 변경·입금 알림</b><em>알림톡</em></button></li>
-      <li><button type="button" data-s="" data-k="x" data-c="기술자 노무비는 공정 완료를 확인한 뒤 콘솔에서 청구·지급합니다. 내부 화면이라 싣지 않습니다."><i>18</i><b>노무비 청구·지급</b><em>ERP</em></button></li>
-    </ol><figure class="dev"><div class="dv"><div class="dscr"><img alt="" loading="lazy"><p class="dx"></p></div></div><figcaption></figcaption></figure></div></div>
-    <div class="ph2"><p class="pt3"><b>공사 뒤</b><span>입주와 그 다음</span></p><div class="phb"><ol>
-      <li><button type="button" data-s="assets/home/crm/s07.jpg" data-k="m" data-c="약정·입금·남은 금액과 기한을 봅니다."><i>19</i><b>잔금·정산</b><em>ERP</em></button></li>
-      <li><button type="button" data-s="assets/home/crm/s08.jpg" data-k="m" data-c="하자는 여기서 접수하고, 시공한 기술자를 바로 연결합니다."><i>20</i><b>하자 접수 → 기술자 연결</b><em>CRM</em></button></li>
-      <li><button type="button" data-s="assets/home/crm/s09.jpg" data-k="m" data-c="입주 뒤 12개월 동안 담당 코디에게 바로 연락합니다."><i>21</i><b>12개월 A/S</b><em>ERP</em></button></li>
-      <li><button type="button" data-s="assets/home/sys/price.jpg" data-k="m" data-c="끝난 공사의 실제 견적을 줄마다 공개해 다음 고객이 봅니다."><i>22</i><b>실견적 공개 → 다음 고객</b><em>DB</em></button></li>
-    </ol><figure class="dev"><div class="dv"><div class="dscr"><img alt="" loading="lazy"><p class="dx"></p></div></div><figcaption></figcaption></figure></div></div>
-  </div>
-  <p class="note">단계를 누르면 그 단계에서 실제로 쓰는 화면이 나옵니다. 예시 자료를 넣어 띄운 실제 화면이며, 이름·주소·연락처는 가렸습니다.</p>
-</section>
-
-<!-- 제품 진열: 집지니를 움직이는 제품 — 제품 이름이 가장 크게 -->
-<section class="suite" id="suite">
-  <h2>남의 도구를 빌려 쓰지 않습니다.<br>현장에서 필요해서 직접 만들었습니다</h2>
-  <p class="sub">수도권 <span data-live="all">10,245</span>단지의 도면 자리와 실제 견적 단가가 이 도구들 안에 들어 있습니다. 고객은 그 결과를 견적서와 휴대폰으로 받습니다.</p>
-
-  <article class="pd">
-    <header class="pn"><h3>집지니 CAD</h3><p>부동산 평면도 한 장이 공사 도면이 됩니다</p></header>
-    <div class="pb">
-      <div class="pt">
-        <ul class="pf">
-          <li><b>평면도 그림을 읽어</b> 방, 벽, 창, 문을 다시 그리고 치수와 넓이를 붙입니다</li>
-          <li><b>바꿀 곳을 찍으면</b> 공정별 도면과 작업지시서가 나옵니다</li>
-          <li><b>오토캐드 파일을 열고 고쳐서</b> 다시 오토캐드 파일로 내보냅니다</li>
-        </ul>
-        <dl class="pk"><div><dt>벽 인식 · 학습 표본</dt><dd>98.8%</dd></div><div><dt>쓰는 값</dt><dd>0원</dd></div><div><dt>가입</dt><dd>없음</dd></div></dl>
-        <a class="btn" href="cad.html">집지니 CAD 열기</a>
-      </div>
-      <div class="pv2"><img src="assets/home/cap/cad-redraw.jpg" alt="집지니가 다시 그린 도면" loading="lazy" style="object-position:left top"></div>
-    </div>
-<div class="f3"><figure><div class="fi"><img src="assets/home/cap/cad-open.jpg" alt="단지 도면 바로 열기" loading="lazy" style="object-position:left top"></div><figcaption><b>단지 도면 바로 열기</b><span>수도권 단지 도면이 미리 그려져 있습니다. 평형을 고르면 바로 열리고, 오토캐드 파일로도 바로 받습니다.</span></figcaption></figure><figure><div class="fi"><img src="assets/home/cap/cad-pick.jpg" alt="올수리 한 번에 고르기" loading="lazy" style="object-position:left top"></div><figcaption><b>올수리 한 번에 고르기</b><span>「올수리로 전부 고르기」 한 번이면 철거부터 도배까지 공종별 작업 기호가 도면에 놓입니다.</span></figcaption></figure><figure><div class="fi"><img src="assets/home/cap/cad-export.jpg" alt="오토캐드 호환, 내보내기" loading="lazy" style="object-position:right top"></div><figcaption><b>오토캐드 호환, 내보내기</b><span>오토캐드 파일(.dwg)과 교환 파일(.dxf)을 열고 저장합니다. 피디에프, 그림, 작업지시서로도 내보냅니다.</span></figcaption></figure></div>
-  </article>
-
-  <article class="pd">
-    <header class="pn"><h3>집지니 자동적산기</h3><p>방을 누르면 물량과 금액이 셈해집니다</p></header>
-    <div class="pb rev">
-      <div class="pt">
-        <ul class="pf">
-          <li><b>바닥은 방 넓이</b>, 도배는 방 둘레 × 천장 높이 + 천장 넓이로 셉니다</li>
-          <li><b>단가는 실제 견적서 단가</b>를 그대로 씁니다</li>
-          <li>평수로 낸 견적보다 <b>욕실 타일 12㎡, 매입등 15개</b>를 더 찾아냈습니다 (전용 84㎡ 실제 사례)</li>
-        </ul>
-        <p class="try">옆 도면의 방을 직접 눌러 보세요. 공종을 바꾸면 그 공종의 방이 켜집니다.</p>
-      </div>
-      <div class="est" id="est">
-        <div class="et"><button data-w="maru" class="on">강마루</button><button data-w="jang">장판</button><button data-w="dobae">실크 도배</button><button data-w="tile">욕실 타일</button></div>
-        <div class="ep" id="estPlan"></div>
-        <table class="eo"><tbody id="estRows"></tbody><tfoot><tr><th>합계</th><td></td><td id="estSum">0원</td></tr></tfoot></table>
-        <p class="en">송도파크자이 131A 다시 그린 도면. 실제 견적서 단가(공급가, 부가세 별도). 문과 창 빼기 전 어림.</p>
-      </div>
-    </div>
-<div class="f3"><figure><div class="fi"><img src="assets/home/cap/est-take.jpg" alt="물량과 예상 공사비" loading="lazy" style="object-position:right top"></div><figcaption><b>물량과 예상 공사비</b><span>고른 공사마다 수량, 단가, 금액이 공사 순서대로 나옵니다. 자재를 바꾸면 금액이 바로 바뀝니다.</span></figcaption></figure><figure><div class="fi"><img src="assets/home/cap/est-meas.jpg" alt="공간별 넓이와 길이" loading="lazy" style="object-position:right top"></div><figcaption><b>공간별 넓이와 길이</b><span>방마다 바닥 넓이와 둘레를 재고, 두 점을 끌면 길이가 적힙니다.</span></figcaption></figure><figure><div class="fi"><img src="assets/home/cap/est-sheet.jpg" alt="공정별 작업지시서" loading="lazy" style="object-position:center top"></div><figcaption><b>공정별 작업지시서</b><span>같은 물량으로 공정마다 작업지시서를 뽑아 기술자에게 그대로 건넵니다.</span></figcaption></figure></div>
-  </article>
-
-  <article class="pd">
-    <header class="pn"><h3>집지니 ERP</h3><p>의뢰부터 입주까지 한 화면에서 굴러갑니다</p></header>
-    <div class="pb">
-      <div class="pt">
-        <ul class="pf">
-          <li><b>의뢰서가 들어오면</b> 실측 그대로 공종별 견적서가 써집니다</li>
-          <li><b>다음 할 일</b>을 알아서 띄워 빠뜨리는 공정이 없습니다</li>
-          <li>계약, 공정표, 정산, A/S까지 <b>한 장부</b>에 남습니다</li>
-        </ul>
-        <dl class="pk"><div><dt>견적서까지</dt><dd>24시간</dd></div><div><dt>관리 공종</dt><dd>17</dd></div></dl>
-      </div>
-      <div class="pv2 slides">
-        <img src="assets/tour/02-next-step.jpg" alt="고객 한 명의 진행 화면" loading="lazy" data-c="고객 진행 단계">
-        <img src="assets/tour/04-done.jpg" alt="완료 화면" loading="lazy" data-c="계약과 정산">
-        <p class="sc"></p>
-      </div>
-    </div>
-<div class="f3"><figure><div class="fi"><img src="assets/tour/01-ledger.jpg" alt="의뢰 장부" loading="lazy" style="object-position:left top"></div><figcaption><b>의뢰 장부</b><span>들어온 의뢰가 한 줄씩 쌓이고, 단계와 금액이 한눈에 보입니다. 고객 정보는 가렸습니다.</span></figcaption></figure><figure><div class="fi"><img src="assets/tour/03-quote.jpg" alt="견적서 자동 작성" loading="lazy" style="object-position:left top"></div><figcaption><b>견적서 자동 작성</b><span>의뢰서의 실측과 고른 공종으로 공종별 견적서를 바로 만듭니다.</span></figcaption></figure><figure><div class="fi"><img src="assets/tour/07-todo.jpg" alt="오늘 할 일" loading="lazy" style="object-position:left top"></div><figcaption><b>오늘 할 일</b><span>답이 없는 고객, 기한이 다가온 일을 알아서 모아 줍니다.</span></figcaption></figure></div>
-  </article>
-
-  <article class="pd">
-    <header class="pn"><h3>집지니 CRM</h3><p>묻지 않아도 공사가 보입니다</p></header>
-    <div class="pb rev">
-      <div class="pt">
-        <ul class="pf">
-          <li><b>고객 전용 쪽</b>에 견적서, 공정별 도면, 계약서가 모입니다</li>
-          <li><b>공정 일보</b>가 그날 사진과 함께 휴대폰으로 갑니다</li>
-          <li>내일 들어올 공정과 <b>집에 계셔야 하는 날</b>을 미리 알려 드립니다</li>
-        </ul>
-        <dl class="pk"><div><dt>앱 설치</dt><dd>없음</dd></div><div><dt>확인</dt><dd>링크 하나</dd></div></dl>
-      </div>
-      <div class="phone big" aria-label="공정 일보 예시">
-        <p class="ph1">집지니 공정 일보 <small>예시 화면</small></p>
-        <div class="msg"><b>11월 12일 (목)</b><p>욕실 방수 1차 끝났습니다. 내일 24시간 물 채움 시험 후 타일 들어갑니다.</p><div class="thumbs"><i></i><i></i><i></i></div></div>
-        <div class="msg"><b>내일 공정</b><p>욕실 물 채움 시험, 거실 천장 배선</p></div>
-        <div class="msg g"><b>집에 계셔야 하는 날</b><p>11월 15일 (토) 오전, 싱크대 실측</p></div>
-      </div>
-    </div>
-<div class="f3"><figure><div class="fi"><img src="assets/tour/05-schedule.jpg" alt="공정표" loading="lazy" style="object-position:left top"></div><figcaption><b>공정표</b><span>공정마다 날짜, 담당 기술자, 진행 상태가 한 줄씩 보입니다.</span></figcaption></figure><figure><div class="fi"><img src="assets/tour/06-notice.jpg" alt="알림 기록" loading="lazy" style="object-position:left top"></div><figcaption><b>알림 기록</b><span>언제 어떤 알림이 나갔는지 남아, 말이 엇갈릴 일이 없습니다.</span></figcaption></figure><figure><div class="fi"><img src="assets/home/shot-sheet.jpg" alt="공정별 도면 서류함" loading="lazy" style="object-position:left top"></div><figcaption><b>공정별 도면 서류함</b><span>금액을 뺀 공정별 도면을 고객 전용 쪽 서류함에 올려 드립니다.</span></figcaption></figure></div>
-  </article>
-</section>
-
-<!-- 시스템 구성도 + 테크 역량 -->
-<section class="pat" id="patent">
-  <div class="pt v2">
-    <div>
-      <p class="pk">기술 보호</p>
-      <h2>평면도 한 장으로 공사비까지,<br>특허로 출원했습니다</h2>
-      <p class="pn">출원번호 10-2026-0234005 · 출원 중</p>
-      <p class="pm">집지니가 직접 만들어 쓰는 계산 방식 그대로입니다.</p>
-    </div>
-    <div>
-      <p class="ptl"><b>발명의 이름</b>공공 건축물 정보와 평면도 이미지를 이용한 인테리어 공종별 물량 자동 산출 및 정정값 기반 자가 보정 방법과 시스템</p>
-      <div class="pflow">
-        <figure><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="52" y="12" width="78" height="90" rx="2" fill="#fff" stroke="#1C1F1B" stroke-width="1.5"/><path d="M62 26h58v30H62zM62 56h28v34H62zM90 56h30v34H90z" fill="none" stroke="#1C1F1B" stroke-width="1.2"/><path d="M26 30a13 13 0 0 1 26 0c0 10-13 22-13 22S26 40 26 30z" fill="#1F5E2E"/><circle cx="39" cy="30" r="4.5" fill="#fff"/><path d="M39 60v18h10" fill="none" stroke="#1F5E2E" stroke-width="1.5" stroke-dasharray="3 3"/></svg><figcaption><i>1</i><b>주소 하나, 그림 한 장</b><span>단지 정보에서 전용면적을 가져옵니다</span></figcaption></figure>
-        <figure><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="22" y="14" width="116" height="84" fill="#fff" stroke="#1C1F1B" stroke-width="2"/><rect x="24" y="16" width="62" height="44" fill="#1F5E2E" fill-opacity=".16"/><rect x="88" y="16" width="48" height="44" fill="#1F5E2E" fill-opacity=".32"/><rect x="24" y="62" width="40" height="34" fill="#1F5E2E" fill-opacity=".5"/><rect x="66" y="62" width="70" height="34" fill="#1F5E2E" fill-opacity=".08"/><path d="M87 16v44M22 61h116M65 61v37" stroke="#1C1F1B" stroke-width="1.5"/><path d="M87 30v14" stroke="#fff" stroke-width="3"/><path d="M87 30a14 14 0 0 1 14 14" fill="none" stroke="#6B7067" stroke-width="1" stroke-dasharray="2 2"/><path d="M87 30v14" stroke="#B4321F" stroke-width="2"/><path d="M22 104h116M22 101v6M138 101v6" stroke="#6B7067" stroke-width="1"/></svg><figcaption><i>2</i><b>문을 닫고 방을 가릅니다</b><span>축척이 없어도 전용면적으로 길이를 거꾸로 셉니다</span></figcaption></figure>
-        <figure><svg viewBox="0 0 160 110" aria-hidden="true"><g font-family="IBM Plex Sans KR,sans-serif" font-size="10.5" fill="#1C1F1B"><text x="14" y="26">바닥</text><rect x="52" y="17" width="44" height="10" fill="#1F5E2E"/><text x="150" y="26" text-anchor="end">84.9㎡</text><text x="14" y="48">천장</text><rect x="52" y="39" width="42" height="10" fill="#1F5E2E" fill-opacity=".75"/><text x="150" y="48" text-anchor="end">81.2㎡</text><text x="14" y="70">벽</text><rect x="52" y="61" width="62" height="10" fill="#1F5E2E" fill-opacity=".55"/><text x="150" y="70" text-anchor="end">214㎡</text><text x="14" y="92">걸레받이</text><rect x="62" y="83" width="30" height="10" fill="#1F5E2E" fill-opacity=".35"/><text x="150" y="92" text-anchor="end">97m</text></g></svg><figcaption><i>3</i><b>공종별 물량과 공사비</b><span>현장에 가기 전에 냅니다 · 숫자는 예시</span></figcaption></figure>
-        <figure><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M14 92h132M14 92V14" stroke="#DCDFD8" stroke-width="1.5" fill="none"/><path d="M14 30h132" stroke="#1F5E2E" stroke-width="1" stroke-dasharray="4 4"/><path d="M18 84c22-4 30-30 52-38s40-12 72-14" fill="none" stroke="#1F5E2E" stroke-width="2.5"/><g fill="#1C1F1B"><circle cx="30" cy="80" r="3"/><circle cx="52" cy="62" r="3"/><circle cx="74" cy="46" r="3"/><circle cx="100" cy="38" r="3"/><circle cx="128" cy="33" r="3"/></g><g font-family="IBM Plex Sans KR,sans-serif" font-size="9.5" fill="#6B7067"><text x="146" y="24" text-anchor="end">실제 값</text><text x="146" y="104" text-anchor="end">고친 횟수 →</text></g></svg><figcaption><i>4</i><b>고칠수록 정확해집니다</b><span>고친 값이 쌓이면 기본값 대신 실제 값을 따라갑니다</span></figcaption></figure>
-      </div>
-      <p class="pback"><span>4의 고친 값</span>이 같은 단지 다음 집의 1·2로 되돌아갑니다</p>
-    </div>
-  </div>
-  <dl class="pstat"><div><dt>출원일</dt><dd>2026. 11. 20.</dd></div><div><dt>청구항</dt><dd>12개</dd></div><div><dt>심사청구</dt><dd>완료</dd></div><div><dt>추가 출원</dt><dd>공용부 공사비 산정 · 준비 중</dd></div></dl>
-</section>
-
-
-<!-- 집지니 데이터 (2026-12-27 대표 「정해진 것들 홈페이지에 반영」): 업체용 자료로 가는 들머리. 글은 tools/data_pages.py 가 채운다 -->
-<!--DATAHOME-->
-<section class="dhome" id="data">
-  <header class="pn"><h3>집지니 데이터</h3><p>수도권 아파트 평면, 단지, 공용부 공사, 관리비 자료를 숫자로 업체에 공급합니다</p></header>
-  <div class="dt">
-    <div class="row"><span class="no">01</span><h3><a href="sketchup.html">스케치업 입체 파일</a><small>디자이너 · 인테리어 업체</small></h3>
-      <p class="what">벽, 문과 창, 주방과 욕실 기구를 세워 둔 밑그림입니다. 단지 이름과 주택형을 알려 주시면 가능한지 먼저 확인해 드립니다.</p>
-      <p class="spec"><b>1개 3만 원</b><span>월 10개 99,000원, 월 20개 165,000원</span></p></div>
-    <div class="row"><span class="no">02</span><h3><a href="data-api.html">견적 프로그램 연동</a><small>자재 · 견적 · 가구 회사</small></h3>
-      <p class="what">단지와 주택형을 고르면 방별 넓이와 집 전체 물량 합계가 견적 화면에 들어옵니다. 계약 뒤 개통합니다.</p>
-      <p class="spec"><b>월 94,500원</b><span>200건 포함</span></p></div>
-    <div class="row"><span class="no">03</span><h3><a href="data.html#price">범위 구독과 파일 구입</a><small>대량으로 쓰는 회사</small></h3>
-      <p class="what">수도권 5,670단지, 15,362 주택형. 인천·서울·경기 가운데 고르거나 보유분 전체로 받습니다.</p>
-      <p class="spec"><b>연 500만 원부터</b><span>파일로 사시면 그 3배, 한 번</span></p></div>
-    <div class="row"><span class="no">04</span><h3><a href="data-works.html">외벽 물량과 공용부 낙찰</a><small>도장 · 방수 · 승강기 업체</small></h3>
-      <p class="what">수도권 5,393단지의 동별 외벽 겉넓이와 지난 낙찰을 한 표에 붙였습니다.</p>
-      <p class="spec"><b>연 25만 원부터</b><span>외벽 도장 자료는 연 50만 원부터</span></p></div>
-    <div class="row"><span class="no">05</span><h3><a href="data-building.html">단지 대장</a><small>자재 · 시설 업체</small></h3>
-      <p class="what">10,245단지의 세대수, 준공, 난방에 승강기와 주차 대수를 붙였습니다.</p>
-      <p class="spec"><b>25만 원부터</b><span>노후 단지 분포표는 덤</span></p></div>
-    <div class="row"><span class="no">06</span><h3><a href="data-report.html">공사비 미리 계산, 입주자대표회의 보고서</a><small>관리사무소 · 위탁관리 회사</small></h3>
-      <p class="what">단지 이름을 주시면 물량, 지난 낙찰, 관리비 비교를 한 부로 묶어 드립니다.</p>
-      <p class="spec"><b>1곳 5만 원부터</b><span>입주자대표회의 보고서는 10만 원</span></p></div>
-  </div>
-  <p class="note">금액은 부가세 별도입니다.</p>
-  <div class="dact"><a class="btn" href="data.html">자료 소개 보기</a><a class="btn ghost" href="data-price.html">가격표 보기</a></div>
-</section>
-<!--/DATAHOME-->
-
-
-<!-- 약속 -->
 <section class="safe" id="safe">
   <h2>맡겨도 되는지, 약속으로 답합니다</h2>
   <dl class="pr">
@@ -520,122 +200,21 @@
 
 </section>
 
-<!-- 샘플실: 견본을 보고 상담까지, 예약 흐름 전부 -->
-<section class="room2" id="room">
-  <header class="pn"><h3>가양동 샘플실</h3><p>화면으로는 모르는 색감과 질감, 손으로 만져 보고 코디와 마주 앉아 고르세요</p></header>
-  <div class="rmeta">
-    <div><dt>주소</dt><dd>서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호</dd></div>
-    <div><dt>볼 수 있는 것</dt><dd>벽지, 장판, 마루, 싱크대, 타일, 도어 실물 견본</dd></div>
-    <div><dt>상담</dt><dd>방문 상담 또는 전화 상담, 예약제</dd></div>
-  </div>
-  <h4 class="flowt">상담 예약은 이렇게 합니다</h4>
-  <ol class="srflow">
-    <li><figure><img src="assets/home/sr/1.jpg" alt="샘플실 쪽 열기" loading="lazy"></figure><b>샘플실 쪽 열기</b><span>벽지, 바닥, 싱크대, 타일, 도어 견본이 한곳에</span></li>
-    <li><figure><img src="assets/home/sr/2.jpg" alt="오시는 길 확인" loading="lazy"></figure><b>오시는 길 확인</b><span>가양동 세신종합상가 지하 1층 B156호</span></li>
-    <li><figure><img src="assets/home/sr/3.jpg" alt="상담 예약 누르기" loading="lazy"></figure><b>상담 예약 누르기</b><span>방문 상담과 전화 상담 중 고르기</span></li>
-    <li><figure><img src="assets/home/sr/4.jpg" alt="날짜와 시각 고르기" loading="lazy"></figure><b>날짜와 시각 고르기</b><span>이미 찬 시각은 회색으로 막힙니다</span></li>
-    <li><figure><img src="assets/home/sr/5.jpg" alt="이름과 연락처 적기" loading="lazy"></figure><b>이름과 연락처 적기</b><span>상담 내용, 평수, 주소는 골라서 선택</span></li>
-    <li><figure><img src="assets/home/sr/6.jpg" alt="접수 완료" loading="lazy"></figure><b>접수 완료</b><span>코디가 확인해 확정 문자를 보냅니다</span></li>
-  </ol>
-  <p class="note">실제 예약 화면을 예시 이름으로 눌러 본 모습입니다. 예약 확정은 코디가 확인한 뒤 문자로 드립니다.</p>
-  <a class="btn" href="showroom.html">샘플실 상담 예약하기</a>
+<section class="hm hm-room" id="room">
+  <h2>견본은 가양동 샘플실에서 만져 보세요</h2>
+  <p class="hm-sub">벽지, 장판, 마루, 싱크대, 타일, 도어 실물 견본이 있습니다. 방문 상담과 전화 상담 모두 예약제입니다.</p>
+  <p class="hm-a"><a href="showroom.html" data-ev="home_room">샘플실 상담 예약하기</a></p>
 </section>
-
-
-<!-- 지금 바로 -->
-<section class="ask" id="ask">
-  <h2>지금 바로 써 보세요</h2>
-  <ol class="go3">
-    <li><a href="#map" data-go="find"><b>우리 집 도면 찾기</b><span>10초, 무료</span></a></li>
-    <li><a href="cad.html"><b>바꿀 곳 찍고 물량 보기</b><span>집지니 CAD, 무료</span></a></li>
-    <li><a href="request.html" target="_blank" rel="noopener" data-ev="home_request"><b>견적서 받기</b><span>의뢰서 5분, 견적 24시간</span></a></li>
-  </ol>
-  <a class="kk" href="https://pf.kakao.com/_NjpxhC/chat" target="_blank" rel="noopener" data-ev="home_kakao">카톡으로 먼저 물어보기</a>
-</section>
+</main>
 
 <script src="assets/site_config.js"></script>
 <script src="assets/watermark.js?v=20261228c"></script>
 <script>/* 도면 표식을 못 불러오면 원본을 보이지 않는다 (2026-12-28) */window.JJGate=function(s,o){return !s?'':window.JJMark?JJMark.addSvg(s,o):'<p class="jjgate" role="status" style="margin:0;padding:24px 16px;font-size:15px;line-height:1.7;color:#6B7067">그림을 불러오지 못했습니다. <button type="button" onclick="location.reload()" style="font:inherit;font-weight:600;color:#1C1F1B;background:#fff;border:1px solid #DCDFD8;border-radius:4px;padding:8px 14px;margin-left:6px;cursor:pointer">다시 불러오기</button></p>'}</script>
 <script src="assets/plan_api.js?v=20261228a"></script>
-<script src="assets/home/sys.js?v=20261113b"></script>
-<script src="assets/home/home.js?v=20261228c"></script>
-<script>
-/* 바로 가기의 단지 고르기 (2026-11-16): 고른 단지를 도구 주소에 ?apt=번호 로 붙여 그 집으로 바로 열리게 한다. 고른 단지는 이 기기에만 기억 */
-(function () {
-  var q = document.getElementById('goq'), l = document.getElementById('gol'), p = document.getElementById('gop'); if (!q) return;
-  var rows = null, t = 0, base = p.textContent, esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  function norm(s) { return String(s || '').replace(/\s|아파트|단지|\(.*?\)/g, '').toLowerCase(); }
-  function load() { return rows ? Promise.resolve(rows) : fetch('data/apt/find.json').then(function (r) { return r.json(); }).then(function (d) { rows = d; return d; }); }
-  function apply(r, t) { [].forEach.call(document.querySelectorAll('#go a[data-apt]'), function (a) { var h = a.getAttribute('href').split('?')[0]; a.setAttribute('href', r ? h + '?apt=' + r[0] + (t ? '&t=' + encodeURIComponent(t) : '') : h); });
-    if (r) { p.innerHTML = '<b>' + esc(r[1] + (t ? ' ' + t : '')) + '</b> · ' + esc(r[2] + ' ' + r[3]) + (r[6] ? ' · 집지니 도면 있음' : ' · 도면 준비 중(전용면적으로 계산)') + ' <button type="button" id="gox">다른 집</button>'; document.getElementById('gox').onclick = function () { q.value = ''; apply(null); try { localStorage.removeItem('jj_go_apt'); } catch (e) {} q.focus(); }; }
-    else p.textContent = base; if (!r && window.JJNext) JJNext.show(null); }
-  function show() { var k = norm(q.value), raw = q.value; if (k.length < 2) { l.innerHTML = ''; return; } JJSearch.needTypes(raw, '').then(function (T) { if (q.value === raw) put(JJSearch.find(raw, rows, function (r) { return { n: r[1], g: r[2], d: r[3], h: r[5] }; }, function (r) { return r[0]; }, T, 8)); }); }
-  function put(hit) {
-    l.innerHTML = hit.map(function (h) { var r = h.r; return '<li><button type="button" data-c="' + r[0] + '"' + (h.t ? ' data-t="' + esc(h.t['이름']) + '"' : '') + '>' + esc(r[1]) + (h.t ? ' ' + esc(h.t['이름']) + '<small style="white-space:nowrap">' + esc(JJUnit.sub(h.t)) + '</small>' : '') + '<small' + (h.t ? ' style="display:block;margin-left:0"' : '') + '>' + esc(r[2] + ' ' + r[3]) + (r[6] ? ' · 도면 있음' : '') + '</small></button></li>'; }).join('') || '<li><button type="button" disabled>못 찾았습니다 — 전용면적만 넣어도 됩니다</button></li>'; }
-  q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { load().then(show).catch(function () {}); }, 180); });
-  l.addEventListener('click', function (e) { var b = e.target.closest('button[data-c]'); if (!b) return; var r = rows.filter(function (x) { return x[0] === b.getAttribute('data-c'); })[0]; var ty = b.getAttribute('data-t') || ''; l.innerHTML = ''; q.value = r[1] + (ty ? ' ' + ty : ''); apply(r, ty); if (window.JJNext) JJNext.show(r, ty); try { localStorage.setItem('jj_go_apt', JSON.stringify(r)); } catch (e2) {} });
-  document.addEventListener('click', function (e) { if (!e.target.closest('.gofi')) l.innerHTML = ''; });
-  try { var sv = JSON.parse(localStorage.getItem('jj_go_apt') || 'null'); if (sv && sv[0]) { q.value = sv[1]; apply(sv); document.addEventListener('DOMContentLoaded', function () { if (window.JJNext) JJNext.later(sv); }); } } catch (e) {}
-})();
-</script>
-<script src="assets/home/flow.js?v=20261228c" defer></script>
-<script src="assets/home/estim.js?v=20261228c"></script>
-<script src="assets/home/motion.js?v=20261227a"></script>
 <script src="assets/aptsearch.js?v=20261227d"></script>
 <script src="assets/home/first.js?v=20261230a" data-page="home"></script>
-<script src="assets/home/next.js?v=20261230a"></script>
 <script src="assets/chatbot.js" defer></script>
 <!--SITENAV--><link rel="stylesheet" href="assets/site/chrome.css?v=20261231a"><section class="jjc" aria-label="견적 의뢰"><div><h2>우리 집 견적, 24시간 안에 받아 보세요</h2><p>단지와 평형만 알려 주셔도 됩니다. 도면에서 물량을 세어 공종마다 자재와 단가를 적어 보내 드립니다.</p><p class="jjc-pick" hidden></p></div><div class="jjc-a"><a class="jjc-go" href="req/" data-ev="foot_req">무료 견적 받기</a><a href="cad.html" data-ev="foot_cad">우리 집 평면도 먼저 보기</a></div></section><footer class="jjf"><div class="jjf-g"><div><b>인테리어</b><a href="workflow.html">진행 방식</a><a href="self-interior-agency.html">셀인·반셀인 코디</a><a href="pricing.html">비용과 코디비</a><a href="cases/">견적 사례</a><a href="portfolio/">시공 사진</a><a href="showroom.html">가양동 샘플실</a></div><div><b>평면도와 도구</b><a href="cad.html">우리 집 평면도 찾기</a><a href="apt/">아파트별 공사비</a><a href="sketchup.html">스케치업 입체 파일</a><a href="compare/">받은 견적서 검토</a><a href="calc/">물량 계산</a><a href="kitchen/">싱크대 설계</a></div><div><b>알아보기</b><a href="interior-price-table.html">실견적 시세표</a><a href="py/">평형별 비용</a><a href="trade/">공종별 비용</a><a href="faq.html">자주 묻는 질문</a><a href="start.html">처음 하는 인테리어</a><a href="sitemap.html">글 전체 보기</a></div><div><b>그 밖의 일</b><a href="leak/">누수 복구비 산정</a><a href="disaster/">재난 복구비</a><a href="auction/">경매 수리비</a><a href="acb/">관리비 비교</a><a href="data.html">기업용 평면 자료</a><a href="pro/">현장 도구</a><a href="about.html">회사소개</a></div></div><p class="jjf-i">집지니 · 대표 박찬영 · 사업자등록번호 874-10-00088 · <span>서울·경기·인천</span> · 금액은 모두 부가세 별도<br>샘플실 <a href="showroom.html">서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호</a> · <span>상담 예약 010-9806-0422</span> · <a href="https://pf.kakao.com/_NjpxhC/chat" target="_blank" rel="noopener">카카오톡 문의</a> · <a href="privacy.html">개인정보 처리방침</a></p></footer><script src="assets/site/chrome.js?v=20261231a" defer></script><!--/SITENAV-->
-<script src="assets/live_stats.js?v=20261227b" defer></script>
-<script src="assets/home/fold.js?v=1" defer></script>
-<style>
-.cut3{max-width:1180px;margin:0 auto;padding:64px 20px 20px;border-top:1px solid var(--jj-rule,#DCDFD8)}
-.cut3 h2{margin:0 0 26px;line-height:1.35}
-.cut3g{display:grid;grid-template-columns:repeat(3,1fr);border-top:1.5px solid var(--jj-ink,#1C1F1B);border-bottom:1px solid var(--jj-rule,#DCDFD8)}
-.cut3g a{display:flex;flex-direction:column;gap:6px;padding:24px 22px 24px 0;text-decoration:none;color:var(--jj-ink,#1C1F1B);font-variant-numeric:tabular-nums}
-.cut3g a+a{padding-left:24px;border-left:1px solid var(--jj-rule,#DCDFD8)}
-.cut3g small{font-size:14px;font-weight:600;color:var(--jj-pencil,#6B7067)}
-.cut3g em{font-style:normal;font-size:clamp(30px,3.6vw,44px);font-weight:700;line-height:1.2;color:var(--jj-green,#1F5E2E)}
-.cut3g span{line-height:1.75;color:var(--jj-pencil,#6B7067);min-height:3.5em}
-.cut3g b{font-weight:600;margin-top:6px;text-decoration:underline;text-underline-offset:4px}
-.cut3g a:hover b{color:var(--jj-green,#1F5E2E)}
-@media (max-width:760px){.cut3g{grid-template-columns:1fr}.cut3g a{padding:20px 0}.cut3g a+a{padding-left:0;border-left:0;border-top:1px solid var(--jj-rule,#DCDFD8)}.cut3g span{min-height:0}}
-.d3h{max-width:1180px;margin:0 auto;padding:64px 20px 44px;border-top:1px solid var(--jj-rule,#DCDFD8)}
-.d3hh{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between;margin-bottom:22px}
-.d3hh>div:first-child{flex:1 1 520px;min-width:0}
-.d3h h2{margin:0 0 12px;line-height:1.35}
-.d3hs{margin:0;color:var(--jj-pencil,#6B7067);line-height:1.8;max-width:600px}
-.d3hq{position:relative;flex:0 1 340px;min-width:240px}
-.d3hq label{display:block;font-size:13.5px;font-weight:600;margin-bottom:6px}
-.d3hq input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--jj-ink,#1C1F1B);border-radius:4px;background:#fff}
-.d3hq ul{position:absolute;z-index:5;left:0;right:0;top:100%;list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--jj-rule,#DCDFD8);border-top:0;max-height:300px;overflow:auto}
-.d3hq ul:empty{display:none}
-.d3hq li button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-top:1px solid #EEF0EB;padding:10px 14px;cursor:pointer}
-.d3hq li button:hover{background:#F6F7F4}
-.d3hq li small{color:var(--jj-pencil,#6B7067);margin-left:8px;font-size:13px}
-.d3st{display:grid;grid-template-columns:minmax(0,1fr) 220px;border:1px solid var(--jj-ink,#1C1F1B);border-radius:4px;overflow:hidden}
-.d3st .a3d{border:0;border-radius:0}
-.a3d.d3big canvas{height:600px}
-.d3rd{margin:0;border-left:1px solid var(--jj-ink,#1C1F1B);display:flex;flex-direction:column;font-variant-numeric:tabular-nums;background:#fff}
-.d3rd>div{padding:14px 18px;border-bottom:1px solid var(--jj-rule,#DCDFD8)}
-.d3rd dt{font-size:12.5px;color:var(--jj-pencil,#6B7067)}
-.d3rd dd{margin:2px 0 0;font-size:30px;font-weight:600;line-height:1.2}
-.d3rd .nm dd{font-size:18px;line-height:1.4}
-.d3rd .go{margin-top:auto;border-bottom:0;border-top:1px solid var(--jj-rule,#DCDFD8)}
-.d3rd .go a{font-weight:600;color:var(--jj-green,#1F5E2E)}
-.d3hf{margin:10px 0 0}.d3hf small{font-size:12.5px;color:var(--jj-pencil,#6B7067);line-height:1.7}
-@media (max-width:860px){.d3st{grid-template-columns:1fr}.a3d.d3big canvas{height:400px}.d3rd{border-left:0;border-top:1px solid var(--jj-ink,#1C1F1B);flex-direction:row;flex-wrap:wrap}.d3rd>div{flex:1 1 25%;padding:10px 12px;box-sizing:border-box}.d3rd .nm,.d3rd .go{flex:1 1 100%}.d3rd dd{font-size:22px}.d3rd .go{margin-top:0}}
-.acbh{max-width:1080px;margin:0 auto;padding:56px 20px;border-top:1px solid var(--jj-rule,#DCDFD8)}
-.acbh h2{margin:0 0 10px}
-.acbhs{margin:0 0 24px;color:var(--jj-pencil,#6B7067);line-height:1.75;max-width:640px}
-.acbhf{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--jj-ink,#1C1F1B);border-bottom:1px solid var(--jj-rule,#DCDFD8)}
-.acbhf div{text-align:center;padding:18px 4px 14px;font-size:13px;color:var(--jj-pencil,#6B7067)}
-.acbhf svg{display:block;margin:0 auto 6px}
-.acbhf b{display:block;font-size:15px}
-.acbhf em{display:block;font-style:normal;font-size:20px;font-weight:700;color:var(--jj-ink,#1C1F1B);margin-top:2px;font-variant-numeric:tabular-nums}
-.acbhb{display:inline-block;margin-top:22px;padding:13px 22px;background:var(--jj-ink,#1C1F1B);color:#fff;border-radius:4px;text-decoration:none;font-weight:600}
-@media (max-width:640px){.acbhf .r{display:none}.acbhf svg{width:40px;height:40px}.acbhf em{font-size:16px}.acbhf b{font-size:13px}}
-</style>
-
+<script src="assets/live_stats.js?v=20261227b"></script>
 </body>
 </html>

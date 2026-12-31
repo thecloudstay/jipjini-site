@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = ("admin", "console", "kiosk", "sojt", "assets", "q", "node_modules", ".github", "progress", "measure", "wage", "genie-plan",
              "os", "checkin", "crew", "work", "stay", "freeota", "story", "tools", "apt")   # 2026-12-31 숙소·현장 화면은 손대지 않는다. apt/ 는 apt_pages.py 가 같은 머리·꼬리를 직접 넣는다   # progress·measure·wage = 고객·기사 개인 화면 (2026-11-09) · genie-plan = 집지니 CAD(cad.html)로 넘기는 빈 쪽(색인 제외. 2026-11-11)
 # sojt = 운휴원 훈련 컨설팅 — 인테리어 사이트 지도·상담 도우미가 붙으면 훈련 비용으로 오해된다(2026-12-23 감사 41번)
-SKIP_FILES = {"quote.html", "client-input.html", "schedule.html", "sign.html", "contract.html", "payment.html", "doc.html", "order.html"}   # 고객 개인 화면
+SKIP_FILES = {"data-price-print.html", "quote.html", "client-input.html", "schedule.html", "sign.html", "contract.html", "payment.html", "doc.html", "order.html"}   # 고객 개인 화면
 OG = '<meta property="og:image" content="https://jipjini.com/og-cover.png">'
 TW = '<meta name="twitter:card" content="summary_large_image">'
 PRE = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
