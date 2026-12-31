@@ -12,7 +12,9 @@
 <meta property="og:url" content="https://jipjini.com/stay/free/">
 <meta property="og:image" content="https://jipjini.com/og-cover.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="/assets/jj-tokens.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://jipjini.com/"}, {"@type": "ListItem", "position": 2, "name": "무인 숙소 운영 프로그램", "item": "https://jipjini.com/stay/"}, {"@type": "ListItem", "position": 3, "name": "무료 도구", "item": "https://jipjini.com/stay/free/"}]}</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-35EM7T3M9W"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());(function(){try{if(/[?&]jj_staff=1/.test(location.search))localStorage.setItem('jj_staff','1');if(/[?&]jj_staff=0/.test(location.search))localStorage.removeItem('jj_staff');if(localStorage.getItem('jj_staff'))window['ga-disable-G-35EM7T3M9W']=true}catch(e){}})();gtag('config','G-35EM7T3M9W');</script>
 <style>
@@ -28,7 +30,7 @@ p,li,td,dd{text-wrap:pretty}
 .top{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 40px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--jj-rule)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.3px}
 .mark{width:28px;height:28px;border-radius:4px;background:var(--jj-g);color:#fff;display:grid;place-items:center;font-size:15px}
-.btag{font-size:12.5px;font-weight:500;color:var(--jj-pencil);letter-spacing:0;margin-left:10px;padding-left:10px;border-left:1px solid var(--jj-rule)}
+.btag{font-size:14px;font-weight:500;color:var(--jj-pencil);letter-spacing:.2px;margin-left:-2px}
 .go{color:#fff;background:var(--jj-ink);padding:8px 16px;border-radius:4px;font-weight:600;font-size:15px}.go:hover{background:var(--jj-g)}
 main{max-width:1120px;margin:0 auto;padding:0 20px}
 .doors{display:flex;gap:4px;font-size:15px;margin:0 0 30px -12px}
@@ -88,7 +90,7 @@ td:first-child{font-weight:600}td+td{color:var(--jj-pencil)}
 .row{grid-template-columns:28px 1fr;gap:8px 10px}.row>*{grid-column:2}.row .no{grid-column:1;grid-row:1}
 .ask{margin-top:84px;padding:48px 20px}.go3{grid-template-columns:1fr}.foot{padding:32px 20px 72px}
 }
-@media(max-width:480px){.btag{margin-left:2px}.doors a{padding:9px 10px}}
+@media(max-width:480px){.doors a{padding:9px 10px}}
 /* 갈래 도식 — 소개 쪽과 같음 */
 .tree{display:grid;grid-template-columns:210px minmax(0,1fr);margin-top:36px;align-items:center}
 .root{position:relative;padding-right:28px}.root b{display:block;font-size:19px;font-weight:600}.root em{display:block;font-style:normal;font-size:40px;font-weight:700;color:var(--jj-g);line-height:1.25;letter-spacing:-1px}.root span{display:block;font-size:14px;color:var(--jj-pencil);line-height:1.65}
@@ -121,12 +123,13 @@ td:first-child{font-weight:600}td+td{color:var(--jj-pencil)}
 table{table-layout:fixed}td:first-child{font-weight:500;padding-left:26px;position:relative}td i{position:absolute;left:0;font-style:normal;font-weight:600;color:var(--jj-g);font-variant-numeric:tabular-nums}
 @media(max-width:860px){.kpi{grid-template-columns:1fr 1fr}.kpi div:nth-child(3){border-left:0;padding-left:0}.kpi div:nth-child(n+3){border-top:1px solid var(--jj-rule)}.kpi b{font-size:24px}
 .way{grid-template-columns:1fr;border-left:1.5px solid var(--jj-ink);margin-left:5px}.way li{border-top:0;padding:0 0 22px 22px}.way li:last-child{padding-bottom:0}.way li::before{left:-6px;top:10px}}
+.facts{margin-top:36px;max-width:640px;border-top:1px solid var(--jj-ink)}.facts td:first-child{width:15em;padding-left:0}.facts td+td{color:var(--jj-ink)}@media(max-width:480px){.facts td:first-child{width:11.5em}}
 </style>
 </head>
 <body>
 <header class="top">
-  <a href="/" class="brand"><span class="mark">집</span>집지니<small class="btag">프리오타</small></a>
-  <a class="go" href="sms:01098060422?body=프리오타%20상담을%20원합니다.%20숙소%20이름과%20객실%20수:" data-ev="stay_sms_top">상담 신청</a>
+  <a href="/freeota/" class="brand">프리오타<small class="btag">FREEOTA</small></a>
+  <a class="go" href="/freeota/#ask" data-ev="stay_ask_top">진단 신청</a>
 </header>
 <div class="jj-where"><a href="/">홈</a><span>›</span><a href="/stay/">무인 숙소 운영 프로그램</a><span>›</span><span class="now">무료 도구</span></div>
 <main>
@@ -134,13 +137,8 @@ table{table-layout:fixed}td:first-child{font-weight:500;padding-left:26px;positi
   <nav class="doors" aria-label="무인 숙소 운영 프로그램"><a href="/stay/">소개</a><a href="/stay/start/">시작·비용</a><a href="/stay/free/" class="is-on" aria-current="page">무료 도구</a></nav>
   <h1>돈·가입 없이<br><span class="nb">받아 쓰는 숙소 도구</span></h1>
   <p class="s">숙소 컴퓨터에서 두 번 누르면 됩니다.<br>점검 결과를 보내 주시면 지금 기기로 무인 숙소 운영 프로그램 프리오타를 쓸 수 있는지 봐 드립니다.</p>
-  <p style="margin-top:18px;font-weight:600;color:var(--jj-g)"><a href="/freeota/" data-ev="stay_to_freeota" style="text-decoration:underline;text-underline-offset:4px">새 소개 쪽: /freeota/</a></p>
-  <div class="kpi">
-    <div><b class="g">0원</b><span>가입 · 연락처 입력 없음</span></div>
-    <div><b>9가지</b><span>점검 도구가 읽는 항목</span></div>
-    <div><b>0가지</b><span>점검 도구가 바꾸는 설정</span></div>
-    <div><b>0곳</b><span>점검 내용을 저절로 보내는 곳</span></div>
-  </div>
+  <p style="margin-top:18px;font-weight:600;color:var(--jj-g)"><a href="/freeota/" data-ev="stay_to_freeota" style="text-decoration:underline;text-underline-offset:4px">프리오타 소개 보기</a></p>
+  <table class="facts"><tbody><tr><td>드는 돈</td><td>0원. 가입과 연락처 입력이 없습니다</td></tr><tr><td>점검 도구가 읽는 항목</td><td>9가지</td></tr><tr><td>점검 도구가 바꾸는 설정</td><td>없음</td></tr><tr><td>점검 내용을 저절로 보내는 곳</td><td>없음</td></tr></tbody></table>
 </div>
 
 <section id="check" style="padding-top:48px">
@@ -204,13 +202,17 @@ table{table-layout:fixed}td:first-child{font-weight:500;padding-left:26px;positi
 </main>
 <section class="ask">
   <h2>점검 파일을 보내 주세요</h2>
-  <ol class="go3"><li><a href="sms:01098060422?body=숙소%20장치%20점검%20파일로%20무료%20진단을%20원합니다.%20숙소%20이름과%20객실%20수:" data-ev="stay_free_sms"><b>문자로 무료 진단</b><span>010-9806-0422</span></a></li><li><a href="/stay/start/" data-ev="stay_free_start"><b>시작·비용</b><span>출입 방식 6유형별 금액</span></a></li><li><a href="/stay/" data-ev="stay_free_intro"><b>프리오타 소개</b><span>구독료 0원 운영 프로그램</span></a></li></ol>
+  <ol class="go3"><li><a href="/freeota/#ask" data-ev="stay_free_ask"><b>무료 진단 신청</b><span>점검 파일은 접수 뒤에 받습니다</span></a></li><li><a href="sms:01098060422?body=숙소%20장치%20점검%20파일로%20무료%20진단을%20원합니다.%20숙소%20이름과%20객실%20수:" data-ev="stay_free_sms"><b>점검 파일을 문자로</b><span>010-9806-0422</span></a></li><li><a href="/stay/start/" data-ev="stay_free_start"><b>시작·비용</b><span>출입 방식 6유형별 금액</span></a></li></ol>
   <a class="kk" href="tel:01098060422" data-ev="stay_free_tel">전화 010-9806-0422</a>
 </section>
 
 <footer class="foot">
-  <div class="fl"><a href="/">집지니 첫 화면</a><a href="/freeota/">프리오타 새 소개</a><a href="/stay/">무인 숙소 운영 프로그램</a><a href="/stay/start/">시작·비용</a><a href="/stay/free/">무료 도구</a><a href="/interior-coordinator.html">코디 방식</a><a href="/portfolio/">시공 사진</a><a href="/privacy.html">개인정보 처리방침</a></div>
-  <p>© 2026 집지니. 대표 박찬영, 사업자등록번호 <span class="nb">874-10-00088</span>, thecloudstay@gmail.com</p>
+  <div class="fl"><a href="/">집지니 첫 화면</a><a href="/freeota/">프리오타 소개</a><a href="/stay/">무인 숙소 운영 프로그램</a><a href="/stay/start/">시작·비용</a><a href="/stay/free/">무료 도구</a><a href="/freeota/help/">운영 설명서</a><a href="/privacy.html">개인정보 처리방침</a></div>
+  <p>프리오타는 집지니가 만들고 설치합니다.</p>
+  <p>상호 집지니 · 대표 박찬영 · 사업자등록번호 <span class="nb">874-10-00088</span></p>
+  <p>주소 서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 (가양동)</p>
+  <p>전화 <span class="nb">010-9806-0422</span> · 전자우편 thecloudstay@gmail.com</p>
+  <p>누리집 보관 깃허브 · © 2026 집지니</p>
 </footer>
 <script>document.addEventListener("click",function(e){var a=e.target.closest("[data-ev]");if(a&&window.gtag)gtag("event",a.dataset.ev);});</script>
 <!--SITENAV--><style>.jj-map{max-width:900px;margin:32px auto 0;padding:22px 16px 26px;border-top:1px solid #1C1F1B;font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1C1F1B;word-break:keep-all;line-height:1.7}.jj-map .ttl{font-size:15px;font-weight:700;color:#1C1F1B;margin-bottom:14px}.jj-map .grp{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:8px 0;border-top:1px solid #DCDFD8;font-size:15px}.jj-map .grp b{min-width:84px;color:#6B7067;font-weight:600;font-size:14px}.jj-map .grp a{display:inline-block;padding:2px 0;color:#1C1F1B;text-decoration:underline;text-decoration-color:#C9CDC4;text-underline-offset:3px;font-size:15px;font-weight:400}.jj-map .grp a:hover{color:#1F5E2E;text-decoration-color:#1F5E2E}.jj-map .grp a[aria-current=page]{color:#1F5E2E;font-weight:700;text-decoration:none}.jj-map .grp a[aria-current=page]::after{content:" (지금 보는 쪽)";font-size:13px;font-weight:400;color:#6B7067}.jj-map .ft{font-size:14px;color:#6B7067;margin-top:14px;padding-top:12px;border-top:1px solid #DCDFD8;line-height:1.8}.jj-where{max-width:1200px;margin:0 auto;padding:8px 16px;font-size:14px;color:#2a2a2a;background:#fff;border-bottom:1px solid #DCDFD8;display:flex;gap:6px;align-items:center;flex-wrap:wrap;word-break:keep-all}.jj-where a{color:#1F5E2E;text-decoration:none;font-weight:600}.jj-where .now{color:#1C1F1B;font-weight:700;font-size:14px}.nav-item.is-current>.nav-top{color:#1e4d3a!important;font-weight:800!important;box-shadow:inset 0 -3px 0 #1e4d3a}.nav-dropdown a.is-current{background:#e6efe9!important;color:#1e4d3a!important;font-weight:700!important}@media(max-width:640px){.jj-map .grp b{min-width:100%}}</style><div class="jj-map"><div class="ttl">집지니 사이트 지도</div><div class="grp"><b>시작하기</b><a href="../../index.html">홈</a><a href="../../self-interior-agency.html">셀인대행이란</a><a href="../../request.html">무료 견적 신청</a><a href="../../prepare.html">사전 준비</a></div><div class="grp"><b>집지니 데이터</b><a href="../../data.html">아파트 평면 자료 소개</a><a href="../../sketchup.html">스케치업 입체 파일</a><a href="../../data-api.html">견적 프로그램 연동</a><a href="../../data/catalog/">자료 카탈로그·가격표</a><a href="../../data-faq.html">자료 질문과 답</a></div><div class="grp"><b>집지니 CAD</b><a href="../../cad.html">집지니 CAD — 무료 공사 계획 도면</a></div><div class="grp"><b>현장 도구</b><a href="../../pro/">현장 도구 전체</a><a href="../../pro/daily/">작업일보</a><a href="../../pro/photo/">사진대지</a><a href="../../pro/plan/">공정표 작성기</a><a href="../../calc/">물량 계산</a><a href="../../pro/terms/">현장 용어</a></div><div class="grp"><b>샘플실</b><a href="../../showroom.html">가양동 샘플실 · 상담 예약</a></div><div class="grp"><b>진행 방식</b><a href="../../workflow.html">진행 방식 8단계</a><a href="../../interior-coordinator.html">코디네이터란</a></div><div class="grp"><b>가격·견적</b><a href="../../pricing.html">가격·코디비</a><a href="../../interior-price-table.html">실견적 시세표</a><a href="../../cases/">견적 사례</a><a href="../../portfolio/">시공 사진</a><a href="../../py/">평형별 비용</a><a href="../../trade/">공종별 비용</a></div><div class="grp"><b>가이드</b><a href="../../banself-interior.html">반셀프 코디</a><a href="../../jikyoung-interior.html">직영 인테리어</a><a href="../../interior-margin-30.html">마진 30%</a><a href="../../interior-estimate-compare.html">견적서 비교</a><a href="../../apt-olsuri-cost.html">32평 올수리</a><a href="../../bathroom-remodel-cost.html">욕실 리모델링</a><a href="../../interior-scam-types.html">사기 유형</a></div><div class="grp"><b>회사</b><a href="../../about.html">회사소개</a><a href="../../faq.html">자주 묻는 질문</a><a href="../../ai-answers.html">AI에게 물어볼 때</a><a href="../../sitemap.html">사이트 지도</a></div><div class="ft">서울·경기·인천 수도권 전역 · 자재상·기술자 직거래 · 정찰제 코디비 · 부가세 10% 별도<br>샘플실: <a href="../../showroom.html" style="color:#1F5E2E;font-weight:600">서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 (가양동)</a> · 상담 예약 010-9806-0422</div></div><script>(function(){try{

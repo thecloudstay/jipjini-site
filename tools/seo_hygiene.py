@@ -11,6 +11,7 @@ from html import unescape as html_unescape
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = ("admin", "console", "kiosk", "sojt", "assets", "q", "node_modules", ".github", "progress", "measure", "wage", "genie-plan",
              "os", "checkin", "crew", "work", "stay", "freeota", "story", "tools", "apt")   # 2026-12-31 숙소·현장 화면은 손대지 않는다. apt/ 는 apt_pages.py 가 같은 머리·꼬리를 직접 넣는다   # progress·measure·wage = 고객·기사 개인 화면 (2026-11-09) · genie-plan = 집지니 CAD(cad.html)로 넘기는 빈 쪽(색인 제외. 2026-11-11)
+# freeota = 숙소 운영 프로그램 — 인테리어 상품으로 오해되지 않게 머리·꼬리를 넣지 않는다(2026-12-31)
 # sojt = 운휴원 훈련 컨설팅 — 인테리어 사이트 지도·상담 도우미가 붙으면 훈련 비용으로 오해된다(2026-12-23 감사 41번)
 SKIP_FILES = {"data-price-print.html", "quote.html", "client-input.html", "schedule.html", "sign.html", "contract.html", "payment.html", "doc.html", "order.html"}   # 고객 개인 화면
 OG = '<meta property="og:image" content="https://jipjini.com/og-cover.png">'
@@ -33,7 +34,7 @@ GROUPS = [
     ("인테리어", [("workflow.html", "진행 방식"), ("self-interior-agency.html", "셀인·반셀인 코디"), ("pricing.html", "비용과 코디비"), ("cases/", "견적 사례"), ("portfolio/", "시공 사진"), ("showroom.html", "가양동 샘플실")]),
     ("평면도와 도구", [("cad.html", "우리 집 평면도 찾기"), ("apt/", "아파트별 공사비"), ("sketchup.html", "스케치업 입체 파일"), ("compare/", "받은 견적서 검토"), ("calc/", "물량 계산"), ("kitchen/", "싱크대 설계")]),
     ("알아보기", [("interior-price-table.html", "실견적 시세표"), ("py/", "평형별 비용"), ("trade/", "공종별 비용"), ("faq.html", "자주 묻는 질문"), ("start.html", "처음 하는 인테리어"), ("sitemap.html", "글 전체 보기")]),
-    ("그 밖의 일", [("leak/", "누수 복구비 산정"), ("disaster/", "재난 복구비"), ("auction/", "경매 수리비"), ("acb/", "관리비 비교"), ("data.html", "기업용 평면 자료"), ("pro/", "현장 도구"), ("about.html", "회사소개")]),
+    ("그 밖의 일", [("leak/", "누수 복구비 산정"), ("disaster/", "재난 복구비"), ("auction/", "경매 수리비"), ("acb/", "관리비 비교"), ("data.html", "기업용 평면 자료"), ("pro/", "현장 도구"), ("freeota/", "프리오타 숙소 운영 프로그램"), ("about.html", "회사소개")]),
 ]
 NO_CTA = ("req/", "request.html", "404.html", "privacy.html", "pm/")          # 의뢰서 안, 넘김 쪽 등에는 「견적 의뢰」 띠를 두지 않는다
 NO_HEAD = ("req/", "request.html", "data-price-print.html")                    # 자기 머리가 따로 있는 쪽
