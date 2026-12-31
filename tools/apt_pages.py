@@ -283,7 +283,7 @@ def prebake(rows):
         p = os.path.join(ROOT, "data", "plans", row[0] + ".json")
         if not os.path.exists(p): continue
         for t in json.load(open(p, encoding="utf-8")).get("평형") or []:
-            if not (t.get("plan") and t["plan"].get("rooms")): continue
+            if not (t.get("plan") and t["plan"].get("rooms")) or t.get("도면") == "확장형": continue
             k = (row[0], slug(t["이름"]))
             if k in PICS: continue
             PICS[k] = None; keys.append(k); jobs.append((plan_svg(t["plan"]), plan_names(t["plan"]), os.path.join(OUT, k[0], k[1] + ".webp"), REBAKE))
@@ -941,7 +941,7 @@ def main():
             continue
         try: dd = json.load(open(p, encoding="utf-8"))
         except Exception: continue
-        nts = sum(1 for t in dd.get('평형') or [] if t.get('plan') and t['plan'].get('rooms'))
+        nts = sum(1 for t in dd.get('평형') or [] if t.get('plan') and t['plan'].get('rooms') and t.get('도면') != '확장형')
         if not nts or (nts < 2 and not (str(row[4] or '').strip() and str(row[5] or '').strip())):
             continue
         live.append((row[0], dd.get('단지') or row[1], row[2], row[3], row[4], row[5]))
@@ -961,7 +961,7 @@ def main():
         if not os.path.exists(p):
             continue
         d = json.load(open(p, encoding="utf-8"))
-        ts = [t for t in d.get('평형') or [] if t.get('plan') and t['plan'].get('rooms')]
+        ts = [t for t in d.get('평형') or [] if t.get('plan') and t['plan'].get('rooms') and t.get('도면') != '확장형']      # 확장형 도면은 쪽을 따로 만들지 않는다(같은 주택형 쪽이 둘이 되지 않게). 도면 화면에서는 고를 수 있다
         if not ts:
             continue
         d['평형'] = ts
