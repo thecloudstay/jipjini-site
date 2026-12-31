@@ -81,11 +81,11 @@
     </div>
     <p class="pg-n">어림 계산입니다. 실제 금액은 정밀 견적서의 공사비로 정해집니다. 일부 공사만 직접 구하신 기술자·자재로 하셔도 됩니다. 그 공사는 견적에서 빠지고 코디비도 집지니가 맡는 공사 금액에만 붙습니다(현장관리를 맡기시면 현장관리비 기준에는 들어갑니다).</p>
     <script>(function(){
-    function codi(t){var r=t<=5e6?.15:t<=1e7?.11:t<=2e7?.085:t<=3e7?.07:t<=4e7?.06:t<=5e7?.05:t<=7e7?.045:t<=1e8?.04:.035;return Math.round(t*r);}
+    function codi(t){var r=t<=5e6?.15:t<=1e7?.11:t<=2e7?.085:t<=3e7?.07:t<=4e7?.06:t<=5e7?.05:t<=7e7?.045:t<=1e8?.04:.035;return t<=5e6?Math.max(75e4,Math.round(t*r)):Math.round(t*r);}
     function pm(t){var B=[[0,8e5,0],[1e7,8e5,.06],[2e7,14e5,.09],[3e7,23e5,.06],[5e7,35e5,.075],[7e7,5e6,.2/3],[1e8,7e6,.06]],b=B[0];for(var i=0;i<B.length;i++)if(t>B[i][0])b=B[i];return Math.round((b[1]+(t-b[0])*b[2])/1e4)*1e4;}
     function won(n){return Math.round(n).toLocaleString('ko-KR')+' 원';}
     var inp=document.getElementById('scTotal'),chk=document.getElementById('scPm');if(!inp)return;
-    function run(){var v=parseFloat(String(inp.value).replace(/[^0-9.]/g,''))||0,t=v*1e4;var c=t>0?codi(t):0,p=(t>0&&chk.checked)?pm(t):0;
+    function run(){var v=/^\s*-/.test(inp.value)?0:parseFloat(String(inp.value).replace(/[^0-9.]/g,''))||0,t=v*1e4;var c=t>0?codi(t):0,p=(t>0&&chk.checked)?pm(t):0;
       document.getElementById('scCodi').textContent=t?won(c):'-';document.getElementById('scPmFee').textContent=t?won(p):'-';
       document.getElementById('scPmRow').style.display=chk.checked?'':'none';
       document.getElementById('scSum').textContent=t?won(c+p):'-';
@@ -128,7 +128,7 @@
       <tr><th>공사비 합계 <small>자재상·기술자에게 직접 결제</small></th><td>24,370,000원</td></tr>
       <tr><th>집지니 코디비 <small>공사비의 7% · 부가세 별도</small></th><td>1,705,900원</td></tr>
       <tr class="sum"><th>총 예상액 <small>코디비 포함 · 부가세 별도</small></th><td>26,075,900원</td></tr>
-      <tr><th>현장관리를 더 고르면 <small>공사비 2,000만~3,000만 구간 · 부가세 별도</small></th><td>+ 2,300,000원</td></tr>
+      <tr><th>현장관리를 더 고르면 <small>공사비 2,000만~3,000만 구간 · 부가세 별도</small></th><td>+ 1,790,000원</td></tr>
     </table></div>
     <p class="pg-n">같은 범위를 업체에 통째로 맡기면 약 3,168만 원(공사비 합계에 업체 몫 약 30%를 더한 추정)으로, 약 560만 원(18%) 차이입니다.</p>
     </details>

@@ -24,7 +24,7 @@ const exists = p => { const f = path.join(ROOT, decodeURIComponent(p)); try { co
   const b = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });
   const ctx = async (w, h, init) => { const c = await b.newContext({ viewport: { width: w, height: h }, locale: 'ko-KR' }); if (init) await c.addInitScript(init); await c.route('**/*', t => new URL(t.request().url()).host === host ? t.continue() : t.abort()); return c; };
   const stat = { 쪽: pages.length, 연쪽: 0, 오류: 0, 넘침: 0, 머리없음: 0, 견적길없음: 0, 본문견적없음: 0, 깨진링크: 0, 본링크: 0, 없는자리표: 0, 본자리표: 0 }, seen = new Map(), anch = new Map();
-  const CORE = ['index.html', 'workflow.html', 'cad.html', 'sketchup.html', 'portfolio/index.html', 'pricing.html', 'cases/index.html', 'faq.html', 'showroom.html', 'about.html', 'apt.html', 'plans/index.html'];
+  const CORE = ['index.html', 'workflow.html', 'cad.html', 'sketchup.html', 'portfolio/index.html', 'pricing.html', 'cases/index.html', 'faq.html', 'showroom.html', 'about.html', 'apt.html'];
   // 다른 쪽의 자리표(#이름)는 그 쪽 파일에 id 나 name 으로 적혀 있는지 본다
   const hasId = (pa, id) => { if (/^\/portfolio\/(index\.html)?$/.test(pa)) { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'portfolio/data.json'), 'utf8')).some(x => x.id === id); } catch (e) { return false; } }   // 시공 사진의 #현장번호 는 그 현장 사진 창을 연다
     let f = path.join(ROOT, decodeURIComponent(pa)); try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); const t = fs.readFileSync(f, 'utf8'); return t.includes('id="' + id + '"') || t.includes("id='" + id + "'") || t.includes('name="' + id + '"') || t.includes('id=' + id + ' ') || t.includes('id=' + id + '>'); } catch (e) { return false; } };
@@ -64,12 +64,12 @@ const exists = p => { const f = path.join(ROOT, decodeURIComponent(p)); try { co
   // ── 길 시험 ──
   if (!process.env.ONLY || process.env.FLOW) {
     const c = await ctx(1280, 900), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
-    for (const [from, to] of [['classic.html', /\/$/], ['how-we-work.html', /\/workflow\.html$/], ['qty.html', /\/cad\.html$/], ['request.html?apt=A1&t=84', /\/req\/\?apt=A1&t=84$/], ['client-input.html', /\/req\/$/]]) {
+    for (const [from, to] of [['classic.html', /\/$/], ['how-we-work.html', /\/workflow\.html$/], ['qty.html', /\/cad\.html$/], ['plans/', /\/cad\.html$/], ['request.html?apt=A1&t=84', /\/req\/\?apt=A1&t=84$/], ['client-input.html', /\/req\/$/]]) {
       await p.goto(B + '/' + from, { waitUntil: 'load' }); try { await p.waitForURL(to, { timeout: 5000 }); ok(true, from + ' 넘김'); } catch (e) { ok(false, from + ' 가 넘어가지 않는다', p.url()); }
       const s = fs.readFileSync(path.join(ROOT, from.split('?')[0].replace(/\/$/, '/index.html')), 'utf8'); if (!/^request|^client/.test(from)) ok(/rel="canonical"/.test(s) && !/noindex/.test(s), from + ' 표준 주소만 있고 색인 막음은 없다');
     }
-    const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8'); for (const x of ['classic.html', 'how-we-work.html', 'qty.html']) ok(!sm.includes('<loc>https://jipjini.com/' + x + '</loc>'), '사이트 지도에 넘긴 쪽 ' + x + ' 이 없다');
-    for (const x of ['workflow.html', 'cad.html', 'sketchup.html', 'portfolio/', 'pricing.html', 'apt.html', 'plans/']) ok(sm.includes('<loc>https://jipjini.com/' + x + '</loc>'), '사이트 지도에 ' + x);
+    const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8'); for (const x of ['classic.html', 'how-we-work.html', 'qty.html', 'plans/']) ok(!sm.includes('<loc>https://jipjini.com/' + x + '</loc>'), '사이트 지도에 넘긴 쪽 ' + x + ' 이 없다');
+    for (const x of ['workflow.html', 'cad.html', 'sketchup.html', 'portfolio/', 'pricing.html', 'apt.html']) ok(sm.includes('<loc>https://jipjini.com/' + x + '</loc>'), '사이트 지도에 ' + x);
     // 메뉴는 다섯 개, 어디서나 같다
     for (const f of ['', 'pricing.html', 'cases/', 'py/32py.html', 'sketchup.html', 'portfolio/']) { await p.goto(B + '/' + f, { waitUntil: 'load' }); const m = await p.evaluate(() => [].map.call(document.querySelectorAll('.jjh-n a'), a => a.textContent.trim())); ok(m.length === 5 && m.join('|') === '인테리어|우리 집 평면도|스케치업|시공 사진|비용', (f || '첫 화면') + ' 메뉴 다섯 개', m); }
     // 시공 사진 → 「이런 느낌으로 우리 집 견적 받기」 → 의뢰서 메모
@@ -91,9 +91,11 @@ const exists = p => { const f = path.join(ROOT, decodeURIComponent(p)); try { co
     await p.click('#f1-a2'); await p.waitForURL(/\/req\//); ok(!/apt=|[?&]n=/.test(p.url()) && await p.evaluate(() => localStorage.getItem('jj_pick') === null), '예시 상태로 의뢰서에 가도 주소·기억에 단지가 없다', p.url());
     const memo0 = await p.evaluate(() => { const a = formApp(); a.$watch = function () {}; a.$nextTick = function (f) { if (f) f(); }; a.$refs = {}; a.$el = document.body; try { a.init(); } catch (e) {} return a.data.memo || ''; }); ok(!/송도|고른 단지/.test(memo0), '예시 상태로 간 의뢰서 메모에 단지가 없다', memo0);
     await p.goto(B + '/', { waitUntil: 'load' }); await p.waitForSelector('#f1-plan svg'); const exh = await p.getAttribute('#f1-a1', 'href'); await p.goto(B + '/' + exh, { waitUntil: 'load' }); ok(await p.evaluate(() => localStorage.getItem('jj_pick') === null), '예시 도면을 열어 봐도 기억하지 않는다');
-    // 되살린 길: 지도에서 찾기, 빌라·주택 면적 어림
-    await p.goto(B + '/cad.html', { waitUntil: 'load' }); ok(await p.locator('a[href="apt.html"]').count() >= 1 && await p.locator('a[href="plans/"]').count() >= 1, '평면도 쪽에서 지도 찾기와 빌라·주택 면적 어림으로 갈 수 있다');
-    await p.goto(B + '/apt.html', { waitUntil: 'load' }); ok(/apt\.html$/.test(p.url()) && await p.locator('header.jjh').count() === 1, '지도에서 찾기 쪽이 살아 있다'); await p.goto(B + '/plans/', { waitUntil: 'load' }); ok(/plans\/$/.test(p.url()) && await p.locator('header.jjh').count() === 1, '빌라·주택 면적 어림 쪽이 살아 있다');
+    // 되살린 길: 지도에서 찾기
+    await p.goto(B + '/cad.html', { waitUntil: 'load' }); ok(await p.locator('a[href="apt.html"]').count() >= 1, '평면도 쪽에서 지도 찾기로 갈 수 있다');
+    await p.goto(B + '/apt.html', { waitUntil: 'load' }); ok(/apt\.html$/.test(p.url()) && await p.locator('header.jjh').count() === 1, '지도에서 찾기 쪽이 살아 있다');
+    await p.goto(B + '/pricing.html', { waitUntil: 'load' }); const fee = async v => { await p.fill('#scTotal', String(v)); return p.textContent('#scCodi'); };
+    ok(await fee(400) === '750,000 원' && await fee(500) === '750,000 원' && await fee(501) === '551,100 원' && await fee(5000) === '2,500,000 원' && await fee(-5) === '-' && await fee('') === '-', '비용 계산기: 최소 75만, 음수·빈칸은 비움');
     ok(/cad\.html\?apt=\{code\}/.test(fs.readFileSync(path.join(ROOT, 'tools/apt_pages.py'), 'utf8')) && !/첫 화면 계산기에서 공사 빼 보기/.test(fs.readFileSync(path.join(ROOT, 'tools/apt_pages.py'), 'utf8')), '단지 쪽 틀의 둘째 단추가 평면도 쪽으로 간다');
     ok(!errs.length, '길 시험 화면 오류 없음', errs); await c.close();
     // 휴대전화(390): 상담 도우미 단추가 견적 단추 글자를 가리지 않고, 사진 창이 열리면 숨는다
