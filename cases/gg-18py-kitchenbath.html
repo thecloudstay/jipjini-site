@@ -7,7 +7,41 @@
 <meta property="og:description" content="공종별 수량·단가 전부 공개. 턴키 대비 302만원 절감 사례.">
 <meta property="og:image" content="https://jipjini.com/og-cover.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&display=swap" rel="stylesheet">
-<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Noto Serif KR',serif;background:#F5F1E8;color:#2A2A2A;line-height:1.7}.wrap{max-width:760px;margin:0 auto;background:#FBF8F1;padding:0 0 60px}header{background:#2A2A2A;color:#F5F1E8;padding:44px 32px;text-align:center}header .eb{font-size:11px;letter-spacing:5px;color:#C98E7E}header h1{font-size:24px;font-weight:600;margin-top:14px;line-height:1.5}main{padding:36px 32px}h2{font-size:18px;margin:30px 0 10px;padding-left:11px;border-left:3px solid #C98E7E}p{margin:10px 0}table{width:100%;border-collapse:collapse;margin:12px 0;background:#fff;font-size:14px}@media(max-width:680px){table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}th{background:#2A2A2A;color:#F5F1E8;padding:10px;text-align:left}td{border-bottom:1px solid #C8C4BC;padding:9px 10px}td.r{text-align:right;white-space:nowrap}tr.tot td{background:#FBF8F1;font-weight:700}.cta{background:#2A2A2A;color:#F5F1E8;border-radius:12px;padding:26px;text-align:center;margin-top:32px}.cta a{display:inline-block;margin:12px 6px 0;background:#F5F1E8;color:#2A2A2A;padding:11px 22px;border-radius:8px;text-decoration:none;font-weight:600}.note{font-size:13px;color:#6B6B6B;margin-top:20px}.rel{margin-top:28px;border-top:1px solid #ddd;padding-top:16px;font-size:14px}.rel a{display:inline-block;margin:4px 8px 4px 0;padding:5px 12px;background:#F1EDE3;border-radius:16px;color:#2A2A2A;text-decoration:none}</style>
+<style>*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#fff;color:#1C1F1B;font-size:16px;line-height:1.8;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:800px;margin:0 auto;background:#fff;padding:0 0 24px}
+header{background:#fff;color:#1C1F1B;padding:56px 20px 8px;text-align:left}
+header .eb{display:none}
+header h1{font-size:clamp(26px,4vw,36px);font-weight:600;margin-top:0;line-height:1.4;letter-spacing:-.4px;text-wrap:balance}
+nav.bc{font-size:13.5px;color:#6B7067;padding:14px 20px 0}nav.bc a{color:#6B7067}
+main{padding:20px 20px}
+h2{font-size:21px;font-weight:600;line-height:1.45;margin:52px 0 14px;padding:0;border:0}
+p{margin:12px 0}
+main a{color:#1F5E2E;text-underline-offset:3px}
+table{width:100%;border-collapse:collapse;margin:14px 0;background:#fff;font-size:15px;border-top:1.5px solid #1C1F1B;font-variant-numeric:tabular-nums}@media(max-width:680px){table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}
+th{background:#fff;color:#6B7067;font-weight:500;font-size:14px;padding:10px 12px 10px 0;text-align:left;border-bottom:1px solid #DCDFD8}
+td{border-bottom:1px solid #DCDFD8;padding:11px 12px 11px 0}
+td.r,th.r{text-align:right;white-space:nowrap}
+tr.tot td{background:#fff;font-weight:700;border-bottom:1.5px solid #1C1F1B}
+.kv{display:flex;flex-wrap:wrap;margin:18px 0;border-top:1px solid #1C1F1B;border-bottom:1px solid #DCDFD8}
+.kv div{flex:1 1 150px;background:none;border:0;border-radius:0;padding:12px 14px 12px 0;font-size:13.5px;color:#6B7067}
+.kv b{display:block;color:#1C1F1B;font-size:20px;font-weight:600}
+details{background:#fff;border:0;border-bottom:1px solid #DCDFD8;border-radius:0;margin:0;overflow:hidden}
+details summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:16px}
+details[open] summary{border-bottom:1px solid #DCDFD8;background:#fff}
+summary .sum{float:right;font-weight:700}
+table.dl{font-size:14px;margin:0;border-top:0}table.dl th{padding:8px 10px 8px 0;font-size:13px}table.dl td{padding:8px 10px 8px 0}
+table.dl td.d{color:#6B7067;font-size:13px}
+.okbox{background:#fff;border-left:2px solid #1F5E2E;padding:6px 0 6px 16px;font-size:15px;margin:16px 0;border-radius:0}
+.faq .q{font-weight:600;font-size:17px;margin-top:28px}.faq .a{margin:6px 0 0}
+.cta{background:#fff;color:#1C1F1B;border:0;border-top:1px solid #DCDFD8;border-radius:0;padding:28px 0 0;text-align:left;margin-top:48px}
+.cta a{display:inline-block;margin:14px 10px 0 0;background:#fff;color:#1C1F1B;border:1px solid #1C1F1B;padding:12px 20px;border-radius:4px;text-decoration:none;font-weight:600}
+.cta a:first-of-type{background:#1F5E2E;border-color:#1F5E2E;color:#fff}
+.note{font-size:14px;color:#6B7067;margin-top:24px}
+ul.rel{padding-left:18px}ul.rel li{margin:8px 0}
+@media(max-width:520px){main{padding:16px 16px}header{padding:36px 16px 4px}nav.bc{padding:12px 16px 0}table{font-size:14px}}
+.rel{margin-top:36px;border-top:1px solid #DCDFD8;padding-top:16px;font-size:15px}
+.rel a{display:inline-block;margin:4px 16px 4px 0;color:#1F5E2E;text-underline-offset:3px}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"경기 고양시 18평 주방+욕실 견적 사례","inLanguage":"ko","mainEntityOfPage":"https://jipjini.com/cases/gg-18py-kitchenbath.html","publisher":{"@type":"Organization","name":"집지니","url":"https://jipjini.com/"}}</script>
 <meta name="twitter:card" content="summary_large_image"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head><body>

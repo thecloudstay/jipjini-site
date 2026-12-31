@@ -1,4 +1,5 @@
 /* 모든 쪽 공통 머리·꼬리 (2026-12-31 전면 개편). 넣는 도구: tools/seo_hygiene.py — 손으로 쪽에 넣지 않는다 */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap");
 .jjh,.jjc,.jjf{font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1C1F1B;word-break:keep-all;overflow-wrap:break-word;box-sizing:border-box;letter-spacing:0;text-align:left}
 .jjh *,.jjc *,.jjf *{box-sizing:border-box}
 .jjh{display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap;max-width:none;margin:0;padding:12px max(20px,calc((100% - 1180px)/2));background:#fff;border-bottom:1px solid #DCDFD8;position:relative;z-index:30;line-height:1.4}
