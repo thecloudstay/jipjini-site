@@ -260,6 +260,7 @@ def sketchup():
   </ol>
   <div class="hb"><a class="btn" href="data.html#buy-skp">스케치업 파일 문의</a></div>
   <p class="nt">방별 넓이와 벽 물량이 함께 필요하시면 <a href="data.html">집지니 데이터 자료 소개</a>를, 표로 된 견본은 <a href="plan/{slug(*SAMPLES[0])}.html">잠실파크리오 108A 면적표</a>를 보세요.</p>
+  <p class="nt">집을 직접 고치실 분은 같은 도면으로 <a href="cad.html">우리 집 평면도</a>에서 공사 물량을 보고 <a href="req/">무료 견적</a>을 받으실 수 있습니다.</p>
 </section>'''
     prod = {'@type': 'Product', '@id': SITE + 'sketchup.html#product', 'name': '아파트 평면 스케치업 입체 파일', 'category': '건축 입체 도면 파일', 'brand': {'@type': 'Brand', 'name': '집지니 데이터'},
             'image': [SITE + 'assets/data/sketchup-iso.webp', SITE + 'assets/data/sketchup-top.webp'], 'description': '수도권 아파트 주택형의 벽, 문, 창, 주방과 욕실 기구를 세운 스케치업 입체 파일. ' + W.SKP_HONEST, 'offers': SKP_OFFERS}

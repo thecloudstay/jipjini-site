@@ -2493,6 +2493,9 @@ function formApp() {
           const note = '[아파트별 공사비 쪽에서 신청] ' + r[1] + (at ? ' ' + at + ' 평형' : '');
           if ((self.data.memo || '').indexOf(note) < 0) self.data.memo = note + (self.data.memo ? '\n' + self.data.memo : '');
         }).catch(function () {}); } catch (_ap) {}
+      // 2026-12-31 시공 사진 쪽(portfolio/)에서 「이런 느낌으로 우리 집 견적 받기」로 오면 보던 현장 이름을 메모 첫 줄에 적어 둠 (받는 항목·보내는 형식은 그대로)
+      try { const rf = (new URLSearchParams(location.search).get('ref') || '').replace(/[<>\r\n]/g, '').trim().slice(0, 40);
+        if (rf) { const rnote = '[시공 사진에서 신청] 「' + rf + '」 현장 같은 느낌으로'; if ((this.data.memo || '').indexOf(rnote) < 0) this.data.memo = rnote + (this.data.memo ? '\n' + this.data.memo : ''); } } catch (_rf) {}
       const base = (window.JIPJINI_DEPLOY_URL || (window.location.origin + window.location.pathname));
       // 옵션 트리 (자재 drill-down)
       try {
