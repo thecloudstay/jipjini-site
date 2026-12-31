@@ -1,4 +1,4 @@
-// 첫 화면 「단지 고르기 → 도면 → 금액 → 견적」 시험 (2026-12-30)   node tools/test_home_next.js   (SHOT=폴더)
+// 첫 화면 「단지 고르기 → 도면 → 금액 → 견적」 시험 (2026-12-30, 2026-12-31 찾기를 #f1 하나로 합친 뒤 고쳐 씀)   node tools/test_home_next.js   (SHOT=폴더)
 //   도면 서버는 흉내, 바깥으로는 아무것도 나가지 않는다
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -20,17 +20,22 @@ let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '맞음 '
         return t.fulfill({ status: 200, contentType: 'application/json', headers: H, body: JSON.stringify({ 단지: d.단지, 평형: d.평형.map(S.head), i, plan: S.view(d.평형[i].plan) }) }); }
       if (u.host !== new URL(B).host) return t.abort(); return t.continue(); });
     const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
-    const go = async t => { await p.fill('#goq', ''); await p.type('#goq', t, { delay: 10 }); await p.waitForSelector('#gol button[data-c]'); await p.click('#gol button[data-c] >> nth=0'); };
-    await p.goto(B + '/', { waitUntil: 'load' }); ok(await p.locator('#gon').isHidden(), '고르기 전에는 안 보인다');
-    await go('검단에코비스타'); await p.waitForSelector('#gon .gnv svg'); await p.waitForFunction(() => /만 원/.test((document.querySelector('.gnm b') || {}).textContent || ''));
-    const L = await p.evaluate(() => ({ cad: document.querySelector('.gna .pri').getAttribute('href'), req: document.querySelector('.gna a[data-k=req]').getAttribute('href'), 값: document.querySelector('.gnm b').textContent, 표식: !!document.querySelector('.gnv [data-jjwm]'), 넘침: document.documentElement.scrollWidth - innerWidth, 평형: document.querySelectorAll('.gnt option').length }));
-    ok(/^cad\.html\?apt=A10019996&n=.+&t=.+/.test(L.cad), '도면 주소에 단지·평형', L); ok(/^req\/\?apt=A10019996&n=.+&t=.+/.test(L.req), '의뢰서 주소에 단지·평형', L); ok(L.표식, '그림에 표식'); ok(L.넘침 <= 0, '옆으로 안 넘침', L.넘침); console.log('  ' + L.값 + ' · 평형 ' + L.평형);
-    if (process.env.SHOT) await p.locator('#go').screenshot({ path: path.join(process.env.SHOT, nm + '_고른뒤.png') });
-    if (L.평형 > 1) { const last = await p.evaluate(() => { const s = document.querySelector('.gnt select'); return String((s.selectedIndex + 1) % s.options.length); }); await p.selectOption('.gnt select', last); await p.waitForFunction(o => document.querySelector('.gna .pri') && document.querySelector('.gna .pri').getAttribute('href') !== o, L.cad); ok(true, '평형을 바꾸면 주소도 바뀐다'); }
-    await p.reload({ waitUntil: 'load' }); await p.locator('#gon').scrollIntoViewIfNeeded(); await p.waitForSelector('#gon .gnv svg'); ok(true, '다시 와도 고른 단지가 이어진다');
-    await p.click('#gox'); ok(await p.locator('#gon').isHidden(), '「다른 집」을 누르면 접힌다');
-    if (LACK) { await go(LACK[1]); await p.waitForSelector('#gon .one'); ok(/^req\/\?apt=/.test(await p.getAttribute('#gon a.pri', 'href')), '도면 없는 단지는 견적으로 간다'); }
-    dead = true; await go('헬리오시티'); await p.waitForSelector('#gon .one, #gon .gnv'); ok(await p.locator('#gon a[data-k=req]').count() === 1, '도면이 막혀도 견적 길은 남는다');
+    // 2026-12-31 전면 개편: 단지 찾기는 첫 화면 맨 위 하나(#f1)뿐이다. 고른 단지·평형이 도면과 의뢰서 주소에 실리는지 본다
+    const go = async t => { await p.fill('#f1-q', ''); await p.type('#f1-q', t, { delay: 10 }); await p.waitForSelector('#f1-sug li[data-i]'); await p.locator('#f1-sug li[data-i]').first().dispatchEvent('mousedown'); };
+    await p.goto(B + '/', { waitUntil: 'load' }); ok(await p.locator('#goq, #gon, #map, #q').count() === 0, '단지 찾기가 한 군데뿐이다');
+    await p.waitForSelector('#f1-plan svg'); ok(!(await p.locator('#f1-rtag').isHidden()), '처음에는 예시 단지가 보인다');
+    await go('검단에코비스타'); await p.waitForFunction(() => /apt=A10019996/.test(document.getElementById('f1-a2').getAttribute('href')));
+    await p.waitForFunction(() => /만/.test(document.getElementById('f1-cbig').textContent));
+    const L = await p.evaluate(() => ({ cad: document.getElementById('f1-a1').getAttribute('href'), req: document.getElementById('f1-a2').getAttribute('href'), 값: document.getElementById('f1-cbig').textContent, 표식: !!document.querySelector('#f1-plan [data-jjwm]'), 넘침: document.documentElement.scrollWidth - innerWidth, 평형: document.querySelectorAll('#f1-types button').length }));
+    ok(/^cad\.html\?apt=A10019996&n=.+&t=.+/.test(L.cad), '도면 주소에 단지·평형', L); ok(/^req\/\?apt=A10019996&n=.+&t=.+/.test(L.req), '의뢰서 주소에 단지·평형', L); ok(L.표식, '그림에 표식'); ok(L.넘침 <= 0, '옆으로 안 넘침', L.넘침);
+    if (process.env.SHOT) await p.locator('#f1').screenshot({ path: path.join(process.env.SHOT, nm + '_고른뒤.png') });
+    if (L.평형 > 1) { const before = L.req; await p.locator('#f1-types button:not(.is-on)').first().click(); await p.waitForFunction(o => document.getElementById('f1-a2').getAttribute('href') !== o, before); ok(/&t=/.test(await p.getAttribute('#f1-a2', 'href')), '평형을 바꾸면 주소도 바뀐다'); }
+    const want = await p.getAttribute('#f1-a2', 'href'); await p.click('#f1-a2'); await p.waitForURL(/\/req\/\?apt=A10019996/); ok(true, '「이 집 견적 받기」가 의뢰서로 간다');
+    await p.goto(B + '/pricing.html', { waitUntil: 'load' }); await p.waitForFunction(() => /apt=A10019996/.test((document.querySelector('.jjh-go') || {}).href || ''));
+    ok(/apt=A10019996.*&t=/.test(await p.getAttribute('.jjh-go', 'href')), '다른 쪽에서도 고른 단지가 의뢰서 주소에 따라간다 (' + want.slice(0, 30) + '…)');
+    await p.goto(B + '/', { waitUntil: 'load' }); await p.waitForSelector('#f1-plan svg');
+    if (LACK) { await p.fill('#f1-q', ''); await p.type('#f1-q', LACK[1], { delay: 5 }); await p.waitForSelector('#f1-sug li'); ok(await p.locator('#f1-sug a[href$="req/"], #f1-sug a[href*="req/?"]').count() === 1, '도면 없는 단지는 견적으로 간다'); }
+    dead = true; await go('헬리오시티'); await p.waitForTimeout(600); ok(/req\//.test(await p.getAttribute('#f1-a2', 'href')), '도면이 막혀도 견적 길은 남는다');
     ok(!errs.length, '화면 오류 없음', errs);
     await p.goto(B + '/ir/#num', { waitUntil: 'load' }); ok(!/계약 · 보낸|계약률|4건<|계약은 아직/.test(await p.content()), '투자 안내에 계약 건수가 없다'); if (process.env.SHOT) { await p.locator('#num').screenshot({ path: path.join(process.env.SHOT, nm + '_숫자.png') }); await p.locator('.irh').screenshot({ path: path.join(process.env.SHOT, nm + '_투자첫화면.png') }); }
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '투자 안내 옆으로 안 넘침'); await c.close();
