@@ -37,7 +37,7 @@ def sweep(PL, HOLD):
     for c, h in HOLD.items():
         f = os.path.join(PL, c + '.json')
         if not os.path.exists(f): continue
-        P = json.load(open(f, encoding='utf-8')); keep = [t for t in P['평형'] if '평형' in h and t['이름'] not in h['평형']]
+        P = json.load(open(f, encoding='utf-8')); keep = [t for t in P['평형'] if '평형' in h and (t['이름'][:-2] if t.get('도면') == '확장형' else t['이름']) not in h['평형']]
         if len(keep) == len(P['평형']): continue
         out += ['%s_%s' % (c, t['이름']) for t in P['평형'] if t not in keep]; P['평형'] = keep
         if keep: json.dump(P, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

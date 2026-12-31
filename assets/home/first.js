@@ -76,8 +76,8 @@
     var t = CUR['평형'][TI], p = CUR['그림'][TI], s = t.sum || {}, cur = CUR, ti = TI;
     $('types').innerHTML = CUR['평형'].length > 1 ? CUR['평형'].map(function (x, i) { return '<button type="button" data-i="' + i + '" class="' + (i === TI ? 'is-on' : '') + '">' + '<b>' + esc(x['이름']) + '</b>' + JJUnit.html(x) + '</button>'; }).join('') : '';
     if (p) drawPlan(p);
-    else { $('plan').innerHTML = ''; JJPlans.view(cur.c, { i: ti }).then(function (d) { cur['그림'][ti] = d.plan; if (CUR === cur && TI === ti) drawPlan(d.plan); }).catch(function (e) { if (CUR === cur && TI === ti) $('plan').textContent = JJPlans.why(e); }); }
-    $('pcap').innerHTML = '<span>평형 <b>' + esc(t['이름']) + '</b></span><span>전용 <b>' + JJUnit.area(t) + '㎡</b></span>' + (JJUnit.py(t) ? '<span>공급 약 <b>' + JJUnit.py(t) + '평</b></span>' : '') + '<span><span>방 <b>' + (s['방'] || 0) + '</b> · 욕실 <b>' + (s['욕실'] || 0) + '</b> · 발코니 <b>' + (s['발코니'] || 0) + '</b></span>' + (t['등급'] ? '<span>자동 변환본 · ' + esc(t['등급']) + '</span>' : '');
+    else { $('plan').innerHTML = ''; JJPlans.view(cur.c, { i: ti }).then(function (d) { if (!d.plan) throw new Error('빈 도면'); cur['그림'][ti] = d.plan; if (CUR === cur && TI === ti) pick(); }).catch(function (e) { if (CUR === cur && TI === ti) $('plan').textContent = JJPlans.why(e); }); }
+    $('pcap').innerHTML = '<span>평형 <b>' + esc(t['이름']) + '</b></span><span>전용 <b>' + JJUnit.area(t) + '㎡</b></span>' + (JJUnit.py(t) ? '<span>공급 약 <b>' + JJUnit.py(t) + '평</b></span>' : '') + '<span><span>방 <b>' + (s['방'] || 0) + '</b> · 욕실 <b>' + (s['욕실'] || 0) + '</b> · 발코니 <b>' + (s['발코니'] || 0) + '</b></span>' + (p && (p['어림'] || []).length ? '<span>' + esc(p['어림'].join('·')) + ' 나눈 선은 어림</span>' : '') + (t['등급'] ? '<span>자동 변환본 · ' + esc(t['등급']) + '</span>' : '');
     var q = qs(CUR.c, CUR['단지'], t['이름']);
     // 예시 단지는 의뢰서에 싣지 않고 기억하지도 않는다. 도면 구경만 예시로 열린다(ex=1 은 「기억하지 말라」는 표시)
     if (CUR.ex) { $('a1').href = BASE + 'cad.html' + q + '&ex=1'; $('a2').href = BASE + 'req/'; }

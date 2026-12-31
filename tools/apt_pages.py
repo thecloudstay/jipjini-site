@@ -283,7 +283,7 @@ def prebake(rows):
         p = os.path.join(ROOT, "data", "plans", row[0] + ".json")
         if not os.path.exists(p): continue
         for t in json.load(open(p, encoding="utf-8")).get("평형") or []:
-            if not (t.get("plan") and t["plan"].get("rooms")): continue
+            if not (t.get("plan") and t["plan"].get("rooms")) or t.get("도면") == "확장형": continue
             k = (row[0], slug(t["이름"]))
             if k in PICS: continue
             PICS[k] = None; keys.append(k); jobs.append((plan_svg(t["plan"]), plan_names(t["plan"]), os.path.join(OUT, k[0], k[1] + ".webp"), REBAKE))
@@ -295,6 +295,12 @@ def prebake(rows):
 def pending(t):
     """등급이 「검수 전」인 평형 표시 (2026-12-26 publish_pc.py 가 적는다). 도면 아래 작은 글씨"""
     return f' · 자동 변환본 · {esc(t["등급"])}' if t.get('등급') else ''
+
+
+def loose(t):
+    """벽 없이 이어진 곳을 어림으로 가른 방(room_apply.py 의 경계 「임의」) 표시. 방 넓이 뒤 작은 글씨"""
+    k = sorted({str(r.get("kind")) for r in t["plan"].get("rooms") or [] if r.get("경계") == "임의"})
+    return f" · {esc('·'.join(k))} 나눈 선은 어림" if k else ""
 
 
 def plan_pic(code, name, t, lazy):
@@ -581,7 +587,7 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
 <p class="ans">{esc(ans)}</p>
 <div class="types">{sib}</div>
 <section class="hero">
-  <figure class="plan">{plan_pic(code, name, t, False)}<figcaption>집지니가 다시 그린 {esc(name)} {esc(U.paren(t))} 도면{form_cap(t)}{pending(t)} · {plan_rooms(t)}<br><small>{form_note(t)}</small></figcaption></figure>
+  <figure class="plan">{plan_pic(code, name, t, False)}<figcaption>집지니가 다시 그린 {esc(name)} {esc(U.paren(t))} 도면{form_cap(t)}{pending(t)} · {plan_rooms(t)}{loose(t)}<br><small>{form_note(t)}</small></figcaption></figure>
   <div class="cost">
     <p class="k">올수리 기본 예상 공사비 <small>샷시·필름·베란다 제외 · 부가세 10% 별도</small></p>
     <p class="big">{man(base[1])}</p>
@@ -935,7 +941,7 @@ def main():
             continue
         try: dd = json.load(open(p, encoding="utf-8"))
         except Exception: continue
-        nts = sum(1 for t in dd.get('평형') or [] if t.get('plan') and t['plan'].get('rooms'))
+        nts = sum(1 for t in dd.get('평형') or [] if t.get('plan') and t['plan'].get('rooms') and t.get('도면') != '확장형')
         if not nts or (nts < 2 and not (str(row[4] or '').strip() and str(row[5] or '').strip())):
             continue
         live.append((row[0], dd.get('단지') or row[1], row[2], row[3], row[4], row[5]))
@@ -955,7 +961,7 @@ def main():
         if not os.path.exists(p):
             continue
         d = json.load(open(p, encoding="utf-8"))
-        ts = [t for t in d.get('평형') or [] if t.get('plan') and t['plan'].get('rooms')]
+        ts = [t for t in d.get('평형') or [] if t.get('plan') and t['plan'].get('rooms') and t.get('도면') != '확장형']      # 확장형 도면은 쪽을 따로 만들지 않는다(같은 주택형 쪽이 둘이 되지 않게). 도면 화면에서는 고를 수 있다
         if not ts:
             continue
         d['평형'] = ts

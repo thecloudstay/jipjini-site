@@ -14,7 +14,7 @@ CHECKED = {'단지_원천': 10245, '단지_원천_시도': {'경기': 5682, '서
 #   앞서 쓴 7,462·36,042 는 12-26 보류분을 빼지 않고, 따로 둔 폴더의 그림을 빠뜨린 값이었다.
 #   지도 자료(data/apt)의 「평면 확보」 7,550 은 보류 단지를 넣고 있고 평형 수도 처음 받은 때 값이라 쓰지 않는다. 다시 세면 이 줄만 고친다.
 # 이 두 값은 공개 자료(numbers.json)에 싣지 않는다. 한 화면에 「전체」와 「모은 것」 두 분모가 생겨 2026-12-27 에 뺐다. 공개 수보다 작지 않은지 볼 때만 쓴다
-HAVE = {'보유_단지': 7453, '보유_평형': 35641, '보유_센_날': '2026-12-27'}
+HAVE = {'보유_단지': 7453, '보유_평형': 48049, '보유_센_날': '2026-12-31'}      # 받아 둔 그림 수: 주택형의 첫째 그림 36,109 + 둘째 그림 11,940
 SIDO_FIX = {'A10019837': '서울'}   # 지도 목록에 없어 지역이 비는 단지. 원천 목록에는 서울 강서구 등촌동
 BANDS = [(40, '40㎡ 이하'), (60, '40~60㎡'), (85, '60~85㎡'), (102, '85~102㎡'), (135, '102~135㎡'), (1e9, '135㎡ 넘음')]
 
@@ -30,13 +30,13 @@ def main():
         sido[s] += 1; stype[s] += r[6]
         y = str(r[4] or '')[:4]
         year['확인 안 됨' if not y.isdigit() else '1989년 이전' if int(y) < 1990 else '%s년대' % (y[:3] + '0')] += 1
-    band = collections.Counter(); score = collections.Counter(); scores = []; balcony = bal_area = xy = n = by_dim = by_area = pend = 0; miss = collections.Counter(); form = collections.Counter()
+    band = collections.Counter(); score = collections.Counter(); scores = []; balcony = bal_area = xy = n = by_dim = by_area = pend = 0; miss = collections.Counter(); form = collections.Counter(); ext = 0
     for f in glob.glob(os.path.join(D, 'plans', 'A*.json')):
         for t in json.load(open(f, encoding='utf-8')).get('평형') or []:
             n += 1; a = float(t.get('전용') or 0); band[next(nm for lim, nm in BANDS if a <= lim) if a else '확인 안 됨'] += 1
             s = t.get('점수') or 0; scores.append(s); score['95점 이상' if s >= 95 else '90~94점' if s >= 90 else '85~89점' if s >= 85 else '85점 미만'] += 1
             R = t['plan'].get('rooms') or []; B = [r for r in R if r.get('kind') == '발코니']
-            form[(t.get('형') or {}).get('구분', '구분 전')] += 1; pend += t.get('등급') == '검수 전'; way = (t['plan'].get('척도') or {}).get('방식'); by_dim += way == '치수'; by_area += way == '면적'
+            form[(t.get('형') or {}).get('구분', '구분 전')] += 1; pend += t.get('등급') == '검수 전'; ext += t.get('도면') == '확장형'; way = (t['plan'].get('척도') or {}).get('방식'); by_dim += way == '치수'; by_area += way == '면적'
             k = collections.Counter(r.get('kind') for r in R); gita = [r.get('area') or 0 for r in R if r.get('kind') == '기타']
             for nm in ('거실', '주방', '현관', '욕실'): miss[nm] += not k[nm]
             miss['문'] += not t['plan'].get('문'); miss['기타5'] += sum(gita) > 5; miss['둘째욕실'] += a >= 75 and k['욕실'] <= 1 and any(2 <= g <= 6.5 for g in gita)
@@ -56,7 +56,7 @@ def main():
            '면적대': od(band, [b for _, b in BANDS] + ['확인 안 됨']), '준공': od(year, ['1989년 이전', '1990년대', '2000년대', '2010년대', '2020년대', '확인 안 됨']),
            '없음': dict(miss), '축척_치수': by_dim, '축척_전용면적': by_area, '축척_확인안됨': n - by_dim - by_area, '단지_원천': CHECKED['단지_원천'],
            '점수': od(score, ['95점 이상', '90~94점', '85~89점', '85점 미만']), '점수_가운데': scores[n // 2], '점수_최저': scores[0],
-           '물량': qty, '형_기본형': form['기본형'], '형_확장형': form['확장형'], '형_구분전': form['구분 전'], '검수전_평형': pend, '정식_평형': n - pend, '방경계_평형': xy, '발코니_평형': balcony, '발코니_없음': n - balcony, '발코니_면적값': bal_area,
+           '물량': qty, '형_기본형': form['기본형'], '형_확장형': form['확장형'], '형_구분전': form['구분 전'], '확장형_도면': ext, '검수전_평형': pend, '정식_평형': n - pend, '방경계_평형': xy, '발코니_평형': balcony, '발코니_없음': n - balcony, '발코니_면적값': bal_area,
            '캐드_평형': sum(v >= {'dxf', 'dwg'} for v in cad.values()), '공종': len(tk['works']), '공종_항목': len(tk['items']), '공종_산식': sum(bool(v.get('mats') or v.get('labor')) for v in tk['items'].values()),
            '관리비_단지': acb['단지'], '관리비_기준월': acb['기준월'], '입찰_건': len(bids), '입체_단지': len(glob.glob(os.path.join(D, 'acb', 'd3', 'A*.json'))),
            '실견적_건': rq['count'], '단가_항목': len(rp), '단가_표본항목': sum(v['n'] > 0 for v in rp.values()), '단가_기준일': J('repair-prices.json')['updated'], '준공확인_단지': sum(str(r[4])[:4].isdigit() for r in find), '세대확인_단지': sum(bool(r[5]) for r in find),

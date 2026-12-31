@@ -337,7 +337,7 @@ def api():
 </section>'''
     svc = {'@type': 'Service', '@id': SITE + 'data-api.html#service', 'name': '아파트 평면 자료 연동창구', 'serviceType': '아파트 방별 넓이와 물량 자료 연동', 'provider': BY, 'areaServed': ['서울특별시', '경기도', '인천광역시'], 'description': f'단지와 주택형을 고르면 {W.GET_USE}를 받는 창구. {W.OPEN}.', 'offers': USE_OFFERS}
     page('data-api.html', '인테리어 견적 프로그램 도면 연동 — 아파트 방별 면적 자동 입력 | 집지니 데이터',
-         f'견적 프로그램에서 단지와 주택형을 고르면 방별 넓이와 집 전체 물량 합계가 들어옵니다. 수도권 {N["열린_단지"]:,}단지 {N["열린_평형"]:,} 주택형, 월 {w1(P.BASE)}에 {P.FREE}건 포함. 계약 뒤 개통합니다.',
+         f'견적 프로그램에서 단지와 주택형을 고르면 방별 넓이와 집 전체 물량 합계가 들어옵니다. 수도권 {N["열린_단지"]:,}단지 도면 {N["열린_평형"]:,}장, 월 {w1(P.BASE)}에 {P.FREE}건 포함. 계약 뒤 개통합니다.',
          body, [crumb(('연동창구', 'data-api.html')), svc])
 
 
@@ -428,7 +428,7 @@ def plan(code, tn):
   <h2>이 집을 업무에 쓰시려면</h2>
   {tb(['필요한 것', '보실 곳'], [
     ('이 주택형의 스케치업 파일', f'<a href="../sketchup.html">스케치업 파일 안내</a>. 낱개 {won(P.SKP_ONE / 10000)}, 가능한 주택형인지 먼저 확인해 드립니다'),
-    ('다른 주택형의 면적표', f'<a href="../data.html">집지니 데이터 자료 소개</a>. 수도권 {N["열린_평형"]:,} 주택형'),
+    ('다른 주택형의 면적표', f'<a href="../data.html">집지니 데이터 자료 소개</a>. 수도권 도면 {N["열린_평형"]:,}장'),
     ('이 단지 공사비', f'<a href="../apt/{code}/">{esc(name)} 인테리어 비용</a>')])}
   <p class="nt">다른 견본: {others}</p>
 </section>'''

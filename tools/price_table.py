@@ -76,7 +76,7 @@ def state(table):
     return table(['상품', '상태', '이용료'], [
         ('<b>건당 이용</b>', op, f'월 {w1(BASE)}부터'), ('<b>범위 구독</b>', op, f'연 {won(WHOLE[0][1])}부터'), ('<b>구입형, 혼합형</b>', half, f'{won(WHOLE[0][1] * BUY)}부터'),
         ('<b>스케치업 배치 시안</b>', on, f'월 {w1(SKP[0][1])}부터'), ('<b>스케치업 원본 치수 반영</b>', off, '열 때 안내'),
-        ('<b>화면 끼워 넣기</b>', off, '연동 방식은 협의'), ('<b>기본형·확장형 구분</b>', f'<b class="on">구분 표시 제공</b><span class="cm">, </span><br><span class="off">확장형 도면 {W.SOON}</span>', '문의 때 안내')], 'num price3 state', (2,))
+        ('<b>화면 끼워 넣기</b>', off, '연동 방식은 협의'), ('<b>기본형·확장형 구분</b>', f'<b class="on">구분 표시 제공</b><span class="cm">, </span><br><span class="{"on" if NUM.get("확장형_도면") else "off"}">확장형 도면 {"일부 제공" if NUM.get("확장형_도면") else W.SOON}</span>', '문의 때 안내')], 'num price3 state', (2,))
 
 
 def goods_state(table):
