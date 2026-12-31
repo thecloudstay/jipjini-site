@@ -7,7 +7,8 @@ r"""통과 도면 누리집 자동 공개 — 대표 컴퓨터가 스스로 깃�
 import json, os, subprocess, sys, time, glob
 
 CROLL = r"D:\croll"
-REPO = os.path.join(CROLL, "site", "jipjini-site")
+REPO = r"F:\llm\자동공개사본\jipjini-site"   # 2027-01-01 대표 「응 바꿔」: 느린 디스크(D)의 저장소로는 단지 쪽(apt)까지 맞추느라 시간 제한을 넘겨, 빠른 디스크의 apt 뺀 사본을 쓴다
+if not os.path.isdir(os.path.join(REPO, ".git")): REPO = os.path.join(CROLL, "site", "jipjini-site")   # 사본이 없으면 예전 자리
 OUT = os.path.join(CROLL, "자료", "변환")
 LIST = os.path.join(CROLL, "자료", "원본_목록.csv")
 LOCAL = os.path.join(CROLL, "자료", "지방", "보유수.json")
