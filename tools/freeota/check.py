@@ -27,6 +27,10 @@ SCOPE = {HOME: "지금은 1번(무료 진단)과 설치 순서 접수까지 받�
 SELLER = ("상호 집지니", "대표 박찬영", "874-10-00088", "010-9806-0422", "공항대로41길 66")
 NEVER = ("지금 받음", "오늘 결제", "결제하면", "결제하기", "주문하기", "구매하기", "바로 설치", "내일 설치", "당일 설치", "하루 설치", "24시간", "카드 결제가 됩니다", "카드 결제 됩니다", "결제가 됩니다", "날짜 겹침 방지", "날짜 겹침을 막",
          "평생 유지", "앞으로도 계속", "지금도 계속", "성인 인증 됩니다", "성인 인증이 됩니다", "미성년자 차단", "법정 설비", "법에 맞는 인증", "마스터키", "역설계", "벤디트", "온다플러스", "산하정보", "웅진", "야놀자", "여기어때", "샘플실 서울", "예시 자료")
+# 확인된 도어락 기종. 2026-12-31 석모점 라벨로 확인한 한 가지뿐이다. 다른 기종은 실제로 문을 열어 본 뒤에만 더한다
+LOCK, LOCK_KIND, LOCK_LABEL = "하이원플러스 H-5130", "(카드키 방식 디지털 도어록)", [("제조자", "(주)하이원플러스"), ("모델명", "H-5130")]
+LOCK_SEE, LOCK_OTHER = "문 안쪽 옆면의 라벨에서 제조자와 모델명을 보세요", "다른 기종은 아직 확인 전이며, 라벨 사진을 보내 주시면 되는지 먼저 봐 드립니다"
+LOCK_NEVER = (r"GA\d{6,}", r"(?i)hivic", r"(?:모든|전 기종|다른)\s*하이원플러스", r"하이원플러스\s*(?:전|모든)\s*(?:기종|제품)")
 AGREE = {"쓰는 곳": "진단 결과를 알려 드리는 연락", "받는 정보": "숙소 이름, 객실 수, 전화번호, 도어락 종류, 하고 싶은 말", "보관": "1년", "나라 밖": "싱가포르", "거부": "동의하지 않으셔도 됩니다"}
 PRIVACY = ("프리오타 진단 신청 숙소 이름, 객실 수, 휴대폰 번호, 도어락 종류, 적어 주신 말", "프리오타 진단만 받고 설치하지 않은 경우: 접수한 날부터 1년", "프리오타 진단 신청 보관", "텔레그램 프리오타 접수 알림", "나라 밖으로 나가는 정보(프리오타 진단 신청)", "Supabase Pte. Ltd.", "Telegram Messenger Inc.", "원하지 않으시면 양식을 쓰지 마시고")
 DUTY = ("책임집니다", "저희가 일부러 했거나 크게 잘못한 경우에는 이 한도를 두지 않습니다", "간접 손해는 맡지 않습니다", "손님에게 직접 생긴 손해는 위 한도 안에서 책임집니다")
@@ -110,6 +114,8 @@ def check():
             t = os.path.normpath(os.path.join(ROOT, path.lstrip("/")) if path.startswith("/") else os.path.join(ROOT, os.path.dirname(p), path)) if path else os.path.join(ROOT, p)
             if os.path.isdir(t): t = os.path.join(t, "index.html")
             if not os.path.exists(t): no("끊긴연결", p, m)
+            elif frag and os.path.relpath(t, ROOT) == os.path.join("portfolio", "index.html"):   # 시공 사진 자리는 자료 파일로 그린다
+                if frag not in [x["id"] for x in json.loads(read("portfolio/data.json"))]: no("끊긴연결", p, m + " 자리 없음")
             elif frag and t.endswith(".html") and not re.search(r'(?:id|name)="?%s["\s>]' % re.escape(frag), open(t, encoding="utf-8").read()): no("끊긴연결", p, m + " 자리 없음")
         if p not in ("index.html", "about.html", "sitemap.html", PRIV) and re.search(r'(?:href|src)="[^"]*/?console/', h): no("관리화면", p, "관리 화면 경로로 가는 연결")
     # 9 인테리어 사이트 지도·상담 도우미가 자동으로 붙었는지
@@ -158,6 +164,21 @@ def check():
     for p in (HOME, HELP):
         for c in re.findall(r"<figcaption>(.*?)</figcaption>", H[p], re.S):
             if "(예시 화면)" not in c: no("그림설명", p, "「예시 화면」 표시 없음: " + text(c)[:30])
+
+    # 17 확인된 도어락 기종: 쪽마다 같은 표기, 라벨 표의 두 칸, 넓힌 표현 금지
+    if v.get("lock") != LOCK: no("도어락", "freeota/values.js", "확인된 기종이 기준 「%s」 과 다름" % LOCK)
+    for p in (HOME, STAY, START, FREE, HELP):
+        for w in (LOCK + " " + LOCK_KIND, LOCK_SEE, LOCK_OTHER):
+            if w not in T[p]: no("도어락", p, "「%s」 없음" % w)
+        for m in re.finditer(r"H\s?-?\s?\d{4}", T[p]):
+            if m[0] != "H-5130": no("도어락", p, "확인 안 된 모델명이거나 표기가 다름 「%s」" % m[0])
+        for m in re.finditer("하이원플러스", T[p]):
+            if not T[p].startswith(LOCK, m.start()) and T[p][max(0, m.start() - 3):m.start()] != "(주)": no("도어락", p, "표기가 다름 「%s」" % T[p][m.start():m.end() + 10])
+        for rx in LOCK_NEVER:
+            for m in re.finditer(rx, H[p]): no("도어락", p, "쓰면 안 되는 표현 「%s」" % m[0])
+    for p in (HOME, START, HELP):
+        t = [(text(a), text(b)) for a, b in re.findall(r"<tr><t[hd][^>]*>(제조자|모델명)</t[hd]><td[^>]*>(.*?)</td></tr>", H[p])]
+        if t != LOCK_LABEL: no("도어락", p, "라벨 표가 기준과 다름 %s" % t)
 
 
 if __name__ == "__main__":

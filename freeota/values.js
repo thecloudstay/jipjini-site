@@ -8,6 +8,7 @@ window.FREEOTA = {
   "keep":   "1년",
   "sites":  "0곳",
   "locks":  "1종",
+  "lock":   "하이원플러스 H-5130",
   "feeder": "K750-B"
 };
 document.addEventListener("DOMContentLoaded", function () {
