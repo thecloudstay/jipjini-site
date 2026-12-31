@@ -12,7 +12,7 @@
 <style>
 :root{--ink:#1C1F1B;--pen:#6B7067;--rule:#DCDFD8;--g:#1F5E2E}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--ink);font-family:'IBM Plex Sans KR',Pretendard,'Malgun Gothic',sans-serif;font-size:15px;line-height:1.75}
+body{margin:0;background:#fff;color:var(--ink);font-family:'IBM Plex Sans KR',Pretendard,'Malgun Gothic',sans-serif;font-size:15px;line-height:1.75;word-break:keep-all;overflow-wrap:break-word}
 main{max-width:760px;margin:0 auto;padding:40px 16px 64px}
 a{color:var(--g)}
 h1{font-size:26px;font-weight:600;margin:0 0 6px}
@@ -22,6 +22,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}
 th,td{border-bottom:1px solid var(--rule);padding:8px 6px;text-align:left;vertical-align:top}
 th{color:var(--pen);font-weight:500;white-space:nowrap}
 ul{padding-left:20px;margin:6px 0}
+@media(min-width:561px){.ab td:first-child,.ab th:first-child{white-space:nowrap;width:8.5em}}
 .back{display:inline-block;margin-bottom:24px;font-size:14px;text-decoration:none}
 @media (max-width:560px){table,tbody,tr,th,td{display:block}tr{border-bottom:1px solid var(--rule);padding:8px 0}tr:first-child{display:none}th,td{border:0;padding:2px 0}td:first-child{font-weight:600}}
 </style>
@@ -31,9 +32,9 @@ ul{padding-left:20px;margin:6px 0}
 <main>
 <a class="back" href="index.html">← 집지니 처음 화면</a>
 <h1>개인정보 처리방침</h1>
-<p class="meta">시행일 2026년 11월 14일 · 집지니(대표 박찬영, 사업자등록번호 874-10-00088)</p>
+<p class="meta">시행일 2026년 12월 31일 · 집지니(대표 박찬영, 사업자등록번호 874-10-00088)</p>
 
-<p>저희는 공사 견적과 시공 관리에 필요한 만큼만 개인정보를 받고, 그 일이 끝나면 법에서 정한 기간만 보관합니다. 아래에 무엇을 받는지, 왜 받는지, 누구에게 맡기는지 적었습니다.</p>
+<p>저희는 공사 견적과 시공 관리에 필요한 만큼만, 그리고 프리오타 진단 신청에 필요한 만큼만 개인정보를 받고, 그 일이 끝나면 법에서 정한 기간만 보관합니다. 아래에 무엇을 받는지, 왜 받는지, 누구에게 맡기는지 적었습니다.</p>
 
 <h2>1. 받는 정보와 쓰는 곳</h2>
 <table>
@@ -42,6 +43,7 @@ ul{padding-left:20px;margin:6px 0}
 <tr><td>샘플실·실측 예약</td><td>이름, 휴대폰 번호, 방문 날짜, 결제 기록(네이버 결제)</td><td>예약 확인과 안내</td></tr>
 <tr><td>계약·시공</td><td>계약자 이름·연락처·주소, 전자 서명, 공사 대금 입금 기록, 현장 사진·현장 일보</td><td>계약 이행, 공정 관리, 대금 정산, 하자 보수</td></tr>
 <tr><td>재난 복구비·누수 복구·경매 수리비·견적서 비교 도구</td><td>계산에 넣으신 단지·평형·피해 내용·견적 항목은 화면 안에서만 씁니다. 상담을 요청하시면 이름·휴대폰·단지와 계산 결과를, 견적서 비교에서 「시세 자료에 보탬」을 고르시면 업체 이름·연락처를 뺀 항목·물량·단가만 받습니다</td><td>상담 연락, 이름 없는 공사 단가 통계(시세표)</td></tr>
+<tr><td>프리오타 진단 신청</td><td>숙소 이름, 객실 수, 휴대폰 번호, 도어락 종류, 적어 주신 말, 접속 회선을 알아볼 수 없게 바꾼 값</td><td>진단 결과 안내 연락, 장난 접수 막기(회선 값)</td></tr>
 <tr><td>누리집 이용</td><td>접속 기록, 방문 통계 쿠키(구글 애널리틱스)</td><td>누리집 개선</td></tr>
 <tr><td>견적서·고객 전용 페이지 이용</td><td>화면을 본 시간, 끝까지 내린 정도, 누른 탭·단추 이름, 기기 종류(휴대폰·PC)</td><td>고객님이 궁금해하시는 부분을 먼저 설명드리기 위해. 입력하신 글이나 번호는 이 기록에 담지 않습니다</td></tr>
 </table>
@@ -49,6 +51,7 @@ ul{padding-left:20px;margin:6px 0}
 <h2>2. 보관 기간</h2>
 <ul>
 <li>견적·상담만 하시고 계약하지 않은 경우: 마지막 연락 뒤 1년이 지나면 지웁니다.</li>
+<li>프리오타 진단만 받고 설치하지 않은 경우: 접수한 날부터 1년 안에 지웁니다. 접속 회선을 바꾼 값은 신청 기록과 함께 지웁니다.</li>
 <li>계약하신 경우: 계약·대금 결제 기록 5년, 소비자 불만·분쟁 처리 기록 3년(전자상거래 등에서의 소비자보호에 관한 법률). 하자 보수 기간 동안은 시공 기록을 보관합니다.</li>
 <li>견적서·전용 페이지 이용 기록: 1년.</li>
 <li>지워 달라고 하시면 법으로 보관해야 하는 기록을 빼고 바로 지웁니다.</li>
@@ -61,12 +64,24 @@ ul{padding-left:20px;margin:6px 0}
 <table>
 <tr><th>맡는 곳</th><th>맡기는 일</th></tr>
 <tr><td>구글</td><td>의뢰·견적 자료 보관, 메일 발송, 방문 통계</td></tr>
-<tr><td>수파베이스</td><td>견적서·전용 페이지 화면 자료 보관</td></tr>
+<tr><td>수파베이스</td><td>견적서·전용 페이지 화면 자료 보관, 프리오타 진단 신청 보관</td></tr>
+<tr><td>텔레그램</td><td>프리오타 접수 알림(숙소 이름·객실 수·도어락 종류·전화 끝 4자리)</td></tr>
 <tr><td>클라우드플레어</td><td>고객 전용 페이지 연결</td></tr>
 <tr><td>솔라피</td><td>문자·알림톡 발송</td></tr>
 <tr><td>카카오</td><td>카카오톡 채널 상담</td></tr>
 <tr><td>네이버</td><td>예약 결제</td></tr>
 </table>
+
+<h3 id="abroad" style="margin:36px 0 14px">나라 밖으로 나가는 정보(프리오타 진단 신청)</h3>
+<table class="ab">
+<tr><th>항목</th><th>신청 보관</th><th>접수 알림</th></tr>
+<tr><td>받는 곳</td><td>수파베이스(Supabase Pte. Ltd.)<br>privacy@supabase.com</td><td>텔레그램(Telegram Messenger Inc.)<br><a href="https://telegram.org/privacy" rel="noopener">telegram.org/privacy</a></td></tr>
+<tr><td>나라</td><td>싱가포르</td><td>나라 밖. 텔레그램은 한국에서 쓰는 자료의 서버 나라를 공개하지 않습니다. 모회사는 영국령 버진아일랜드, 계열사는 아랍에미리트에 있습니다</td></tr>
+<tr><td>나가는 정보</td><td>숙소 이름, 객실 수, 전화번호, 도어락 종류, 적어 주신 말, 접속 회선을 바꾼 값</td><td>숙소 이름, 객실 수, 도어락 종류, 전화번호 끝 4자리</td></tr>
+<tr><td>때와 방법</td><td>신청을 보내시는 즉시 암호화 통신으로</td><td>접수한 뒤 아침 8시부터 밤 10시 사이에 암호화 통신으로</td></tr>
+<tr><td>쓰는 곳과 기간</td><td>신청 보관. 2장의 보관 기간과 같습니다</td><td>대표에게 접수 사실을 알림. 2장의 보관 기간 안에 대화에서 지웁니다</td></tr>
+</table>
+<p>원하지 않으시면 양식을 쓰지 마시고 문자나 전화(010-9806-0422)로 물어 주세요. 진단은 똑같이 해 드립니다. 이미 보내신 뒤라도 말씀하시면 지웁니다.</p>
 
 <h2>5. 고객님이 하실 수 있는 것</h2>
 <p>내 정보 보기, 고치기, 지우기, 처리 멈추기를 언제든 요청하실 수 있습니다. 카카오톡 채널 <a href="https://pf.kakao.com/_NjpxhC/chat">@집지니</a>나 <a href="mailto:thecloudstay@gmail.com">thecloudstay@gmail.com</a>으로 말씀해 주시면 열흘 안에 처리하고 결과를 알려 드립니다.</p>
@@ -82,7 +97,7 @@ ul{padding-left:20px;margin:6px 0}
 <p>박찬영(대표) · <a href="mailto:thecloudstay@gmail.com">thecloudstay@gmail.com</a><br>
 개인정보 침해 신고·상담은 개인정보침해신고센터(국번 없이 118, privacy.kisa.or.kr)에도 하실 수 있습니다.</p>
 
-<p class="meta" style="margin-top:32px">이 방침이 바뀌면 바뀐 날짜와 내용을 이 쪽에 먼저 알립니다.</p>
+<p class="meta" style="margin-top:32px">이 방침이 바뀌면 바뀐 날짜와 내용을 이 쪽에 먼저 알립니다.<br>2026년 12월 31일: 프리오타 진단 신청 때 받는 정보와 보관 기간, 맡는 곳(텔레그램), 나라 밖으로 나가는 정보를 더했습니다.</p>
 </main>
 <!--SITENAV--><style>.jj-map{max-width:900px;margin:32px auto 0;padding:22px 16px 26px;border-top:1px solid #1C1F1B;font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1C1F1B;word-break:keep-all;line-height:1.7}.jj-map .ttl{font-size:15px;font-weight:700;color:#1C1F1B;margin-bottom:14px}.jj-map .grp{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:8px 0;border-top:1px solid #DCDFD8;font-size:15px}.jj-map .grp b{min-width:84px;color:#6B7067;font-weight:600;font-size:14px}.jj-map .grp a{display:inline-block;padding:2px 0;color:#1C1F1B;text-decoration:underline;text-decoration-color:#C9CDC4;text-underline-offset:3px;font-size:15px;font-weight:400}.jj-map .grp a:hover{color:#1F5E2E;text-decoration-color:#1F5E2E}.jj-map .grp a[aria-current=page]{color:#1F5E2E;font-weight:700;text-decoration:none}.jj-map .grp a[aria-current=page]::after{content:" (지금 보는 쪽)";font-size:13px;font-weight:400;color:#6B7067}.jj-map .ft{font-size:14px;color:#6B7067;margin-top:14px;padding-top:12px;border-top:1px solid #DCDFD8;line-height:1.8}.jj-where{max-width:1200px;margin:0 auto;padding:8px 16px;font-size:14px;color:#2a2a2a;background:#fff;border-bottom:1px solid #DCDFD8;display:flex;gap:6px;align-items:center;flex-wrap:wrap;word-break:keep-all}.jj-where a{color:#1F5E2E;text-decoration:none;font-weight:600}.jj-where .now{color:#1C1F1B;font-weight:700;font-size:14px}.nav-item.is-current>.nav-top{color:#1e4d3a!important;font-weight:800!important;box-shadow:inset 0 -3px 0 #1e4d3a}.nav-dropdown a.is-current{background:#e6efe9!important;color:#1e4d3a!important;font-weight:700!important}@media(max-width:640px){.jj-map .grp b{min-width:100%}}</style><div class="jj-map"><div class="ttl">집지니 사이트 지도</div><div class="grp"><b>시작하기</b><a href="index.html">홈</a><a href="self-interior-agency.html">셀인대행이란</a><a href="request.html">무료 견적 신청</a><a href="prepare.html">사전 준비</a></div><div class="grp"><b>집지니 데이터</b><a href="data.html">아파트 평면 자료 소개</a><a href="sketchup.html">스케치업 입체 파일</a><a href="data-api.html">견적 프로그램 연동</a><a href="data/catalog/">자료 카탈로그·가격표</a><a href="data-faq.html">자료 질문과 답</a></div><div class="grp"><b>집지니 CAD</b><a href="cad.html">집지니 CAD — 무료 공사 계획 도면</a></div><div class="grp"><b>현장 도구</b><a href="pro/">현장 도구 전체</a><a href="pro/daily/">작업일보</a><a href="pro/photo/">사진대지</a><a href="pro/plan/">공정표 작성기</a><a href="calc/">물량 계산</a><a href="pro/terms/">현장 용어</a></div><div class="grp"><b>샘플실</b><a href="showroom.html">가양동 샘플실 · 상담 예약</a></div><div class="grp"><b>진행 방식</b><a href="workflow.html">진행 방식 8단계</a><a href="interior-coordinator.html">코디네이터란</a></div><div class="grp"><b>가격·견적</b><a href="pricing.html">가격·코디비</a><a href="interior-price-table.html">실견적 시세표</a><a href="cases/">견적 사례</a><a href="portfolio/">시공 사진</a><a href="py/">평형별 비용</a><a href="trade/">공종별 비용</a></div><div class="grp"><b>가이드</b><a href="banself-interior.html">반셀프 코디</a><a href="jikyoung-interior.html">직영 인테리어</a><a href="interior-margin-30.html">마진 30%</a><a href="interior-estimate-compare.html">견적서 비교</a><a href="apt-olsuri-cost.html">32평 올수리</a><a href="bathroom-remodel-cost.html">욕실 리모델링</a><a href="interior-scam-types.html">사기 유형</a></div><div class="grp"><b>회사</b><a href="about.html">회사소개</a><a href="faq.html">자주 묻는 질문</a><a href="ai-answers.html">AI에게 물어볼 때</a><a href="sitemap.html">사이트 지도</a></div><div class="ft">서울·경기·인천 수도권 전역 · 자재상·기술자 직거래 · 정찰제 코디비 · 부가세 10% 별도<br>샘플실: <a href="showroom.html" style="color:#1F5E2E;font-weight:600">서울 강서구 공항대로41길 66 세신종합상가 지하 1층 B156호 (가양동)</a> · 상담 예약 010-9806-0422</div></div><script>(function(){try{
 var here=location.pathname.replace(/\/index\.html$/,"/");
