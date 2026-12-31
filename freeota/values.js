@@ -3,7 +3,7 @@
    고친 뒤 python3 tools/freeota/check.py --sync 를 돌리면 쪽 글과 검색용 질문 자료까지 같은 값으로 맞춘다. */
 /* 공개 스위치: 무료 진단 양식. false 면 양식 자리에 문자·전화 안내가 보인다.
    켜기 전에 docs/자가개선_프리오타_RUNBOOK.md 의 「양식을 켜기 전」을 확인한다. */
-window.FREEOTA_OPEN = { form: false };
+window.FREEOTA_OPEN = { form: true };
 window.FREEOTA = {
   "keep":   "1년",
   "sites":  "0곳",
