@@ -92,6 +92,7 @@
   <url><loc>https://jipjini.com/checkin/</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/checkin/screen/</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/christmas/</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://jipjini.com/closet/</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/compare/</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/data-api.html</loc><lastmod>2027-01-01</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://jipjini.com/data-building.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -116,8 +117,7 @@
   <url><loc>https://jipjini.com/interior-scam-types.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/ir/</loc><lastmod>2027-01-01</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/jikyoung-interior.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://jipjini.com/kitchen/</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://jipjini.com/closet/</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://jipjini.com/kitchen/</loc><lastmod>2027-01-01</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/leak/</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/os/public/local/src/body/ui/airbnb.html</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/os/public/local/src/body/ui/calendar.html</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -289,7 +289,7 @@
   <url><loc>https://jipjini.com/self-interior-agency.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/showroom.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/sitemap.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://jipjini.com/sketchup.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://jipjini.com/sketchup.html</loc><lastmod>2027-01-01</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://jipjini.com/start.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/stay/free/</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://jipjini.com/stay/</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
