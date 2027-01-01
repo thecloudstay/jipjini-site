@@ -63,7 +63,7 @@
     return '<h2>무슨 공사를 하시나요</h2><p class="s">여러 개 골라도 됩니다.</p>' + (H.res.합계.척도 ? '' : '<p role="alert">크기를 알 수 없는 도면이라 물량과 가격이 나오지 않습니다. 공사를 골라 견적을 받으시거나, 전용면적을 넣고 도면을 다시 올려 주세요.</p>') +
       '<ul class="ez-l">' + ORDER.filter(function (w) { return w !== 'bath' || A.욕실; }).map(function (w) { var on = H.w.indexOf(w) >= 0; return '<li class="' + (on ? 'on' : '') + '"><label><input type="checkbox" data-w="' + w + '"' + (on ? ' checked' : '') + '><span class="n">' + NAMES[w] + '</span><span class="v">' + (H.res.합계.척도 || w === 'etc' || w === 'whole' || w === 'kitchen' ? hint[w] : '') + '</span></label></li>'; }).join('') + '</ul>' + (all ? '<p class="ez-note">집 전체에는 도배·바닥·욕실·주방이 모두 들어 있습니다.</p>' : '') +
       '<div class="ez-bar"><button type="button" class="ez-go g" data-a="next"' + (H.w.length ? '' : ' disabled') + '>' + (H.w.length ? '가격 보기' : '공사를 골라 주세요') + '</button></div>' +
-      '<div class="ez-pro"><button type="button" class="ez-lk" data-a="save">도면만 저장하기</button><button type="button" class="ez-lk" data-a="pro">직접 그리기·작업지시서 (전문가용)</button></div>';
+      '<div class="ez-pro"><button type="button" class="ez-lk" data-a="save">치수 도면만 저장하기</button><button type="button" class="ez-lk" data-a="pro">직접 그리기·작업지시서 (전문가용)</button></div>';
   }
   function big(v) { return v ? '<p class="ez-big">약 ' + num(man(v), 0) + '<small>만 원</small></p>' : ''; }
   function opts(kind, L) {
@@ -99,7 +99,7 @@
       (q ? '<p class="ez-note">견적서에도 이 금액 그대로 들어갑니다. 실측에서 수량이나 공사 방식이 달라지면 그 줄만 바뀝니다.' + (etc ? '<br>「견적서에서」라고 적힌 공사는 빠진 금액입니다.' : '') + ((H.w.indexOf('paper') >= 0 && based('paper')) || (H.w.indexOf('floor') >= 0 && based('floor')) ? '<br>고르신 자재 가운데 기준표로 셈한 것이 있습니다.' : '') + '</p>' : '') +
       '<div class="ez-3">' + (o.who === 'self' && q ? '<button type="button" class="ez-go g" data-a="link"><span>자재·작업자 구하기<small>따로따로도 됩니다. 집지니가 찾아보고 연락드립니다</small></span></button><button type="button" class="ez-go" data-a="quote"><span>견적서 받기<small>무료 · 성함과 휴대폰만 적으시면 됩니다</small></span></button>'
         : '<button type="button" class="ez-go g" data-a="quote"><span>이대로 견적서 받기<small>무료 · 성함과 휴대폰만 적으시면 됩니다</small></span></button><button type="button" class="ez-go" data-a="link"><span>자재·작업자만 구하기<small>따로따로도 됩니다. 집지니가 찾아보고 연락드립니다</small></span></button>') +
-      '<button type="button" class="ez-go" data-a="save"><span>도면 저장하기<small>그림 파일로 받습니다</small></span></button></div>' +
+      '<button type="button" class="ez-go" data-a="save"><span>치수 도면 저장하기<small>방마다 가로·세로, 바닥·벽 넓이까지</small></span></button></div>' +
       '<div class="ez-pro"><button type="button" class="ez-lk" data-a="repick">공사 다시 고르기</button><button type="button" class="ez-lk" data-a="pro">직접 그리기·작업지시서 (전문가용)</button></div>';
   }
   // 견적(quote)과 구하기(link)가 같은 틀을 쓴다: 고른 내용 → 성함·휴대폰 → 보내기
@@ -113,7 +113,7 @@
       '<button type="button" class="ez-go g" data-a="send" data-kind="' + kind + '">' + (q ? '견적서 신청하기' : '신청하기') + '</button><p class="ez-note">' + (q ? '24시간 안에 연락드립니다. 견적서는 무료입니다.<br><a class="ez-lk" href="' + esc(reqUrl()) + '" target="_blank" rel="noopener" data-a="more">사진이나 희망 날짜까지 자세히 적기</a><br>공간마다 새로 적으시므로 금액도 새로 계산합니다.' : '집지니 담당자가 맞는 곳을 찾아보고 연락드립니다. 못 찾으면 그것도 알려 드립니다.<br>자재값은 자재상에게, 인건비는 작업자에게 직접 내십니다.<br>신청은 무료입니다. 소개하는 값이 드는 경우에는 진행하기 전에 먼저 말씀드립니다.') + '</p>';
   }
   function vSaved() { return '<h2>도면이 준비됐습니다</h2><p>내려받은 파일이 안 보이면 아래 그림을 길게 눌러 저장하세요.</p><img class="ez-shot" alt="저장한 도면" src="' + H.png + '">' + '<div class="ez-3"><button type="button" class="ez-go g" data-a="' + (H.w.length ? 'quote' : 'repick') + '"><span>' + (H.w.length ? '이 집 견적서 받기<small>무료입니다</small>' : '이 집 공사비 보기<small>도배·바닥부터 골라 보세요</small>') + '</span></button></div>'; }
-  function vDone() { var q = H.sent === 'quote'; return '<h2>신청을 받았습니다</h2><p>' + (q ? '고르신 공사로 견적서를 만들어 24시간 안에 연락드리겠습니다.' : esc(H.o.link) + ' 구하는 일로 접수했습니다.<br>집지니 담당자가 적어 주신 번호로 연락드리겠습니다.') + (H.no ? '<br>접수번호 ' + esc(H.no) : '') + '</p><div class="ez-3">' + (q ? '' : '<button type="button" class="ez-go" data-a="quote"><span>견적서도 받기<small>무료입니다</small></span></button>') + '<button type="button" class="ez-go" data-a="save">도면 저장하기</button></div>'; }
+  function vDone() { var q = H.sent === 'quote'; return '<h2>신청을 받았습니다</h2><p>' + (q ? '고르신 공사로 견적서를 만들어 24시간 안에 연락드리겠습니다.' : esc(H.o.link) + ' 구하는 일로 접수했습니다.<br>집지니 담당자가 적어 주신 번호로 연락드리겠습니다.') + (H.no ? '<br>접수번호 ' + esc(H.no) : '') + '</p><div class="ez-3">' + (q ? '' : '<button type="button" class="ez-go" data-a="quote"><span>견적서도 받기<small>무료입니다</small></span></button>') + '<button type="button" class="ez-go" data-a="save"><span>치수 도면 저장하기<small>방마다 가로·세로, 바닥·벽 넓이까지</small></span></button></div>'; }
 
   // ── 세 갈래
   function cut(t, n) { return Array.from(String(t)).slice(0, n).join('').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, ''); }   // 그림 글자가 반으로 잘리면 주소로 바꿀 때 오류가 난다
@@ -134,17 +134,36 @@
     var enc = function (o) { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, b = enc(k); if (b.length > 5600) { k.r = k.r.slice(0, 12); b = enc(k); }
     return BASE + 'req/?' + (H.code ? 'apt=' + encodeURIComponent(H.code) + '&t=' + encodeURIComponent((H.type || {}).이름 || '') + '&' : '') + 'cad=' + b;
   }
+  // 저장하는 도면: 치수선이 든 흰 바탕 도면 + 방마다 가로·세로, 바닥·벽 넓이, 둘레 표(대표 2027-01-01 「저장하는 사람은 치수를 원한다」)
+  //   단지 도면은 저장을 누를 때만 전문가용과 같은 자료(JJPlans.cad)를 받아 여기서 그리고 셈한다. 물량은 화면 금액과 같은 JJQty.calc
+  function dim(q, mm) { var f = function (c) { var L = q.pts.map(function (t) { return t[c]; }); return (Math.max.apply(null, L) - Math.min.apply(null, L)) * mm / 1000; }; return { n: q.name || q.kind, k: q.kind, w: f(0), d: f(1), a: q.A, v: q.wallN, p: q.P }; }
+  function dims(plan) { var r = root.JJQty.calc(plan, CEIL); return r.mm ? r.방.map(function (q) { return dim(q, r.mm); }).filter(function (q) { return q.a > 0 && q.k !== '피트' && q.k !== '세대 밖'; }) : []; }
+  function sheet() {
+    var d = new Date(), need = function (n, f) { return root[n] ? Promise.resolve() : new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = BASE + 'assets/' + f; s.onload = ok; s.onerror = no; doc.head.appendChild(s); }); };
+    return Promise.all([H.plan || root.JJPlans.cad(H.code, H.i), need('JJPlanStyle', 'plan_style.js'), need('JJQty', 'qty_calc.js')]).then(function (a) { return { rows: dims(a[0]), svg: root.JJMark.addSvg(root.JJPlanStyle.svg(a[0], { title: H.name, date: d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.', cadBg: 'light' })) }; });
+  }
   function save(btn) {
-    var MK = root.JJMark, svg = H.svg; if (!MK || !svg || /불러오지 못했습니다/.test(svg)) { O.toast('도면을 준비하지 못했습니다. 다시 눌러 주세요.'); return; }
-    svg = MK.addSvg(svg); var v = /viewBox="([^"]+)"/.exec(svg), b = v ? v[1].trim().split(/[\s,]+/).map(Number) : [0, 0, 1000, 800], W = 2000, h = Math.round(W * b[3] / b[2]);
-    svg = svg.replace(/<svg([^>]*)>/, function (_m, a) { return '<svg' + a.replace(/\s(width|height|style)="[^"]*"/g, '') + (/xmlns=/.test(a) ? '' : ' xmlns="http://www.w3.org/2000/svg"') + ' width="' + W + '" height="' + h + '">'; });
-    btn.disabled = true; var im = new Image(), fail = function () { btn.disabled = false; O.toast('도면을 저장하지 못했습니다. 다시 눌러 주세요.'); };
-    im.onerror = fail; im.onload = function () { try {
-      var c = doc.createElement('canvas'), top = 110; c.width = W; c.height = h + top; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, top, W, h);
-      g.fillStyle = '#1C1F1B'; g.font = "600 44px 'IBM Plex Sans KR','Malgun Gothic',sans-serif"; g.textBaseline = 'middle'; g.fillText(H.name, 48, 58); g.font = "400 30px 'IBM Plex Sans KR','Malgun Gothic',sans-serif"; g.fillStyle = '#6B7067'; g.textAlign = 'right'; g.fillText('집지니 jipjini.com · 참고용, 실측 뒤 확정', W - 48, 58);
-      H.png = c.toDataURL('image/png'); var a = doc.createElement('a'); a.href = H.png; a.download = (H.name + ' 도면').replace(/[\\/:*?"<>|]/g, ' ') + '.png'; doc.body.appendChild(a); a.click(); a.remove(); ev('easy_save'); go('saved');
-    } catch (e) { fail(); } };
-    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    var MK = root.JJMark, fail = function () { btn.disabled = false; O.toast('도면을 저장하지 못했습니다. 다시 눌러 주세요.'); }; if (!MK || btn.disabled) return; btn.disabled = true;
+    Promise.all([sheet(), doc.fonts && doc.fonts.ready]).then(function (r) {
+      var R = H.rows = r[0].rows, svg = r[0].svg, v = /viewBox="([^"]+)"/.exec(svg), b = v ? v[1].trim().split(/[\s,]+/).map(Number) : [0, 0, 1000, 800], W = 1800, h = Math.round(W * b[3] / b[2]);
+      svg = svg.replace(/<svg([^>]*)>/, function (_m, a) { return '<svg' + a.replace(/\s(width|height)="[^"]*"/g, '') + (/xmlns=/.test(a) ? '' : ' xmlns="http://www.w3.org/2000/svg"') + ' width="' + W + '" height="' + h + '">'; });
+      return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok([im, W, h, R]); }; im.onerror = no; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    }).then(function (r) {
+      var W = r[1], h = r[2], R = r[3], A = H.A, M = 60, RH = 62, sum = R.length ? [['마루·장판 까는 바닥', num(A.바닥, 1) + '㎡'], ['도배하는 벽과 천장', num(A.도배, 1) + '㎡'], ['걸레받이 길이', num(A.걸레받이, 1) + 'm'], ['욕실 바닥 / 벽 타일', num(A.욕실바닥, 1) + '㎡ / ' + num(A.욕실벽, 1) + '㎡']] : [];
+      var c = doc.createElement('canvas'), th = R.length ? 150 + RH * (R.length + 1) + 110 + RH * sum.length + 120 : 90; c.width = W; c.height = h + th; var g = c.getContext('2d'), F = "'IBM Plex Sans KR','Malgun Gothic',sans-serif", y = h + 70;
+      var tx = function (s, x, al, sz, wt, col) { g.font = (wt || 400) + ' ' + (sz || 32) + 'px ' + F; g.fillStyle = col || '#1C1F1B'; g.textAlign = al || 'left'; g.fillText(s, x, y); }, line = function (col, w) { g.fillStyle = col || '#DCDFD8'; g.fillRect(M, y + RH / 2, W - 2 * M, w || 2); };
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(r[0], 0, 0, W, h); g.textBaseline = 'middle';
+      if (R.length) {
+        var X = [M, 860, 1160, 1460, W - M]; tx('방마다 치수와 넓이', M, 'left', 40, 600); y += 76;
+        ['공간', '가로 × 세로 (m)', '바닥 (㎡)', '벽 (㎡)', '둘레 (m)'].forEach(function (s, k) { tx(s, X[k], k ? 'right' : 'left', 28, 400, '#6B7067'); }); line('#1C1F1B', 3);
+        R.forEach(function (q) { y += RH; tx(q.n, X[0], 'left', 32, 600); tx(q.w.toFixed(2) + ' × ' + q.d.toFixed(2), X[1], 'right'); tx(q.a.toFixed(2), X[2], 'right'); tx(q.v.toFixed(1), X[3], 'right'); tx(q.p.toFixed(1), X[4], 'right'); line(); });
+        y += 110; tx('공사할 때 쓰는 넓이', M, 'left', 40, 600); y += 12; sum.forEach(function (s) { y += RH; tx(s[0], M); tx(s[1], W - M, 'right', 32, 600); line(); });
+        y += 84; tx('가로와 세로는 그 방에서 가장 긴 곳입니다. 벽은 천장 높이 ' + num(CEIL / 1000, 1) + 'm로 보고 문과 창을 뺐습니다.', M, 'left', 26, 400, '#6B7067'); y += 42;
+      }
+      tx('도면에서 잰 값이라 실제와 다를 수 있습니다. 자재를 주문하기 전에 꼭 실측하세요.', M, 'left', 26, 400, '#6B7067');
+      MK.canvas(g, 0, h, W, th);
+      H.png = c.toDataURL('image/png'); var a = doc.createElement('a'); a.href = H.png; a.download = (H.name + ' 치수 도면').replace(/[\\/:*?"<>|]/g, ' ') + '.png'; doc.body.appendChild(a); a.click(); a.remove(); ev('easy_save', { rooms: R.length }); go('saved');
+    }).catch(fail);
   }
   // 의뢰서(req/index.html)와 같은 길: 원본을 먼저 남기고 접수한다 — 접수가 끊겨도 신청이 사라지지 않게
   function uuid() { if (root.crypto && crypto.randomUUID) return crypto.randomUUID(); return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); }
@@ -194,6 +213,6 @@
     kept: kept,
     restore: function (k) { return root.JJEasy.open(k.x).then(function (ok) { if (ok) { H.w = k.w.filter(function (w) { return NAMES[w]; }); H.o = k.o; root.JJEasy.at(k.s); } return ok; }); },
     at: function (s) { if (!H) return false; if ((s === 'done' && !H.sent) || (s === 'saved' && !H.png) || (s !== 'pick' && s !== 'saved' && !H.w.length) || (NAMES[s] && H.w.indexOf(s) < 0)) s = 'pick'; show(s); return true; },
-    home: function () { return H; }, _test: { memo: memo, cost: cost, req: reqUrl, total: total, pack: pack }
+    home: function () { return H; }, _test: { memo: memo, cost: cost, req: reqUrl, total: total, pack: pack, rows: function () { return H.rows; } }
   };
 })(window);
