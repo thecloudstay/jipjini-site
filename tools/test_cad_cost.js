@@ -10,6 +10,8 @@ const paper = R('wallpaper.silk.brandKenari', 240.9, '㎡'), fl = R('flooring.ga
   const hi = tot(c[1], r => 90000 * r.qty), lo = tot(c[1], r => 60000 * r.qty); ok(hi >= lo && hi >= q - 1, c[0] + ' 비싼 자재면 줄지 않는다', [hi, lo, q]); });
 const base = tot([bt, por], () => 0); [['bathroom.tub', '욕조'], ['bathroom.zendai', '젠다이'], ['bathroom.x_bathCabinet', '수납장'], ['carpentry.x_bathDoor', '욕실문'], ['preparation.x_highRise', '초고층 반출']].forEach(e => { const x = R(e[0], 1, '식'), v = tot([bt, por, x], r => r === x ? 500000 : 0); ok(v === base + 500000, e[1] + '을 더하면 그 값만큼 오른다', [v, base]); });
 { const k5 = tot([R('sink.brandNone', 5.1, 'm')], () => 0), k4 = tot([sk], () => 0); ok(k5 - k4 > 1078000, '싱크대가 1m 길면 장·상판·타일까지 오른다', [k5, k4]); }
+{ const z = S.quote(A, ['kitchen'], {}).줄, m = z.filter(x => x.단위 === 'm' || x.단위 === '㎡').reduce((s, x) => s + x.금액, 0), q = z.reduce((s, x) => s + x.금액, 0) - m + m * 2.4 / 4.1, v = tot([R('sink.brandNone', 2.4, 'm')], () => 0); ok(v >= q - 1 && v < q * 1.03, '싱크대를 짧게 그려도 견적보다 작지 않다', [v, q]); }
+{ const f = C.fit([por], () => 0, info); ok(!C.covers('bathroom.porcelain', f.works) && C.covers('bathroom.porcelain', ['bath']), '욕실 타일 없이 도기만이면 「단가 없음」 안내를 가리지 않는다'); }
 ok(C.fit([], () => 0, info).length === 0, '그린 것이 없으면 보태지 않는다');
 (async () => {
   let chromium; try { chromium = require('playwright').chromium; } catch (_e) { try { chromium = require('/opt/npm-tools/node_modules/playwright').chromium; } catch (_e2) { console.log('플레이라이트가 없어 화면은 건너뜁니다.'); process.exit(bad ? 1 : 0); } }
@@ -25,6 +27,7 @@ ok(C.fit([], () => 0, info).length === 0, '그린 것이 없으면 보태지 않
   await run([room('거실', big), wk('paper', big, SK)]); await p.waitForTimeout(800);
   let v = await at('30㎡ 거실 도배', [room('거실', big), wk('paper', big, SK)], paperStd(30)); ok(/꼭 드는 것/.test(v.t) && /보양/.test(v.t), '내역에 채운 줄이 보인다'); ok(!/적게 나옵니다/.test(v.t), '「적게 나온다」는 글이 없다');
   await at('벽만', [room('거실', big), wk('paper', big, Object.assign({ m: { area: 'wall' } }, SK))], paperStd(30) - 5e4); await at('천장만', [room('거실', big), wk('paper', big, Object.assign({ m: { area: 'ceil' } }, SK))], paperStd(30) - 1e5); await at('벽·천장 따로', [room('거실', big), wk('paper', big, Object.assign({ m: { area: 'wall' } }, SK)), wk('paper', big, Object.assign({ m: { area: 'ceil' } }, SK))], paperStd(30));
+  await at('한 방을 둘로 나눠 도배', [room('거실', big), wk('paper', P(100, 100, 300, 500), SK), wk('paper', P(400, 100, 300, 500), SK)], paperStd(30), 1.25);
   const b1 = P(100, 700, 200, 150), b2 = P(400, 700, 200, 150), bs = (x, y) => [room(x, b1), room(y, b2), wk('tileF', b1), wk('tileF', b2), { t: 'wk', k: 'wc', st: 'new', f: 'p', x: 150, y: 750 }, { t: 'wk', k: 'wc', st: 'new', f: 'p', x: 450, y: 750 }], q2 = S.quote({ 욕실: 2, 욕실바닥: 6, 욕실벽: 0, 전용: 40 }, ['bath'], { tear: true }).공사비;
   await at('욕실 2곳, 이름 다름', bs('욕실1', '욕실2'), q2); v = await at('욕실 2곳, 이름 같음', bs('욕실', '욕실'), q2); ok(!/빠진 항목[^.]*도기/.test(v.t), '도기가 「빠진 항목」으로 나오지 않는다');
   v = await run([room('거실', big), wk('paper', big, SK)], true); ok(!v.n && (!v.s || /척도/.test(v.s)), '척도가 없으면 금액 대신 안내', v.s);

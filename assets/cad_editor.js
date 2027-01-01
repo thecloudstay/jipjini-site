@@ -363,11 +363,11 @@
     if (root.JJCadCost && rows.length) { var mm = mmpp(), m2 = function (q) { return pxArea(q.pts) * mm * mm / 1e6; }, info = { 넓이: 0, 문: shapes.filter(function (q) { return q.t === 'door' && !/현관|발코니|베란다/.test(q.name || ''); }).length, 도배바닥: 0, 욕실수: 0, 욕실바닥: 0 }, seen = [], area = [], bR = [], bOut = 0;
       rooms().forEach(function (q) { if (!/발코니|베란다|실외기|피트|대피/.test(q.name + (q.kind || kindOf(q.name)))) info.넓이 += m2(q); });
       shapes.forEach(function (q) { if (q.t !== 'wk' || q.opt || q.st === 'keep' || q.st === 'remove') return; var rm = shapeRoom(q), n;
-        if (q.k === 'paper' && q.f === 'a') { n = rm ? seen.indexOf(rm) : -1; if (n < 0) { seen.push(rm || q); area.push(m2(q)); } else area[n] = Math.max(area[n], m2(q)); }   // 벽만·천장만을 따로 그려도 바닥은 한 번
+        if (q.k === 'paper' && q.f === 'a') { n = rm ? seen.indexOf(rm) : -1; if (n < 0) { n = seen.length; seen.push(rm || q); area.push({ both: 0, wall: 0, ceil: 0 }); } area[n][mGet(q, 'area') || 'both'] += m2(q); }   // 벽만·천장만을 따로 그려도 바닥은 한 번, 쪼개 그리면 더함
         else if ((q.k === 'tileF' || q.k === 'tileW') && reqKey(q) === 'tile.tileBathroom') { if (rm) { if (bR.indexOf(rm) < 0) { bR.push(rm); info.욕실바닥 += m2(rm); } } else if (q.f === 'a') { bOut++; info.욕실바닥 += m2(q); } } });
-      info.도배바닥 = area.reduce(function (a, b) { return a + b; }, 0); info.욕실수 = bR.length + bOut;
-      root.JJCadCost.fit(rows, function (r) { var c = rowCost(r, ctx); return c.none ? 0 : c.amt; }, info).forEach(function (x) { var i = takeCat({ work: x.work, chk: true }); tot += x.amt; cats[i] = (cats[i] || 0) + x.amt; lines.push({ cat: i, label: x.label, qty: 1, unit: '식', amt: x.amt, how: '그림에는 없지만 꼭 드는 것' }); });
-      none = none.filter(function (n) { return !rows.some(function (r) { return r.label === n && root.JJCadCost.covers(r.key); }); }); }
+      info.도배바닥 = area.reduce(function (a, b) { return a + b.both + Math.max(b.wall, b.ceil); }, 0); info.욕실수 = bR.length + bOut;
+      var more = root.JJCadCost.fit(rows, function (r) { var c = rowCost(r, ctx); return c.none ? 0 : c.amt; }, info); more.forEach(function (x) { var i = takeCat({ work: x.work, chk: true }); tot += x.amt; cats[i] = (cats[i] || 0) + x.amt; lines.push({ cat: i, label: x.label, qty: 1, unit: '식', amt: x.amt, how: '그림에는 없지만 꼭 드는 것' }); });
+      none = none.filter(function (n) { return !rows.some(function (r) { return r.label === n && root.JJCadCost.covers(r.key, more.works || []); }); }); }
     return { tot: tot, cats: cats, none: none, lines: lines, n: rows.length };
   }
   function won10(v) { v = Math.round(v / 100000) * 10; return v >= 10000 ? (Math.floor(v / 10000) + '억' + (v % 10000 ? ' ' + (v % 10000).toLocaleString('ko-KR') + '만' : '')) : v.toLocaleString('ko-KR') + '만'; }

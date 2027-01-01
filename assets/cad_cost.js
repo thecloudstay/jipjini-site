@@ -12,7 +12,7 @@ var JJCadCost = (function () {
     ['floor', /^바닥재/, /^flooring\.(janpan\d|gangmaru)/], ['floor', /기존 바닥 철거/, /^demolition\.x_floorStrip/], ['floor', /걸레받이/, /^flooring\.baseboard/],
     ['bath', /철거|떼어 내기/, /^demolition\.x_bathStrip/], ['bath', /방수/, /^bathroom\.waterproof/], ['bath', /타일/, /^tile\.(tileBathroom|x_tile)/], ['bath', /양변기|세면|샤워 수전|도기/, /^bathroom\.(porcelain|x_basinFaucet)/], ['bath', /평천장/, /^carpentry\.x_bathCeil/], ['bath', /환풍기/, /^bathroom\.ventilator/], ['bath', /액세서리/, /^bathroom\.accessoryWork/],
     ['kitchen', /타일/, /^tile\.tileKitchen/], ['kitchen', /상·하부장|상판|싱크볼|후드|쿡탑/, /^sink\.brand/],
-    ['common', /보양/, /^preparation\.(consent|notice|ev|corridor|commonEntry)/], ['common', /실측/, /^preparation\.survey/], ['common', /폐기물 운반/, /^demolition\.(wasteTransport|x_wasteExtra)/], ['common', /양중 보조/, /^demolition\.x_helper/], ['common', /사다리차/, /^demolition\.ladderCar/], ['common', /운임/, /^wallpaper\.x_delivery/], ['common', /실리콘/, /^etc\.x_silicone/]
+    ['common', /보양/, /^preparation\.(consent|notice|ev|corridor|commonEntry)/], ['common', /실측/, /^preparation\.survey/], ['common', /폐기물 운반/, /^demolition\.(wasteTransport|x_wasteExtra)/], ['common', /양중 보조/, /^(demolition\.x_helper|preparation\.x_hoist)/], ['common', /사다리차/, /^demolition\.ladderCar/], ['common', /운임/, /^wallpaper\.x_delivery/], ['common', /실리콘/, /^etc\.x_silicone/]
   ];
   var NAME = { paper: ['wallpaper', '초배·퍼티·기존 벽지 제거·감지기'], floor: ['flooring', '기존 바닥 철거·면 고르기·부자재 (그대로 덮으면 빠집니다)'], bath: ['bathroom', '욕실 철거·배관·천장·부자재·인건비'], kitchen: ['sink', '상판·후드·수전·벽 타일·설치'], common: ['preparation', '신고·보양·실측·폐기물·운반·마감'] };
   var isPaper = function (r) { return !r.chk && /^wallpaper\.(hapji|silk)/.test(r.key || ''); }, isFloor = function (r) { return !r.chk && /^flooring\.(janpan\d|gangmaru)/.test(r.key || ''); }, isBath = function (r) { return !r.chk && r.key === 'tile.tileBathroom'; }, isKit = function (r) { return /^sink\.brand/.test(r.key || ''); };
@@ -31,13 +31,14 @@ var JJCadCost = (function () {
     var L; if (works.length) L = S.quote(A, works, o).줄; else if (rows.some(function (r) { return !r.chk; })) L = S.quote({ 도배바닥: 1, 도배: 1, 롤: 1, 전용: wide * 1.1 }, ['paper'], {}).줄.filter(function (x) { return x.w === 'common' && !/폐기물/.test(x.품목); }); else return [];   // 조명 하나라도 신고·실측은 든다
     if (!dogi) L = L.filter(function (x) { return x.w !== 'bath' || !/양변기|세면|샤워 수전|도기 설치|도기·수전|액세서리/.test(x.품목); });   // 도기를 안 그렸으면 쓰던 것을 그대로 쓴다
     var sink = L.filter(function (x) { return x.w === 'kitchen' && x.단위 === 'm'; })[0], len = sum(K, function (r) { return r.unit === 'm' ? r.qty : 0; }), k = sink && len ? Math.max(1.8, len) / sink.수량 : 1;   // 그린 싱크대 길이로
-    var std = {}, mine = {}, tot = {}; L.forEach(function (x) { var i = -1; PAIR.some(function (p, n) { if (p[0] === x.w && p[1].test(x.품목)) { i = n; return true; } return false; }); var v = x.금액 * (x.w === 'kitchen' && (x.단위 === 'm' || /타일/.test(x.품목)) ? k : 1); if (i < 0) tot[x.w] = (tot[x.w] || 0) + v; else std[i] = (std[i] || 0) + v; });
+    var std = {}, mine = {}, tot = {}; L.forEach(function (x) { var i = -1; PAIR.some(function (p, n) { if (p[0] === x.w && p[1].test(x.품목)) { i = n; return true; } return false; }); var v = x.금액 * (x.w === 'kitchen' && (x.단위 === 'm' || x.단위 === '㎡') ? k : 1); if (i < 0) tot[x.w] = (tot[x.w] || 0) + v; else std[i] = (std[i] || 0) + v; });
     rows.forEach(function (r) { PAIR.some(function (p, n) { if (p[2].test(r.key || '')) { mine[n] = (mine[n] || 0) + num(amt(r)); return true; } return false; }); });
     Object.keys(std).forEach(function (n) { var w = PAIR[n][0]; tot[w] = (tot[w] || 0) + Math.max(0, std[n] - (mine[n] || 0)); });
-    return ['paper', 'floor', 'bath', 'kitchen', 'common'].filter(function (w) { return tot[w] >= 1; }).map(function (w) { return { work: NAME[w][0], label: NAME[w][1], amt: Math.round(tot[w]) }; });
+    var out = ['paper', 'floor', 'bath', 'kitchen', 'common'].filter(function (w) { return tot[w] >= 1; }).map(function (w) { var n = NAME[w][1]; if (w === 'paper' && o.strip === false) n = n.replace('·기존 벽지 제거', ''); if (w === 'common' && !works.length) n = n.replace('·폐기물', ''); return { work: NAME[w][0], label: n, amt: Math.round(tot[w]) }; });
+    out.works = works; return out;
   }
   // 위 셈이 이미 값을 넣은 줄인가 — 「빠진 항목」 안내에서 뺀다
-  function covers(key) { return PAIR.some(function (p) { return p[2].test(key || ''); }); }
+  function covers(key, works) { return PAIR.some(function (p) { return p[2].test(key || '') && (!works || p[0] === 'common' || works.indexOf(p[0]) >= 0); }); }
   return { fit: fit, covers: covers };
 })();
 if (typeof window !== 'undefined') window.JJCadCost = JJCadCost;
