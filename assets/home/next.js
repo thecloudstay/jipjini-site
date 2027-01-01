@@ -26,7 +26,7 @@
       + '<p class="gnm"><span>올수리 예상 공사비</span><b>&nbsp;</b><small>샷시·필름·베란다 제외, 부가세 별도. 실측 뒤 확정합니다.</small></p>'
       + '<div class="gna"><a class="pri" data-k="cad" href="' + link('cad.html', r, nm) + '">우리 집 도면에서 바꿔 보기<small>공사를 켜고 끄면 물량이 나옵니다</small></a><a data-k="req" href="' + link('req/', r, nm) + '">바로 무료 견적 받기<small>24시간 안에 견적서</small></a></div>'
       + '<p class="gnp s">도면에서 고른 공사는 「견적 의뢰」를 누르면 의뢰서에 함께 담깁니다.</p></div></div>';
-    JJFirst.price(t).then(function (v) { var b = box.querySelector('.gnm b'); if (my === N && b) { if (v) b.textContent = '약 ' + v; else box.querySelector('.gnm').hidden = true; } });
+    JJFirst.price(t, r[0]).then(function (v) { var b = box.querySelector('.gnm b'); if (my === N && b) { if (v) b.textContent = '약 ' + v; else box.querySelector('.gnm').hidden = true; } });
     var s = box.querySelector('select'); if (s) s.addEventListener('change', function () { var k = +s.value, m2 = ++N; ev('home_next_type', { apt: r[0] });
       JJPlans.view(r[0], { i: k }).then(function (e2) { if (m2 === N) { draw(r, d, k, e2.plan, m2); var q = box.querySelector('select'); if (q) q.focus(); } }).catch(function (e) { if (m2 === N) none(r, esc(JJPlans.why(e)) + ' 견적은 바로 신청하실 수 있습니다.'); }); });
   }

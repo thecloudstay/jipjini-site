@@ -1,5 +1,5 @@
 /* 첫 화면 「우리 집 공사비 30초」 (2026-11-16) — 양식은 first.css. 스크립트 꼬리표 data-base 로 사이트 뿌리까지의 길을, data-page 로 쪽 이름을 준다.
-   금액: data/repair-prices.json 공종별 평당 금액(집지니 실견적 낮은 4분의 1·가운데·높은 4분의 1) × 공급 평수. 턴키 추정 = 집지니 ÷ 0.7 */
+   금액: data/std/NN.json 평형별 올수리 금액(견적서와 같은 셈, tools/std_apt.js). 아직 없는 평형만 data/repair-prices.json 공종별 평당 금액 × 공급 평수. 턴키 추정 = 집지니 ÷ 0.7 */
 (function () {
   var $ = function (id) { return document.getElementById('f1-' + id); };
   var SC = document.currentScript, BASE = (SC && SC.getAttribute('data-base')) || '', PG = (SC && SC.getAttribute('data-page')) || 'home';
@@ -29,13 +29,16 @@
     });
     s.push('</svg>'); return JJGate(s.join(''));
   }
+  // 견적서와 같은 셈으로 구해 둔 금액 [이름, 올수리, 낮게, 높게]. 없으면 null
+  var STDF = {}; function stdOf(code, t) { if (!code) return Promise.resolve(null); var k = String(code).slice(-2); if (!STDF[k]) STDF[k] = fetch(BASE + 'data/std/' + k + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { STDF[k] = null; return {}; }); return STDF[k].then(function (j) { var n = String(t['이름']); return (j[code] || []).filter(function (x) { return x && x[0] === n; })[0] || null; }); }
   function drawPlan(p) { $('plan').innerHTML = planSvg(p); }
   // 단지 고르기 다음 걸음(next.js)이 같은 그림·같은 셈을 쓴다 (2026-12-30)
   var okPR, PRJ = new Promise(function (ok) { okPR = ok; });
-  window.JJFirst = { svg: planSvg, price: function (t) { return PRJ.then(function (P) { var T = P && P.trades, m = 0; if (!T) return ''; ORDER.forEach(function (k) { if (T[k] && k !== '샷시' && k !== '베란다' && k !== '필름') m += T[k].p50 * supply(t) / 3.3058; }); return m ? man(m) : ''; }); } };
+  window.JJFirst = { svg: planSvg, price: function (t, code) { return Promise.all([PRJ, stdOf(code, t)]).then(function (a) { var P = a[0]; if (a[1]) return man(a[1][1]); var T = P && P.trades, m = 0; if (!T) return ''; ORDER.forEach(function (k) { if (T[k] && k !== '샷시' && k !== '베란다' && k !== '필름') m += T[k].p50 * supply(t) / 3.3058; }); return m ? man(m) : ''; }); } };
 
-  function calc() {
-    if (!CUR || !PR) return; var t = CUR['평형'][TI], py = supply(t) / 3.3058, T = PR.trades, lo = 0, mid = 0, hi = 0, mx = 0;
+  function calc() { if (!CUR || !PR) return; var c = CUR, i = TI; stdOf(c.c, c['평형'][i]).then(function (s) { if (CUR === c && TI === i) paint(s); }); }
+  function paint(std) {
+    var t = CUR['평형'][TI], py = supply(t) / 3.3058, T = PR.trades, lo = 0, mid = 0, hi = 0, mx = 0;
     ORDER.forEach(function (k) { if (T[k]) mx = Math.max(mx, T[k].p50); });
     var rows = ORDER.filter(function (k) { return T[k]; }).map(function (k) {
       var on = !OFF[k], v = T[k].p50 * py; if (on) { lo += T[k].p25 * py; mid += v; hi += T[k].p75 * py; }
@@ -45,6 +48,7 @@
     var all = ORDER.every(function (k) { return !T[k] || !OFF[k]; }), n = ORDER.filter(function (k) { return T[k] && !OFF[k]; }).length;
     var offs = Object.keys(OFF).sort().join(','), base = offs === '베란다,샷시,필름';
     $('clab').textContent = (all ? '올수리(샷시 포함)' : base ? '올수리 기본(샷시·필름·베란다 제외)' : '고른 공사 ' + n + '가지') + ' 예상 공사비 · 공급 ' + Math.round(py) + '평';
+    if (std && base) { mid = std[1]; lo = std[2]; hi = std[3]; }
     var turn = mid / 0.7;
     $('cbig').innerHTML = mid ? man(mid).replace(/ ?(만 원|원)$/, '<small>$1</small>') : '공사를 골라 주세요';
     $('crng').textContent = mid ? (t['등급'] ? '실측 뒤 정산 · ' : '') + '낮게 ' + man(lo) + ' ~ 높게 ' + man(hi) : '';

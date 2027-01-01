@@ -11,6 +11,7 @@ rd = lambda *p: json.load(open(os.path.join(ROOT, *p), encoding='utf-8')); esc =
 def main(a):
     opt = lambda k, d=None: a[a.index(k)+1] if k in a else d
     S = rd('tools', 'render', 'sets', a[0]+'.json'); st = rd('tools', 'render', 'styles', 'jipjini_basic.json'); code, tn = S['세트'].rsplit('_', 1); d = rd('data', 'plans', code+'.json'); t = next(x for x in d['평형'] if str(x['이름']) == S['평형']); row = next(r for r in rd('data', 'plans', 'open.json')['목록'] if r[0] == code); pr = rd('data', 'repair-prices.json'); nq = re.search(r'실견적\s*(\d+)건', pr['source'])[1]
+    import subprocess; i = d['평형'].index(t); r = json.loads(subprocess.run(['node', '-e', 'const S=require("./tools/std_apt.js"),d=require("./data/plans/"+process.argv[1]+".json");console.log(JSON.stringify(Object.assign({CATS:S.CATS},S.type(d.평형[+process.argv[2]]))))', code, str(i)], cwd=ROOT, capture_output=True, text=True, check=True).stdout); t['_std'] = dict(r, 공종=dict(zip(r['CATS'], r['공종'])))   # 견적서와 같은 셈
     py, rows, base, _ = A.cost(t, pr); out = os.path.join(ROOT, 'sian', S['세트']); os.makedirs(out, exist_ok=True); url = f"{A.SITE}sian/{S['세트']}/"; name = d['단지']; film = next(r[2] for r in rows if r[0] == '필름')
     rooms = (('거실', 'living'), ('주방', 'kitchen'), ('욕실', 'bath'))
     if opt('--그림'):
@@ -47,7 +48,7 @@ def main(a):
 <p class="p" style="margin-top:34px">합계에 넣지 않은 세 가지입니다. 집 상태를 보고 정합니다.</p>
 <ul class="tr">{''.join(li(r) for r in rows if r[3])}</ul>
 <p class="p">그림처럼 창틀과 문틀에 필름까지 입히면 {man(film)}을 더해 {man(base[1]+film)}입니다.</p>
-<p class="note"><span>집지니 실견적 {nq}건의 공종별 평당 가운데값에 공급 {py:.0f}평을 곱한 금액입니다.</span><span>단가 기준일 {esc(pr['updated'])}. 실측 뒤 확정합니다.</span></p>
+<p class="note"><span>집지니가 견적서에 쓰는 단가로 이 집 도면의 물량을 셈한 금액입니다.</span><span>실측 뒤 확정합니다.</span></p>
 </section>
 <section>
 <h2>그림에 쓴 자재</h2>

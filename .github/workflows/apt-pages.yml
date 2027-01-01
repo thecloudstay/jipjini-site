@@ -3,7 +3,7 @@ name: 아파트별 공사비 쪽
 on:
   push:
     branches: [main]
-    paths: ["data/plans/open.json", "data/repair-prices.json", "data/real-quotes.json", "data/apt/rooms_fix.json", "tools/apt_pages.py", "tools/unit_name.py", "tools/plan_img.py"]
+    paths: ["data/plans/open.json", "data/repair-prices.json", "data/real-quotes.json", "data/apt/rooms_fix.json", "tools/apt_pages.py", "tools/std_apt.js", "assets/std_quote.js", "assets/qty_calc.js", "tools/unit_name.py", "tools/plan_img.py"]
   workflow_dispatch:
     inputs:
       rebake: { description: "평면도 그림을 전부 다시 굽기(평소엔 바뀐 평형만)", type: boolean, default: false }
@@ -24,12 +24,13 @@ jobs:
           python3 -m pip install -q --break-system-packages -r tools/plan_img_requirements.txt
       - run: python3 tools/apt_find_index.py   # 단지 찾기 자료(평면 있음 표시·연도·세대수) — 11-14 뒤로 안 돌아 낡아 있던 것
       - run: python3 tools/leak_risk.py   # 2026-11-27 단지별 누수 위험 점검표 자료
-      - run: python3 tools/apt_pages.py ${{ inputs.rebake && '--rebake' || '' }}
+      - run: node tools/std_apt.js /tmp/std_all.json   # 평형마다 견적서와 같은 셈
+      - run: STD_ALL=/tmp/std_all.json python3 tools/apt_pages.py ${{ inputs.rebake && '--rebake' || '' }}
       - run: python3 tools/sitemap_build.py
       - run: python3 tools/indexnow.py || echo "IndexNow 실패 — 다음 날 다시"
       - run: |
           git config user.name "jipjini-bot"; git config user.email "thecloudstay@gmail.com"
-          git add -A apt data/acb/leak.json data/apt/find.json data/apt-costs.json data/apt-costs.csv sitemap.xml tools/indexnow_state.json tools/sitemap_state.json
+          git add -A apt data/std data/std-trades.json data/acb/leak.json data/apt/find.json data/apt-costs.json data/apt-costs.csv sitemap.xml tools/indexnow_state.json tools/sitemap_state.json
           git commit -m "아파트별 공사비 쪽 다시 만듦" || echo "바뀐 것 없음"
           for i in 1 2 3 4; do git pull --rebase -q && git push && exit 0; sleep 10; done   # 그사이 다른 올리기가 끼면 다시 (2026-12-26 한 번 버려졌음)
           exit 1

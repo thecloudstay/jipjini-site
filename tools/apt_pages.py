@@ -5,7 +5,7 @@
   apt/index.html                 아파트별 공사비 — 시·구별 단지 목록
   apt/<단지번호>/index.html       단지 쪽 — 평형마다 올수리 예상 금액
   apt/<단지번호>/<평형>.html      평형 쪽 — 집지니 도면 + 공종별 금액 + 코디비 + 견적서 받기
-를 만든다. 금액은 첫 화면 계산기와 같은 규칙(집지니 실견적 평당 중위값 × 공급 평수, data/repair-prices.json).
+를 만든다. 올수리 기본 금액은 견적서·도면 화면·첫 화면과 같은 셈(assets/std_quote.js → tools/std_apt.js). 먼저 node tools/std_apt.js /tmp/std_all.json 을 돌리고 STD_ALL=/tmp/std_all.json 으로 부른다.
 글·표는 전부 글자(검색 로봇이 읽음), 쪽마다 위치 경로·자주 묻는 질문 구조화 자료. 도면이 새로 열리면 매일 저절로 늘어난다.
 평면도는 좌표가 든 도형이 아니라 그림 파일(apt/<단지번호>/<평형>.webp)로 넣는다 — 바뀐 평형만 다시 굽는다(tools/plan_img.py, 2026-12-26).
 사용: python3 tools/apt_pages.py            바뀐 평형 그림만 굽기
@@ -51,15 +51,33 @@ def slug(name):
     return s or "t"
 
 
+def ro(w):
+    """낱말 뒤 「로/으로」"""
+    c = (ord(str(w)[-1]) - 0xAC00) % 28 if '가' <= str(w)[-1] <= '힣' else 0
+    return f"{w}{'로' if c in (0, 8) else '으로'}"
+
+
+def ext_txt(t, base):
+    """발코니를 넓힌 짝이 있는 평형은 그 금액도 적는다 — 기본형 값만 보이면 확장한 집의 견적보다 작다 (2027-01-01 감사)"""
+    x = t.get('_ext')
+    return man(x) if x and x - base >= 100000 else ''
+
+
 def cost(t, pr):
+    """올수리 기본은 견적서와 같은 셈(tools/std_apt.js 가 평형마다 구한 t['_std'], 2027-01-01 대표 「견적보다 작으면 문제」). 샷시·필름·베란다는 실견적 평당 가운데값"""
     py = supply(t) / 3.3058
-    T = pr['trades']
+    T = pr['trades']; S = t.get('_std')
     rows, base, full = [], [0, 0, 0], [0, 0, 0]
     for k in ORDER:
-        if k not in T:
-            continue
-        a = [T[k]['p25'] * py, T[k]['p50'] * py, T[k]['p75'] * py]
-        rows.append((k, T[k]['p50'], a[1], k in BASE_OFF))
+        if S and k not in BASE_OFF:
+            v = S['공종'].get(k, 0)
+            if not v: continue
+            a = [v * S['낮게'] / S['총'], v, v * S['높게'] / S['총']]
+            rows.append((k, int(round(v / py, -3)), v, False))
+        elif k in T:
+            a = [T[k]['p25'] * py, T[k]['p50'] * py, T[k]['p75'] * py]
+            rows.append((k, T[k]['p50'], a[1], k in BASE_OFF))
+        else: continue
         for i in range(3):
             full[i] += a[i]
             if k not in BASE_OFF:
@@ -186,14 +204,17 @@ A_DAYS = {'rent': '5~7일', 'basic': '3~4주', 'full': '5~6주'}
 def auction_calc(t, pr, year, goal, cond=2):
     """auction/index.html calc() 와 같은 규칙"""
     A = max(20, float(t.get('전용') or 84)); py = round(A / 2.5 * 10) / 10; age = max(0, NOW_Y - int(year or 2000))
-    T = pr['trades']; st = list(A_SETS[goal])
+    T = pr['trades']; st = list(A_SETS[goal]); S = t.get('_std')
+    if S:   # 이 집 도면으로 셈한 공종 금액이 있으면 그것으로 — 같은 쪽의 올수리 금액보다 작아지지 않게 (2027-01-01 감사)
+        py = round(supply(t) / 3.3058, 1)
+        T = dict(T, **{k: {'p25': v * S['낮게'] / S['총'] / py, 'p50': v / py, 'p75': v * S['높게'] / S['총'] / py} for k, v in S['공종'].items() if v})
     if goal == 'basic' and age >= 25: st.append(('설비', 1))
     if goal == 'rent' and age >= 20: st.append(('욕실·타일', .25))
     nb = ((t.get('plan') or {}).get('sum') or {}).get('욕실') or len([r for r in rooms_of(t) if r.get('kind') == '욕실'])
     lo = mid = hi = 0
     for k, m in st:
         if k not in T: continue
-        if k == '욕실·타일' and nb: m *= min(1.5, max(.5, nb / 2))
+        if k == '욕실·타일' and nb and not S: m *= min(1.5, max(.5, nb / 2))
         x = T[k]
         q = [x['p25'] * .85, x['p25'], x['p50']] if cond == 1 else [x['p50'], x['p75'], x['p75'] * 1.15] if cond == 3 else [x['p25'], x['p50'], x['p75']]
         lo += q[0] * m * py; mid += q[1] * m * py; hi += q[2] * m * py
@@ -538,10 +559,11 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
     notes = age_notes(year, hh)
     cs = near_cases(loc, cases)
     ans = (f"{name} {tn}(전용 {U.area(t)}㎡, 공급 약 {py:.0f}평)을 샷시·필름·베란다 없이 올수리하면 약 {man(base[1])}, 샷시까지 하면 약 {man(full[1])}입니다(부가세 별도). "
-           f"가장 큰 몫은 {big[0]}로 약 {man(big[2])}({share:.0f}%)입니다. "
-           f"업체에 통째로 맡기는 턴키는 약 {man(turn)}로 추정되고, 셀인대행(반셀프 인테리어)으로 기술자·자재상과 직접 거래하면 공사비 {man(base[1])}에 코디비 약 {man(codi)}만 더 듭니다.")
+           f"가장 큰 몫은 {ro(big[0])} 약 {man(big[2])}({share:.0f}%)입니다. "
+           f"업체에 통째로 맡기는 턴키는 약 {man(turn)}으로 추정되고, 셀인대행(반셀프 인테리어)으로 기술자·자재상과 직접 거래하면 공사비 {man(base[1])}에 코디비 약 {man(codi)}만 더 듭니다.")
+    if ext_txt(t, base[1]): ans += f" 발코니를 넓힌 확장형이면 올수리 기본이 약 {ext_txt(t, base[1])}입니다."
     if LK: ans += f" 누수 복구는 {LK[0][0]} 기준 약 {man(LK[0][2]['tot'])}, 경매 낙찰 뒤 기본 수리는 약 {man(AU['basic']['mid'])}입니다."
-    qa = [(f"{name} {tn} 올수리 인테리어 비용은 얼마인가요?", f"샷시·필름·베란다를 뺀 올수리 기본은 약 {man(base[1])}(낮게 {man(base[0])} ~ 높게 {man(base[2])}), 샷시까지 포함하면 약 {man(full[1])}입니다. 집지니 실제 견적 {nq}건의 평당 금액 가운데값에 공급 약 {py:.0f}평을 곱한 어림값이며 부가세 10% 별도입니다."),
+    qa = [(f"{name} {tn} 올수리 인테리어 비용은 얼마인가요?", f"샷시·필름·베란다를 뺀 올수리 기본은 약 {man(base[1])}(낮게 {man(base[0])} ~ 높게 {man(base[2])}), 샷시까지 포함하면 약 {man(full[1])}입니다. 집지니가 견적서에 쓰는 단가로 이 집 도면의 물량을 셈한 값이며 부가세 10% 별도입니다."),
           (f"{name} {tn} 셀인(셀프 인테리어)으로 하면 어떻게 하나요?", f"셀인은 기술자·자재를 직접 구해 진행하는 방식입니다. 집지니 CAD에서 이 집 도면으로 도배·바닥·타일 물량을 무료로 뽑고, 공종별 예상 금액({man(base[1])} 기준)을 보며 업체 견적과 비교할 수 있습니다."),
           (f"{name} {tn} 반셀인(반셀프)은 비용이 얼마인가요?", f"반셀인은 공사비를 기술자·자재상에게 직접 내고 집지니에는 코디비만 내는 방식입니다. 이 집 올수리 기본 {man(base[1])}이면 코디비는 정찰제로 약 {man(codi)}({rate * 100:.1f}%)입니다. 견적·업체 연결·공정표를 집지니가 맡습니다."),
           ] + ([(f"{name} {tn} 누수 복구 비용은 얼마인가요?", f"이 평형 도면 기준으로 {LK[0][0]}이면 약 {man(LK[0][2]['tot'])}, " + (f"{LK[1][0]}이면 약 {man(LK[1][2]['tot'])}" if len(LK) > 1 else "") + "입니다(부가세 별도). 건조·석고·도배·바닥을 실제 단가로 계산한 값이며, 윗집 원인이면 그 집 보험(일상배상책임)으로 처리하는 경우가 많습니다.")] if LK else []) + [
@@ -559,7 +581,7 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
     near_txt = ""
     if near is not None:
         nb = cost(near, pr)[2][1]; df = base[1] - nb
-        near_txt = f' 같은 단지 <a href="{slug(near["이름"])}.html">{esc(near["이름"])}</a>({U.sub(near).replace(" · ", ", ")})는 약 {man(nb)}로 이 평형보다 {man(abs(df))} {"적게" if df > 0 else "더"} 듭니다.' if abs(df) >= 10000 else f' 같은 단지 <a href="{slug(near["이름"])}.html">{esc(near["이름"])}</a>와 금액이 거의 같습니다.'
+        near_txt = f' 같은 단지 <a href="{slug(near["이름"])}.html">{esc(near["이름"])}</a>({U.sub(near).replace(" · ", ", ")})는 약 {man(nb)}으로 이 평형보다 {man(abs(df))} {"적게" if df > 0 else "더"} 듭니다.' if abs(df) >= 10000 else f' 같은 단지 <a href="{slug(near["이름"])}.html">{esc(near["이름"])}</a>와 금액이 거의 같습니다.'
     tq = esc(tn)
     leak_html = ""
     if LK:
@@ -591,7 +613,7 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
   <div class="cost">
     <p class="k">올수리 기본 예상 공사비 <small>샷시·필름·베란다 제외 · 부가세 10% 별도</small></p>
     <p class="big">{man(base[1])}</p>
-    <p class="rng">{"실측 뒤 정산 · " if t.get("등급") else ""}낮게 {man(base[0])} ~ 높게 {man(base[2])} · 샷시까지 하면 약 {man(full[1])}</p>
+    <p class="rng">{"실측 뒤 정산 · " if t.get("등급") else ""}낮게 {man(base[0])} ~ 높게 {man(base[2])} · 샷시까지 하면 약 {man(full[1])}{' · 발코니를 넓힌 확장형은 약 ' + ext_txt(t, base[1]) if ext_txt(t, base[1]) else ''}</p>
     <ul class="bars">
       <li><span>같은 범위를 턴키 업체에 맡기면 (추정)</span><b>{man(turn)}</b><i style="width:100%"></i></li>
       <li class="me"><span>집지니로 직접 거래하면</span><b>{man(base[1])}</b><i style="width:{w(base[1])}%"></i></li>
@@ -601,8 +623,8 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
 </section>
 <section>
   <h2>공종별 예상 금액</h2>
-  <table class="tb"><thead><tr><th>공종</th><th class=n>평당 (실견적 가운데값)</th><th class=n>이 집 (공급 {py:.0f}평)</th></tr></thead><tbody>{tr}</tbody></table>
-  <p class="note">이 집에서 가장 큰 몫은 {esc(big[0])} 약 {man(big[2])}로 올수리 기본의 {share:.0f}%입니다.{near_txt}</p>
+  <table class="tb"><thead><tr><th>공종</th><th class=n>공급 평당</th><th class=n>이 집 (공급 {py:.0f}평)</th></tr></thead><tbody>{tr}</tbody></table>
+  <p class="note">이 집에서 가장 큰 몫은 {esc(big[0])} 약 {man(big[2])}으로 올수리 기본의 {share:.0f}%입니다.{near_txt}</p>
 </section>
 <section>
   <h2>{esc(name)} 공사 전에 먼저 볼 곳</h2>
@@ -621,7 +643,7 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
   </tbody></table>
 </section>
 <section class="qa"><h2>자주 묻는 질문</h2>{"".join(f"<h3>{esc(q)}</h3><p>{esc(a)}</p>" for q, a in qa)}</section>
-<p class="note">집지니 실견적 {nq}건의 공종별 평당 가운데값 × 공급 {py:.0f}평. 실측 뒤 확정, 부가세 10% 별도. {TODAY} 기준.</p>
+<p class="note">견적서에 쓰는 단가로 이 집 도면의 물량을 셈한 금액입니다. 벽지는 실크, 바닥은 강마루 기준이고 붙박이장, 중문, 에어컨은 뺐습니다. 낮게는 합지와 장판, 높게는 고급 벽지와 타일 모양 마루에 욕실 타일을 모두 뜯어내고 가스레인지를 인덕션으로 바꿀 때입니다. 문 교체는 문·현관에, 걸레받이는 바닥에 들어 있습니다. 샷시·필름·베란다는 집지니가 보낸 견적서의 평당 가운데값입니다. 실측 뒤 확정, 부가세 10% 별도. {TODAY} 기준.</p>
 </main>
 """
     rec = {"url": url, "단지": name, "평형": tn, "전용": e, "공급평": round(py, 1), "올수리기본": int(round(base[1], -4)), "낮게": int(round(base[0], -4)), "높게": int(round(base[2], -4)),
@@ -746,7 +768,7 @@ def apt_page(code, row, d, pr, nq):
     kw = ", ".join([f"{name} 인테리어", f"{name} 인테리어 비용", f"{name} 올수리", f"{name} 리모델링", f"{name} 셀인", f"{name} 셀인대행", f"{name} 반셀인", f"{name} 반셀프 인테리어", f"{name} 누수", f"{name} 경매", f"{name} 도면", f"{name} 평면도"] + [f"{name} {t['이름']} 인테리어" for t in ts[:6]] + [f"{name} {a}㎡" for a in dict.fromkeys(int(float(t.get("전용") or 0)) for t in ts[:6]) if a] + [f"{name} {p}평" for p in dict.fromkeys(U.py(t) for t in ts[:6]) if p] + ["셀인", "셀인대행", "반셀인", "반셀프 인테리어", "셀프 인테리어", "직영 인테리어", "올수리 비용"])
     ans = f"{name}({loc} {dong}{yh(year, hh, ', ', 3)})은 집지니 도면이 있는 평형 {len(ts)}개의 올수리 기본 예상 공사비가 {rng}입니다(샷시·필름·베란다 제외, 부가세 별도). 셀인대행(반셀프 인테리어)으로 직접 거래하면 업체 턴키보다 약 30% 적게 듭니다."
     ld = [crumb([("집지니", SITE), ("아파트별 공사비", SITE + "apt/"), (name, url)]), {**complex_ld(name, loc, dong, hh, url), "accommodationFloorPlan": [floor_plan(name, t, sm) for t, _b, _f, sm in items]}]
-    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a>{f"<small>공급 약 {U.py(t)}평</small>" if U.py(t) else ""}<small>{form(t) if form(t) != "구분 전" else "형 구분 전"}</small></td><td class=n>{U.area(t)}㎡</td><td class=n>{rooms_txt(code, t, sm, "cell")}</td><td class=n><b>{man(b[1])}</b></td><td class=n>{man(f[1])}</td></tr>' for t, b, f, sm in items)
+    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a>{f"<small>공급 약 {U.py(t)}평</small>" if U.py(t) else ""}<small>{form(t) if form(t) != "구분 전" else "형 구분 전"}</small></td><td class=n>{U.area(t)}㎡</td><td class=n>{rooms_txt(code, t, sm, "cell")}</td><td class=n><b>{man(b[1])}</b>{f"<small>확장형 {ext_txt(t, b[1])}</small>" if ext_txt(t, b[1]) else ""}</td><td class=n>{man(f[1])}</td></tr>' for t, b, f, sm in items)
     # 2026-11-22 대표 승인(방안 가): 구글이 단지별 경매·누수 쪽을 닮은꼴로 보고 색인을 거절 → 그 숫자를 대문 한 쪽에 합쳐 대문을 두껍게 하고,
     #   따로 있던 auction.html·leak.html 은 대문을 대표 주소(canonical)로 가리킨다.
     arows = [(t, {g: auction_calc(t, pr, year, g) for g in ('rent', 'basic', 'full')}) for t in ts]
@@ -769,7 +791,7 @@ def apt_page(code, row, d, pr, nq):
     mtr = "".join(f'<tr><td>{esc(k)}</td>' + "".join(f'<td class=n>{man(cm[str(t["이름"])].get(k, 0))}</td>' for t, _b, _f, _s in cols) + '</tr>' for k in ORDER if any(cm[str(t["이름"])].get(k) for t, _b, _f, _s in cols))
     matrix = ('<section id="trades"><h2>' + esc(name) + ' 평형별 공종 금액</h2><div style="overflow-x:auto"><table class="tb"><thead><tr><th>공종</th>'
               + "".join(f'<th class=n>{esc(t["이름"])}{U.small(t)}</th>' for t, _b, _f, _s in cols) + '</tr></thead><tbody>' + mtr + '</tbody></table></div>'
-              + f'<p class="note">집지니 실견적 {nq}건의 공종별 평당 가운데값 × 평형별 공급 평수. 부가세 10% 별도.</p></section>')
+              + f'<p class="note">견적서에 쓰는 단가로 평형마다 도면의 물량을 셈한 금액입니다. 철거·준비에는 보양, 폐기물, 운반, 마감이 들어 있습니다. 문 교체는 문·현관에, 걸레받이는 바닥에 들어 있습니다. 샷시·필름·베란다는 집지니가 보낸 견적서의 평당 가운데값입니다. 부가세 10% 별도.</p></section>')
     thin = len(ts) < 2 and not (str(year or '').strip() and str(hh or '').strip())   # 평형 하나에 준공·세대수도 없는 대문은 색인 제외
     body = f"""<main class="ap">
 <nav class="crumb"><a href="../">아파트별 공사비</a> › <span>{esc(loc)}</span> › <span>{esc(name)}</span></nav>
@@ -885,7 +907,7 @@ def auction_apt_page(code, row, d, pr):
 </section>
 <section class="qa"><h2>자주 묻는 질문</h2>{"".join(f"<h3>{esc(q)}</h3><p>{esc(a)}</p>" for q, a in qa)}</section>
 <div class="cta"><a class="go" href="../../auction/?apt={code}">입찰 상한·총 취득원가 계산<small>감정평가서 올리면 자동 · 무료</small></a>{('<a href="leak.html">' + esc(name) + ' 누수 복구 비용</a>') if has_leak(d, pr) else ""}</div>
-<p class="note">집지니 실견적 공종별 평당 금액(낮은 4분의 1·가운데·높은 4분의 1)에 공급 평수(전용 ÷ 2.5)를 곱한 값입니다. {TODAY} 기준.</p>
+<p class="note">집지니가 견적서에 쓰는 단가로 이 집 도면의 물량을 셈한 값입니다. 샷시·필름·베란다는 보낸 견적서의 평당 가운데값으로 더했습니다. {TODAY} 기준.</p>
 </main>
 """
     return url, head(url, title, desc, ld, 2, kw, canon=f"{SITE}apt/{code}/") + body + foot(2)
@@ -929,6 +951,7 @@ def main():
     pr = json.load(open(os.path.join(ROOT, "data", "repair-prices.json"), encoding="utf-8"))
     m = re.search(r"실견적\s*(\d+)건", str(pr.get("source", "")))
     nq = int(m.group(1)) if m else 0
+    STD = json.load(open(os.environ['STD_ALL'], encoding='utf-8'))   # 없으면 멈춘다 — 옛 셈(견적보다 작음)으로 되돌아가지 않게
     rq = os.path.join(ROOT, "data", "real-quotes.json")
     cases = json.load(open(rq, encoding="utf-8")).get("cases", []) if os.path.exists(rq) else []
     CASES[:] = [c for c in cases if c.get('file') and os.path.exists(os.path.join(ROOT, c['file']))]
@@ -961,6 +984,11 @@ def main():
         if not os.path.exists(p):
             continue
         d = json.load(open(p, encoding="utf-8"))
+        for t, s in zip(d.get('평형') or [], STD['단지'].get(code) or []):
+            if s and s['이름'] == str(t['이름']): t['_std'] = dict(s, 공종=dict(zip(STD['CATS'], s['공종'])))
+        X = {str(t['이름']): t['_std']['총'] for t in d.get('평형') or [] if t.get('도면') == '확장형' and t.get('_std')}
+        for t in d.get('평형') or []:
+            if t.get('도면') != '확장형' and str(t['이름']) + '확장' in X: t['_ext'] = X[str(t['이름']) + '확장']
         ts = [t for t in d.get('평형') or [] if t.get('plan') and t['plan'].get('rooms') and t.get('도면') != '확장형']      # 확장형 도면은 쪽을 따로 만들지 않는다(같은 주택형 쪽이 둘이 되지 않게). 도면 화면에서는 고를 수 있다
         if not ts:
             continue
@@ -993,7 +1021,7 @@ def main():
             if fn.endswith((".html", ".webp", ".tmp")) and rel not in keep:
                 os.remove(os.path.join(dp, fn)); gone += 1
     # 기계가 읽는 표 — 인공지능 검색·데이터 인용용 (2026-11-17)
-    meta = {"이름": "집지니 아파트별 인테리어 비용", "설명": "수도권 아파트 단지·평형별 올수리 예상 공사비, 셀인대행(반셀프 인테리어) 코디비, 누수 복구비, 경매 수리비. 집지니 실견적 평당 가운데값 × 공급 평수. 원, 부가세 별도.",
+    meta = {"이름": "집지니 아파트별 인테리어 비용", "설명": "수도권 아파트 단지·평형별 올수리 예상 공사비, 셀인대행(반셀프 인테리어) 코디비, 누수 복구비, 경매 수리비. 올수리 기본은 집지니 견적서 단가 × 도면 물량, 샷시·필름·베란다는 실견적 평당 가운데값 × 공급 평수. 원, 부가세 별도.",
             "출처": SITE + "apt/", "기준일": TODAY, "실견적수": nq, "건수": len(recs), "목록": recs}
     changed += write(os.path.join(ROOT, "data", "apt-costs.json"), json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
     import io

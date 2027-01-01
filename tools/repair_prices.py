@@ -107,6 +107,12 @@ def main():
         v = per[t]
         if v:
             trades[t] = {'p25': int(round(q(v, .25), -3)), 'p50': int(round(q(v, .5), -3)), 'p75': int(round(q(v, .75), -3)), 'n': len(v)}
+    # 2027-01-01 견적서와 같은 셈의 평당 값(data/std-trades.json, tools/std_apt.js)보다 작으면 그 값을 쓴다 — 화면 금액이 견적보다 작지 않게
+    sp = os.path.join(os.path.dirname(OUT), 'std-trades.json')
+    if os.path.exists(sp):
+        for t, x in json.load(open(sp, encoding='utf-8'))['공종'].items():
+            if x['p50'] > trades.get(t, {}).get('p50', 0):
+                trades[t] = {k: x[k] for k in ('p25', 'p50', 'p75')}; trades[t]['n'] = len(per.get(t) or [])
     tot = [c['total'] / c['py'] for c in full]
     out = {
         'updated': datetime.date.today().isoformat(),

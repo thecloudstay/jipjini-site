@@ -25,12 +25,13 @@
   function amounts() {
     var t = H.type || {}, bal = line('타일', /^발코니/).q, 도장 = line('도장', /^발코니/).q;
     return { 전용: Number(t.전용) || 0, 바닥: line('바닥', /^바닥재/).q, 현관: line('타일', /^현관 바닥/).q, 도배바닥: Math.round((line('바닥', /^바닥재/).q + line('타일', /^현관 바닥/).q) * 10) / 10, 도배: line('도배', /넓이 합계/).q, 롤: line('도배', /롤/).q, 걸레받이: line('바닥', /^걸레받이/).q,
-      욕실: H.res.합계.욕실, 욕실바닥: line('타일', /욕실 바닥/).q, 욕실벽: line('타일', /욕실 벽/).q, 방문: Math.min(H.res.합계.문, line('가구', /^붙박이장/).q + H.res.합계.욕실), 발코니: bal, 발코니벽: Math.max(0, Math.round((도장 - bal) * 10) / 10) };
+      욕실: H.res.합계.욕실, 욕실바닥: line('타일', /욕실 바닥/).q, 욕실벽: line('타일', /욕실 벽/).q, 방문: Math.min(H.res.합계.문 || 99, line('가구', /^붙박이장/).q + H.res.합계.욕실), 발코니: bal, 발코니벽: Math.max(0, Math.round((도장 - bal) * 10) / 10) };
   }
   function picks() { var o = H.o; return { paper: o.paper, floor: o.floor, strip: o.strip, fstrip: o.fstrip, base: o.base, bath: o.bath, tear: !!o.tear, induc: !!o.induc }; }
   function calc(over, works) { var o = picks(); Object.keys(over || {}).forEach(function (k) { o[k] = over[k]; }); return S.quote(H.A, works || H.w, o); }
-  // 공사 하나의 값(공통으로 드는 것은 합계에서 따로 보인다)
-  function cost(w, over) { return w === 'etc' || !priced() ? 0 : calc(over, [w]).나눔[w] || 0; }
+  // 공사 하나의 값. 하나만 골랐으면 보양·폐기물·운반까지 더한 공사비 전부(큰 글씨가 합계보다 작아 보이지 않게, 2027-01-01), 여럿이면 그 공사 몫만
+  function solo() { return H.w.length === 1 && H.w[0] !== 'etc'; }
+  function cost(w, over) { if (w === 'etc' || !priced()) return 0; var q = calc(over, [w]); return solo() ? q.공사비 : q.나눔[w] || 0; }
   function lines(w) { return calc(null, [w]).줄.filter(function (x) { return x.w === w; }); }
   function mat(k, id) { return (k === 'paper' ? S.PAPER : S.FLOOR)[id]; }
   function priced() { return !!(S && H.res.합계.척도); }   // 금액과 자재 고르기를 보여 줄 수 있나
@@ -66,7 +67,7 @@
       '<div class="ez-bar"><button type="button" class="ez-go g" data-a="next"' + (H.w.length ? '' : ' disabled') + '>' + (H.w.length ? '가격 보기' : '공사를 골라 주세요') + '</button></div>' +
       '<div class="ez-pro"><button type="button" class="ez-lk" data-a="save">치수 도면만 저장하기</button><button type="button" class="ez-lk" data-a="pro">직접 그리기·작업지시서 (전문가용)</button></div>';
   }
-  function big(v) { return v ? '<p class="ez-big">약 ' + num(man(v), 0) + '<small>만 원</small></p>' : ''; }
+  function big(v) { return v ? '<p class="ez-big">약 ' + num(man(v), 0) + '<small>만 원</small></p>' + (solo() ? '' : '<p class="s">보양·폐기물·운반 약 ' + won(calc().공통) + '은 합계에서 한 번만 더합니다</p>') : ''; }
   function opts(kind, L) {
     var cur = H.o[kind], now = cost(kind), one = function (id) { var k = {}; k[kind] = id; return cost(kind, k); };
     return '<ul class="ez-l" role="radiogroup" aria-label="' + (kind === 'paper' ? '벽지' : '바닥재') + ' 고르기">' + L.map(function (id) { var it = mat(kind, id), v = one(id), d = man(v) - man(now), on = id === cur && !H.o.ask[kind];
@@ -77,7 +78,7 @@
   function tears(w) { var gap = calc({ tear: true }).공사비 - calc({ tear: false }).공사비, now = !!H.o.tear; return '<h3>욕실 타일은 어떻게 할까요</h3><ul class="ez-l" role="radiogroup" aria-label="욕실 타일">' + [[false, '지금 타일 위에 붙이기', '빠르고 저렴합니다. 기본 방식입니다'], [true, '모두 뜯어내고 새로', '물이 새거나, 타일이 들떴거나, 이미 한 번 덧붙인 집. 방수까지 새로']].map(function (x) { return '<li class="' + (now === x[0] ? 'on' : '') + '"><label><input type="radio" name="ez-tear" data-tear="' + (x[0] ? 1 : 0) + '"' + (now === x[0] ? ' checked' : '') + '><span class="n">' + x[1] + '<small>' + x[2] + '</small></span><span class="v">' + (x[0] ? won(gap) + '<small>더 듭니다</small>' : '') + '</span></label></li>'; }).join('') + '</ul>'; }
   function induc(w) { return '<h3>더 고르기</h3><ul class="ez-l">' + togg('induc', w, '가스레인지를 인덕션으로 바꾸기', '가스 막음과 전용 전기선까지. 인덕션 본체 값은 들어 있지 않습니다') + '</ul>'; }
   // 이 금액에 든 것: 견적서에 그대로 들어가는 줄
-  function inside(w) { return '<details><summary>이 금액에 들어 있는 것 보기</summary><dl class="ez-q ez-in">' + lines(w).map(function (x) { return '<div><dt>' + esc(x.품목) + '<small>' + esc(x.규격.replace(/,? ?실측 뒤 정산$/, '')) + '</small></dt><dd>' + wn(x.금액) + '</dd></div>'; }).join('') + '</dl></details>'; }
+  function inside(w) { return '<details><summary>이 금액에 들어 있는 것 보기</summary><dl class="ez-q ez-in">' + lines(w).concat(solo() && priced() ? calc().줄.filter(function (x) { return x.w === 'common'; }) : []).map(function (x) { return '<div><dt>' + esc(x.품목) + '<small>' + esc(x.규격.replace(/,? ?실측 뒤 정산$/, '')) + '</small></dt><dd>' + wn(x.금액) + '</dd></div>'; }).join('') + '</dl></details>'; }
   function vWork(w) {
     var A = H.A, c, last = H.w.indexOf(w) === H.w.length - 1, sofar = priced() ? calc().공사비 : 0, bar = '<div class="ez-bar"><button type="button" class="ez-go g" data-a="next"><span>' + (last ? '합계 보기' : '다음: ' + NAMES[H.w[H.w.indexOf(w) + 1]]) + (sofar ? '<small aria-live="polite">공사비 모두 약 ' + won(sofar) + '</small>' : '') + '</span></button></div>';   // 자재를 바꾸는 동안 큰 숫자가 화면 밖에 있어도 금액이 보이게
     if (w === 'etc') return '<h2>그 밖의 공사</h2><div class="ez-f"><label for="ezEtc">무엇을 하고 싶으신지 적어 주세요</label><textarea id="ezEtc" maxlength="300" placeholder="예: 방문 세 개 교체, 거실 조명 바꾸기">' + esc(H.o.etc) + '</textarea></div><p class="ez-note">적어 주신 공사는 견적서에서 값을 알려 드립니다.</p>' + bar;
