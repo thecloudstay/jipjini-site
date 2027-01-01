@@ -591,11 +591,11 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
                      + "".join(f'<tr><td>{esc(a)} <small>{esc(b)}</small></td><td class=n>약 {x["days"]}일</td><td class=n><b>{man(x["tot"])}</b></td></tr>' for a, b, x in LK)
                      + f'</tbody></table><div class="cta"><a href="../../leak/?apt={code}&amp;t={tq}">우리 집 젖은 곳으로 다시 계산<small>누수 복구 공사비 산정서 · 무료</small></a><a href="./#leak">{esc(name)} 평형별 누수 비용</a></div></section>')
     auc_html = (f'<section><h2>{esc(name)} {esc(tn)} 경매 낙찰 전 수리비</h2>'
-                f'<p class="note" style="margin-top:0">{AU["basic"]["age"]}년 차 · 상태 보통 · 부가세 별도.</p>'
+                f'<p class="note" style="margin-top:0">{str(AU["basic"]["age"]) + "년 차 · " if str(year or "").strip() else ""}상태 보통 · 부가세 별도.</p>'
                 '<table class="tb"><thead><tr><th>수리 단계</th><th class=n>기간</th><th class=n>가운데 값</th><th class=n>범위</th></tr></thead><tbody>'
                 + "".join(f'<tr><td>{A_GOAL[g]}</td><td class=n>{A_DAYS[g]}</td><td class=n><b>{man(AU[g]["mid"])}</b></td><td class=n>{man(AU[g]["lo"])} ~ {man(AU[g]["hi"])}</td></tr>' for g in ('rent', 'basic', 'full'))
                 + '</tbody></table>'
-                + (f'<p class="note">{AU["basic"]["age"]}년 차라 기본 수리에 설비를 넣었습니다. 샷시를 바꾸면 약 {man(AU["basic"]["sash"])}이 더 듭니다.</p>' if AU['basic']['sash'] else '')
+                + (f'<p class="note">{str(AU["basic"]["age"]) + "년 차라" if str(year or "").strip() else "사용승인 연도를 확인하지 못해 오래된 집으로 보고"} 기본 수리에 설비를 넣었습니다. 샷시를 바꾸면 약 {man(AU["basic"]["sash"])}이 더 듭니다.</p>' if AU['basic']['sash'] else '')
                 + f'<div class="cta"><a href="../../auction/?apt={code}&amp;t={tq}">입찰 상한·총 취득원가 계산<small>감정평가서 올리면 자동 · 무료</small></a><a href="./#auction">{esc(name)} 평형별 경매 수리비</a></div></section>')
     case_html = ""
     if cs:
