@@ -5,7 +5,7 @@
      → 올리기 걸음과 떨어져 있어, 나중에 「우리 집 검색」으로 미리 다시 그려 둔 도면을 받아도 같은 편집기를 그대로 쓴다.
    지키는 선: 올린 원본 그림은 이 기기 밖으로 보내지 않고 보관하지도 않는다(다시 그린 도면 자료와 표시만 localStorage 에 둔다). 인쇄·저장물에는 다시 그린 도면만 들어간다. 바깥 꾸러미 없음. */
 (function (root) {
-  var KEY = 'jj_cad_v2', KEEP = 'jj_cad_keep', KEEPN = 5, OLDKEY = 'jj_cad_v1', VER = '20261230c', REQ_URL = 'https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec?type=request_form', doc = document, $ = function (id) { return doc.getElementById(id); };
+  var KEY = 'jj_cad_v2', KEEP = 'jj_cad_keep', KEEPN = 5, OLDKEY = 'jj_cad_v1', VER = '20270101a', REQ_URL = 'https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec?type=request_form', doc = document, $ = function (id) { return doc.getElementById(id); };
   var S = { state: null, file: null, pending: null, src: null, name: '' }, F = null;   // src = 지금 도면이 온 곳 { c 단지코드, g 등급 }, name = 도면 없는 단지에서 올리기·그리기로 넘어온 단지 이름
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function ev(name, prm) { try { if (root.gtag) root.gtag('event', name, prm || {}); } catch (e) {} }
@@ -52,16 +52,17 @@
   // ───── 걸음 바꾸기 ─────
   function go(n) {
     if (n !== 3 && root.JJCadEditor && edReady) root.JJCadEditor.leave();
-    [1, 2, 3].forEach(function (i) { $('pane' + i).classList.toggle('on', i === n); });
-    doc.body.classList.toggle('cad-sheet-on', n === 3);   // 편집 걸음에서는 상담 도우미 단추가 도구를 가리지 않게 숨긴다
+    [1, 2, 3, 'E'].forEach(function (i) { $('pane' + i).classList.toggle('on', i === n); });
+    doc.body.classList.toggle('ez-on', n === 'E'); doc.body.classList.toggle('cad-sheet-on', n === 3);   // 편집 걸음에서는 상담 도우미 단추가 도구를 가리지 않게 숨긴다
     if (n === 1) resume();
     try { root.scrollTo(0, n === 1 ? 0 : Math.max(0, $('pane' + n).getBoundingClientRect().top + root.pageYOffset - 76)); } catch (e) {}
   }
   // 뒤로 가기: 편집기 → 평형 고르기 → 찾기. 주소는 바꾸지 않는다(찾은 단지가 방문 통계 주소로 나가지 않게)
-  function push(o) { try { var h = root.history.state; if (h && h.jj === o.jj && h.c === o.c) return; root.history.pushState(o, ''); } catch (e) {} }
+  function push(o) { try { var h = root.history.state; if (h && h.jj === o.jj && h.c === o.c && h.s === o.s) return; root.history.pushState(o, ''); } catch (e) {} }
   function flush() { if (S.state && edReady && $('pane3').classList.contains('on')) { try { S.state = root.JJCadEditor.flush(); } catch (e) {} save(); } }
   function onPop(e) { var o = e.state || { jj: 'find' }; flush(); S.seq = (S.seq || 0) + 1;
     if (o.jj === 'edit') { if (S.state) return show(S.state); }
+    if (o.jj === 'easy' && E) { go('E'); if (E.at(o.s)) return; }
     if (o.jj === 'up' && S.pending) { go(2); $('cadWait').hidden = true; $('cadFail').hidden = true; $('cadRes').hidden = false; return; }
     go(1); askFile(null); if (o.jj === 'apt') F.types(o.c, o.n); else F.home(); }
 
@@ -166,16 +167,27 @@
     drop(); S.state = null; S.src = null; push({ jj: 'find' }); go(1); F.home();
   }
 
+  // ───── 쉬운 화면(assets/cad_easy.js) ─────
+  //   2027-01-01 대표 「초보자가 쓰기 너무 어렵다 … 직접 그리거나 작업지시서를 만들 사람은 서브로」: 평형을 누르면 공사 고르기부터 보인다.
+  //   편집기로 가는 길: 쉬운 화면 맨 아래 「전문가용」 · 주소 끝 &pro=1 · 「하던 작업 이어서 하기」
+  var E = null, PRO = /[?&]pro=1/.test(root.location.search);
+  function easyReady() { if (!E && root.JJEasy) E = root.JJEasy.mount($('paneE'), { toast: toast, ev: ev, push: function (s) { push({ jj: 'easy', s: s }); },
+    onBack: function () { root.history.back(); }, onPro: function (h) { if (h.plan) return open(h.plan); F.open(h.code, h.apt, h.i); } }); return E; }
+  function easyOpen(o) { var n = S.seq = (S.seq || 0) + 1; return E.open(o).then(function (ok) { if (ok && n === S.seq && o.still()) { ev('cad_apt_open'); push({ jj: 'easy', s: 'pick' }); go('E'); } }); }
+  function easyPlan(p) { if (PRO || !easyReady()) return open(p); var n = S.seq; E.openPlan(p, Number($('cadM2').value) || 0).then(function (ok) { if (ok && n === S.seq) { push({ jj: 'easy', s: 'pick' }); go('E'); } }); }
+
   // ───── 단지에서 시작 ─────
   //   들어오는 주소: cad.html?apt=단지코드&n=단지이름 — 평형 고르기부터 보인다. &t=평형이름 까지 있으면 그 평형을 바로 연다.
   //   도면은 assets/plan_api.js 로 누른 평형 하나만 편집용으로 받는다(집지니가 다시 그린 도면이고 원본 그림은 들어 있지 않다).
   function aptOpen(o) { ev('cad_apt_open'); S.src = { c: o.code, g: o.type.등급 || '' }; S.name = ''; o.plan.name = (o.name + ' ' + o.type.이름).slice(0, 30); if (!open(o.plan)) toast('도면을 열지 못했습니다.'); }
   function way(kind, name) { S.name = String(name || '').slice(0, 30); if (kind === 'draw') return drawSelf(); $('cadFile').click(); }
   function findInit() {
-    F = root.JJCadFind.mount({ open: aptOpen, way: way, file: gateDl, onTypes: function (c, n) { ev('cad_apt_pick'); push({ jj: 'apt', c: c, n: n }); } });
+    F = root.JJCadFind.mount({ open: aptOpen, way: way, file: gateDl, easy: !PRO && easyReady() ? easyOpen : null, onTypes: function (c, n) { ev('cad_apt_pick'); push({ jj: 'apt', c: c, n: n }); } });
     var P = new URLSearchParams(root.location.search), c = P.get('apt') || '', n = P.get('n') || '', t = P.get('t'); if (!/^[A-Za-z0-9]+$/.test(c)) c = '';
+    // 쉬운 화면을 보다가 새로 고치거나 다녀온 때: 고른 집과 공사를 되살린다
+    var hs = root.history.state, kp = hs && hs.jj === 'easy' && E && E.kept(); if (kp) { E.restore(kp).then(function (ok) { if (ok) { try { root.history.replaceState({ jj: 'easy', s: E.home().s }, ''); } catch (e) {} go('E'); } }, function () { F.types(kp.x.code, kp.x.name); }); return; }
     try { root.history.replaceState(c ? { jj: 'apt', c: c, n: n } : { jj: 'find' }, ''); } catch (e) {}
-    if (c) { if (n) { $('cfQ').value = n; $('cfClear').hidden = false; } F.types(c, n).then(function () { if (t) F.open(c, n, t); }); }
+    if (c) { if (n) { $('cfQ').value = n; $('cfClear').hidden = false; } F.types(c, n).then(function () { if (t) F.pick(c, n, t); }); }
     else if (root.matchMedia && root.matchMedia('(hover:hover) and (min-width:861px)').matches) $('cfQ').focus({ preventScroll: true });
   }
 
@@ -214,7 +226,8 @@
     $('cadFind').addEventListener('click', function () { push({ jj: 'find' }); go(1); F.home(); });
     $('cadAgain').addEventListener('click', function () { file.click(); });
     $('cadFix').addEventListener('click', function () { if (!S.file || !root.JJPlanTools) return; root.JJPlanTools.fixPhoto(S.file).then(function (cv) { if (cv) run(cv); }); });
-    $('cadStart').addEventListener('click', function () { if (S.pending) { ev('cad_edit_start'); open(S.pending); } });
+    $('cadStart').addEventListener('click', function () { if (S.pending) { ev('cad_edit_start'); easyPlan(S.pending); } });
+    $('cadStartPro').addEventListener('click', function () { if (S.pending) { ev('cad_edit_start'); open(S.pending); } });
     $('cadQuote').addEventListener('click', function () { ev('cad_quote_click');
       // 누르는 순간에만: 공간·면적·고른 공사·작업 목록을 의뢰서 주소에 실어 보낸다(그림·도면 파일은 보내지 않는다)
       // 2026-11-17 대표 「고객이 그린 도면도 저장」: 도면 그림과 작업 상태를 열쇠(tk)로 임시 보관 → 의뢰서가 접수 직후 그 열쇠로 의뢰에 붙인다

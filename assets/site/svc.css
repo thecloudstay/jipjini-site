@@ -1,0 +1,19 @@
+/* 맡길 수 있는 여섯 가지 (2027-01-01 대표 「코디만, 현장 관리자만 원하는 사람도 있다 … 동등한 선상에서」) — 여섯 줄이 크기도 글도 똑같다. 어느 하나를 크게 하지 않는다 */
+.svc{width:100%;border-collapse:collapse;border-top:1px solid #1C1F1B;margin:18px 0 0;font-size:16px;line-height:1.65;color:#1C1F1B;word-break:keep-all}
+.svc th,.svc td{text-align:left;vertical-align:top;padding:17px 22px 17px 0;border-bottom:1px solid #DCDFD8;font-weight:400}
+.svc thead th{font-size:15px;color:#5E635A;padding:10px 22px 10px 0}
+.svc tbody th{width:21%;font-size:18px;font-weight:600;line-height:1.5}
+.svc tbody th a{color:#1C1F1B;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#9BA095;display:inline-block;min-height:30px}
+.svc tbody th a:hover{text-decoration-color:#1F5E2E;color:#1F5E2E}
+.svc td:last-child{width:22%;padding-right:0}
+.svc .l{display:none}
+.svc-n{font-size:15px!important;line-height:1.75!important;color:#5E635A;margin:14px 0 0!important;max-width:44em}
+@media (max-width:760px){
+  .svc thead{display:none}.svc,.svc tbody,.svc tr,.svc th,.svc td{display:block;width:auto!important}
+  .svc tr{border-bottom:1px solid #DCDFD8;padding:16px 0 15px}
+  .svc th,.svc td{border:0;padding:0}
+  .svc tbody th{margin-bottom:5px}.svc tbody th a{min-height:44px;display:flex;align-items:center}
+  .svc td{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;padding:2px 0;font-size:15.5px}
+  .svc .l{display:block;color:#5E635A}
+}
+.svc td a{color:#1C1F1B;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#9BA095}

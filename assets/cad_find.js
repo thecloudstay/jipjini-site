@@ -73,9 +73,9 @@
   function choose(i) {
     if (busy) return; if (HIT.more && i === HIT.length) { MORE = true; SEL = -1; search(true); return; }
     var h = HIT[i]; if (!h) return; var x = h.r;
-    if (h.t) return go(x[0], x[1], h.t.이름, $('cf' + i));
+    if (h.t) return pick(x[0], x[1], h.t.이름, $('cf' + i));
     if (!x[6]) { OPT.onTypes(x[0], x[1]); return lack(x[1]); }
-    if (x[6] === 1) return go(x[0], x[1], null, $('cf' + i));   // 평형이 하나뿐이면 고를 것이 없다
+    if (x[6] === 1) return pick(x[0], x[1], null, $('cf' + i));   // 평형이 하나뿐이면 고를 것이 없다
     OPT.onTypes(x[0], x[1]); types(x[0], x[1]);
   }
 
@@ -108,9 +108,9 @@
       if (mine !== tick) return; var L = j && j.평형 || []; if (!L.length) return lack(name); name = j.단지 || name; CUR = { c: code, n: name, L: L };
       if (!$('cfQ').value) { $('cfQ').value = name; $('cfClear').hidden = false; }
       var f = function (t, k) { return 'data/cad/' + encodeURIComponent(code + '_' + t.이름) + '.' + k; }, m2 = L.map(function (t) { return Math.floor(t.전용 || 0); }).filter(function (v, i, A) { return v && A.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
-      panel('<h2>' + esc(name) + '</h2><p>우리 집 평형을 고르세요. 다른 곳은 연 뒤에 고칠 수 있습니다.</p>' +
+      panel('<h2>' + esc(name) + '</h2><p>우리 집 평형을 누르세요.</p>' +
         (L.length > AUTO && m2.length > 1 ? '<div class="cf-m2" role="group" aria-label="전용면적으로 좁히기"><span>전용</span>' + m2.map(function (v) { return '<button type="button" data-m2="' + v + '" aria-pressed="false">' + v + '㎡</button>'; }).join('') + '</div>' : '') + '<ul class="cf-types"></ul>' +
-        '<details class="cf-more"><summary>오토캐드 파일로 받기</summary><table><tbody>' + L.map(function (t) { var nm = esc(name + '_' + t.이름); return '<tr><th scope="row">' + esc(t.이름) + '</th><td><a href="' + f(t, 'dwg') + '" download="' + nm + '.dwg">오토캐드(.dwg)</a></td><td><a href="' + f(t, 'dxf') + '" download="' + nm + '.dxf">교환용(.dxf)</a></td></tr>'; }).join('') + '</tbody></table></details>' +
+        '<details class="cf-more"><summary>오토캐드 파일로 받기 (전문가용)</summary><table><tbody>' + L.map(function (t) { var nm = esc(name + '_' + t.이름); return '<tr><th scope="row">' + esc(t.이름) + '</th><td><a href="' + f(t, 'dwg') + '" download="' + nm + '.dwg">오토캐드(.dwg)</a></td><td><a href="' + f(t, 'dxf') + '" download="' + nm + '.dxf">교환용(.dxf)</a></td></tr>'; }).join('') + '</tbody></table></details>' +
         '<p class="cf-or">우리 집 평형이 없으면</p>' + ways(name));
       units(0);
     }, function (e) { if (mine !== tick) return; if (e && e.st === 404) return lack(name); fail(root.JJPlans.why(e), function () { types(code, name); }, name); });
@@ -130,14 +130,17 @@
     var io = new IntersectionObserver(function (es) { if (mine !== tick) { io.disconnect(); return; } es.forEach(function (x) { if (x.isIntersecting) { io.unobserve(x.target); add(Number(x.target.getAttribute('data-p'))); } }); }, { rootMargin: '120px' }); L.forEach(function (el) { io.observe(el); }); }
 
   // ── 고른 평형 열기. want = 평형 이름(없으면 첫 평형) 또는 순번
-  function go(code, name, want, el) {
+  //   pick = 손님이 평형을 누른 때(쉬운 화면이 있으면 그리로) · go = 편집기로 바로
+  function pick(code, name, want, el) { go(code, name, want, el, OPT.easy); }
+  function go(code, name, want, el, easy) {
     if (busy) return; busy = true; if (el) { el.setAttribute('aria-busy', 'true'); el.classList.add('busy'); } $('cfSay').textContent = '도면을 여는 중입니다.';
     var end = function () { busy = false; if (el) { el.removeAttribute('aria-busy'); el.classList.remove('busy'); } }, hold = tick;
     return root.JJPlans.list(code).then(function (j) {
       var L = j.평형 || [], i = typeof want === 'number' ? want : 0; if (typeof want === 'string') { i = -1; L.forEach(function (t, k) { if (String(t.이름) === want) i = k; }); }
       if (!L.length) { var e0 = new Error('없음'); e0.st = 404; throw e0; } if (i < 0 || !L[i]) { end(); OPT.onTypes(code, name); return types(code, name); }
+      var row = rowOf(code) || []; if (hold !== tick) { end(); return; } if (easy) return easy({ code: code, name: j.단지 || name, type: L[i], i: i, at: [row[2], row[3]].filter(Boolean).join(' '), still: function () { return hold === tick; } }).then(end);
       return root.JJPlans.cad(code, i).then(function (p) { end(); if (hold !== tick) return; OPT.open({ code: code, name: j.단지 || name, type: L[i], plan: p }); });
-    }).catch(function (e) { end(); if (hold !== tick) return; if (e && e.st === 404) return lack(name); fail(root.JJPlans.why(e), function () { go(code, name, want, $('cfAgain')); }, name); });
+    }).catch(function (e) { end(); if (hold !== tick) return; if (e && e.st === 404) return lack(name); fail(root.JJPlans.why(e), function () { go(code, name, want, $('cfAgain'), easy); }, name); });
   }
 
   function mount(opt) {
@@ -157,10 +160,10 @@
       var a = e.target.closest('a[href^="data/cad/"]'); if (a) { e.preventDefault(); OPT.file(a); return; }
       var v = e.target.closest('[data-m2]'); if (v && CUR) { var on = v.getAttribute('aria-pressed') !== 'true'; [].forEach.call(v.parentNode.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b === v && on ? 'true' : 'false'); }); units(on ? Number(v.getAttribute('data-m2')) : 0); return; }
       var s = e.target.closest('[data-see]'); if (s) { s.hidden = true; pic(tick, Number(s.getAttribute('data-see'))); return; }
-      var b = e.target.closest('.ty'); if (b && CUR) go(CUR.c, CUR.n, Number(b.getAttribute('data-i')), b); });
+      var b = e.target.closest('.ty'); if (b && CUR) pick(CUR.c, CUR.n, Number(b.getAttribute('data-i')), b); });
     $('pane1').addEventListener('click', function (e) { var w = e.target.closest('[data-way]'); if (w) OPT.way(w.getAttribute('data-way'), w.getAttribute('data-n') || ''); });
     loadOpen();
-    return { home: function () { close(); search(true); }, types: types, open: go, fail: fail };
+    return { home: function () { close(); search(true); }, types: types, open: go, pick: pick, fail: fail };
   }
   root.JJCadFind = { mount: mount };
 })(window);
