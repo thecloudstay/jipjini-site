@@ -27,14 +27,15 @@
     return { 전용: Number(t.전용) || 0, 바닥: line('바닥', /^바닥재/).q, 현관: line('타일', /^현관 바닥/).q, 도배바닥: Math.round((line('바닥', /^바닥재/).q + line('타일', /^현관 바닥/).q) * 10) / 10, 도배: line('도배', /넓이 합계/).q, 롤: line('도배', /롤/).q, 걸레받이: line('바닥', /^걸레받이/).q,
       욕실: H.res.합계.욕실, 욕실바닥: line('타일', /욕실 바닥/).q, 욕실벽: line('타일', /욕실 벽/).q, 방문: Math.min(H.res.합계.문, line('가구', /^붙박이장/).q + H.res.합계.욕실), 발코니: bal, 발코니벽: Math.max(0, Math.round((도장 - bal) * 10) / 10) };
   }
-  function picks() { var o = H.o; return { paper: o.paper, floor: o.floor, strip: o.strip, fstrip: o.fstrip, base: o.base, bath: o.bath }; }
+  function picks() { var o = H.o; return { paper: o.paper, floor: o.floor, strip: o.strip, fstrip: o.fstrip, base: o.base, bath: o.bath, tear: !!o.tear, induc: !!o.induc }; }
   function calc(over, works) { var o = picks(); Object.keys(over || {}).forEach(function (k) { o[k] = over[k]; }); return S.quote(H.A, works || H.w, o); }
   // 공사 하나의 값(공통으로 드는 것은 합계에서 따로 보인다)
   function cost(w, over) { return w === 'etc' || !priced() ? 0 : calc(over, [w]).나눔[w] || 0; }
   function lines(w) { return calc(null, [w]).줄.filter(function (x) { return x.w === w; }); }
   function mat(k, id) { return (k === 'paper' ? S.PAPER : S.FLOOR)[id]; }
   function priced() { return !!(S && H.res.합계.척도); }   // 금액과 자재 고르기를 보여 줄 수 있나
-  function label(w) { var o = H.o, no = !priced(); return w === 'paper' ? '도배' + (no ? '' : ' · ' + (o.ask.paper ? '벽지는 상담 때' : S.PAPER[o.paper].n)) : w === 'floor' ? '바닥' + (no ? '' : ' · ' + (o.ask.floor ? '바닥재는 상담 때' : S.FLOOR[o.floor].n)) : w === 'bath' ? '욕실 ' + o.bath + '곳' : w === 'kitchen' ? '주방 싱크대' : NAMES[w]; }
+  function label(w) { var o = H.o, no = !priced(); return w === 'paper' ? '도배' + (no ? '' : ' · ' + (o.ask.paper ? '벽지는 상담 때' : S.PAPER[o.paper].n)) : w === 'floor' ? '바닥' + (no ? '' : ' · ' + (o.ask.floor ? '바닥재는 상담 때' : S.FLOOR[o.floor].n)) : w === 'bath' ? '욕실 ' + o.bath + '곳' + tail(w) : w === 'kitchen' ? '주방 싱크대' + tail(w) : NAMES[w] + tail(w); }
+  function tail(w) { var L = []; if (priced()) { if (H.o.tear && w !== 'kitchen' && w !== 'etc' && H.A.욕실) L.push('타일 뜯어내기'); if (H.o.induc && (w === 'kitchen' || w === 'whole')) L.push('인덕션'); } return L.length ? ' · ' + L.join(', ') : ''; }
   function qtyText(w) { var A = H.A; return w === 'paper' ? '벽지 약 ' + A.롤 + '롤(벽과 천장 ' + num(A.도배) + '㎡)' : w === 'floor' ? '바닥 ' + num(A.바닥) + '㎡' : w === 'bath' ? '욕실 ' + H.o.bath + '곳' : ''; }
 
   // ── 도면: 고른 공사가 들어가는 방을 칠한다
@@ -73,6 +74,8 @@
       '<li class="' + (H.o.ask[kind] ? 'on' : '') + '"><label><input type="radio" name="ez-' + kind + '" data-o="' + kind + '" value="ask"' + (H.o.ask[kind] ? ' checked' : '') + '><span class="n">아직 모르겠어요<small>' + esc(mat(kind, cur).n) + ' 값으로 셈해 둡니다</small></span><span class="v"></span></label></li></ul>';
   }
   function togg(k, w, n, sub) { var a = {}, b = {}; a[k] = true; b[k] = false; return '<li><label><input type="checkbox" data-t="' + k + '"' + (H.o[k] ? ' checked' : '') + '><span class="n">' + n + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="v">' + won(cost(w, a) - cost(w, b)) + '</span></label></li>'; }
+  function tears(w) { var one = function (v) { return cost(w, { tear: v }); }, now = !!H.o.tear; return '<h3>욕실 타일은 어떻게 할까요</h3><ul class="ez-l" role="radiogroup" aria-label="욕실 타일">' + [[false, '지금 타일 위에 붙이기', '빠르고 저렴합니다. 기본 방식입니다'], [true, '모두 뜯어내고 새로', '물이 새거나 타일이 들뜬 집. 방수와 드러난 배관까지']].map(function (x) { return '<li class="' + (now === x[0] ? 'on' : '') + '"><label><input type="radio" name="ez-tear" data-tear="' + (x[0] ? 1 : 0) + '"' + (now === x[0] ? ' checked' : '') + '><span class="n">' + x[1] + '<small>' + x[2] + '</small></span><span class="v">' + won(one(x[0])) + '</span></label></li>'; }).join('') + '</ul>'; }
+  function induc(w) { return '<h3>더 고르기</h3><ul class="ez-l">' + togg('induc', w, '가스레인지를 인덕션으로 바꾸기', '가스 막음과 전용 전기선까지. 인덕션 값은 빼고') + '</ul>'; }
   // 이 금액에 든 것: 견적서에 그대로 들어가는 줄
   function inside(w) { return '<details><summary>이 금액에 들어 있는 것 보기</summary><dl class="ez-q ez-in">' + lines(w).map(function (x) { return '<div><dt>' + esc(x.품목) + '<small>' + esc(x.규격.replace(/,? ?실측 뒤 정산$/, '')) + '</small></dt><dd>' + wn(x.금액) + '</dd></div>'; }).join('') + '</dl></details>'; }
   function vWork(w) {
@@ -82,9 +85,9 @@
     c = cost(w);
     if (w === 'paper') return '<h2>도배</h2>' + big(c) + '<p class="s">벽지, 초배, 퍼티, 모서리 각대, 풀, 감지기, 인건비까지 모두</p><dl class="ez-q"><div><dt>벽지</dt><dd>약 ' + num(A.롤, 0) + '롤</dd></div><div><dt>벽과 천장</dt><dd>' + num(A.도배) + '㎡</dd></div></dl><h3>벽지 고르기</h3>' + opts('paper', PAPER) + '<h3>함께 하는 일</h3><ul class="ez-l">' + togg('strip', w, '지금 벽지 떼어 내기', '벽지가 깨끗한 합지면 안 떼기도 합니다') + '</ul>' + inside(w) + open_() + NOTE + bar;
     if (w === 'floor') return '<h2>바닥</h2>' + big(c) + '<p class="s">바닥재, 본드, 인건비까지 모두</p><dl class="ez-q"><div><dt>바닥 넓이</dt><dd>' + num(A.바닥) + '㎡</dd></div><div><dt>평으로</dt><dd>약 ' + num(A.바닥 / 3.3058, 0) + '평</dd></div></dl><p class="ez-note">장판이나 마루를 까는 넓이입니다. 욕실과 발코니, 현관은 뺐습니다.</p><h3>바닥재 고르기</h3>' + opts('floor', FLOOR) + '<h3>함께 하는 일</h3><ul class="ez-l">' + togg('fstrip', w, '지금 바닥 걷어 내고 면 고르기', '마루로 보고 셈했습니다. 장판이면 덜 듭니다') + togg('base', w, '걸레받이 새로 달기', '벽 아래 둘레 ' + num(A.걸레받이, 0) + 'm, 목공 인건비까지') + '</ul>' + inside(w) + open_() + NOTE + bar;
-    if (w === 'bath') return '<h2>욕실</h2>' + big(c) + '<p class="s">타일 덧방, 변기·세면대·수전, 천장, 인건비까지 모두</p>' + (A.욕실 > 1 ? '<h3>몇 곳을 고치시나요</h3><ul class="ez-l" role="radiogroup" aria-label="욕실 수">' + Array.apply(null, { length: A.욕실 }).map(function (_x, i) { var n = i + 1; return '<li class="' + (H.o.bath === n ? 'on' : '') + '"><label><input type="radio" name="ez-bath" data-b="' + n + '"' + (H.o.bath === n ? ' checked' : '') + '><span class="n">' + n + '곳</span><span class="v">' + won(cost(w, { bath: n })) + '</span></label></li>'; }).join('') + '</ul>' : '') + inside(w) + '<p class="ez-note">지금 타일 위에 새 타일을 붙이는 방식입니다. 타일을 모두 뜯어내야 하는 집은 한 곳에 60만~150만 원쯤 더 듭니다. 타일과 변기 모델은 상담 때 고르십니다.</p>' + NOTE + bar;
-    if (w === 'kitchen') return '<h2>주방</h2>' + big(c) + '<p class="s">싱크대, 상판, 후드, 벽 타일, 인건비까지 모두</p>' + inside(w) + '<p class="ez-note">싱크대 길이는 평형을 보고 잡았습니다. 실측한 뒤 늘거나 줄 수 있습니다.</p>' + NOTE + bar;
-    return '<h2>집 전체</h2>' + big(c) + '<p class="s">철거부터 전기·목공·욕실·도배·바닥·주방까지 모두</p>' + inside(w) + '<p class="ez-note">벽지는 실크, 바닥은 강마루로 셈했습니다. 샷시, 붙박이장, 중문, 에어컨은 들어 있지 않습니다.' + (A.욕실 ? '' : '<br>이 도면에서는 욕실을 찾지 못해 욕실 공사도 빠져 있습니다.') + '</p>' + NOTE + bar;
+    if (w === 'bath') return '<h2>욕실</h2>' + big(c) + '<p class="s">타일, 변기·세면대·수전, 천장, 인건비까지 모두</p>' + (A.욕실 > 1 ? '<h3>몇 곳을 고치시나요</h3><ul class="ez-l" role="radiogroup" aria-label="욕실 수">' + Array.apply(null, { length: A.욕실 }).map(function (_x, i) { var n = i + 1; return '<li class="' + (H.o.bath === n ? 'on' : '') + '"><label><input type="radio" name="ez-bath" data-b="' + n + '"' + (H.o.bath === n ? ' checked' : '') + '><span class="n">' + n + '곳</span><span class="v">' + won(cost(w, { bath: n })) + '</span></label></li>'; }).join('') + '</ul>' : '') + tears(w) + inside(w) + '<p class="ez-note">어느 쪽인지 모르시면 그대로 두세요. 현장을 보고 정합니다. 타일과 변기 모델은 상담 때 고르십니다.</p>' + NOTE + bar;
+    if (w === 'kitchen') return '<h2>주방</h2>' + big(c) + '<p class="s">싱크대, 상판, 후드, 벽 타일, 인건비까지 모두</p>' + induc(w) + inside(w) + '<p class="ez-note">싱크대 길이는 평형을 보고 잡았습니다. 실측한 뒤 늘거나 줄 수 있습니다.</p>' + NOTE + bar;
+    return '<h2>집 전체</h2>' + big(c) + '<p class="s">철거부터 전기·목공·욕실·도배·바닥·주방까지 모두</p>' + (A.욕실 ? tears(w) : '') + induc(w) + inside(w) + '<p class="ez-note">벽지는 실크, 바닥은 강마루로 셈했습니다. 샷시, 붙박이장, 중문, 에어컨은 들어 있지 않습니다.' + (A.욕실 ? '' : '<br>이 도면에서는 욕실을 찾지 못해 욕실 공사도 빠져 있습니다.') + '</p>' + NOTE + bar;
   }
   // ── 합계: 공사마다 · 함께 드는 것 · 코디비 · 현장관리비. 원 단위까지 견적서와 같다
   var WHO = { all: ['전부 맡기기', '코디와 현장관리까지 집지니가'], codi: ['코디만', '공사가 시작된 뒤 현장은 직접'], self: ['직접 하기', '자재와 작업자만 구하실 때'] };
@@ -183,12 +186,13 @@
   }
 
   // ── 누름
-  function keep(el) { var y = el.getBoundingClientRect().top, sel = el.getAttribute('data-o') ? '[data-o="' + el.getAttribute('data-o') + '"][value="' + el.value + '"]' : el.getAttribute('data-t') ? '[data-t="' + el.getAttribute('data-t') + '"]' : el.getAttribute('data-who') ? '[data-who="' + el.getAttribute('data-who') + '"]' : el.getAttribute('data-b') ? '[data-b="' + el.getAttribute('data-b') + '"]' : '[data-w="' + el.getAttribute('data-w') + '"]'; show(H.s, true); var n = EL.querySelector(sel); if (n) { n.focus({ preventScroll: true }); root.scrollBy(0, n.getBoundingClientRect().top - y); } }   // 다시 그려도 누른 자리가 움직이지 않게
+  function keep(el) { var y = el.getBoundingClientRect().top, sel = el.getAttribute('data-o') ? '[data-o="' + el.getAttribute('data-o') + '"][value="' + el.value + '"]' : el.getAttribute('data-t') ? '[data-t="' + el.getAttribute('data-t') + '"]' : el.getAttribute('data-who') ? '[data-who="' + el.getAttribute('data-who') + '"]' : el.getAttribute('data-tear') ? '[data-tear="' + el.getAttribute('data-tear') + '"]' : el.getAttribute('data-b') ? '[data-b="' + el.getAttribute('data-b') + '"]' : '[data-w="' + el.getAttribute('data-w') + '"]'; show(H.s, true); var n = EL.querySelector(sel); if (n) { n.focus({ preventScroll: true }); root.scrollBy(0, n.getBoundingClientRect().top - y); } }   // 다시 그려도 누른 자리가 움직이지 않게
   function onChange(e) {
     var t = e.target, w = t.getAttribute('data-w'), o = t.getAttribute('data-o');
     if (w) { var on = t.checked; H.w = H.w.filter(function (x) { return x !== w && !(on && ((w === 'whole' && x !== 'etc') || (x === 'whole' && w !== 'etc'))); }); if (on) H.w.push(w); H.w.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); }); return keep(t); }   // 「집 전체」에는 낱개 공사가 다 들어 있다
     if (o === null) o = ''; if (o) { if (t.value === 'ask') H.o.ask[o] = true; else { H.o[o] = t.value; H.o.ask[o] = false; } H.o.set[o] = true; ev('easy_material', { k: t.value }); return keep(t); }
     if (t.getAttribute('data-t')) { H.o[t.getAttribute('data-t')] = t.checked; H.o.set[t.getAttribute('data-t')] = true; return keep(t); }
+    if (t.getAttribute('data-tear')) { H.o.tear = t.getAttribute('data-tear') === '1'; return keep(t); }
     if (t.getAttribute('data-b')) { H.o.bath = Number(t.getAttribute('data-b')); return keep(t); }
     if (t.getAttribute('data-who')) { H.o.who = t.getAttribute('data-who'); ev('easy_who', { k: H.o.who }); return keep(t); }
     if (t.getAttribute('data-k')) { H.o.link = t.getAttribute('data-k'); [].forEach.call(EL.querySelectorAll('[data-k]'), function (x) { x.closest('li').classList.toggle('on', x.checked); }); }
@@ -199,7 +203,7 @@
     if (a === 'next') { if (e.detail > 1) return; ev('easy_step', { s: H.s }); return next(); } if (a === 'back') return O.onBack(); if (a === 'pro') { ev('easy_pro'); return O.onPro(H); }
     if (a === 'big') return b.parentNode.classList.toggle('big'); if (a === 'save') return save(b); if (a === 'link') { ev('easy_link'); return go('link'); } if (a === 'repick') return go('pick'); if (a === 'send') return send(b); if (a === 'quote') { ev('easy_quote'); return go('quote'); } if (a === 'more') ev('easy_more');
   }
-  function begin(h) { H = h; H.A = amounts(); H.w = []; H.o = { paper: 'silk', floor: 'gangmaru', strip: true, fstrip: true, base: true, who: 'all', bath: H.A.욕실 || 1, etc: '', link: '', ask: {}, set: {} }; ev('easy_open'); show('pick'); }
+  function begin(h) { H = h; H.A = amounts(); H.w = []; H.o = { paper: 'silk', floor: 'gangmaru', strip: true, fstrip: true, base: true, who: 'all', tear: false, induc: false, bath: H.A.욕실 || 1, etc: '', link: '', ask: {}, set: {} }; ev('easy_open'); show('pick'); }
   // 새로 고치거나 다른 쪽을 보고 와도 고른 것이 남게 — 이 창에만 두고, 성함과 번호는 담지 않는다
   function keepIt() { if (!H || !H.code) return; try { sessionStorage.setItem('jj_easy', JSON.stringify({ x: { code: H.code, i: H.i, type: H.type, name: H.apt, at: H.at }, w: H.w, o: H.o, s: H.s })); } catch (e) {} }
   function kept() { try { var k = JSON.parse(sessionStorage.getItem('jj_easy') || 'null'); return k && k.x && /^[A-Za-z0-9]+$/.test(k.x.code || '') && k.x.type && Array.isArray(k.w) && k.o && k.o.ask && k.o.set ? k : null; } catch (e) { return null; } }
