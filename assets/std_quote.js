@@ -5,7 +5,7 @@
    JJStd.quote(물량, 공사[], 고른 것) → { 판, 줄:[{ w, 공종, 품목, 규격, 수량, 단위, 단가, 금액 }], 공사비, 코디비, 현장관리비, 나눔:{ 공사별 합 }, 공통 }   금액은 모두 원, 부가세 별도 */
 var JJStd = (function () {
   'use strict';
-  var VER = '2027-01-01사';
+  var VER = '2027-01-02가';
   // 도급 단가(자재+시공). 곱하는 것: 도배는 바닥 넓이+현관, 바닥재는 바닥 넓이. std = 실제 견적에 그 등급 줄이 아직 없어 콘솔 기준표로 셈
   var PAPER = { hapji: { n: '합지 (종이 벽지)', p: 32000, std: 1 }, silk: { n: '실크 (개나리·신한)', p: 42000 }, diamant: { n: '실크 (LX 디아망)', p: 46000, std: 1, roll: 65000 } };
   var FLOOR = { jang18: { n: '얇은 장판 (1.8T)', p: 16000, std: 1 }, jang22: { n: '보통 장판 (2.2T)', p: 21000 }, jang28: { n: '두꺼운 장판 (2.8T)', p: 27000, std: 1 }, gangmaru: { n: '강마루 (동화·구정)', p: 45000 }, tilemaru: { n: '타일 모양 강마루', p: 60000, few: 1 } };
@@ -15,8 +15,8 @@ var JJStd = (function () {
   function pm(t) { t = Number(t) || 0; if (!(t > 0)) return 0; var B = [[0, 8e5, 0], [1e7, 8e5, .06], [2e7, 14e5, .09], [3e7, 23e5, .06], [5e7, 35e5, .075], [7e7, 5e6, .2 / 3], [1e8, 7e6, .06]], b = B[0]; for (var i = 0; i < B.length; i++) if (t > B[i][0]) b = B[i]; return Math.round((b[1] + (t - b[0]) * b[2]) / 1e4) * 1e4; }
 
   function quote(A, works, o) {
-    o = o || {}; var L = [], has = function (w) { return works.indexOf(w) >= 0; }, all = has('whole'), paper = all || has('paper'), floor = all || has('floor'), bath = all ? A.욕실 : has('bath') ? Math.min(Number(o.bath) || A.욕실, A.욕실) : 0, kit = all || has('kitchen');
-    var add = function (w, t, n, s, q, u, p) { q = Math.round(q * 100) / 100; if (!(q > 0) || !(p > 0)) return; L.push({ w: all && w !== 'common' ? 'whole' : w, 공종: t, 품목: n, 규격: s + (s ? ', ' : '') + '실측 뒤 정산', 수량: q, 단위: u, 단가: p, 금액: Math.round(q * p) }); };
+    o = o || {}; var L = [], later = [], has = function (w) { return works.indexOf(w) >= 0; }, all = has('whole'), paper = all || has('paper'), floor = all || has('floor'), bath = all ? A.욕실 : has('bath') ? Math.min(Number(o.bath) || A.욕실, A.욕실) : 0, kit = all || has('kitchen');
+    var add = function (w, t, n, s, q, u, p) { q = Math.round(q * 100) / 100; if (!(q > 0) || !(p > 0)) return; L.push({ w: all && w !== 'common' && w !== 'closet' ? 'whole' : w, 공종: t, 품목: n, 규격: s + (s ? ', ' : '') + '실측 뒤 정산', 수량: q, 단위: u, 단가: p, 금액: Math.round(q * p) }); };
     var ton = 0, trades = {}, pk = PAPER[o.paper] ? o.paper : 'silk', fk = FLOOR[o.floor] ? o.floor : 'gangmaru', hard = fk === 'gangmaru' || fk === 'tilemaru';
     // 도배
     if (paper) {
@@ -52,7 +52,7 @@ var JJStd = (function () {
     }
     // 주방
     if (kit) {
-      var ex = A.전용 || A.바닥 * 1.25, len = Math.ceil(Math.max(2, Math.min(5.5, ex < 50 ? 3.3 - (50 - ex) * .076 : 2.05 + ex * .025)) * 10 - 1e-9) / 10;   // 올림: 실제보다 짧게 잡히지 않게. 실제 견적: 33㎡ 1.8m, 60㎡ 3.5m, 85㎡ 4.15m
+      var ex = A.전용 || A.바닥 * 1.25, len = Number(o.sinkLen) >= 1.2 ? Math.ceil(Math.min(24, Number(o.sinkLen)) * 10 - 1e-9) / 10 : Math.ceil(Math.max(2, Math.min(5.5, ex < 50 ? 3.3 - (50 - ex) * .076 : 2.05 + ex * .025)) * 10 - 1e-9) / 10;   // 올림: 실제보다 짧게 잡히지 않게. 실제 견적: 33㎡ 1.8m, 60㎡ 3.5m, 85㎡ 4.15m
       if (!all) add('kitchen', '철거·폐기', '싱크대 상·하부장 철거', '', 2, '품', 185000);
       add('kitchen', '가구', '싱크대 상·하부장(무광 PET 도어, 국산 댐핑 경첩, 후드장 포함)', '길이 약 ' + len + 'm로 봄. 업체를 직접 정하셔도 됨', len, 'm', 812000); add('kitchen', '가구', '싱크대 상판 인조대리석', '', len, 'm', 266000);
       add('kitchen', '가구', '사각 싱크볼 공급·설치', '', 1, '개', 310000); add('kitchen', '가구', '주방 후드 교체(슬림형 600)', '', 1, '대', 350000);
@@ -62,6 +62,13 @@ var JJStd = (function () {
       add('kitchen', '타일', '주방 벽 타일 덧방', '', r1(len * 1.15), '㎡', 27000); add('kitchen', '타일', '타일 부자재·기술자·보조 — 주방', '0.5일', 1, '식', 290000);
       trades.가구 = trades.타일 = trades.설비 = 1; ton += .5;
     }
+    // 붙박이장·드레스룸 (2027-01-02, assets/closet_plan.js 가 잰 길이). 드레스룸과 서랍은 값을 매기지 않고 later 에 적는다
+    if (has('closet') && !(Array.isArray(o.closet) && o.closet.length)) later.push('붙박이장·드레스룸(벽은 상담 때)');
+    if (has('closet')) (Array.isArray(o.closet) ? o.closet : []).forEach(function (c) {
+      var m = Math.ceil(Number(c.m) * 10 - 1e-9) / 10, at = c.방 ? ' — ' + c.방 : ''; if (!(m >= .4 && m <= 20)) return;
+      if (c.k === '드레스룸') { later.push('드레스룸' + at + ' 약 ' + m + 'm'); return; }
+      add('closet', '가구', '붙박이장 새로 제작·설치' + at, '길이 약 ' + m + 'm, 칸 ' + (c.칸 || []).length + '개(' + (c.칸 || []).join('·') + '), 여닫이 문. 업체를 직접 정하셔도 됨', m, 'm', 840000); trades.가구 = 1;
+      if (Number(c.서랍) > 0) later.push('붙박이장 서랍' + at + ' ' + Math.round(c.서랍) + '칸'); });
     // 집 전체에만 드는 것
     if (all) {
       var lamp = Math.round(A.바닥 * .535) + 2 * bath, sw = Math.round(22 + A.바닥 * .25), days = half(lamp / 10 + .3);
@@ -86,7 +93,7 @@ var JJStd = (function () {
       add('common', '마감', '마감 잔손·점검', '인도 전 하자 점검과 보수', 1, '식', 200000);
     }
     var sum = 0, by = {}, com = 0; L.forEach(function (x) { sum += x.금액; if (x.w === 'common') com += x.금액; else by[x.w] = (by[x.w] || 0) + x.금액; });
-    return { 판: VER, 줄: L, 공사비: sum, 코디비: codi(sum), 현장관리비: pm(sum), 나눔: by, 공통: com };
+    return { 판: VER, 줄: L, 나중: later, 공사비: sum, 코디비: codi(sum), 현장관리비: pm(sum), 나눔: by, 공통: com };
   }
   return { ver: VER, quote: quote, codi: codi, pm: pm, PAPER: PAPER, FLOOR: FLOOR };
 })();

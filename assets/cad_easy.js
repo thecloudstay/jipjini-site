@@ -8,10 +8,10 @@
   var doc = document, BASE = (doc.currentScript && doc.currentScript.src || '').replace(/assets\/cad_easy\.js.*$/, ''), Q = ((doc.currentScript && doc.currentScript.src || '').match(/\?.*$/) || [''])[0];
   var EL = null, O = {}, H = null, S = root.JJStd, seq = 0, CEIL = 2300;
   var GAS = 'https://script.google.com/macros/s/AKfycbzxm4mmZs1yVJPa3T-wb0cdJbEUMPYl6dDKtQNSNmJy4nEsCholrEnPAN8e0JfAtOV99A/exec';
-  var NAMES = { paper: '도배', floor: '바닥', bath: '욕실', kitchen: '주방', whole: '집 전체', etc: '그 밖의 공사' }, ORDER = ['paper', 'floor', 'bath', 'kitchen', 'whole', 'etc'];
+  var NAMES = { paper: '도배', floor: '바닥', bath: '욕실', kitchen: '주방', closet: '붙박이장·드레스룸', whole: '집 전체', etc: '그 밖의 공사' }, ORDER = ['paper', 'floor', 'bath', 'kitchen', 'whole', 'closet', 'etc'];
   var PAPER = ['hapji', 'silk', 'diamant'], FLOOR = ['jang18', 'jang22', 'jang28', 'gangmaru', 'tilemaru'];
   // 의뢰서의 공사 이름과 자재 이름(req/index.html works · tradeOptions)
-  var REQ = { paper: ['wallpaper'], floor: ['flooring'], bath: ['bathroom', 'tile'], kitchen: ['sink'], etc: ['etc'], whole: ['preparation', 'demolition', 'wallpaper', 'flooring', 'sink', 'bathroom', 'tile', 'entrance', 'carpentry', 'lighting', 'plumbing', 'painting'] };
+  var REQ = { paper: ['wallpaper'], floor: ['flooring'], bath: ['bathroom', 'tile'], kitchen: ['sink'], closet: ['etc'], etc: ['etc'], whole: ['preparation', 'demolition', 'wallpaper', 'flooring', 'sink', 'bathroom', 'tile', 'entrance', 'carpentry', 'lighting', 'plumbing', 'painting'] };
   var MAT = { hapji: 'hapji.basic', silk: 'silk.brandKenari', diamant: 'silk.brandLX', jang18: 'janpan18', jang22: 'janpan22', jang28: 'janpan28', gangmaru: 'gangmaru', tilemaru: 'gangmaru' };
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(v, d) { return Number(v).toLocaleString('ko-KR', { maximumFractionDigits: d == null ? 1 : d }); }
@@ -27,7 +27,7 @@
     return { 전용: Number(t.전용) || 0, 바닥: line('바닥', /^바닥재/).q, 현관: line('타일', /^현관 바닥/).q, 도배바닥: Math.round((line('바닥', /^바닥재/).q + line('타일', /^현관 바닥/).q) * 10) / 10, 도배: line('도배', /넓이 합계/).q, 롤: line('도배', /롤/).q, 걸레받이: line('바닥', /^걸레받이/).q,
       욕실: H.res.합계.욕실, 욕실바닥: line('타일', /욕실 바닥/).q, 욕실벽: line('타일', /욕실 벽/).q, 방문: Math.min(H.res.합계.문 || 99, line('가구', /^붙박이장/).q + H.res.합계.욕실), 발코니: bal, 발코니벽: Math.max(0, Math.round((도장 - bal) * 10) / 10) };
   }
-  function picks() { var o = H.o; return { paper: o.paper, floor: o.floor, strip: o.strip, fstrip: o.fstrip, base: o.base, bath: o.bath, tear: !!o.tear, induc: !!o.induc }; }
+  function picks() { var o = H.o; return { paper: o.paper, floor: o.floor, strip: o.strip, fstrip: o.fstrip, base: o.base, bath: o.bath, tear: !!o.tear, induc: !!o.induc, closet: H.cz && H.cz.L && H.w.indexOf('closet') >= 0 ? root.JJCloset.pack(H.cz.L, root.JJClosetUI.room(H.cz)) : [] }; }
   function calc(over, works) { var o = picks(); Object.keys(over || {}).forEach(function (k) { o[k] = over[k]; }); return S.quote(H.A, works || H.w, o); }
   // 공사 하나의 값. 하나만 골랐으면 보양·폐기물·운반까지 더한 공사비 전부(큰 글씨가 합계보다 작아 보이지 않게, 2027-01-01), 여럿이면 그 공사 몫만
   function solo() { return H.w.length === 1 && H.w[0] !== 'etc'; }
@@ -35,8 +35,9 @@
   function lines(w) { return calc(null, [w]).줄.filter(function (x) { return x.w === w; }); }
   function mat(k, id) { return (k === 'paper' ? S.PAPER : S.FLOOR)[id]; }
   function priced() { return !!(S && H.res.합계.척도); }   // 금액과 자재 고르기를 보여 줄 수 있나
-  function label(w) { var o = H.o, no = !priced(); return w === 'paper' ? '도배' + (no ? '' : ' · ' + (o.ask.paper ? '벽지는 상담 때' : S.PAPER[o.paper].n)) : w === 'floor' ? '바닥' + (no ? '' : ' · ' + (o.ask.floor ? '바닥재는 상담 때' : S.FLOOR[o.floor].n)) : w === 'bath' ? '욕실 ' + o.bath + '곳' + tail(w) : w === 'kitchen' ? '주방 싱크대' + tail(w) : NAMES[w] + tail(w); }
-  function tail(w) { var L = []; if (priced()) { if (H.o.tear && w !== 'kitchen' && w !== 'etc' && H.A.욕실) L.push('타일 뜯어내기'); if (H.o.induc && (w === 'kitchen' || w === 'whole')) L.push('인덕션'); } return L.length ? ' · ' + L.join(', ') : ''; }
+  function label(w) { var o = H.o, no = !priced(); return w === 'paper' ? '도배' + (no ? '' : ' · ' + (o.ask.paper ? '벽지는 상담 때' : S.PAPER[o.paper].n)) : w === 'floor' ? '바닥' + (no ? '' : ' · ' + (o.ask.floor ? '바닥재는 상담 때' : S.FLOOR[o.floor].n)) : w === 'bath' ? '욕실 ' + o.bath + '곳' + tail(w) : w === 'kitchen' ? '주방 싱크대' + tail(w) : w === 'closet' ? czName() : NAMES[w] + tail(w); }
+  function czName() { var u = H.cz; return u && u.L && u.L.ok ? u.kind + (root.JJClosetUI.room(u) ? ' · ' + root.JJClosetUI.room(u) : '') + ' ' + num(root.JJCloset.pack(u.L)[0].m, 2) + 'm' : '붙박이장·드레스룸 · 벽은 상담 때'; }
+  function tail(w) { var L = []; if (priced()) { if (H.o.tear && (w === 'bath' || w === 'whole') && H.A.욕실) L.push('타일 뜯어내기'); if (H.o.induc && (w === 'kitchen' || w === 'whole')) L.push('인덕션'); } return L.length ? ' · ' + L.join(', ') : ''; }
   function qtyText(w) { var A = H.A; return w === 'paper' ? '벽지 약 ' + A.롤 + '롤(벽과 천장 ' + num(A.도배) + '㎡)' : w === 'floor' ? '바닥 ' + num(A.바닥) + '㎡' : w === 'bath' ? '욕실 ' + H.o.bath + '곳' : ''; }
 
   // ── 도면: 고른 공사가 들어가는 방을 칠한다
@@ -55,15 +56,15 @@
   function show(s, quiet) {
     if (!H) return; H.s = s; var L = steps(), i = L.indexOf(s), body = s === 'pick' ? vPick() : s === 'sum' ? vSum() : s === 'link' || s === 'quote' ? vAsk(s) : s === 'saved' ? vSaved() : s === 'done' ? vDone() : vWork(s);
     EL.innerHTML = '<div class="ez"><div class="ez-top"><button type="button" class="ez-back" data-a="back">뒤로</button><b>' + esc(H.name) + (H.sub ? '<small>' + esc(H.sub) + '</small>' : '') + '</b>' + (i > 0 ? '<span class="ez-n" aria-label="' + (L.length - 1) + '걸음 가운데 ' + i + '번째">' + i + ' / ' + (L.length - 1) + '</span>' : '') + '</div>' + plan(NAMES[s] ? s : '') + '<div class="ez-r">' + body + '</div></div>';
-    keepIt(); if (!quiet) { try { root.scrollTo(0, Math.max(0, EL.getBoundingClientRect().top + root.pageYOffset - 76)); } catch (e) {} var h = EL.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+    keepIt(); if (!quiet) { try { root.scrollTo({ top: Math.max(0, EL.getBoundingClientRect().top + root.pageYOffset - 76), behavior: 'instant' }); } catch (e) {} var h = EL.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
   }
   function go(s) { if (O.push) O.push(s); show(s); }
   function next() { var L = steps(), i = L.indexOf(H.s); go(L[Math.min(L.length - 1, i + 1)]); }
 
   function vPick() {
-    var A = H.A, hint = { paper: '벽과 천장 ' + num(A.도배) + '㎡', floor: num(A.바닥) + '㎡, 약 ' + num(A.바닥 / 3.3058, 0) + '평', bath: A.욕실 + '곳', kitchen: '싱크대', whole: '도배·바닥·욕실·주방 모두', etc: '직접 적기' }, all = H.w.indexOf('whole') >= 0;
+    var A = H.A, hint = { paper: '벽과 천장 ' + num(A.도배) + '㎡', floor: num(A.바닥) + '㎡, 약 ' + num(A.바닥 / 3.3058, 0) + '평', bath: A.욕실 + '곳', kitchen: '싱크대', closet: '벽을 골라 설계', whole: '도배·바닥·욕실·주방 모두', etc: '직접 적기' }, all = H.w.indexOf('whole') >= 0;
     return '<h2>무슨 공사를 하시나요</h2><p class="s">여러 개 골라도 됩니다.</p>' + (H.res.합계.척도 ? '' : '<p role="alert">크기를 알 수 없는 도면이라 물량과 가격이 나오지 않습니다. 공사를 골라 견적을 받으시거나, 전용면적을 넣고 도면을 다시 올려 주세요.</p>') +
-      '<ul class="ez-l">' + ORDER.filter(function (w) { return w !== 'bath' || A.욕실; }).map(function (w) { var on = H.w.indexOf(w) >= 0; return '<li class="' + (on ? 'on' : '') + '"><label><input type="checkbox" data-w="' + w + '"' + (on ? ' checked' : '') + '><span class="n">' + NAMES[w] + '</span><span class="v">' + (H.res.합계.척도 || w === 'etc' || w === 'whole' || w === 'kitchen' ? hint[w] : '') + '</span></label></li>'; }).join('') + '</ul>' + (all ? '<p class="ez-note">집 전체에는 도배·바닥·욕실·주방이 모두 들어 있습니다.</p>' : '') +
+      '<ul class="ez-l">' + ORDER.filter(function (w) { return w !== 'bath' || A.욕실; }).map(function (w) { var on = H.w.indexOf(w) >= 0; return '<li class="' + (on ? 'on' : '') + '"><label><input type="checkbox" data-w="' + w + '"' + (on ? ' checked' : '') + '><span class="n">' + NAMES[w] + '</span><span class="v">' + (H.res.합계.척도 || w === 'etc' || w === 'whole' || w === 'kitchen' || w === 'closet' ? hint[w] : '') + '</span></label></li>'; }).join('') + '</ul>' + (all ? '<p class="ez-note">집 전체에는 도배·바닥·욕실·주방이 모두 들어 있습니다.</p>' : '') +
       '<div class="ez-bar"><button type="button" class="ez-go g" data-a="next"' + (H.w.length ? '' : ' disabled') + '>' + (H.w.length ? '가격 보기' : '공사를 골라 주세요') + '</button></div>' +
       '<div class="ez-pro"><button type="button" class="ez-lk" data-a="save">치수 도면만 저장하기</button><button type="button" class="ez-lk" data-a="pro">직접 그리기·작업지시서 (전문가용)</button></div>';
   }
@@ -82,6 +83,7 @@
   function vWork(w) {
     var A = H.A, c, last = H.w.indexOf(w) === H.w.length - 1, sofar = priced() ? calc().공사비 : 0, bar = '<div class="ez-bar"><button type="button" class="ez-go g" data-a="next"><span>' + (last ? '합계 보기' : '다음: ' + NAMES[H.w[H.w.indexOf(w) + 1]]) + (sofar ? '<small aria-live="polite">공사비 모두 약 ' + won(sofar) + '</small>' : '') + '</span></button></div>';   // 자재를 바꾸는 동안 큰 숫자가 화면 밖에 있어도 금액이 보이게
     if (w === 'etc') return '<h2>그 밖의 공사</h2><div class="ez-f"><label for="ezEtc">무엇을 하고 싶으신지 적어 주세요</label><textarea id="ezEtc" maxlength="300" placeholder="예: 방문 세 개 교체, 거실 조명 바꾸기">' + esc(H.o.etc) + '</textarea></div><p class="ez-note">적어 주신 공사는 견적서에서 값을 알려 드립니다.</p>' + bar;
+    if (w === 'closet') return vCloset(bar);
     if (!priced()) return '<h2>' + NAMES[w] + '</h2><p>이 도면은 크기를 알 수 없어 가격이 나오지 않습니다. 견적서에서 알려 드립니다.</p>' + bar;
     c = cost(w);
     if (w === 'paper') return '<h2>도배</h2>' + big(c) + '<p class="s">벽지, 초배, 퍼티, 모서리 각대, 풀, 감지기, 인건비까지 모두</p><dl class="ez-q"><div><dt>벽지</dt><dd>약 ' + num(A.롤, 0) + '롤</dd></div><div><dt>벽과 천장</dt><dd>' + num(A.도배) + '㎡</dd></div></dl><h3>벽지 고르기</h3>' + opts('paper', PAPER) + '<h3>함께 하는 일</h3><ul class="ez-l">' + togg('strip', w, '지금 벽지 떼어 내기', '벽지가 깨끗한 합지면 안 떼기도 합니다') + '</ul>' + inside(w) + open_() + NOTE + bar;
@@ -89,6 +91,19 @@
     if (w === 'bath') return '<h2>욕실</h2>' + big(c) + '<p class="s">타일, 변기·세면대·수전, 천장, 인건비까지 모두</p>' + (A.욕실 > 1 ? '<h3>몇 곳을 고치시나요</h3><ul class="ez-l" role="radiogroup" aria-label="욕실 수">' + Array.apply(null, { length: A.욕실 }).map(function (_x, i) { var n = i + 1; return '<li class="' + (H.o.bath === n ? 'on' : '') + '"><label><input type="radio" name="ez-bath" data-b="' + n + '"' + (H.o.bath === n ? ' checked' : '') + '><span class="n">' + n + '곳</span><span class="v">' + won(cost(w, { bath: n })) + '</span></label></li>'; }).join('') + '</ul>' : '') + tears(w) + inside(w) + '<p class="ez-note">어느 쪽인지 모르시면 그대로 두세요. 현장을 보고 정합니다.<br>300×600 타일 기준입니다. 더 큰 타일을 고르시면 값이 늘어납니다.</p>' + NOTE + bar;
     if (w === 'kitchen') return '<h2>주방</h2>' + big(c) + '<p class="s">싱크대, 상판, 후드, 벽 타일, 인건비까지 모두</p>' + induc(w) + inside(w) + '<p class="ez-note">싱크대 길이는 평형을 보고 잡았습니다. 실측한 뒤 늘거나 줄 수 있습니다.</p>' + NOTE + bar;
     return '<h2>집 전체</h2>' + big(c) + '<p class="s">철거부터 전기·목공·욕실·도배·바닥·주방까지 모두</p>' + (A.욕실 ? tears(w) : '') + induc(w) + inside(w) + '<p class="ez-note">벽지는 실크, 바닥은 강마루로 셈했습니다. 샷시, 붙박이장, 중문, 에어컨은 들어 있지 않습니다.<br>발코니에 탄성코트를 칠하거나 욕실에 큰 타일을 고르시면 값이 늘어납니다.' + (!A.욕실 ? '<br>이 도면에서는 욕실을 찾지 못해 욕실 공사도 빠져 있습니다.' : A.욕실 === 1 && A.전용 > 100 ? '<br>이 도면에서는 욕실을 1곳만 찾았습니다. 2곳이면 값이 늘어납니다.' : '') + '</p>' + NOTE + bar;
+  }
+  // 붙박이장·드레스룸 설계 (assets/closet_ui.js). 벽은 저장할 때와 같은 자료(JJPlans.cad)로 여기서 잰다
+  function need(n, f) { return root[n] ? Promise.resolve() : new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = BASE + 'assets/' + f + Q; s.onload = ok; s.onerror = no; doc.head.appendChild(s); }); }
+  function czLoad() {
+    if (H.cz) return Promise.resolve(); var h = H; if (!doc.getElementById('czCss')) { var c = doc.createElement('link'); c.id = 'czCss'; c.rel = 'stylesheet'; c.href = BASE + 'assets/closet.css' + Q; doc.head.appendChild(c); }
+    return Promise.all([need('JJCloset', 'closet_plan.js').then(function () { return need('JJClosetUI', 'closet_ui.js'); }), need('JJQty', 'qty_calc.js'), (H.plan ? Promise.resolve(H.plan) : root.JJPlans.cad(H.code, H.i)).catch(function () { return null; })]).then(function (a) {
+      var p = a[2], W = null; try { W = p ? root.JJCloset.walls(p, root.JJQty.calc(p, CEIL).mm) : null; } catch (e) {} var u = root.JJClosetUI.start({ rooms: W, ceil: CEIL }), k = h.o.cz; if (k) { Object.keys(k).forEach(function (x) { u[x] = k[x]; }); if (!u.rooms) { u.man = true; u.r = -1; u.w = []; } try { root.JJClosetUI.make(u); } catch (e) { u = root.JJClosetUI.start({ rooms: W, ceil: CEIL }); } } u.name = h.name; h.cz = u; });
+  }
+  function czKeep() { var u = H.cz, k = {}; ['kind', 'ceil', 'man', 'r', 'w', 'shape', 'cm', 'ends', 'fix', 'n', 'kinds', 'k3'].forEach(function (x) { k[x] = u[x]; }); H.o.cz = k; }
+  function vCloset(bar) {
+    if (!H.cz) { var h = H; czLoad().then(function () { if (h === H && H.s === 'closet') show('closet', true); }, function () { var m = doc.getElementById('czMsg'); if (m) m.textContent = '설계 화면을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요. 그대로 다음으로 가시면 견적서에서 값을 알려 드립니다.'; }); return '<h2>붙박이장·드레스룸</h2><p id="czMsg" role="status">우리 집 벽 길이를 재고 있습니다.</p>' + bar; }
+    var u = H.cz, ok = u.L && u.L.ok, c = ok ? cost('closet') : 0, q = ok && priced() ? calc(null, ['closet']) : null; u.price = c ? '약 ' + won(c) + (solo() ? ' (보양·폐기물·운반·마감까지)' : '') : '견적서에서 알려 드립니다';
+    return '<h2>붙박이장·드레스룸</h2>' + root.JJClosetUI.html(u) + (ok ? '<h3>금액</h3>' + (c ? big(c) : '<p>' + (u.L.dress ? '드레스룸은 안에 넣는 것에 따라 값이 크게 달라 견적서에서 알려 드립니다.' : '금액은 견적서에서 알려 드립니다.') + '</p>') + (c && q.나중.length ? '<p class="s">' + esc(q.나중.join(', ')) + ' 값은 빠져 있습니다. 견적서에서 알려 드립니다.</p>' : '') + (c ? '<p class="ez-note">집지니가 보낸 견적 3건 가운데 가장 높은 단가로 셈했습니다. 재고 나서 확정합니다. 지금 있는 장을 떼어 내는 값은 견적서에서 알려 드립니다.</p>' : '') : '') + bar;
   }
   // ── 합계: 공사마다 · 함께 드는 것 · 코디비 · 현장관리비. 원 단위까지 견적서와 같다
   var WHO = { all: ['전부 맡기기', '코디와 현장관리까지 집지니가'], codi: ['코디만', '공사가 시작된 뒤 현장은 직접'], self: ['직접 하기', '자재와 작업자만 구하실 때'] };
@@ -98,9 +113,9 @@
     var q = total(), etc = H.w.indexOf('etc') >= 0, o = H.o;
     return '<h2>' + (q ? '모두 더하면' : '고른 공사') + '</h2>' + (q ? big(q.합) + '<p class="s" aria-live="polite">' + WHO[o.who][0] + ' 기준 · 부가세 별도</p>' : '') +
       (q ? '<h3>어디까지 맡기시겠어요</h3><ul class="ez-l" role="radiogroup" aria-label="맡길 범위">' + Object.keys(WHO).map(function (k) { var v = q.공사비 + (k === 'self' ? 0 : q.코디비) + (k === 'all' ? q.현장관리비 : 0); return '<li class="' + (o.who === k ? 'on' : '') + '"><label><input type="radio" name="ez-who" data-who="' + k + '"' + (o.who === k ? ' checked' : '') + '><span class="n">' + WHO[k][0] + '<small>' + WHO[k][1] + '</small></span><span class="v">' + won(v) + '</span></label></li>'; }).join('') + '</ul>' : '') +
-      '<h3>금액 나눠 보기</h3><dl class="ez-q ez-in">' + H.w.map(function (w) { return row(esc(label(w)), q && w !== 'etc' ? wn(q.나눔[w] || 0) : '견적서에서'); }).join('') +
+      '<h3>금액 나눠 보기</h3><dl class="ez-q ez-in">' + H.w.map(function (w) { return row(esc(label(w)), q && w !== 'etc' && (w !== 'closet' || q.나눔.closet) ? wn(q.나눔[w] || 0) : '견적서에서'); }).join('') + (q ? q.나중.filter(function (x) { return /서랍/.test(x); }).map(function (x) { return row(esc(x), '견적서에서'); }).join('') : '') +
       (q ? row('함께 드는 것', wn(q.공통), '보양, 실측, 폐기물, 자재 운반, 마감') + (o.who !== 'self' ? row('코디비', wn(q.코디비)) : '') + (o.who === 'all' ? row('현장관리비', wn(q.현장관리비)) : '') + row('<b>합계</b>', wn(q.합), '부가세 별도') : '') + '</dl>' +
-      (q ? '<p class="ez-note">견적서에도 이 금액 그대로 들어갑니다. 실측에서 수량이나 공사 방식이 달라지면 그 줄만 바뀝니다.' + (etc ? '<br>「견적서에서」라고 적힌 공사는 빠진 금액입니다.' : '') + ((H.w.indexOf('paper') >= 0 && based('paper')) || (H.w.indexOf('floor') >= 0 && based('floor')) ? '<br>고르신 자재 가운데 기준표로 셈한 것이 있습니다.' : '') + '</p>' : '') +
+      (q ? '<p class="ez-note">견적서에도 이 금액 그대로 들어갑니다. 실측에서 수량이나 공사 방식이 달라지면 그 줄만 바뀝니다.' + (etc || q.나중.length || (H.w.indexOf('closet') >= 0 && !q.나눔.closet) ? '<br>「견적서에서」라고 적힌 공사는 빠진 금액입니다.' : '') + ((H.w.indexOf('paper') >= 0 && based('paper')) || (H.w.indexOf('floor') >= 0 && based('floor')) ? '<br>고르신 자재 가운데 기준표로 셈한 것이 있습니다.' : '') + '</p>' : '') +
       '<div class="ez-3">' + (o.who === 'self' && q ? '<button type="button" class="ez-go g" data-a="link"><span>자재·작업자 구하기<small>따로따로도 됩니다. 집지니가 찾아보고 연락드립니다</small></span></button><button type="button" class="ez-go" data-a="quote"><span>견적서 받기<small>무료 · 성함과 휴대폰만 적으시면 됩니다</small></span></button>'
         : '<button type="button" class="ez-go g" data-a="quote"><span>이대로 견적서 받기<small>무료 · 성함과 휴대폰만 적으시면 됩니다</small></span></button><button type="button" class="ez-go" data-a="link"><span>자재·작업자만 구하기<small>따로따로도 됩니다. 집지니가 찾아보고 연락드립니다</small></span></button>') +
       '<button type="button" class="ez-go" data-a="save"><span>치수 도면 저장하기<small>방마다 가로·세로, 바닥·벽 넓이까지</small></span></button></div>' +
@@ -123,7 +138,8 @@
   function cut(t, n) { return Array.from(String(t)).slice(0, n).join('').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, ''); }   // 그림 글자가 반으로 잘리면 주소로 바꿀 때 오류가 난다
   function memo() {
     var mine = function (w) { return !priced() || !(w === 'paper' || w === 'floor') || H.o.set[w] ? '' : '(기본값, 고객이 고르지 않음)'; };
-    var t = total(), L = H.w.map(function (w) { var q = H.res.합계.척도 ? qtyText(w) : ''; return '- ' + label(w) + mine(w) + (q && w !== 'bath' ? ', ' + q : '') + (t && w !== 'etc' ? ', ' + wn(t.나눔[w] || 0) : '') + ((w === 'paper' || w === 'floor') && t && based(w) ? ' [기준표]' : '') + (w === 'etc' && H.o.etc ? ': ' + H.o.etc : ''); });
+    var t = total(), L = H.w.map(function (w) { var q = H.res.합계.척도 ? qtyText(w) : ''; return '- ' + label(w) + mine(w) + (q && w !== 'bath' ? ', ' + q : '') + (w === 'closet' && H.cz && H.cz.L && H.cz.L.ok ? ': ' + root.JJCloset.memo(H.cz.L, '') : '') + (t && w !== 'etc' && (w !== 'closet' || t.나눔.closet) ? ', ' + wn(t.나눔[w] || 0) : w === 'closet' ? ', 값은 견적서에서' : '') + ((w === 'paper' || w === 'floor') && t && based(w) ? ' [기준표]' : '') + (w === 'etc' && H.o.etc ? ': ' + H.o.etc : ''); });
+    if (t && t.나중.length) L.push('- 값을 넣지 않은 것(견적서에서): ' + t.나중.join(', '));
     if (t) { L.push('- 함께 드는 것(보양·실측·폐기물·운반·마감) ' + wn(t.공통)); L.push('공사비 ' + wn(t.공사비) + ' / 코디비 ' + wn(t.코디비) + ' / 현장관리비 ' + wn(t.현장관리비)); L.push('맡길 범위: ' + WHO[H.o.who][0] + ' → 화면 합계 ' + wn(t.합) + '(부가세 별도, 실측 전)'); }
     if (H.code) L.push('단지 번호 ' + H.code + ', 평형 ' + ((H.type || {}).이름 || '')); if (H.type && H.type.등급) L.push('도면: 자동 변환본 · ' + H.type.등급); return L.join('\n');
   }
@@ -190,7 +206,8 @@
   function keep(el) { var y = el.getBoundingClientRect().top, sel = el.getAttribute('data-o') ? '[data-o="' + el.getAttribute('data-o') + '"][value="' + el.value + '"]' : el.getAttribute('data-t') ? '[data-t="' + el.getAttribute('data-t') + '"]' : el.getAttribute('data-who') ? '[data-who="' + el.getAttribute('data-who') + '"]' : el.getAttribute('data-tear') ? '[data-tear="' + el.getAttribute('data-tear') + '"]' : el.getAttribute('data-b') ? '[data-b="' + el.getAttribute('data-b') + '"]' : '[data-w="' + el.getAttribute('data-w') + '"]'; show(H.s, true); var n = EL.querySelector(sel); if (n) { n.focus({ preventScroll: true }); root.scrollBy(0, n.getBoundingClientRect().top - y); } }   // 다시 그려도 누른 자리가 움직이지 않게
   function onChange(e) {
     var t = e.target, w = t.getAttribute('data-w'), o = t.getAttribute('data-o');
-    if (w) { var on = t.checked; H.w = H.w.filter(function (x) { return x !== w && !(on && ((w === 'whole' && x !== 'etc') || (x === 'whole' && w !== 'etc'))); }); if (on) H.w.push(w); H.w.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); }); return keep(t); }   // 「집 전체」에는 낱개 공사가 다 들어 있다
+    if (t.getAttribute('data-ci')) { if (root.JJClosetUI.input(H.cz, t)) { czKeep(); var h = H; root.JJClosetUI.later(function () { if (h === H && H.s === 'closet') czShow(t.id); }); } return; }
+    if (w) { var on = t.checked; H.w = H.w.filter(function (x) { return x !== w && !(on && ((w === 'whole' && x !== 'etc' && x !== 'closet') || (x === 'whole' && w !== 'etc' && w !== 'closet'))); }); if (on) H.w.push(w); H.w.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); }); return keep(t); }   // 「집 전체」에는 낱개 공사가 다 들어 있다
     if (o === null) o = ''; if (o) { if (t.value === 'ask') H.o.ask[o] = true; else { H.o[o] = t.value; H.o.ask[o] = false; } H.o.set[o] = true; ev('easy_material', { k: t.value }); return keep(t); }
     if (t.getAttribute('data-t')) { H.o[t.getAttribute('data-t')] = t.checked; H.o.set[t.getAttribute('data-t')] = true; return keep(t); }
     if (t.getAttribute('data-tear')) { H.o.tear = t.getAttribute('data-tear') === '1'; return keep(t); }
@@ -198,7 +215,10 @@
     if (t.getAttribute('data-who')) { H.o.who = t.getAttribute('data-who'); ev('easy_who', { k: H.o.who }); return keep(t); }
     if (t.getAttribute('data-k')) { H.o.link = t.getAttribute('data-k'); [].forEach.call(EL.querySelectorAll('[data-k]'), function (x) { x.closest('li').classList.toggle('on', x.checked); }); }
   }
+  // 다시 그려도 보던 자리가 움직이지 않게. 칸을 누르면 그 칸에 넣을 것이 보이는 곳까지만 내린다
+  function czShow(id, k) { var a = doc.activeElement, f = a && a.getAttribute && a.getAttribute('data-c') ? '[data-c="' + a.getAttribute('data-c') + '"][data-v="' + a.getAttribute('data-v') + '"]' : id ? '#' + id : '', y = root.pageYOffset; show('closet', true); root.scrollTo({ top: y, behavior: 'instant' }); var n = f && EL.querySelector(f.charAt(0) === '[' ? 'button' + f : f); if (n) n.focus({ preventScroll: true }); if (k === 'bay' && H.cz.sel) { var g = doc.querySelector('.cz .kinds'); if (g) g.scrollIntoView({ block: 'nearest' }); } }
   function onClick(e) {
+    var z = e.target.closest('[data-c]'); if (z && H.cz) { var zk = z.getAttribute('data-c'); if (root.JJClosetUI.press(H.cz, z)) { ev('closet_' + zk, { k: z.getAttribute('data-v') }); czKeep(); czShow('', zk); } return; }
     var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a');
     // 두 번 빠르게 눌러 한 걸음을 건너뛰지 않게 두 번째 누름은 흘린다
     if (a === 'next') { if (e.detail > 1) return; ev('easy_step', { s: H.s }); return next(); } if (a === 'back') return O.onBack(); if (a === 'pro') { ev('easy_pro'); return O.onPro(H); }
@@ -217,7 +237,7 @@
     openPlan: function (p, m2) { var mine = ++seq; return Promise.resolve().then(function () { if (mine !== seq) return false; var s = root.JJMark && root.JJPlanStyle ? root.JJMark.addSvg(root.JJPlanStyle.svg(p, { title: '우리 집 평면 구성도' })) : ''; var res = root.JJQty.calc(p, CEIL), mm = res.mm, R = res.방.map(function (q) { var f = function (k) { var L = q.pts.map(function (c) { return c[k]; }); return mm ? Math.round((Math.max.apply(null, L) - Math.min.apply(null, L)) * mm / 100) / 10 : 0; }; return { name: q.name, kind: q.kind, area: q.A, w: f(0), d: f(1) }; });
       begin({ plan: p, type: m2 ? { 전용: m2 } : null, name: p.name || '올린 도면', sub: '', res: res, svg: s, rooms: R }); return true; }); },
     kept: kept,
-    restore: function (k) { return root.JJEasy.open(k.x).then(function (ok) { if (ok) { H.w = k.w.filter(function (w) { return NAMES[w]; }); H.o = k.o; root.JJEasy.at(k.s); } return ok; }); },
+    restore: function (k) { return root.JJEasy.open(k.x).then(function (ok) { if (ok) { H.w = k.w.filter(function (w) { return NAMES[w]; }); H.o = k.o; var h = H, at = function () { if (h === H) root.JJEasy.at(k.s); }; if (H.w.indexOf('closet') >= 0) return czLoad().then(at, at).then(function () { return ok; }); at(); } return ok; }); },
     at: function (s) { if (!H) return false; if ((s === 'done' && !H.sent) || (s === 'saved' && !H.png) || (s !== 'pick' && s !== 'saved' && !H.w.length) || (NAMES[s] && H.w.indexOf(s) < 0)) s = 'pick'; show(s); return true; },
     home: function () { return H; }, _test: { memo: memo, cost: cost, req: reqUrl, total: total, pack: pack, rows: function () { return H.rows; } }
   };

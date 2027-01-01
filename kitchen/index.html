@@ -14,6 +14,8 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/fix/fix.css?v=20261114">
 <style>
+main .top a{min-height:44px;display:inline-flex;align-items:center}
+.tabs{display:flex;gap:24px;border-bottom:1px solid #DCDFD8;margin:4px 0 22px}.tabs a{padding:12px 0;font-size:16px;color:#6B7067;text-decoration:none}.tabs a[aria-current]{color:#1C1F1B;font-weight:600;box-shadow:inset 0 -2px #1F5E2E}
 .shape{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .shape button{font:inherit;color:var(--ink,#1C1F1B);background:#fff;border:1px solid #DCDFD8;border-radius:4px;padding:14px 8px 10px;cursor:pointer;text-align:center}
 .shape button svg{display:block;margin:0 auto 8px;width:64px;height:48px}
@@ -37,6 +39,8 @@ details.more{margin-top:18px;border-top:1px solid #DCDFD8;padding-top:12px}detai
 <!--SITEHEAD--><link rel="stylesheet" href="../assets/site/chrome.css?v=20261231c"><header class="jjh"><a class="jjh-b" href="../"><span class="jjh-m">집</span>집지니</a><nav class="jjh-n" aria-label="주 메뉴"><a href="../workflow.html" data-also="self-interior-agency banself-interior jikyoung-interior interior-coordinator showroom">인테리어</a><a href="../cad.html" data-also="cad-guide /apt/ /plan/"><span class="w">우리 집 </span>평면도</a><a href="../sketchup.html">스케치업</a><a href="../portfolio/">시공 사진</a><a href="../pricing.html" data-also="/cases/ /py/ /trade/ /region/ interior-price-table">비용</a></nav><a class="jjh-go" href="../req/" data-ev="head_req">무료 견적 받기</a></header><!--/SITEHEAD-->
 <main>
 <div class="top"><a class="logo" href="/">집지니</a><nav><a href="/cad.html">집지니 CAD</a><a href="/kitchen/" aria-current="page">싱크대 설계</a><a href="/calc/">간편 적산기</a></nav></div>
+
+<nav class="tabs" aria-label="가구 종류"><a href="/kitchen/" aria-current="page">싱크대</a><a href="/closet/">붙박이장</a><a href="/closet/?k=dress">드레스룸</a></nav>
 
 <h1>싱크대 간편 설계</h1>
 <p class="lead">주방 모양과 벽 길이만 넣으세요. 배치 그림과 어림 금액이 바로 나옵니다.</p>
@@ -95,7 +99,8 @@ details.more{margin-top:18px;border-top:1px solid #DCDFD8;padding-top:12px}detai
 <footer class="fix">집지니 · 대표 박찬영 · 사업자등록번호 874-10-00088 · 서울·경기·인천 · <a href="/privacy.html">개인정보 처리방침</a></footer>
 <script src="/assets/watermark.js?v=20261228c"></script>
 <script>/* 도면 표식을 못 불러오면 원본을 보이지 않는다 (2026-12-28) */window.JJGate=function(s,o){return !s?'':window.JJMark?JJMark.addSvg(s,o):'<p class="jjgate" role="status" style="margin:0;padding:24px 16px;font-size:15px;line-height:1.7;color:#6B7067">그림을 불러오지 못했습니다. <button type="button" onclick="location.reload()" style="font:inherit;font-weight:600;color:#1C1F1B;background:#fff;border:1px solid #DCDFD8;border-radius:4px;padding:8px 14px;margin-left:6px;cursor:pointer">다시 불러오기</button></p>'}</script>
-<script src="/assets/kitchen_plan.js?v=20261228c"></script>
+<script src="/assets/std_quote.js?v=20270102f"></script>
+<script src="/assets/kitchen_plan.js?v=20270102f"></script>
 <script>
 (function () {
   var K = window.JJKitchen, $ = function (id) { return document.getElementById(id); };
@@ -121,7 +126,7 @@ details.more{margin-top:18px;border-top:1px solid #DCDFD8;padding-top:12px}detai
     press(); try { localStorage.setItem('jj_kitchen', JSON.stringify(S)); } catch (e) {}
     var g = geo(), short = g.filter(function (r) { return r.len < 1200; });
     if (short.length) { $('tot').textContent = '벽 길이를 넣어 주세요'; $('sum').textContent = '한 벽이 120cm는 넘어야 싱크대가 들어갑니다.'; ['tiers', 'notes', 'plan', 'elevs', 'rows', 'mods', 'bom', 'basis'].forEach(function (id) { $(id).innerHTML = ''; }); LAST = null; return; }
-    var L = K.layout(g, opts()), c = K.cost(L), b = L.bom; LAST = { L: L, g: g };
+    var L = K.layout(g, opts()), c = K.cost(L), b = L.bom; if (!c) { $('tot').textContent = '금액을 불러오지 못했습니다'; $('sum').textContent = '새로 고쳐 주세요.'; return; } LAST = { L: L, g: g };
     $('tot').textContent = '약 ' + man(c.total);
     $('sum').textContent = (S.shape === 1 ? '일자' : S.shape === 2 ? 'ㄱ자' : 'ㄷ자') + ' · 하부장 ' + b.하부장_m + 'm · 상판 ' + c.상판이름;
     $('tiers').innerHTML = c.tiers.map(function (t) { return '<div' + (t.k === c.grade ? ' class="on"' : '') + '><span>' + t.이름 + '</span><b>' + man(t.total) + '</b><span>' + t.설명 + '</span></div>'; }).join('');
