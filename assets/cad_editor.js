@@ -357,19 +357,24 @@
     return { amt: Math.round(u * r.qty), none: !u, part: !!(u && miss) };
   }
   function costAll() {
-    if (!PRICE || !MAP) return null; var rows = takeRows(), ctx = costCtx(rows), tot = 0, cats = {}, none = [], lines = [];
+    if (!PRICE || !MAP || !mmpp()) return null; var rows = takeRows(), ctx = costCtx(rows), tot = 0, cats = {}, none = [], lines = [];
     rows.forEach(function (r) { var c = rowCost(r, ctx), i = takeCat(r); if (c.none) { none.push(r.label); return; } tot += c.amt; cats[i] = (cats[i] || 0) + c.amt; lines.push({ cat: i, label: r.label, qty: r.qty, unit: r.unit, amt: c.amt, how: c.how || '', part: c.part }); });
     // 견적서에는 들어가는데 그림에는 없는 것(초배·품·보양·폐기물 등)을 견적서와 같은 셈으로 채운다 — 화면이 견적보다 작지 않게 (assets/cad_cost.js, 2027-01-01)
-    if (root.JJCadCost && mmpp() && rows.length) { var mm = mmpp(), info = { 넓이: 0, 문: shapes.filter(function (q) { return q.t === 'door' && !/현관|발코니|베란다/.test(q.name || ''); }).length, 욕실: {} };
-      rooms().forEach(function (q) { var a = pxArea(q.pts) * mm * mm / 1e6, kd = q.kind || kindOf(q.name); if (!/발코니|베란다|실외기|피트|대피/.test(q.name + kd)) info.넓이 += a; if (kd === '욕실') info.욕실[q.name] = (info.욕실[q.name] || 0) + a; });
-      JJCadCost.fit(rows, function (r) { var c = rowCost(r, ctx); return c.none ? 0 : c.amt; }, info).forEach(function (x) { var i = takeCat({ work: x.work, chk: true }); tot += x.amt; cats[i] = (cats[i] || 0) + x.amt; lines.push({ cat: i, label: x.label, qty: 1, unit: '식', amt: x.amt, how: '견적서 셈으로 채움' }); });
-      none = none.filter(function (n) { return !rows.some(function (r) { return r.label === n && root.JJCadCost.covers(r); }); }); }
+    if (root.JJCadCost && rows.length) { var mm = mmpp(), m2 = function (q) { return pxArea(q.pts) * mm * mm / 1e6; }, info = { 넓이: 0, 문: shapes.filter(function (q) { return q.t === 'door' && !/현관|발코니|베란다/.test(q.name || ''); }).length, 도배바닥: 0, 욕실수: 0, 욕실바닥: 0 }, seen = [], area = [], bR = [], bOut = 0;
+      rooms().forEach(function (q) { if (!/발코니|베란다|실외기|피트|대피/.test(q.name + (q.kind || kindOf(q.name)))) info.넓이 += m2(q); });
+      shapes.forEach(function (q) { if (q.t !== 'wk' || q.opt || q.st === 'keep' || q.st === 'remove') return; var rm = shapeRoom(q), n;
+        if (q.k === 'paper' && q.f === 'a') { n = rm ? seen.indexOf(rm) : -1; if (n < 0) { seen.push(rm || q); area.push(m2(q)); } else area[n] = Math.max(area[n], m2(q)); }   // 벽만·천장만을 따로 그려도 바닥은 한 번
+        else if ((q.k === 'tileF' || q.k === 'tileW') && reqKey(q) === 'tile.tileBathroom') { if (rm) { if (bR.indexOf(rm) < 0) { bR.push(rm); info.욕실바닥 += m2(rm); } } else if (q.f === 'a') { bOut++; info.욕실바닥 += m2(q); } } });
+      info.도배바닥 = area.reduce(function (a, b) { return a + b; }, 0); info.욕실수 = bR.length + bOut;
+      root.JJCadCost.fit(rows, function (r) { var c = rowCost(r, ctx); return c.none ? 0 : c.amt; }, info).forEach(function (x) { var i = takeCat({ work: x.work, chk: true }); tot += x.amt; cats[i] = (cats[i] || 0) + x.amt; lines.push({ cat: i, label: x.label, qty: 1, unit: '식', amt: x.amt, how: '그림에는 없지만 꼭 드는 것' }); });
+      none = none.filter(function (n) { return !rows.some(function (r) { return r.label === n && root.JJCadCost.covers(r.key); }); }); }
     return { tot: tot, cats: cats, none: none, lines: lines, n: rows.length };
   }
   function won10(v) { v = Math.round(v / 100000) * 10; return v >= 10000 ? (Math.floor(v / 10000) + '억' + (v % 10000 ? ' ' + (v % 10000).toLocaleString('ko-KR') + '만' : '')) : v.toLocaleString('ko-KR') + '만'; }
-  function costRange(t) { return '약 ' + won10(t) + '~' + won10(t * 1.15) + ' 원'; }
+  function costRange(t) { t = Math.ceil(t / 100000) * 100000; return '약 ' + won10(t) + '~' + won10(t * 1.15) + ' 원'; }
   function costDraw() {
     var el = $('jjeCost'); if (!el) return; if (!PRICE || !MAP) { el.style.display = 'none'; if (OPT.priceUrl && !MAP) mapLoad(function () { costDraw(); }); return; }
+    if (!mmpp() && shapes.some(function (q) { return q.t === 'wk'; })) { el.style.display = ''; el.textContent = '전용면적으로 척도를 맞추면 예상 공사비가 나옵니다.'; return; }
     var c = costAll(); if (!c || !c.n) { el.style.display = 'none'; return; }
     el.style.display = ''; el.innerHTML = '예상 공사비 <b>' + (c.tot > 0 ? costRange(c.tot) : '셈하는 중') + '</b> <span style="color:#6B6B6B">부가세 별도 · 도면 어림</span> <button type="button" class="jje-b" data-a="pane" data-v="take" style="margin-left:6px">내역 보기</button>';
   }
@@ -724,8 +729,8 @@
       CATS.forEach(function (ct, i) { if (!c.cats[i]) return; h += '<tr class="tr"><td>' + ct[0] + ' ' + esc(ct[1]) + '</td><td>' + Math.round(c.cats[i] / 10000).toLocaleString('ko-KR') + '만 원</td></tr>'; c.lines.filter(function (l) { return l.cat === i; }).forEach(function (l) { h += '<tr><td>' + esc(l.label) + ' <span style="color:#6B6B6B">' + takeNum(l.qty) + l.unit + (l.how ? ' · ' + esc(l.how) : '') + (l.part ? ' · 일부 단가 없음' : '') + '</span></td><td>' + l.amt.toLocaleString('ko-KR') + '</td></tr>'; }); });
       h += '</table>';
       if (c.none.length) h += '<p class="jje-p" style="color:#6B6B6B">단가가 없어 금액에서 빠진 항목 ' + c.none.length + '건: ' + esc(c.none.slice(0, 6).join(', ')) + (c.none.length > 6 ? ' 등' : '') + '</p>';
-      var used = {}; takeRows().forEach(function (r) { if (r.work) used[r.work] = 1; }); var left = []; Object.keys(used).forEach(function (w) { (XITEMS[w] || []).forEach(function (a) { if (!chk[w + '.' + a[0]] && PRICE.따로 && PRICE.따로[w + '.' + a[0]]) left.push(w + '.' + a[0]); }); });
-      if (left.length) h += '<p class="jje-p" style="margin:8px 0 4px">품·부자재처럼 도면에 안 찍히는 항목 ' + left.length + '건이 아직 빠져 있어 실제보다 적게 나옵니다.</p><div class="jje-chips"><button type="button" class="jje-chip" data-a="xAll">함께 드는 항목 ' + left.length + '건 넣기</button></div>';
+      var used = {}; takeRows().forEach(function (r) { if (r.work) used[r.work] = 1; }); var left = []; Object.keys(used).forEach(function (w) { (XITEMS[w] || []).forEach(function (a) { if (!chk[w + '.' + a[0]] && PRICE.따로 && PRICE.따로[w + '.' + a[0]] && !(root.JJCadCost && root.JJCadCost.covers(w + '.' + a[0]))) left.push(w + '.' + a[0]); }); });
+      if (left.length) h += '<p class="jje-p" style="margin:8px 0 4px">현장에 따라 더 들 수 있는 항목이 ' + left.length + '건 있습니다. 필요하면 넣어 보세요.</p><div class="jje-chips"><button type="button" class="jje-chip" data-a="xAll">' + left.length + '건 모두 넣기</button></div>';
       h += '<p class="jje-p" style="margin:10px 0 4px">이 금액은 도면에서 바로 셈한 어림입니다. 의뢰하시면 코디가 빠진 항목, 공사 순서, 현장 조건, 자재 모델을 검토해 <b>24시간 안에 정밀 견적서</b>를 보내 드립니다. 상담은 무료입니다.</p><div class="jje-chips"><a class="jje-chip on" href="req/" target="_blank" rel="noopener" data-a="tkQuote">이 도면으로 정밀 견적 받기</a></div>'; })();
     h += '<div class="jje-h">물량표 — 공사 순서</div>';
     if (!rows.length) h += '<p class="jje-p" style="margin:0">아직 놓은 기호가 없습니다. 「작업지시」에서 기호를 놓으면 의뢰서 항목별 물량이 여기에 모입니다.</p>';
@@ -1644,7 +1649,7 @@
     else if (a === 'sym') { wk.k = v; wk.trade = SYMS[v][0]; if (hide[wk.trade]) { hide[wk.trade] = false; laySave(); layDraw(); } if (SYMS[v][0] === '철거') wk.st = 'remove'; setTool('wk'); if (root.innerWidth <= 860) sideOpen(false); }
     else if (a === 'st') { wk.st = v; sideDraw(); }
     else if (a === 'rq') { rqPick[wk.k] = v; sideDraw(); } else if (a === 'prq' && s) { snap(); s.rq = v; touch(); propDraw(); }
-    else if (a === 'xAll') { var usedW = {}; takeRows().forEach(function (r) { if (r.work) usedW[r.work] = 1; }); Object.keys(usedW).forEach(function (w) { (XITEMS[w] || []).forEach(function (x) { var k = w + '.' + x[0]; if (PRICE && PRICE.따로 && PRICE.따로[k]) chk[k] = true; }); }); takeDraw(); costDraw(); saveSoon(); }
+    else if (a === 'xAll') { var usedW = {}; takeRows().forEach(function (r) { if (r.work) usedW[r.work] = 1; }); Object.keys(usedW).forEach(function (w) { (XITEMS[w] || []).forEach(function (x) { var k = w + '.' + x[0]; if (PRICE && PRICE.따로 && PRICE.따로[k] && !(root.JJCadCost && root.JJCadCost.covers(k))) chk[k] = true; }); }); takeDraw(); costDraw(); saveSoon(); }
     else if (a === 'shop') { if (OPT.onEvent) OPT.onEvent('cad_shop_click'); return; }
     else if (a === 'tkHi') { var tr = takeRows()[Number(v)]; if (tr) hiSet(tr.ix, tr.label + ' — 도면 ' + (tr.ix || []).length + '곳' + (tr.how.length ? ' · ' + tr.how.slice(0, 2).join(' / ') : '')); }
     else if (a === 'ckHi') { var ck = planCheck()[Number(v)]; if (ck && ck.ix.length) hiSet(ck.ix, ck.t); }
