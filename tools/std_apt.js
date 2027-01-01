@@ -16,9 +16,9 @@ function amounts(t) {
   return [{ 전용: e, 바닥: r1(e * .78), 현관: 2, 도배바닥: r1(e * .78 + 2), 도배: r1(e * 2.9), 롤: Math.ceil(e * .21), 걸레받이: r1(e), 욕실: b, 욕실바닥: b * 2.8, 욕실벽: b * 16, 방문: rm + b, 발코니: 6, 발코니벽: 24 }, 2];
 }
 // 도면에서 욕실이나 문을 못 찾은 집은 전용면적으로 채운다 — 빠뜨리면 견적보다 작게 보인다
-function fill(A, t) { const e = A.전용 || A.바닥 * 1.25, rm = ((t.plan || {}).sum || {}).방 || Math.max(1, Math.min(4, Math.round(e / 25))); if (!A.욕실) { A.욕실 = e >= 60 ? 2 : 1; A.욕실바닥 = A.욕실 * 2.8; A.욕실벽 = A.욕실 * 16; A.방문 = (A.방문 || rm) + A.욕실; } else if (!A.방문) A.방문 = rm + A.욕실; return A; }
+function fill(A, t) { const e = A.전용 || A.바닥 * 1.25, rm = ((t.plan || {}).sum || {}).방 || Math.max(1, Math.min(4, Math.round(e / 25))); if (!A.욕실) { A.욕실 = e >= 60 ? 2 : 1; A.욕실바닥 = A.욕실 * 2.8; A.욕실벽 = A.욕실 * 16; A.방문 = (A.방문 || rm) + A.욕실; } else if (!A.방문) A.방문 = rm + A.욕실; if (e > 100 && A.욕실 === 1) { A.욕실 = 2; A.욕실바닥 += 2.8; A.욕실벽 += 16; A.방문 += 1; A.욕실채움 = 1; } return A; }   // 전용 100㎡가 넘으면 욕실이 대개 2곳 — 도면에서 1곳만 찾은 36평형
 const LOW = { paper: 'hapji', floor: 'jang22' }, HIGH = { paper: 'diamant', floor: 'tilemaru', tear: true, induc: true };
-function type(t) { const [A, how] = amounts(t); if (!A) return null; fill(A, t); const z = Std.quote(A, ['whole'], {}), c = {}; z.줄.forEach(x => { const k = cat(x); c[k] = (c[k] || 0) + x.금액; }); return { 총: z.공사비, 낮게: Std.quote(A, ['whole'], LOW).공사비, 높게: Std.quote(A, ['whole'], HIGH).공사비, 공종: CATS.map(k => c[k] || 0), 어림: how === 2 ? 1 : 0 }; }
+function type(t) { const [A, how] = amounts(t); if (!A) return null; fill(A, t); const z = Std.quote(A, ['whole'], {}), c = {}; z.줄.forEach(x => { const k = cat(x); c[k] = (c[k] || 0) + x.금액; }); return { 총: z.공사비, 낮게: Std.quote(A, ['whole'], LOW).공사비, 높게: Std.quote(A, ['whole'], HIGH).공사비, 공종: CATS.map(k => c[k] || 0), 어림: how === 2 ? 1 : 0, 욕실채움: A.욕실채움 || 0 }; }
 function supply(t) { const n = parseFloat((String(t.이름).match(/^[0-9.]+/) || [0])[0]) || 0, e = Number(t.전용) || 0; return ((n && e && n > e && n < e * 1.7) ? n : e ? e * 1.32 : n) / 3.3058; }
 if (require.main === module) {
   const op = rd('data/plans/open.json'), all = {}, part = {}, per = CATS.map(() => []), lo = [], hi = []; let n = 0, guess = 0, none = 0;
