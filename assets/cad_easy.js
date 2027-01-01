@@ -150,7 +150,7 @@
       return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok([im, W, h, R]); }; im.onerror = no; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
     }).then(function (r) {
       var W = r[1], h = r[2], R = r[3], A = H.A, M = 60, RH = 62, sum = R.length ? [['마루·장판 까는 바닥', num(A.바닥, 1) + '㎡'], ['도배하는 벽과 천장', num(A.도배, 1) + '㎡'], ['걸레받이 길이', num(A.걸레받이, 1) + 'm'], ['욕실 바닥 / 벽 타일', num(A.욕실바닥, 1) + '㎡ / ' + num(A.욕실벽, 1) + '㎡']] : [];
-      var c = doc.createElement('canvas'), th = R.length ? 150 + RH * (R.length + 1) + 110 + RH * sum.length + 120 : 90; c.width = W; c.height = h + th; var g = c.getContext('2d'), F = "'IBM Plex Sans KR','Malgun Gothic',sans-serif", y = h + 70;
+      var c = doc.createElement('canvas'), th = R.length ? 150 + RH * (R.length + 1) + 110 + RH * sum.length + 205 : 90; c.width = W; c.height = h + th; var g = c.getContext('2d'), F = "'IBM Plex Sans KR','Malgun Gothic',sans-serif", y = h + 70;
       var tx = function (s, x, al, sz, wt, col) { g.font = (wt || 400) + ' ' + (sz || 32) + 'px ' + F; g.fillStyle = col || '#1C1F1B'; g.textAlign = al || 'left'; g.fillText(s, x, y); }, line = function (col, w) { g.fillStyle = col || '#DCDFD8'; g.fillRect(M, y + RH / 2, W - 2 * M, w || 2); };
       g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(r[0], 0, 0, W, h); g.textBaseline = 'middle';
       if (R.length) {
@@ -159,6 +159,7 @@
         R.forEach(function (q) { y += RH; tx(q.n, X[0], 'left', 32, 600); tx(q.w.toFixed(2) + ' × ' + q.d.toFixed(2), X[1], 'right'); tx(q.a.toFixed(2), X[2], 'right'); tx(q.v.toFixed(1), X[3], 'right'); tx(q.p.toFixed(1), X[4], 'right'); line(); });
         y += 110; tx('공사할 때 쓰는 넓이', M, 'left', 40, 600); y += 12; sum.forEach(function (s) { y += RH; tx(s[0], M); tx(s[1], W - M, 'right', 32, 600); line(); });
         y += 84; tx('가로와 세로는 그 방에서 가장 긴 곳입니다. 벽은 천장 높이 ' + num(CEIL / 1000, 1) + 'm로 보고 문과 창을 뺐습니다.', M, 'left', 26, 400, '#6B7067'); y += 42;
+        tx('거실과 주방 사이처럼 트인 곳도 벽으로 셈해, 벽 넓이와 걸레받이는 실제보다 넉넉합니다.', M, 'left', 26, 400, '#6B7067'); y += 42; tx('바닥과 도배는 거실, 방, 주방, 드레스룸, 복도를 더한 값입니다. 현관, 발코니, 창고는 뺐습니다.', M, 'left', 26, 400, '#6B7067'); y += 42;
       }
       tx('도면에서 잰 값이라 실제와 다를 수 있습니다. 자재를 주문하기 전에 꼭 실측하세요.', M, 'left', 26, 400, '#6B7067');
       MK.canvas(g, 0, h, W, th);
