@@ -51,6 +51,18 @@ def slug(name):
     return s or "t"
 
 
+def ro(w):
+    """낱말 뒤 「로/으로」"""
+    c = (ord(str(w)[-1]) - 0xAC00) % 28 if '가' <= str(w)[-1] <= '힣' else 0
+    return f"{w}{'로' if c in (0, 8) else '으로'}"
+
+
+def ext_txt(t, base):
+    """발코니를 넓힌 짝이 있는 평형은 그 금액도 적는다 — 기본형 값만 보이면 확장한 집의 견적보다 작다 (2027-01-01 감사)"""
+    x = t.get('_ext')
+    return man(x) if x and x - base >= 100000 else ''
+
+
 def cost(t, pr):
     """올수리 기본은 견적서와 같은 셈(tools/std_apt.js 가 평형마다 구한 t['_std'], 2027-01-01 대표 「견적보다 작으면 문제」). 샷시·필름·베란다는 실견적 평당 가운데값"""
     py = supply(t) / 3.3058
@@ -192,14 +204,17 @@ A_DAYS = {'rent': '5~7일', 'basic': '3~4주', 'full': '5~6주'}
 def auction_calc(t, pr, year, goal, cond=2):
     """auction/index.html calc() 와 같은 규칙"""
     A = max(20, float(t.get('전용') or 84)); py = round(A / 2.5 * 10) / 10; age = max(0, NOW_Y - int(year or 2000))
-    T = pr['trades']; st = list(A_SETS[goal])
+    T = pr['trades']; st = list(A_SETS[goal]); S = t.get('_std')
+    if S:   # 이 집 도면으로 셈한 공종 금액이 있으면 그것으로 — 같은 쪽의 올수리 금액보다 작아지지 않게 (2027-01-01 감사)
+        py = round(supply(t) / 3.3058, 1)
+        T = dict(T, **{k: {'p25': v * S['낮게'] / S['총'] / py, 'p50': v / py, 'p75': v * S['높게'] / S['총'] / py} for k, v in S['공종'].items() if v})
     if goal == 'basic' and age >= 25: st.append(('설비', 1))
     if goal == 'rent' and age >= 20: st.append(('욕실·타일', .25))
     nb = ((t.get('plan') or {}).get('sum') or {}).get('욕실') or len([r for r in rooms_of(t) if r.get('kind') == '욕실'])
     lo = mid = hi = 0
     for k, m in st:
         if k not in T: continue
-        if k == '욕실·타일' and nb: m *= min(1.5, max(.5, nb / 2))
+        if k == '욕실·타일' and nb and not S: m *= min(1.5, max(.5, nb / 2))
         x = T[k]
         q = [x['p25'] * .85, x['p25'], x['p50']] if cond == 1 else [x['p50'], x['p75'], x['p75'] * 1.15] if cond == 3 else [x['p25'], x['p50'], x['p75']]
         lo += q[0] * m * py; mid += q[1] * m * py; hi += q[2] * m * py
@@ -544,8 +559,9 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
     notes = age_notes(year, hh)
     cs = near_cases(loc, cases)
     ans = (f"{name} {tn}(전용 {U.area(t)}㎡, 공급 약 {py:.0f}평)을 샷시·필름·베란다 없이 올수리하면 약 {man(base[1])}, 샷시까지 하면 약 {man(full[1])}입니다(부가세 별도). "
-           f"가장 큰 몫은 {big[0]}로 약 {man(big[2])}({share:.0f}%)입니다. "
+           f"가장 큰 몫은 {ro(big[0])} 약 {man(big[2])}({share:.0f}%)입니다. "
            f"업체에 통째로 맡기는 턴키는 약 {man(turn)}으로 추정되고, 셀인대행(반셀프 인테리어)으로 기술자·자재상과 직접 거래하면 공사비 {man(base[1])}에 코디비 약 {man(codi)}만 더 듭니다.")
+    if ext_txt(t, base[1]): ans += f" 발코니를 넓힌 확장형이면 올수리 기본이 약 {ext_txt(t, base[1])}입니다."
     if LK: ans += f" 누수 복구는 {LK[0][0]} 기준 약 {man(LK[0][2]['tot'])}, 경매 낙찰 뒤 기본 수리는 약 {man(AU['basic']['mid'])}입니다."
     qa = [(f"{name} {tn} 올수리 인테리어 비용은 얼마인가요?", f"샷시·필름·베란다를 뺀 올수리 기본은 약 {man(base[1])}(낮게 {man(base[0])} ~ 높게 {man(base[2])}), 샷시까지 포함하면 약 {man(full[1])}입니다. 집지니가 견적서에 쓰는 단가로 이 집 도면의 물량을 셈한 값이며 부가세 10% 별도입니다."),
           (f"{name} {tn} 셀인(셀프 인테리어)으로 하면 어떻게 하나요?", f"셀인은 기술자·자재를 직접 구해 진행하는 방식입니다. 집지니 CAD에서 이 집 도면으로 도배·바닥·타일 물량을 무료로 뽑고, 공종별 예상 금액({man(base[1])} 기준)을 보며 업체 견적과 비교할 수 있습니다."),
@@ -597,7 +613,7 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
   <div class="cost">
     <p class="k">올수리 기본 예상 공사비 <small>샷시·필름·베란다 제외 · 부가세 10% 별도</small></p>
     <p class="big">{man(base[1])}</p>
-    <p class="rng">{"실측 뒤 정산 · " if t.get("등급") else ""}낮게 {man(base[0])} ~ 높게 {man(base[2])} · 샷시까지 하면 약 {man(full[1])}</p>
+    <p class="rng">{"실측 뒤 정산 · " if t.get("등급") else ""}낮게 {man(base[0])} ~ 높게 {man(base[2])} · 샷시까지 하면 약 {man(full[1])}{' · 발코니를 넓힌 확장형은 약 ' + ext_txt(t, base[1]) if ext_txt(t, base[1]) else ''}</p>
     <ul class="bars">
       <li><span>같은 범위를 턴키 업체에 맡기면 (추정)</span><b>{man(turn)}</b><i style="width:100%"></i></li>
       <li class="me"><span>집지니로 직접 거래하면</span><b>{man(base[1])}</b><i style="width:{w(base[1])}%"></i></li>
@@ -627,7 +643,7 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
   </tbody></table>
 </section>
 <section class="qa"><h2>자주 묻는 질문</h2>{"".join(f"<h3>{esc(q)}</h3><p>{esc(a)}</p>" for q, a in qa)}</section>
-<p class="note">견적서에 쓰는 단가로 이 집 도면의 물량을 셈한 금액입니다. 벽지는 실크, 바닥은 강마루 기준이고 붙박이장, 중문, 에어컨은 뺐습니다. 낮게는 합지와 장판, 높게는 고급 벽지와 타일 모양 마루에 욕실 타일을 모두 뜯어낼 때입니다. 샷시·필름·베란다는 실견적 {nq}건의 평당 가운데값입니다. 실측 뒤 확정, 부가세 10% 별도. {TODAY} 기준.</p>
+<p class="note">견적서에 쓰는 단가로 이 집 도면의 물량을 셈한 금액입니다. 벽지는 실크, 바닥은 강마루 기준이고 붙박이장, 중문, 에어컨은 뺐습니다. 낮게는 합지와 장판, 높게는 고급 벽지와 타일 모양 마루에 욕실 타일을 모두 뜯어내고 가스레인지를 인덕션으로 바꿀 때입니다. 문 교체는 문·현관에, 걸레받이는 바닥에 들어 있습니다. 샷시·필름·베란다는 집지니가 보낸 견적서의 평당 가운데값입니다. 실측 뒤 확정, 부가세 10% 별도. {TODAY} 기준.</p>
 </main>
 """
     rec = {"url": url, "단지": name, "평형": tn, "전용": e, "공급평": round(py, 1), "올수리기본": int(round(base[1], -4)), "낮게": int(round(base[0], -4)), "높게": int(round(base[2], -4)),
@@ -752,7 +768,7 @@ def apt_page(code, row, d, pr, nq):
     kw = ", ".join([f"{name} 인테리어", f"{name} 인테리어 비용", f"{name} 올수리", f"{name} 리모델링", f"{name} 셀인", f"{name} 셀인대행", f"{name} 반셀인", f"{name} 반셀프 인테리어", f"{name} 누수", f"{name} 경매", f"{name} 도면", f"{name} 평면도"] + [f"{name} {t['이름']} 인테리어" for t in ts[:6]] + [f"{name} {a}㎡" for a in dict.fromkeys(int(float(t.get("전용") or 0)) for t in ts[:6]) if a] + [f"{name} {p}평" for p in dict.fromkeys(U.py(t) for t in ts[:6]) if p] + ["셀인", "셀인대행", "반셀인", "반셀프 인테리어", "셀프 인테리어", "직영 인테리어", "올수리 비용"])
     ans = f"{name}({loc} {dong}{yh(year, hh, ', ', 3)})은 집지니 도면이 있는 평형 {len(ts)}개의 올수리 기본 예상 공사비가 {rng}입니다(샷시·필름·베란다 제외, 부가세 별도). 셀인대행(반셀프 인테리어)으로 직접 거래하면 업체 턴키보다 약 30% 적게 듭니다."
     ld = [crumb([("집지니", SITE), ("아파트별 공사비", SITE + "apt/"), (name, url)]), {**complex_ld(name, loc, dong, hh, url), "accommodationFloorPlan": [floor_plan(name, t, sm) for t, _b, _f, sm in items]}]
-    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a>{f"<small>공급 약 {U.py(t)}평</small>" if U.py(t) else ""}<small>{form(t) if form(t) != "구분 전" else "형 구분 전"}</small></td><td class=n>{U.area(t)}㎡</td><td class=n>{rooms_txt(code, t, sm, "cell")}</td><td class=n><b>{man(b[1])}</b></td><td class=n>{man(f[1])}</td></tr>' for t, b, f, sm in items)
+    tr = "".join(f'<tr><td><a href="{slug(t["이름"])}.html"><b>{esc(t["이름"])}</b></a>{f"<small>공급 약 {U.py(t)}평</small>" if U.py(t) else ""}<small>{form(t) if form(t) != "구분 전" else "형 구분 전"}</small></td><td class=n>{U.area(t)}㎡</td><td class=n>{rooms_txt(code, t, sm, "cell")}</td><td class=n><b>{man(b[1])}</b>{f"<small>확장형 {ext_txt(t, b[1])}</small>" if ext_txt(t, b[1]) else ""}</td><td class=n>{man(f[1])}</td></tr>' for t, b, f, sm in items)
     # 2026-11-22 대표 승인(방안 가): 구글이 단지별 경매·누수 쪽을 닮은꼴로 보고 색인을 거절 → 그 숫자를 대문 한 쪽에 합쳐 대문을 두껍게 하고,
     #   따로 있던 auction.html·leak.html 은 대문을 대표 주소(canonical)로 가리킨다.
     arows = [(t, {g: auction_calc(t, pr, year, g) for g in ('rent', 'basic', 'full')}) for t in ts]
@@ -775,7 +791,7 @@ def apt_page(code, row, d, pr, nq):
     mtr = "".join(f'<tr><td>{esc(k)}</td>' + "".join(f'<td class=n>{man(cm[str(t["이름"])].get(k, 0))}</td>' for t, _b, _f, _s in cols) + '</tr>' for k in ORDER if any(cm[str(t["이름"])].get(k) for t, _b, _f, _s in cols))
     matrix = ('<section id="trades"><h2>' + esc(name) + ' 평형별 공종 금액</h2><div style="overflow-x:auto"><table class="tb"><thead><tr><th>공종</th>'
               + "".join(f'<th class=n>{esc(t["이름"])}{U.small(t)}</th>' for t, _b, _f, _s in cols) + '</tr></thead><tbody>' + mtr + '</tbody></table></div>'
-              + f'<p class="note">견적서에 쓰는 단가로 평형마다 도면의 물량을 셈한 금액입니다. 철거·준비에는 보양, 폐기물, 운반, 마감이 들어 있습니다. 샷시·필름·베란다는 실견적 {nq}건의 평당 가운데값입니다. 부가세 10% 별도.</p></section>')
+              + f'<p class="note">견적서에 쓰는 단가로 평형마다 도면의 물량을 셈한 금액입니다. 철거·준비에는 보양, 폐기물, 운반, 마감이 들어 있습니다. 문 교체는 문·현관에, 걸레받이는 바닥에 들어 있습니다. 샷시·필름·베란다는 집지니가 보낸 견적서의 평당 가운데값입니다. 부가세 10% 별도.</p></section>')
     thin = len(ts) < 2 and not (str(year or '').strip() and str(hh or '').strip())   # 평형 하나에 준공·세대수도 없는 대문은 색인 제외
     body = f"""<main class="ap">
 <nav class="crumb"><a href="../">아파트별 공사비</a> › <span>{esc(loc)}</span> › <span>{esc(name)}</span></nav>
@@ -891,7 +907,7 @@ def auction_apt_page(code, row, d, pr):
 </section>
 <section class="qa"><h2>자주 묻는 질문</h2>{"".join(f"<h3>{esc(q)}</h3><p>{esc(a)}</p>" for q, a in qa)}</section>
 <div class="cta"><a class="go" href="../../auction/?apt={code}">입찰 상한·총 취득원가 계산<small>감정평가서 올리면 자동 · 무료</small></a>{('<a href="leak.html">' + esc(name) + ' 누수 복구 비용</a>') if has_leak(d, pr) else ""}</div>
-<p class="note">집지니 실견적 공종별 평당 금액(낮은 4분의 1·가운데·높은 4분의 1)에 공급 평수(전용 ÷ 2.5)를 곱한 값입니다. {TODAY} 기준.</p>
+<p class="note">집지니가 견적서에 쓰는 단가로 이 집 도면의 물량을 셈한 값입니다. 샷시·필름·베란다는 보낸 견적서의 평당 가운데값으로 더했습니다. {TODAY} 기준.</p>
 </main>
 """
     return url, head(url, title, desc, ld, 2, kw, canon=f"{SITE}apt/{code}/") + body + foot(2)
@@ -970,6 +986,9 @@ def main():
         d = json.load(open(p, encoding="utf-8"))
         for t, s in zip(d.get('평형') or [], STD['단지'].get(code) or []):
             if s and s['이름'] == str(t['이름']): t['_std'] = dict(s, 공종=dict(zip(STD['CATS'], s['공종'])))
+        X = {str(t['이름']): t['_std']['총'] for t in d.get('평형') or [] if t.get('도면') == '확장형' and t.get('_std')}
+        for t in d.get('평형') or []:
+            if t.get('도면') != '확장형' and str(t['이름']) + '확장' in X: t['_ext'] = X[str(t['이름']) + '확장']
         ts = [t for t in d.get('평형') or [] if t.get('plan') and t['plan'].get('rooms') and t.get('도면') != '확장형']      # 확장형 도면은 쪽을 따로 만들지 않는다(같은 주택형 쪽이 둘이 되지 않게). 도면 화면에서는 고를 수 있다
         if not ts:
             continue

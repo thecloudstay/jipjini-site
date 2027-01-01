@@ -35,7 +35,7 @@ jobs:
       - name: 대표·직원 방문 통계 제외 표시 (새 쪽 포함)
         run: python3 tools/staff_optout.py
       - name: 아파트별 공사비 쪽 (단지·평형)
-        run: node tools/std_apt.js /tmp/std_all.json && STD_ALL=/tmp/std_all.json python3 tools/apt_pages.py
+        run: '{ node tools/std_apt.js /tmp/std_all.json && STD_ALL=/tmp/std_all.json python3 tools/apt_pages.py; } || { git checkout -- data/std data/std-trades.json; echo "::warning::아파트별 쪽을 못 만들었습니다 — 나머지는 그대로 올립니다"; }'
       - name: 분투기 쪽 (예약 공개가 지난 화 반영)
         run: python3 tools/story_pages.py
       - name: 사이트 지도

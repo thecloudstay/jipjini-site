@@ -1,6 +1,6 @@
 // 단지·평형마다 집 전체 공사비를 견적서와 같은 셈(assets/std_quote.js)으로 구해 둔다 (2027-01-01 대표 「화면은 견적과 같거나 조금 크게, 작으면 문제」)
 //   node tools/std_apt.js [전체 표를 적을 길]
-//   data/std/NN.json        첫 화면용. NN = 단지 번호 끝 두 자리. { 단지번호: [[평형 이름, 올수리, 낮게, 높게], …] } 순서는 data/plans 의 평형 순서
+//   data/std/NN.json        첫 화면용. NN = 단지 번호 끝 두 자리. { 단지번호: [[평형 이름, 올수리, 낮게, 높게, 공급 평, [공종별 천 원 — 아래 CATS 순서]], …] } 순서는 data/plans 의 평형 순서
 //   data/std-trades.json    공종별 공급 평당 가운데값 — 도면이 없는 계산(경매 수리비 등)이 쓴다. tools/repair_prices.py 가 읽는다
 //   [전체 표]               apt_pages.py 용. 공종별 금액까지
 //   낮게 = 합지·장판 2.2T, 높게 = LX 디아망·타일 모양 강마루·욕실 타일 모두 뜯어내기·인덕션
@@ -15,12 +15,14 @@ function amounts(t) {
   if (!e) return [null, 0]; const b = ((t.plan || {}).sum || {}).욕실 || (e >= 60 ? 2 : 1), rm = ((t.plan || {}).sum || {}).방 || Math.min(4, Math.round(e / 25));
   return [{ 전용: e, 바닥: r1(e * .78), 현관: 2, 도배바닥: r1(e * .78 + 2), 도배: r1(e * 2.9), 롤: Math.ceil(e * .21), 걸레받이: r1(e), 욕실: b, 욕실바닥: b * 2.8, 욕실벽: b * 16, 방문: rm + b, 발코니: 6, 발코니벽: 24 }, 2];
 }
+// 도면에서 욕실이나 문을 못 찾은 집은 전용면적으로 채운다 — 빠뜨리면 견적보다 작게 보인다
+function fill(A, t) { const e = A.전용 || A.바닥 * 1.25, rm = ((t.plan || {}).sum || {}).방 || Math.max(1, Math.min(4, Math.round(e / 25))); if (!A.욕실) { A.욕실 = e >= 60 ? 2 : 1; A.욕실바닥 = A.욕실 * 2.8; A.욕실벽 = A.욕실 * 16; A.방문 = (A.방문 || rm) + A.욕실; } else if (!A.방문) A.방문 = rm + A.욕실; return A; }
 const LOW = { paper: 'hapji', floor: 'jang22' }, HIGH = { paper: 'diamant', floor: 'tilemaru', tear: true, induc: true };
-function type(t) { const [A, how] = amounts(t); if (!A) return null; const z = Std.quote(A, ['whole'], {}), c = {}; z.줄.forEach(x => { const k = cat(x); c[k] = (c[k] || 0) + x.금액; }); return { 총: z.공사비, 낮게: Std.quote(A, ['whole'], LOW).공사비, 높게: Std.quote(A, ['whole'], HIGH).공사비, 공종: CATS.map(k => c[k] || 0), 어림: how === 2 ? 1 : 0 }; }
+function type(t) { const [A, how] = amounts(t); if (!A) return null; fill(A, t); const z = Std.quote(A, ['whole'], {}), c = {}; z.줄.forEach(x => { const k = cat(x); c[k] = (c[k] || 0) + x.금액; }); return { 총: z.공사비, 낮게: Std.quote(A, ['whole'], LOW).공사비, 높게: Std.quote(A, ['whole'], HIGH).공사비, 공종: CATS.map(k => c[k] || 0), 어림: how === 2 ? 1 : 0 }; }
 function supply(t) { const n = parseFloat(String(t.이름)) || 0, e = Number(t.전용) || 0; return ((n && e && n > e && n < e * 1.7) ? n : e ? e * 1.32 : n) / 3.3058; }
 if (require.main === module) {
   const op = rd('data/plans/open.json'), all = {}, part = {}, per = CATS.map(() => []), lo = [], hi = []; let n = 0, guess = 0, none = 0;
-  op.목록.forEach(row => { const f = path.join(ROOT, 'data/plans', row[0] + '.json'); if (!fs.existsSync(f)) return; const d = JSON.parse(fs.readFileSync(f, 'utf8')), T = (d.평형 || []).map(t => { const r = type(t); if (!r) { none++; return null; } n++; guess += r.어림; const py = supply(t); if (!r.어림 && py > 8) { r.공종.forEach((v, k) => per[k].push(v / py)); lo.push(r.낮게 / r.총); hi.push(r.높게 / r.총); } return Object.assign({ 이름: String(t.이름) }, r); }); all[row[0]] = T; const nn = row[0].slice(-2); (part[nn] = part[nn] || {})[row[0]] = T.map(r => r && [r.이름, r.총, r.낮게, r.높게]); });
+  op.목록.forEach(row => { const f = path.join(ROOT, 'data/plans', row[0] + '.json'); if (!fs.existsSync(f)) return; const d = JSON.parse(fs.readFileSync(f, 'utf8')), T = (d.평형 || []).map(t => { const r = type(t); if (!r) { none++; return null; } n++; guess += r.어림; const py = supply(t); if (!r.어림 && py > 8) { r.공종.forEach((v, k) => per[k].push(v / py)); lo.push(r.낮게 / r.총); hi.push(r.높게 / r.총); } return Object.assign({ 이름: String(t.이름) }, r); }); all[row[0]] = T; const nn = row[0].slice(-2); (part[nn] = part[nn] || {})[row[0]] = T.map((r, i) => r && [r.이름, r.총, r.낮게, r.높게, r1(supply(d.평형[i])), r.공종.map(v => Math.round(v / 1000))]); });
   if (n < 20 && !process.env.SOME) { console.error('평형이 너무 적습니다: ' + n); process.exit(1); }
   const med = v => { v.sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; }, L = med(lo), H = med(hi), tr = {}; CATS.forEach((k, i) => { const m = med(per[i]); tr[k] = { p25: Math.round(m * L / 1000) * 1000, p50: Math.round(m / 1000) * 1000, p75: Math.round(m * H / 1000) * 1000, n: per[i].length }; });
   const dir = path.join(ROOT, 'data/std'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); Object.keys(part).sort().forEach(k => fs.writeFileSync(path.join(dir, k + '.json'), JSON.stringify(part[k])));

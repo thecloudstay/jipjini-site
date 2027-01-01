@@ -114,6 +114,7 @@
 <script>
 (function () {
   var F = JJFix, $ = function (id) { return document.getElementById(id); };
+  var STD = null, STDP = Promise.resolve(), CATS = ['철거·준비', '설비', '전기·조명', '목공', '욕실·타일', '도장', '도배', '바닥', '주방', '문·현관'];   // 이 집 도면으로 셈해 둔 금액(tools/std_apt.js) — 단지별 쪽과 같은 값
   var APT = null, LAST = null, NOW = new Date().getFullYear();
   ['cond', 'goal'].forEach(function (id) { F.chips($(id), true); });
 
@@ -127,7 +128,7 @@
     window.JJPlanStyle ? draw() : JJAppraisal.planTools().then(draw).catch(function () {});
   }
   function pickApt(a, wantArea) {
-    APT = a; if (a.year) $('year').value = a.year;
+    APT = a; STD = null; if (a.year) $('year').value = a.year;
     $('picked').innerHTML = '<b>' + F.esc(a.name) + '</b> · ' + F.esc(a.gu + ' ' + a.dong) + (a.year ? ' · ' + a.year + '년 사용승인(' + (NOW - a.year) + '년 차)' : '') + (a.homes ? ' · ' + a.homes.toLocaleString('ko-KR') + '세대' : '');
     $('typeRow').hidden = true;
     if (!a.hasPlan) return Promise.resolve(false);
@@ -137,7 +138,9 @@
       var bi = 0; if (wantArea) ts.forEach(function (t, i) { if (Math.abs(t['전용'] - wantArea) < Math.abs(ts[bi]['전용'] - wantArea)) bi = i; });
       if (a.type) ts.forEach(function (t, i) { if (String(t['이름']) === a.type) bi = i; });
       $('typeRow').hidden = false; $('type').selectedIndex = bi;
-      var use = function (i) { var t = ts[i]; $('area').value = t['전용']; if (t.plan && t.plan.rooms) showPlan(t.plan, a.name + ' ' + JJUnit.label(t) + ' · 집지니 도면', a.code, i); };
+      var use = function (i) { var t = ts[i]; $('area').value = t['전용']; STD = null; var me = use.n = (use.n || 0) + 1;
+        STDP = F.getJSON('/data/std/' + String(a.code).slice(-2) + '.json').then(function (j) { var r = (j[a.code] || [])[i]; if (me === use.n && APT === a && r && r[0] === String(t['이름'])) STD = { a: Number(t['전용']), r: r }; }).catch(function () {});
+        if (t.plan && t.plan.rooms) showPlan(t.plan, a.name + ' ' + JJUnit.label(t) + ' · 집지니 도면', a.code, i); };
       $('type').onchange = function () { use($('type').selectedIndex); };
       if (wantArea && Math.abs(ts[bi]['전용'] - wantArea) > 2) { $('typeRow').hidden = true; $('area').value = wantArea; $('apMsg').textContent += ' · 이 단지 집지니 도면에 ' + wantArea + '㎡ 평형이 없어 감정평가서 구조도로 그립니다'; return false; }
       use(bi); return true;
@@ -216,13 +219,15 @@
   function calc(P, G) {
     var A = Math.max(20, Number($('area').value) || 84), py = Math.round(A / 2.5 * 10) / 10, yr = Number($('year').value) || 2000, age = Math.max(0, NOW - yr);
     var cond = +F.picked($('cond'))[0] || 2, goal = G || F.picked($('goal'))[0] || 'basic', T = P.trades;
+    var S = STD && Math.abs(STD.a - A) < .05 ? STD.r : null;
+    if (S) { py = S[4]; T = Object.assign({}, T); CATS.forEach(function (k, i) { var v = S[5][i] * 1000 / py; if (v) T[k] = { p25: v * S[2] / S[1], p50: v, p75: v * S[3] / S[1] }; }); }
     var set = SETS[goal].slice(), extra = [];
     if (goal === 'basic' && age >= 25) { set.push(['설비', 1]); extra.push('샷시'); }
     if (goal === 'rent' && age >= 20) set.push(['욕실·타일', .25]);
     var rows = [], lo = 0, mid = 0, hi = 0, seen = {};
     set.forEach(function (s) {
       var t = T[s[0]]; if (!t) return; var k = s[1];
-      if (s[0] === '욕실·타일' && ROOMS) { var nb = ROOMS.filter(function (r) { return r.kind === '욕실'; }).length; if (nb) k *= Math.min(1.5, Math.max(.5, nb / 2)); }
+      if (s[0] === '욕실·타일' && ROOMS && !S) { var nb = ROOMS.filter(function (r) { return r.kind === '욕실'; }).length; if (nb) k *= Math.min(1.5, Math.max(.5, nb / 2)); }
       var q = cond === 1 ? [t.p25 * .85, t.p25, t.p50] : cond === 3 ? [t.p50, t.p75, t.p75 * 1.15] : [t.p25, t.p50, t.p75];
       var r = { k: s[0], lo: q[0] * k * py, v: q[1] * k * py, hi: q[2] * k * py };
       if (seen[s[0]] != null) { var o = rows[seen[s[0]]]; o.lo += r.lo; o.v += r.v; o.hi += r.hi; } else { seen[s[0]] = rows.length; rows.push(r); }
@@ -232,14 +237,14 @@
     rows.sort(function (a, b) { return b.v - a.v; });
     var sash = T['샷시'] ? { lo: T['샷시'].p25 * py, v: T['샷시'].p50 * py, hi: T['샷시'].p75 * py } : null;
     var days = goal === 'rent' ? '5~7일' : goal === 'basic' ? '3~4주' : '5~6주';
-    return { A: A, py: py, yr: yr, age: age, cond: cond, goal: goal, rows: rows, lo: lo, mid: mid, hi: hi, sash: extra.length ? sash : null, days: days };
+    return { std: !!S, A: A, py: py, yr: yr, age: age, cond: cond, goal: goal, rows: rows, lo: lo, mid: mid, hi: hi, sash: extra.length ? sash : null, days: days };
   }
   var GOALN = { rent: '임대 놓기', basic: '기본 수리', full: '올수리' }, CONDN = { 1: '깔끔', 2: '보통', 3: '낡음' };
 
   $('go').addEventListener('click', function () { showRes(false); });
   function showRes(quiet) {
-    F.prices().then(function (P) {
-      var R = calc(P); LAST = R;
+    Promise.all([F.prices(), STDP]).then(function (a) {
+      var P = a[0], R = calc(P); LAST = R;
       $('dm').textContent = '경매 수리비 어림 · ' + F.docNo('JJA') + ' · ' + F.today();
       $('tot').textContent = F.man(R.mid);
       $('rng').textContent = '범위 ' + F.man(R.lo) + ' ~ ' + F.man(R.hi);
@@ -285,7 +290,7 @@
       if (R.cond === 3) ck.push('<li>안을 못 봤다면 이 「낡음」 값으로 잡는 편이 안전합니다. 오래 빈 집은 배수구 냄새·곰팡이·보일러 고장이 흔합니다.</li>');
       ck.push('<li class="good">감정서 사진을 보내 주시면 공종별로 범위를 좁혀 드립니다(무료).</li>');
       $('checks').innerHTML = ck.join('');
-      $('basis').textContent = '근거: ' + P.source + '의 공종별 평당 금액(낮은 4분의 1·가운데·높은 4분의 1). 공급 평수는 전용면적 ÷ 2.5 로 어림. ' + P.updated + ' 기준.';
+      $('basis').textContent = (R.std ? '근거: 집지니가 견적서에 쓰는 단가로 이 집 도면의 물량을 셈한 값입니다. 샷시·필름·베란다는 보낸 견적서의 평당 가운데값입니다. ' : '근거: 집지니가 견적서에 쓰는 단가로 수도권 평형을 셈한 공종별 평당 가운데값입니다. 공급 평수는 전용면적 ÷ 2.5 로 어림했습니다. ') + P.updated + ' 기준.';
       $('res').hidden = false; if (!quiet) $('res').scrollIntoView({ behavior: 'smooth' });
       try { gtag('event', 'fix_calc', { tool: 'auction', value: Math.round(R.mid / 10000) }); } catch (_g) {}
     }).catch(function () { alert('단가 자료를 못 불러왔습니다. 잠시 뒤 다시 눌러 주세요.'); });
