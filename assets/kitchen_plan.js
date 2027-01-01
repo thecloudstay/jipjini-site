@@ -101,7 +101,22 @@
   var PRICE = { base: 550000, upper: 250000, tallK: 1.3, hood: 250000, demo: 200000,
     grade: { a: [1, '실속', '사제 · PET 문짝 · E0 몸통'], b: [1.4, '중간', '브랜드 보급형 수준'], c: [2, '고급', '브랜드 상위 · 도장 문짝'] },
     top: { solid: [0, '인조대리석'], quartz: [300000, '엔지니어드스톤'], ceramic: [600000, '세라믹'] } };
-  function cost(L, po) {
+  //   2027-01-02 대표 「화면 금액은 견적과 같거나 조금 크게」: 이 화면만 옛 단가라 실제의 절반쯤이었다 → 견적서와 같은 셈(assets/std_quote.js)으로 바꾸고, 위 표는 등급·상판의 차이를 더할 때만 쓴다
+  function cost(L, po) { return root.JJStd && root.JJStd.quote ? cost2(L, po || {}) : null; }
+  function cost2(L, po) {
+    var S = root.JJStd, g = PRICE.grade[po.grade || L.o.grade] ? (po.grade || L.o.grade) : 'a', tp = PRICE.top[po.top || L.o.top] ? (po.top || L.o.top) : 'solid', demo = po.demo != null ? Number(po.demo) : Number(L.o.demo), b = L.bom, len = Math.max(1.2, b.하부장_m), tall = L.base.filter(function (m) { return m.t === 'tall'; }).length;
+    var Z = S.quote({ 전용: 0, 바닥: 0, 욕실: 0 }, ['kitchen'], { sinkLen: len }).줄, sum = function (re, w) { return Z.filter(function (x) { return x.w === (w || 'kitchen') && re.test(x.품목); }).reduce(function (a, x) { return a + x.금액; }, 0); }, m = Z.filter(function (x) { return x.단위 === 'm'; })[0].수량;
+    function calc(gk) { var k = PRICE.grade[gk][0], cab = sum(/상·하부장\(/), rows = [['상·하부장 제작·설치', m + ' m', Math.round(cab * k)]];
+      if (tall) rows.push(['키큰장', tall + '개', Math.round(tall * .6 * 812000 * PRICE.tallK * k)]);
+      rows.push(['상판 ' + PRICE.top[tp][1], m + ' m', sum(/상판/) + Math.round(m * PRICE.top[tp][0])], ['싱크볼 · 후드 · 쿡탑 연결', '1식', sum(/싱크볼|후드 교체|쿡탑/)], ['배관 연결 · 주방 수전', '1식', sum(/배관/)], ['주방 벽 타일(재료 · 기술자)', '1식', sum(/타일/)]);
+      if (demo) rows.push(['지금 싱크대 철거', '1식', sum(/하부장 철거/)]);
+      rows.push(['보양 · 실측 · 폐기물 · 운반 · 마감', '1식', sum(/./, 'common')]);
+      return { rows: rows, total: rows.reduce(function (a, x) { return a + x[2]; }, 0) }; }
+    var cur = calc(g);
+    return { grade: g, top: tp, len: m, rows: cur.rows, total: cur.total, tiers: ['a', 'b', 'c'].map(function (k) { return { k: k, 이름: PRICE.grade[k][1], 설명: PRICE.grade[k][2], total: calc(k).total }; }), 상판이름: PRICE.top[tp][1],
+      근거: '집지니가 견적서에 쓰는 단가로 셈했습니다. 부가세 10% 별도이고 실측한 뒤 확정합니다.' + (tall ? ' 키큰장은 어림입니다.' : '') + (g !== 'a' || tp !== 'solid' ? ' 중간·고급 등급과 다른 상판의 차이는 공개 시세로 잡은 어림입니다.' : '') + ' 냉장고, 식기세척기, 쿡탑 본체는 들어 있지 않습니다.' };
+  }
+  function costOld(L, po) {   // 견주어 보는 시험에만 쓴다
     po = po || {}; var g = PRICE.grade[po.grade || L.o.grade] ? (po.grade || L.o.grade) : 'a', tp = PRICE.top[po.top || L.o.top] ? (po.top || L.o.top) : 'solid', demo = po.demo != null ? Number(po.demo) : Number(L.o.demo), b = L.bom;
     var upM = L.upper.filter(function (u) { return u.t === 'upper' || u.t === 'ucorner' || u.t === 'frup'; }).reduce(function (a, u) { return a + u.w; }, 0) / 1000, tall = L.base.filter(function (m) { return m.t === 'tall'; }).length;
     function calc(gk) { var k = PRICE.grade[gk][0], rows = [], won = function (v) { return Math.round(v / 10000) * 10000; };
@@ -184,8 +199,8 @@
     h += '<h1>싱크대 설계 · ' + esc(meta.name || '우리 집') + '</h1><div class="meta">집지니 CAD · ' + (L.runs.length === 1 ? '일자형' : L.runs.length === 2 ? 'ㄱ자형' : 'ㄷ자형') + ' · 벽 ' + L.runs.map(function (r) { return n(r.len); }).join(' + ') + 'mm · 하부장 높이 ' + L.o.baseH + ' · 깊이 ' + L.o.depth + ' · 상부장 ' + (L.o.up ? L.o.upH : '없음') + (meta.date ? ' · ' + esc(meta.date) : '') + '</div>';
     h += '<p class="noprint" style="margin-top:12px"><button onclick="print()" style="font:inherit;padding:8px 16px;border:1px solid ' + INK + ';background:#fff;border-radius:4px;cursor:pointer">인쇄 · PDF 저장</button></p>';
     var c = cost(L, meta.price), won = function (v) { return n(Math.round(v / 10000)) + '만 원'; };
-    h += '<h2>어림 금액 · 부가세 10% 별도</h2><div style="font-size:26px;font-weight:600;color:' + GRN + '">약 ' + won(c.total) + '</div><table style="margin-top:8px">' + c.rows.map(function (x) { return '<tr><td>' + x[0] + '</td><td class="r">' + x[1] + '</td><td class="r">' + won(x[2]) + '</td></tr>'; }).join('') + '</table>';
-    h += '<table style="margin-top:14px"><tr><th>등급</th><th>어떤 것</th><th class="r">같은 구성일 때</th></tr>' + c.tiers.map(function (t) { return '<tr><td>' + (t.k === c.grade ? '<b>' + t.이름 + '</b> (지금)' : t.이름) + '</td><td>' + t.설명 + '</td><td class="r">약 ' + won(t.total) + '</td></tr>'; }).join('') + '</table><div class="cap">' + c.근거 + '</div>';
+    if (c) h += '<h2>어림 금액 · 부가세 10% 별도</h2><div style="font-size:26px;font-weight:600;color:' + GRN + '">약 ' + won(c.total) + '</div><table style="margin-top:8px">' + c.rows.map(function (x) { return '<tr><td>' + x[0] + '</td><td class="r">' + x[1] + '</td><td class="r">' + won(x[2]) + '</td></tr>'; }).join('') + '</table>';
+    if (c) h += '<table style="margin-top:14px"><tr><th>등급</th><th>어떤 것</th><th class="r">같은 구성일 때</th></tr>' + c.tiers.map(function (t) { return '<tr><td>' + (t.k === c.grade ? '<b>' + t.이름 + '</b> (지금)' : t.이름) + '</td><td>' + t.설명 + '</td><td class="r">약 ' + won(t.total) + '</td></tr>'; }).join('') + '</table><div class="cap">' + c.근거 + '</div>';
     if (L.info && L.info.length) h += L.info.map(function (w) { return '<div class="cap">· ' + esc(w) + '</div>'; }).join('');
     if (L.warn.length) h += '<h2>먼저 볼 것</h2>' + L.warn.map(function (w) { return '<div class="w">· ' + esc(w) + '</div>'; }).join('');
     h += '<h2>평면 (위에서 본 그림)</h2><div class="fig">' + planSvg(L, geo) + '</div><div class="cap">그림 1. 칸 안 숫자는 아래 모듈 번호. 점선 칸은 가전 자리(냉장고·식기세척기), 코너장 안 점선 뒤쪽은 문이 없는 막힌 칸.</div>';
@@ -196,5 +211,5 @@
     h += '<p class="meta" style="margin-top:22px">치수는 도면 척도로 잰 값입니다. 가구 업체 실측으로 최종 확정합니다. 가스·급배수 위치에 따라 개수대·쿡탑 자리가 바뀔 수 있습니다.</p>' + (root.JJMark ? root.JJMark.pageHtml({ behind: true }) : '') + '</body></html>';
     return h;
   }
-  root.JJKitchen = { layout: layout, cost: cost, PRICE: PRICE, sheet: sheet, planSvg: planSvg, elevSvg: elevSvg, NAME: NAME, DEF: DEF };
+  root.JJKitchen = { layout: layout, cost: cost, _old: costOld, PRICE: PRICE, sheet: sheet, planSvg: planSvg, elevSvg: elevSvg, NAME: NAME, DEF: DEF };
 })(typeof window !== 'undefined' ? window : globalThis);
