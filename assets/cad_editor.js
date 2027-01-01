@@ -359,6 +359,11 @@
   function costAll() {
     if (!PRICE || !MAP) return null; var rows = takeRows(), ctx = costCtx(rows), tot = 0, cats = {}, none = [], lines = [];
     rows.forEach(function (r) { var c = rowCost(r, ctx), i = takeCat(r); if (c.none) { none.push(r.label); return; } tot += c.amt; cats[i] = (cats[i] || 0) + c.amt; lines.push({ cat: i, label: r.label, qty: r.qty, unit: r.unit, amt: c.amt, how: c.how || '', part: c.part }); });
+    // 견적서에는 들어가는데 그림에는 없는 것(초배·품·보양·폐기물 등)을 견적서와 같은 셈으로 채운다 — 화면이 견적보다 작지 않게 (assets/cad_cost.js, 2027-01-01)
+    if (root.JJCadCost && mmpp() && rows.length) { var mm = mmpp(), info = { 넓이: 0, 문: shapes.filter(function (q) { return q.t === 'door' && !/현관|발코니|베란다/.test(q.name || ''); }).length, 욕실: {} };
+      rooms().forEach(function (q) { var a = pxArea(q.pts) * mm * mm / 1e6, kd = q.kind || kindOf(q.name); if (!/발코니|베란다|실외기|피트|대피/.test(q.name + kd)) info.넓이 += a; if (kd === '욕실') info.욕실[q.name] = (info.욕실[q.name] || 0) + a; });
+      JJCadCost.fit(rows, function (r) { var c = rowCost(r, ctx); return c.none ? 0 : c.amt; }, info).forEach(function (x) { var i = takeCat({ work: x.work, chk: true }); tot += x.amt; cats[i] = (cats[i] || 0) + x.amt; lines.push({ cat: i, label: x.label, qty: 1, unit: '식', amt: x.amt, how: '견적서 셈으로 채움' }); });
+      none = none.filter(function (n) { return !rows.some(function (r) { return r.label === n && root.JJCadCost.covers(r); }); }); }
     return { tot: tot, cats: cats, none: none, lines: lines, n: rows.length };
   }
   function won10(v) { v = Math.round(v / 100000) * 10; return v >= 10000 ? (Math.floor(v / 10000) + '억' + (v % 10000 ? ' ' + (v % 10000).toLocaleString('ko-KR') + '만' : '')) : v.toLocaleString('ko-KR') + '만'; }

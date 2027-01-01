@@ -641,6 +641,7 @@ def type_page(code, row, d, t, pr, nq, siblings, cases=()):
     <tr class="me"><td><b>반셀인 · 셀인대행</b></td><td class=n>{man(base[1])}</td><td class=n>{man(codi)} ({rate * 100:.1f}%)</td><td class=n><b>{man(base[1] + codi)}</b></td></tr>
     <tr><td>셀인 (직접)</td><td class=n>{man(base[1])}</td><td class=n>0원 · 본인 시간</td><td class=n>{man(base[1])}</td></tr>
   </tbody></table>
+  <p class="note">턴키 금액은 업체 관리비와 이윤을 30%로 보고 셈한 추정입니다. 업체마다 다릅니다.</p>
 </section>
 <section class="qa"><h2>자주 묻는 질문</h2>{"".join(f"<h3>{esc(q)}</h3><p>{esc(a)}</p>" for q, a in qa)}</section>
 <p class="note">견적서에 쓰는 단가로 이 집 도면의 물량을 셈한 금액입니다. 벽지는 실크, 바닥은 강마루 기준이고 붙박이장, 중문, 에어컨은 뺐습니다. 낮게는 합지와 장판, 높게는 고급 벽지와 타일 모양 마루에 욕실 타일을 모두 뜯어내고 가스레인지를 인덕션으로 바꿀 때입니다. 문 교체는 문·현관에, 걸레받이는 바닥에 들어 있습니다. 샷시·필름·베란다는 집지니가 보낸 견적서의 평당 가운데값입니다. 실측 뒤 확정, 부가세 10% 별도. {TODAY} 기준.</p>
