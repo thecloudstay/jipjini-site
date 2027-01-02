@@ -20,7 +20,7 @@
   }
   function keep(U) { var k = {}; ['man', 'r', 'w', 'fix', 'shape', 'cm', 'frW', 'dw', 'up'].forEach(function (x) { k[x] = U[x]; }); return k; }
   function tidy(U) {
-    U.shape = Math.round(cut(U.shape, 1, 3)); U.cm = [0, 1, 2].map(function (i) { return cut((U.cm || [])[i], 0, 800); }); U.frW = [0, 700, 900, 1200].indexOf(Number(U.frW)) >= 0 ? Number(U.frW) : 900; U.dw = Number(U.dw) ? 1 : 0; U.up = [0, 1].indexOf(Number(U.up)) >= 0 ? Number(U.up) : -1; U.fix = U.fix && typeof U.fix === 'object' ? U.fix : {}; U.w = Array.isArray(U.w) ? U.w : []; if (!U.rooms) U.man = true;
+    U.shape = Math.round(cut(U.shape, 1, 3)); U.cm = [0, 1, 2].map(function (i) { return cut((U.cm || [])[i], 0, 800); }); U.frW = [0, 700, 900, 1200].indexOf(Number(U.frW)) >= 0 ? Number(U.frW) : 900; U.dw = Number(U.dw) ? 1 : 0; U.up = [0, 1].indexOf(Number(U.up)) >= 0 ? Number(U.up) : -1; U.fix = U.fix && typeof U.fix === 'object' ? U.fix : {}; U.w = (Array.isArray(U.w) ? U.w : []).map(Number).filter(function (v, i, a) { return v >= 0 && a.indexOf(v) === i; }); if (!U.rooms) U.man = true;
     if (!U.man) { var R = U.rooms[U.r]; if (!R) { U.r = -1; U.w = []; U.fix = {}; } else { U.w = U.w.filter(function (i) { return R.walls[i] && R.walls[i].use >= MIN; }).slice(0, 3); Object.keys(U.fix).forEach(function (i) { var w = R.walls[i], v = Number(U.fix[i]); if (!w || !(v > 0)) delete U.fix[i]; else U.fix[i] = Math.min(v, w.len + 200); }); } }
   }
   function sel(U) { return U.w.length ? UI.chain(U) : []; }
@@ -39,6 +39,8 @@
   function len(U) { return U.L ? U.L.bom.하부장_m : 0; }
   function memo(U) { var L = U.L; return SH[L.runs.length] + ', 벽 ' + L.runs.map(function (r) { return num(r.len); }).join(' + ') + 'mm, 하부장 ' + len(U) + 'm, 냉장고 자리 ' + (U.frW ? num(U.frW) + 'mm' : '따로') + ', 식기세척기 자리 ' + (L.base.some(function (m) { return m.t === 'dw'; }) ? '있음' : '없음'); }
 
+  // 벽 이름: 도면에서 골랐으면 그림의 글자, 길이를 넣었으면 몇 번째
+  function nm(U, i) { var c = U.man ? null : sel(U)[i]; return c ? NM[c.w % 12] : i + 1 + '번'; }
   function html(U) {
     var h = '<div class="cz">', R = U.rooms && U.r >= 0 ? U.rooms[U.r] : null, L = U.L;
     if (!U.man) {
@@ -49,12 +51,12 @@
     } else {
       h += '<h3>싱크대 모양</h3>' + (U.rooms ? '' : '<p class="s">이 도면에서는 싱크대를 놓을 벽을 찾지 못했습니다. 모양과 길이를 넣어 주세요.</p>') + '<div class="three">' + [1, 2, 3].map(function (k) { return B('shape', k, U.shape === k, '<svg viewBox="0 0 64 56" fill="none" stroke="#1C1F1B" stroke-width="5" stroke-linecap="square"><path d="' + D[k] + '"/></svg>' + SH[k], 'pic'); }).join('') + '</div>' + U.cm.slice(0, U.shape).map(function (c, i) { return '<label class="f" for="skW' + i + '">' + (U.shape > 1 ? i + 1 + '번 벽' : '벽') + ' 길이</label><div class="cm"><input id="skW' + i + '" data-ci="cm" data-v="' + i + '" type="number" inputmode="numeric" min="120" max="800" value="' + c + '"><span>cm</span></div>'; }).join('') + '<p class="s" style="margin-top:8px">냉장고 자리까지 넣은 길이입니다.</p>' + (U.msg ? '<p class="s" role="status" style="color:#8a4b0f">' + esc(U.msg) + '</p>' : '') + (U.rooms ? '<p style="margin-top:14px">' + B('man', 0, false, '우리 집 도면에서 고르기') + '</p>' : '');
     }
-    var g = function (n, k, o) { return '<label class="f">' + n + '</label><div class="row" role="group" aria-label="' + n + '">' + o.map(function (x) { return B(k, x[0], x[2], x[1]); }).join('') + '</div>'; }, FR = function () { return g('냉장고 자리', 'frW', [[900, '양문'], [700, '보통'], [1200, '김치냉장고와 같이'], [0, '따로 둠']].map(function (x) { return [x[0], x[1], U.frW === x[0]]; })); };
+    var g = function (n, k, o) { return '<p class="f" aria-hidden="true">' + n + '</p><div class="row" role="group" aria-label="' + n + '">' + o.map(function (x) { return B(k, x[0], x[2], x[1]); }).join('') + '</div>'; }, FR = function () { return g('냉장고 자리', 'frW', [[900, '양문'], [700, '보통'], [1200, '김치냉장고와 같이'], [0, '따로 둠']].map(function (x) { return [x[0], x[1], U.frW === x[0]]; })); };
     if (U.short) return h + '<ul class="w"><li>' + (U.tight ? '냉장고 자리를 빼면 싱크대가 120cm보다 짧아집니다. 아래에서 냉장고 자리를 줄이거나 「따로 둠」을 눌러 주세요.' : '한 벽이 120cm는 넘어야 싱크대가 들어갑니다.') + ' 지금은 평형으로 어림한 금액입니다.</li></ul>' + (U.tight ? FR() : '') + '</div>'; if (!L) return h + '</div>';
     var up = U.L.o.upSink;
     h += '<h3>배치</h3>' + FR() + g('식기세척기 자리', 'dw', [[1, '넣음', U.dw === 1], [0, '안 넣음', !U.dw]]) + g('개수대 위', 'up', [[1, '상부장', !!up], [0, '창문이 있음', !up]]);
-    h += '<div class="fig" style="margin-top:16px">' + K.planSvg(L, U.g) + '</div><p class="s">위에서 본 그림입니다. 초록 테두리가 개수대, 동그라미 넷이 쿡탑입니다.</p>' + L.runs.map(function (_r, i) { return '<div class="fig">' + K.elevSvg(L, i) + '</div>'; }).join('') + '<p class="s">앞에서 본 그림입니다. 싱크대 ' + len(U) + 'm(냉장고 자리 빼고), 문 ' + L.bom.문짝 + '짝, 서랍 ' + L.bom.서랍 + '칸.</p>';
-    var W = L.warn.concat(L.info || []); if (W.length) h += '<ul class="w">' + W.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>';
+    h += '<div class="fig" role="img" aria-label="위에서 본 배치 그림. 싱크대 ' + len(U) + 'm" style="margin-top:16px">' + K.planSvg(L, U.g) + '</div><p class="s">위에서 본 그림입니다. 초록 테두리가 개수대, 동그라미 넷이 쿡탑입니다.</p>' + L.runs.map(function (_r, i) { return '<div class="fig" role="img" aria-label="' + nm(U, i) + ' 벽을 앞에서 본 그림">' + K.elevSvg(L, i) + '</div>'; }).join('') + '<p class="s">앞에서 본 그림입니다. 싱크대 ' + len(U) + 'm(냉장고 자리 빼고), 문 ' + L.bom.문짝 + '짝, 서랍 ' + L.bom.서랍 + '칸.</p>' + (U.est > len(U) ? '<p class="s">이 평형에서 보통 드는 길이는 ' + U.est + 'm입니다. 그보다 짧게 그려져 금액은 줄이지 않고 ' + U.est + 'm로 셈했습니다. 실측한 뒤 줄 수 있습니다.</p>' : '');
+    var W = L.warn.concat(L.info || []); if (W.length) h += '<ul class="w">' + W.map(function (w) { return '<li>' + esc(w.replace(/(\d)번 벽/g, function (_m, n) { return nm(U, n - 1) + ' 벽'; })) + '</li>'; }).join('') + '</ul>';
     return h + '<p style="margin-top:16px">' + B('print', 1, false, '설계도 인쇄 · PDF 저장') + '</p></div>';
   }
   // 이어진 벽만 함께 고른다: 이어지지 않은 벽을 누르면 그 벽으로 바꾼다
@@ -64,7 +66,7 @@
     if (k === 'room') { if (U.r === n) return false; U.r = n; U.w = []; U.fix = {}; U.auto = false; }
     else if (k === 'wall') { var i = U.w.indexOf(n), old = U.w.slice(); U.auto = false; if (i >= 0) { U.w.splice(i, 1); if (!linked(U)) { U.w = U.w.slice(0, 1); U.msg = '떨어진 벽은 함께 고를 수 없어 한쪽만 남겼습니다.'; } } else { U.w.push(n); if (old.length && (U.w.length > 3 || !linked(U))) { U.w = [n]; U.msg = '떨어진 벽은 함께 놓을 수 없어 누르신 벽으로 바꿨습니다. 두 벽으로 나눈 주방이나 조리대가 따로 있는 주방은 상담 때 그려 드립니다.'; } } Object.keys(U.fix).forEach(function (x) { if (U.w.indexOf(Number(x)) < 0) delete U.fix[x]; }); U.up = -1; }
     else if (k === 'man') U.man = !!n; else if (k === 'shape') U.shape = n; else if (k === 'frW') U.frW = n; else if (k === 'dw') U.dw = n; else if (k === 'up') U.up = n;
-    else if (k === 'print') { if (!U.L) return false; var w = root.open('', '_blank'); if (!w) { alert('새 창이 막혀 있습니다. 팝업을 허용해 주세요.'); return false; } w.document.open(); w.document.write(K.sheet(U.L, U.g, { name: U.name || '우리 집', date: new Date().toLocaleDateString('ko-KR') })); w.document.close(); return false; } else return false;
+    else if (k === 'print') { if (!U.L) return false; var w = root.open('', '_blank'); if (!w) { alert('새 창이 막혀 있습니다. 팝업을 허용해 주세요.'); return false; } w.document.open(); w.document.write(K.sheet(U.L, U.g, { name: U.name || '우리 집', date: new Date().toLocaleDateString('ko-KR'), noCost: true })); w.document.close(); return false; } else return false;
     make(U); return true;
   }
   function input(U, t) {

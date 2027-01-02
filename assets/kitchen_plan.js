@@ -33,7 +33,7 @@
     if (frSide !== 'none') { var fr = frSide === 'end' ? R[last] : R[0], tl = Math.max(0, Math.min(3, o.tall));
       while (tl > 0 && fr.e - fr.s < o.frW + 600 * tl + 1200) tl--;
       if (tl < o.tall) warn.push('키큰장 ' + o.tall + '개 중 ' + (o.tall - tl) + '개는 자리가 없어 뺐습니다.');
-      if (fr.e - fr.s < o.frW + 600) { warn.push((frSide === 'end' ? R.length : 1) + '번 벽에 냉장고(' + o.frW + ')를 넣을 자리가 없습니다 — 다른 벽이나 다용도실을 고려하세요.'); }
+      if (fr.e - fr.s < o.frW + 600) { warn.push((frSide === 'end' ? R.length : 1) + '번 벽에는 너비 ' + o.frW / 10 + 'cm 냉장고가 들어갈 자리가 없습니다. 다른 벽이나 다용도실에 두셔야 합니다.'); }
       else { var need = o.frW + 600 * tl;
         if (frSide === 'end') { fr.fixed.push({ t: 'fridge', a: fr.e - o.frW, w: o.frW }); for (var k = 0; k < tl; k++) fr.fixed.push({ t: 'tall', a: fr.e - o.frW - 600 * (k + 1), w: 600 }); fr.e -= need; }
         else { fr.fixed.push({ t: 'fridge', a: fr.s, w: o.frW }); for (var k2 = 0; k2 < tl; k2++) fr.fixed.push({ t: 'tall', a: fr.s + o.frW + 600 * k2, w: 600 }); fr.s += need; } } }
@@ -48,12 +48,12 @@
     // 개수대 → 쿡탑 → 식기세척기(개수대 바로 옆에 600이 남을 때) 차례로 놓는다
     var sr = R[si], sx = null, bx = o.dw ? placeIn(sr, 1500, o.sinkAt) : null;
     if (bx != null) { var dwL = bx + 750 > sr.s + (sr.e - sr.s) / 2; sx = dwL ? bx + 600 : bx; sr.fixed.push({ t: 'sink', a: sx, w: 900 }, { t: 'dw', a: dwL ? bx : bx + 900, w: 600 }); }
-    else { sx = placeIn(sr, 900, o.sinkAt); if (sx == null) warn.push('개수대(900) 자리가 모자랍니다.'); else sr.fixed.push({ t: 'sink', a: sx, w: 900 }); }
+    else { sx = placeIn(sr, 900, o.sinkAt); if (sx == null) warn.push('개수대가 들어갈 자리(90cm)가 모자랍니다.'); else sr.fixed.push({ t: 'sink', a: sx, w: 900 }); }
     var ci = o.cookR >= 0 ? Math.min(last, o.cookR) : (last > 0 ? (si === 0 ? 1 : 0) : si), cr = R[ci], cAt = o.cookR >= 0 ? o.cookAt : last === 0 ? (o.sinkAt < 50 ? 85 : 15) : (ci < si ? 70 : 30), cx = placeIn(cr, 600, cAt, ['fridge', 'tall', 'sink']);
-    if (cx == null) warn.push('쿡탑(600) 자리가 모자랍니다.'); else cr.fixed.push({ t: 'cook', a: cx, w: 600 });
+    if (cx == null) warn.push('쿡탑이 들어갈 자리(60cm)가 모자랍니다.'); else cr.fixed.push({ t: 'cook', a: cx, w: 600 });
     if (o.dw && sx != null && bx == null) { var gs = gaps(sr), right = gs.filter(function (g) { return g.s === sx + 900 && g.e - g.s >= 600; })[0], left = gs.filter(function (g) { return g.e === sx && g.e - g.s >= 600; })[0];
-      if (right) sr.fixed.push({ t: 'dw', a: sx + 900, w: 600 }); else if (left) sr.fixed.push({ t: 'dw', a: sx - 600, w: 600 }); else warn.push('개수대 바로 옆에 식기세척기(600) 자리가 없습니다.'); }
-    if (sx != null && cx != null && sr === cr) { var gapSC = sx < cx ? cx - (sx + 900) : sx - (cx + 600); if (gapSC < 400) warn.push('개수대와 쿡탑 사이 작업대가 ' + Math.max(0, gapSC) + 'mm입니다 — 600 이상이면 쓰기 편합니다.'); }
+      if (right) sr.fixed.push({ t: 'dw', a: sx + 900, w: 600 }); else if (left) sr.fixed.push({ t: 'dw', a: sx - 600, w: 600 }); else warn.push('개수대 바로 옆에 식기세척기가 들어갈 자리(60cm)가 없습니다.'); }
+    if (sx != null && cx != null && sr === cr) { var gapSC = sx < cx ? cx - (sx + 900) : sx - (cx + 600); if (gapSC < 400) warn.push(gapSC < 50 ? '개수대와 쿡탑이 붙어 있어 사이에 조리할 자리가 없습니다.' : '개수대와 쿡탑 사이 조리할 자리가 ' + Math.round(gapSC / 10) + 'cm입니다. 60cm가 넘으면 쓰기 편합니다.'); }
     // 남은 자리를 표준 모듈로 채우고, 쿡탑 옆 한 칸은 서랍장으로
     var mods = [];
     R.forEach(function (r) { var list = r.fixed.slice();
@@ -61,7 +61,7 @@
         var fillerFirst = f.rest > 0 && g.s === r.s; if (fillerFirst) { list.push({ t: 'filler', a: x, w: f.rest }); x += f.rest; }
         f.mods.forEach(function (w) { list.push({ t: 'base', a: x, w: w }); x += w; });
         if (f.rest > 0 && !fillerFirst) list.push({ t: 'filler', a: x, w: f.rest });
-        if (f.rest > 0 && !atWall && f.rest >= 150) warn.push(r.i + 1 + '번 벽에 ' + f.rest + 'mm 필러가 생깁니다 — 모듈 폭을 주문 제작하면 없앨 수 있습니다.'); });
+        if (f.rest > 0 && !atWall && f.rest >= 150) warn.push(r.i + 1 + '번 벽에 ' + f.rest / 10 + 'cm 자투리가 남아 막음판으로 가립니다. 장 너비를 맞춤으로 만들면 없앨 수 있습니다.'); });
       list.sort(function (a, b) { return a.a - b.a; });
       var ck = list.filter(function (m) { return m.t === 'cook'; })[0];
       if (ck) { var nb = list.filter(function (m) { return m.t === 'base' && m.w >= 400 && m.w <= 600 && (m.a + m.w === ck.a || m.a === ck.a + ck.w); })[0]; if (nb) nb.t = 'drawer'; }
@@ -75,7 +75,7 @@
     var no = 0; mods.forEach(function (m) { m.no = m.t === 'filler' ? '' : ++no; }); var un = 0; ups.forEach(function (m) { m.no = m.t === 'ufill' ? '' : 'U' + (++un); });
     // 2026-11-16 쿡탑이 냉장고·키큰장에 바로 붙으면(사이 300 미만) 열·동선이 나쁘다 — 알리고, layout() 이 다른 자리를 찾아 본다
     var ckm = mods.filter(function (m) { return m.t === 'cook'; })[0], adj = !!ckm && mods.some(function (m) { return (m.t === 'fridge' || m.t === 'tall') && m.run === ckm.run && (Math.abs(m.a - (ckm.a + ckm.w)) < 300 || Math.abs(ckm.a - (m.a + m.w)) < 300); });
-    if (adj) warn.push('쿡탑이 냉장고 바로 옆입니다 — 사이에 조리대를 300 이상 두면 열과 동선이 편합니다.');
+    if (adj) warn.push('쿡탑이 냉장고 바로 옆입니다. 사이에 조리대를 30cm 넘게 두면 뜨겁지 않고 쓰기 편합니다.');
     return { o: o, runs: R.map(function (r) { return { i: r.i, len: r.len }; }), base: mods, upper: ups, warn: warn, info: [], flag: { cookFridge: adj, cook: !!ckm }, bom: bom(mods, ups, o, R) };
   }
   // 손으로 고르지 않은 것(쿡탑 벽·개수대 자리)을 바꿔 가며 가장 나은 배치를 고른다: 쿡탑이 꼭 들어가게, 냉장고 옆은 피하게, 경고가 적게.
@@ -198,7 +198,7 @@
     var h = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>싱크대 설계 · ' + esc(meta.name || '') + '</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap"><style>' + css + '</style></head><body>';
     h += '<h1>싱크대 설계 · ' + esc(meta.name || '우리 집') + '</h1><div class="meta">집지니 CAD · ' + (L.runs.length === 1 ? '일자형' : L.runs.length === 2 ? 'ㄱ자형' : 'ㄷ자형') + ' · 벽 ' + L.runs.map(function (r) { return n(r.len); }).join(' + ') + 'mm · 하부장 높이 ' + L.o.baseH + ' · 깊이 ' + L.o.depth + ' · 상부장 ' + (L.o.up ? L.o.upH : '없음') + (meta.date ? ' · ' + esc(meta.date) : '') + '</div>';
     h += '<p class="noprint" style="margin-top:12px"><button onclick="print()" style="font:inherit;padding:8px 16px;border:1px solid ' + INK + ';background:#fff;border-radius:4px;cursor:pointer">인쇄 · PDF 저장</button></p>';
-    var c = cost(L, meta.price), won = function (v) { return n(Math.round(v / 10000)) + '만 원'; };
+    var c = meta.noCost ? null : cost(L, meta.price), won = function (v) { return n(Math.round(v / 10000)) + '만 원'; };
     if (c) h += '<h2>어림 금액 · 부가세 10% 별도</h2><div style="font-size:26px;font-weight:600;color:' + GRN + '">약 ' + won(c.total) + '</div><table style="margin-top:8px">' + c.rows.map(function (x) { return '<tr><td>' + x[0] + '</td><td class="r">' + x[1] + '</td><td class="r">' + won(x[2]) + '</td></tr>'; }).join('') + '</table>';
     if (c) h += '<table style="margin-top:14px"><tr><th>등급</th><th>어떤 것</th><th class="r">같은 구성일 때</th></tr>' + c.tiers.map(function (t) { return '<tr><td>' + (t.k === c.grade ? '<b>' + t.이름 + '</b> (지금)' : t.이름) + '</td><td>' + t.설명 + '</td><td class="r">약 ' + won(t.total) + '</td></tr>'; }).join('') + '</table><div class="cap">' + c.근거 + '</div>';
     if (L.info && L.info.length) h += L.info.map(function (w) { return '<div class="cap">· ' + esc(w) + '</div>'; }).join('');

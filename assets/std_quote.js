@@ -14,6 +14,8 @@ var JJStd = (function () {
   function codi(t) { t = Number(t) || 0; var r = t <= 5e6 ? .15 : t <= 1e7 ? .11 : t <= 2e7 ? .085 : t <= 3e7 ? .07 : t <= 4e7 ? .06 : t <= 5e7 ? .05 : t <= 7e7 ? .045 : t <= 1e8 ? .04 : .035; return t > 0 ? (t <= 5e6 ? Math.max(750000, Math.round(t * r)) : Math.round(t * r)) : 0; }   // pricing.html · 콘솔 pricing.gs 와 같은 표
   function pm(t) { t = Number(t) || 0; if (!(t > 0)) return 0; var B = [[0, 8e5, 0], [1e7, 8e5, .06], [2e7, 14e5, .09], [3e7, 23e5, .06], [5e7, 35e5, .075], [7e7, 5e6, .2 / 3], [1e8, 7e6, .06]], b = B[0]; for (var i = 0; i < B.length; i++) if (t > B[i][0]) b = B[i]; return Math.round((b[1] + (t - b[0]) * b[2]) / 1e4) * 1e4; }
 
+  // 평형을 보고 잡는 싱크대 길이(m). 실제 견적: 33㎡ 1.8m, 60㎡ 3.5m, 85㎡ 4.15m. 올림: 실제보다 짧게 잡히지 않게
+  function sinkEst(A) { var ex = A.전용 || A.바닥 * 1.25; return Math.ceil(Math.max(2, Math.min(5.5, ex < 50 ? 3.3 - (50 - ex) * .076 : 2.05 + ex * .025)) * 10 - 1e-9) / 10; }
   function quote(A, works, o) {
     o = o || {}; var L = [], later = [], has = function (w) { return works.indexOf(w) >= 0; }, all = has('whole'), paper = all || has('paper'), floor = all || has('floor'), bath = all ? A.욕실 : has('bath') ? Math.min(Number(o.bath) || A.욕실, A.욕실) : 0, kit = all || has('kitchen');
     var add = function (w, t, n, s, q, u, p) { q = Math.round(q * 100) / 100; if (!(q > 0) || !(p > 0)) return; L.push({ w: all && w !== 'common' && w !== 'closet' ? 'whole' : w, 공종: t, 품목: n, 규격: s + (s ? ', ' : '') + '실측 뒤 정산', 수량: q, 단위: u, 단가: p, 금액: Math.round(q * p) }); };
@@ -52,7 +54,7 @@ var JJStd = (function () {
     }
     // 주방
     if (kit) {
-      var ex = A.전용 || A.바닥 * 1.25, len = Number(o.sinkLen) >= 1.2 ? Math.ceil(Math.min(24, Number(o.sinkLen)) * 10 - 1e-9) / 10 : Math.ceil(Math.max(2, Math.min(5.5, ex < 50 ? 3.3 - (50 - ex) * .076 : 2.05 + ex * .025)) * 10 - 1e-9) / 10;   // 올림: 실제보다 짧게 잡히지 않게. 실제 견적: 33㎡ 1.8m, 60㎡ 3.5m, 85㎡ 4.15m
+      var est = sinkEst(A), len = Number(o.sinkLen) >= 1.2 ? Math.max(est, Math.ceil(Math.min(24, Number(o.sinkLen)) * 10 - 1e-9) / 10) : est;   // 올림: 실제보다 짧게 잡히지 않게. 실제 견적: 33㎡ 1.8m, 60㎡ 3.5m, 85㎡ 4.15m
       if (!all) add('kitchen', '철거·폐기', '싱크대 상·하부장 철거', '', 2, '품', 185000);
       add('kitchen', '가구', '싱크대 상·하부장(무광 PET 도어, 국산 댐핑 경첩, 후드장 포함)', '길이 약 ' + len + 'm로 봄. 업체를 직접 정하셔도 됨', len, 'm', 812000); add('kitchen', '가구', '싱크대 상판 인조대리석', '', len, 'm', 266000);
       add('kitchen', '가구', '사각 싱크볼 공급·설치', '', 1, '개', 310000); add('kitchen', '가구', '주방 후드 교체(슬림형 600)', '', 1, '대', 350000);
@@ -95,6 +97,6 @@ var JJStd = (function () {
     var sum = 0, by = {}, com = 0; L.forEach(function (x) { sum += x.금액; if (x.w === 'common') com += x.금액; else by[x.w] = (by[x.w] || 0) + x.금액; });
     return { 판: VER, 줄: L, 나중: later, 공사비: sum, 코디비: codi(sum), 현장관리비: pm(sum), 나눔: by, 공통: com };
   }
-  return { ver: VER, quote: quote, codi: codi, pm: pm, PAPER: PAPER, FLOOR: FLOOR };
+  return { ver: VER, quote: quote, codi: codi, pm: pm, PAPER: PAPER, FLOOR: FLOOR, sinkEst: sinkEst };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = JJStd;
