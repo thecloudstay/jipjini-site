@@ -54,7 +54,7 @@ var JJStd = (function () {
     }
     // 주방
     if (kit) {
-      var est = sinkEst(A), len = Number(o.sinkLen) >= 1.2 ? Math.max(est, Math.ceil(Math.min(24, Number(o.sinkLen)) * 10 - 1e-9) / 10) : est;   // 올림: 실제보다 짧게 잡히지 않게. 실제 견적: 33㎡ 1.8m, 60㎡ 3.5m, 85㎡ 4.15m
+      var est = A.전용 > 0 || A.바닥 > 0 || !(Number(o.sinkLen) >= 1.2) ? sinkEst(A) : 0, len = Number(o.sinkLen) >= 1.2 ? Math.max(est, Math.ceil(Math.min(24, Number(o.sinkLen)) * 10 - 1e-9) / 10) : est;   // 올림: 실제보다 짧게 잡히지 않게. 실제 견적: 33㎡ 1.8m, 60㎡ 3.5m, 85㎡ 4.15m
       if (!all) add('kitchen', '철거·폐기', '싱크대 상·하부장 철거', '', 2, '품', 185000);
       add('kitchen', '가구', '싱크대 상·하부장(무광 PET 도어, 국산 댐핑 경첩, 후드장 포함)', '길이 약 ' + len + 'm로 봄. 업체를 직접 정하셔도 됨', len, 'm', 812000); add('kitchen', '가구', '싱크대 상판 인조대리석', '', len, 'm', 266000);
       add('kitchen', '가구', '사각 싱크볼 공급·설치', '', 1, '개', 310000); add('kitchen', '가구', '주방 후드 교체(슬림형 600)', '', 1, '대', 350000);
