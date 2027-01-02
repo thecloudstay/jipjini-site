@@ -81,5 +81,5 @@
   // 숫자를 쓰다가 곧바로 단추를 누르면, 다시 그리느라 그 누름이 사라지지 않게 누름이 끝난 뒤에 그린다
   var tm, down = false; root.document.addEventListener('mousedown', function () { down = true; }, true); ['mouseup', 'dragend', 'blur'].forEach(function (n) { root.addEventListener(n, function () { down = false; }, n !== 'blur'); });
   function later(f) { clearTimeout(tm); tm = setTimeout(function () { if (down) later(f); else f(); }, 60); }
-  root.JJClosetUI = { later: later, start: start, make: make, html: html, press: press, input: input, room: room, print: print };
+  root.JJClosetUI = { chain: chain, roomSvg: roomSvg, later: later, start: start, make: make, html: html, press: press, input: input, room: room, print: print };
 })(window);

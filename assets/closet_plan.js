@@ -128,22 +128,24 @@
     var M = []; E.forEach(function (e) { var l = M[M.length - 1]; if (l && !e.o && !l.o && l.h === e.h && l.s === e.s && Math.abs(l.c - e.c) * mm < 120) { l.b = e.b; } else M.push(e.o ? e : Object.assign({}, e)); });
     if (M.length > 2) { var f = M[0], z = M[M.length - 1]; if (!f.o && !z.o && f.h === z.h && f.s === z.s && Math.abs(f.c - z.c) * mm < 120) { f.a = z.a; M.pop(); } } return M;
   }
-  function walls(plan, mm) {
-    if (!(mm > 0)) return []; var out = [];
-    (plan.rooms || []).forEach(function (r, ri) { if (!/^(방|안방|드레스룸)$/.test(r.kind) && !/드레스|안방|침실|^방\d*$/.test(r.name || '')) return; if (!r.pts || r.pts.length < 3) return;
+  // opt: { 주방: true } 면 주방을 본다 — 창 아래에도 하부장이 들어가니 창은 막지 않고 적어만 두고, 거실로 트인 자리(벽 없이 다른 방과 붙은 곳)는 뺀다
+  function walls(plan, mm, opt) {
+    if (!(mm > 0)) return []; var out = [], kit = !!(opt && opt.주방), MIN = kit ? 1200 : 460;
+    (plan.rooms || []).forEach(function (r, ri) { if (kit ? !/주방|부엌/.test((r.name || '') + (r.kind || '')) : !/^(방|안방|드레스룸)$/.test(r.kind) && !/드레스|안방|침실|^방\d*$/.test(r.name || '')) return; if (!r.pts || r.pts.length < 3) return;
       var E = edges(r.pts, mm), W = []; E.forEach(function (e, k) { if (e.o) { W.push(null); return; } var len = Math.round(Math.abs(e.b - e.a) * mm / 10) * 10; if (len < 600) { W.push(null); return; }
-        var u = e.h ? [e.s, 0] : [0, e.s], n = [-u[1], u[0]], o = e.h ? [e.a, e.c] : [e.c, e.a], at = function (x, y) { return [o[0] + (u[0] * x + n[0] * y) / mm, o[1] + (u[1] * x + n[1] * y) / mm]; }, loc = function (x, y) { var dx = (x - o[0]) * mm, dy = (y - o[1]) * mm; return [dx * u[0] + dy * u[1], dx * n[0] + dy * n[1]]; }, bl = [];
+        var u = e.h ? [e.s, 0] : [0, e.s], n = [-u[1], u[0]], o = e.h ? [e.a, e.c] : [e.c, e.a], at = function (x, y) { return [o[0] + (u[0] * x + n[0] * y) / mm, o[1] + (u[1] * x + n[1] * y) / mm]; }, loc = function (x, y) { var dx = (x - o[0]) * mm, dy = (y - o[1]) * mm; return [dx * u[0] + dy * u[1], dx * n[0] + dy * n[1]]; }, bl = [], win = [];
         (plan.문 || []).forEach(function (d) { var a = loc(d.x1, d.y1), b = loc(d.x2, d.y2), w = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!(w > 300)) return;
           if (Math.abs(a[1] - b[1]) < 150 && Math.abs((a[1] + b[1]) / 2) < 260) { var lo = Math.min(a[0], b[0]) - 50, hi = Math.max(a[0], b[0]) + 50; if (hi > 0 && lo < len) bl.push([lo, hi, '문']); }
           if (d.cx == null) return; var t = loc(d.cx, d.cy), R2 = w + 50, vt = [t[0] - a[0], t[1] - a[1]], vb = [b[0] - a[0], b[1] - a[1]], x, y, m0 = 1e9, m1 = -1e9, mid = at((t[0] + b[0]) / 2, (t[1] + b[1]) / 2); if (!inPoly(r.pts, mid[0], mid[1])) return;   // 밖으로 열리는 문
           for (x = 25; x < len; x += 50) for (y = 25; y < 600; y += 50) { var v = [x - a[0], y - a[1]]; if (v[0] * vt[0] + v[1] * vt[1] >= 0 && v[0] * vb[0] + v[1] * vb[1] >= 0 && Math.hypot(v[0], v[1]) < R2) { m0 = Math.min(m0, x - 25); m1 = Math.max(m1, x + 25); } }
           if (m1 > m0) bl.push([m0, m1, '문 여는 자리']); });
-        (plan.창 || []).forEach(function (w) { var a = loc(w.x1, w.y1), b = loc(w.x2, w.y2), lx = Math.abs(a[0] - b[0]), ly = Math.abs(a[1] - b[1]), my = (a[1] + b[1]) / 2; if (lx < 250 || lx < ly || my > 120 || my < -450) return; var lo = Math.min(a[0], b[0]) - 50, hi = Math.max(a[0], b[0]) + 50; if (hi > 0 && lo < len) bl.push([lo, hi, '창']); });
+        (plan.창 || []).forEach(function (w) { var a = loc(w.x1, w.y1), b = loc(w.x2, w.y2), lx = Math.abs(a[0] - b[0]), ly = Math.abs(a[1] - b[1]), my = (a[1] + b[1]) / 2; if (lx < 250 || lx < ly || my > 120 || my < -450) return; var lo = Math.min(a[0], b[0]) - 50, hi = Math.max(a[0], b[0]) + 50; if (hi > 0 && lo < len) (kit ? win : bl).push([lo, hi, '창']); });
+        if (kit) { var ga = -1, x2; for (x2 = 25; x2 <= len + 25; x2 += 50) { var q2 = at(x2, -80), op = x2 < len && plan.rooms.some(function (z) { return z !== r && z.pts && z.pts.length > 2 && inPoly(z.pts, q2[0], q2[1]); }); if (op && ga < 0) ga = x2 - 25; if (!op && ga >= 0) { if (x2 - 25 - ga >= 200) bl.push([ga, x2 - 25, '트임']); ga = -1; } } }
         bl = bl.map(function (b) { return [Math.max(0, Math.round(b[0] / 10) * 10), Math.min(len, Math.round(b[1] / 10) * 10), b[2]]; }).sort(function (a, b) { return a[0] - b[0]; }); var best = [0, 0], p = 0; bl.concat([[len, len]]).forEach(function (b) { if (b[0] - p > best[1] - best[0]) best = [p, b[0]]; p = Math.max(p, b[1]); });
         var fr = 0, cx = (best[0] + best[1]) / 2, q; for (fr = 100; fr < 9000; fr += 50) { q = at(cx, fr); if (!inPoly(r.pts, q[0], q[1])) break; }
-        if (fr < 700) best = [0, 0];   // 앞이 70cm 안 되는 자리에는 장을 놓지 않는다
-        W.push({ k: k, len: len, s: best[0], e: best[1], use: best[1] - best[0], 왼: best[0] < 60 ? '벽' : '열림', 오른: best[1] > len - 60 ? '벽' : '열림', 앞: fr, 막힘: bl, p: [at(0, 0), at(len, 0)], up: [at(best[0], 0), at(best[1], 0)], n: n }); });
-      var ok = W.filter(function (w) { return w && w.use >= 460; }); if (ok.length) out.push({ i: ri, name: r.name || r.kind, kind: r.kind, pts: r.pts, walls: W, n: W.length }); });
+        if (fr < 700) best = [0, 0]; if (kit && best[1] - best[0] < MIN) best = [0, 0];   // 앞이 70cm 안 되는 자리에는 장을 놓지 않는다
+        W.push({ k: k, len: len, s: best[0], e: best[1], use: best[1] - best[0], 왼: best[0] < 60 ? '벽' : '열림', 오른: best[1] > len - 60 ? '벽' : '열림', 앞: fr, 막힘: bl, 창: win, p: [at(0, 0), at(len, 0)], up: [at(best[0], 0), at(best[1], 0)], n: n }); });
+      var ok = W.filter(function (w) { return w && w.use >= MIN; }); if (ok.length) out.push({ i: ri, name: r.name || r.kind, kind: r.kind, pts: r.pts, walls: W, n: W.length }); });
     return out;
   }
   root.JJCloset = { C: C, KINDS: KINDS, KTEXT: KTEXT, layout: layout, walls: walls, edges: edges, pack: pack, summary: summary, memo: memo, elev: elev, top: top, sheet: sheet };
