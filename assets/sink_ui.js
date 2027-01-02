@@ -16,7 +16,7 @@
   function start(o) {
     var R = o.plan && o.mm > 0 ? root.JJCloset.walls(o.plan, o.mm, { 주방: true }) : [], U = { kind: '싱크대', rooms: R.length ? R : null, man: !R.length, r: R.length === 1 ? 0 : -1, w: [], fix: {}, shape: 1, cm: [300, 210, 210], frW: 900, dw: 1, up: -1, ceil: o.ceil || 2300 }, k = o.keep;
     if (k && typeof k === 'object') ['man', 'r', 'w', 'fix', 'shape', 'cm', 'frW', 'dw', 'up'].forEach(function (x) { if (k[x] != null) U[x] = k[x]; }); else if (R.length) { var f = found(o.plan, o.mm, R); if (f) { U.r = f[0]; U.w = [f[1]]; U.auto = true; } }
-    return make(U);
+    make(U); if (U.auto && U.short && U.frW) { U.frW = 0; make(U); if (U.L) U.msg = '냉장고까지 놓기에는 벽이 짧아 냉장고는 따로 두는 것으로 해 두었습니다.'; else U.frW = 900, make(U); } return U;   // 도면의 싱크대 벽이 짧으면 냉장고는 다른 벽에 있다
   }
   function keep(U) { var k = {}; ['man', 'r', 'w', 'fix', 'shape', 'cm', 'frW', 'dw', 'up'].forEach(function (x) { k[x] = U[x]; }); return k; }
   function tidy(U) {
@@ -31,10 +31,10 @@
     return [{ x: 0, y: w[0], ux: 0, uy: -1, nx: 1, ny: 0, len: w[0] }, { x: 0, y: 0, ux: 1, uy: 0, nx: 0, ny: 1, len: w[1] }, { x: w[1], y: 0, ux: 0, uy: 1, nx: -1, ny: 0, len: w[2] }];
   }
   function make(U) {
-    tidy(U); var L = []; U.short = false; U.L = null; U.g = null;
+    tidy(U); var L = []; U.short = false; U.tight = false; U.L = null; U.g = null;
     if (U.man) L = U.cm.slice(0, U.shape).map(function (c) { return Math.round(c * 10); }); else if (U.r >= 0) L = sel(U).map(function (c) { return U.fix[c.w] || U.rooms[U.r].walls[c.w].use; });
     if (!L.length) return U; if (L.some(function (v) { return v < MIN; })) { U.short = true; return U; }
-    U.g = geo(L.length, L); U.L = K.layout(U.g, { fr: U.frW ? 'auto' : 'none', frW: U.frW || 900, dw: U.dw, upSink: U.up >= 0 ? U.up : win(U) ? 0 : 1, tall: 0, ceil: U.ceil }); if (U.L && !(U.L.bom.하부장_m >= 1.2)) { U.L = null; U.short = true; } return U;
+    U.g = geo(L.length, L); U.L = K.layout(U.g, { fr: U.frW ? 'auto' : 'none', frW: U.frW || 900, dw: U.dw, upSink: U.up >= 0 ? U.up : win(U) ? 0 : 1, tall: 0, ceil: U.ceil }); if (U.L && !(U.L.bom.하부장_m >= 1.2)) { U.L = null; U.short = true; U.tight = !!U.frW; } return U;
   }
   function len(U) { return U.L ? U.L.bom.하부장_m : 0; }
   function memo(U) { var L = U.L; return SH[L.runs.length] + ', 벽 ' + L.runs.map(function (r) { return num(r.len); }).join(' + ') + 'mm, 하부장 ' + len(U) + 'm, 냉장고 자리 ' + (U.frW ? num(U.frW) + 'mm' : '따로') + ', 식기세척기 자리 ' + (L.base.some(function (m) { return m.t === 'dw'; }) ? '있음' : '없음'); }
@@ -49,9 +49,10 @@
     } else {
       h += '<h3>싱크대 모양</h3>' + (U.rooms ? '' : '<p class="s">이 도면에서는 싱크대를 놓을 벽을 찾지 못했습니다. 모양과 길이를 넣어 주세요.</p>') + '<div class="three">' + [1, 2, 3].map(function (k) { return B('shape', k, U.shape === k, '<svg viewBox="0 0 64 56" fill="none" stroke="#1C1F1B" stroke-width="5" stroke-linecap="square"><path d="' + D[k] + '"/></svg>' + SH[k], 'pic'); }).join('') + '</div>' + U.cm.slice(0, U.shape).map(function (c, i) { return '<label class="f" for="skW' + i + '">' + (U.shape > 1 ? i + 1 + '번 벽' : '벽') + ' 길이</label><div class="cm"><input id="skW' + i + '" data-ci="cm" data-v="' + i + '" type="number" inputmode="numeric" min="120" max="800" value="' + c + '"><span>cm</span></div>'; }).join('') + '<p class="s" style="margin-top:8px">냉장고 자리까지 넣은 길이입니다.</p>' + (U.msg ? '<p class="s" role="status" style="color:#8a4b0f">' + esc(U.msg) + '</p>' : '') + (U.rooms ? '<p style="margin-top:14px">' + B('man', 0, false, '우리 집 도면에서 고르기') + '</p>' : '');
     }
-    if (U.short) return h + '<ul class="w"><li>한 벽이 120cm는 넘어야 싱크대가 들어갑니다. 지금은 평형으로 어림한 금액입니다.</li></ul></div>'; if (!L) return h + '</div>';
-    var g = function (n, k, o) { return '<label class="f">' + n + '</label><div class="row" role="group" aria-label="' + n + '">' + o.map(function (x) { return B(k, x[0], x[2], x[1]); }).join('') + '</div>'; }, up = U.L.o.upSink;
-    h += '<h3>배치</h3>' + g('냉장고 자리', 'frW', [[900, '양문'], [700, '보통'], [1200, '김치냉장고와 같이'], [0, '따로 둠']].map(function (x) { return [x[0], x[1], U.frW === x[0]]; })) + g('식기세척기 자리', 'dw', [[1, '넣음', U.dw === 1], [0, '안 넣음', !U.dw]]) + g('개수대 위', 'up', [[1, '상부장', !!up], [0, '창문이 있음', !up]]);
+    var g = function (n, k, o) { return '<label class="f">' + n + '</label><div class="row" role="group" aria-label="' + n + '">' + o.map(function (x) { return B(k, x[0], x[2], x[1]); }).join('') + '</div>'; }, FR = function () { return g('냉장고 자리', 'frW', [[900, '양문'], [700, '보통'], [1200, '김치냉장고와 같이'], [0, '따로 둠']].map(function (x) { return [x[0], x[1], U.frW === x[0]]; })); };
+    if (U.short) return h + '<ul class="w"><li>' + (U.tight ? '냉장고 자리를 빼면 싱크대가 120cm보다 짧아집니다. 아래에서 냉장고 자리를 줄이거나 「따로 둠」을 눌러 주세요.' : '한 벽이 120cm는 넘어야 싱크대가 들어갑니다.') + ' 지금은 평형으로 어림한 금액입니다.</li></ul>' + (U.tight ? FR() : '') + '</div>'; if (!L) return h + '</div>';
+    var up = U.L.o.upSink;
+    h += '<h3>배치</h3>' + FR() + g('식기세척기 자리', 'dw', [[1, '넣음', U.dw === 1], [0, '안 넣음', !U.dw]]) + g('개수대 위', 'up', [[1, '상부장', !!up], [0, '창문이 있음', !up]]);
     h += '<div class="fig" style="margin-top:16px">' + K.planSvg(L, U.g) + '</div><p class="s">위에서 본 그림입니다. 초록 테두리가 개수대, 동그라미 넷이 쿡탑입니다.</p>' + L.runs.map(function (_r, i) { return '<div class="fig">' + K.elevSvg(L, i) + '</div>'; }).join('') + '<p class="s">앞에서 본 그림입니다. 싱크대 ' + len(U) + 'm(냉장고 자리 빼고), 문 ' + L.bom.문짝 + '짝, 서랍 ' + L.bom.서랍 + '칸.</p>';
     var W = L.warn.concat(L.info || []); if (W.length) h += '<ul class="w">' + W.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>';
     return h + '<p style="margin-top:16px">' + B('print', 1, false, '설계도 인쇄 · PDF 저장') + '</p></div>';
