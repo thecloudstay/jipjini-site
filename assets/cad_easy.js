@@ -106,15 +106,16 @@
     return '<h2>붙박이장·드레스룸</h2>' + root.JJClosetUI.html(u) + (ok ? '<h3>금액</h3>' + (c ? big(c) : '<p>' + (u.L.dress ? '드레스룸은 안에 넣는 것에 따라 값이 크게 달라 견적서에서 알려 드립니다.' : '금액은 견적서에서 알려 드립니다.') + '</p>') + (c && q.나중.length ? '<p class="s">' + esc(q.나중.join(', ')) + ' 값은 빠져 있습니다. 견적서에서 알려 드립니다.</p>' : '') + (c ? '<p class="ez-note">집지니가 보낸 견적 3건 가운데 가장 높은 단가로 셈했습니다. 재고 나서 확정합니다. 지금 있는 장을 떼어 내는 값은 견적서에서 알려 드립니다.</p>' : '') : '') + bar;
   }
   // ── 합계: 공사마다 · 함께 드는 것 · 코디비 · 현장관리비. 원 단위까지 견적서와 같다
-  var WHO = { all: ['전부 맡기기', '코디와 현장관리까지 집지니가'], codi: ['코디만', '공사가 시작된 뒤 현장은 직접'], self: ['직접 하기', '자재와 작업자만 구하실 때'] };
-  function total() { if (!priced()) return null; var q = calc(); if (!q.공사비) return null; q.맡김 = H.o.who; q.합 = q.공사비 + (H.o.who === 'self' ? 0 : q.코디비) + (H.o.who === 'all' ? q.현장관리비 : 0); return q; }
+  var WHO = { all: ['전부 맡기기', '코디와 현장관리까지 집지니가'], codi: ['코디만', '공사가 시작된 뒤 현장은 직접'], pm: ['현장관리만', '공사하는 날마다 확인. 자재와 기술자는 직접 정하신 때'], self: ['직접 하기', '자재와 작업자만 구하실 때'] };
+  function withCodi(k) { return k === 'all' || k === 'codi'; } function withPm(k) { return k === 'all' || k === 'pm'; }
+  function total() { if (!priced()) return null; var q = calc(); if (!q.공사비) return null; q.맡김 = H.o.who; q.합 = q.공사비 + (withCodi(H.o.who) ? q.코디비 : 0) + (withPm(H.o.who) ? q.현장관리비 : 0); return q; }
   function row(n, v, sub) { return '<div><dt>' + n + (sub ? '<small>' + sub + '</small>' : '') + '</dt><dd>' + v + '</dd></div>'; }
   function vSum() {
     var q = total(), etc = H.w.indexOf('etc') >= 0, o = H.o;
     return '<h2>' + (q ? '모두 더하면' : '고른 공사') + '</h2>' + (q ? big(q.합) + '<p class="s" aria-live="polite">' + WHO[o.who][0] + ' 기준 · 부가세 별도</p>' : '') +
-      (q ? '<h3>어디까지 맡기시겠어요</h3><ul class="ez-l" role="radiogroup" aria-label="맡길 범위">' + Object.keys(WHO).map(function (k) { var v = q.공사비 + (k === 'self' ? 0 : q.코디비) + (k === 'all' ? q.현장관리비 : 0); return '<li class="' + (o.who === k ? 'on' : '') + '"><label><input type="radio" name="ez-who" data-who="' + k + '"' + (o.who === k ? ' checked' : '') + '><span class="n">' + WHO[k][0] + '<small>' + WHO[k][1] + '</small></span><span class="v">' + won(v) + '</span></label></li>'; }).join('') + '</ul>' : '') +
+      (q ? '<h3>어디까지 맡기시겠어요</h3><ul class="ez-l" role="radiogroup" aria-label="맡길 범위">' + Object.keys(WHO).map(function (k) { var v = q.공사비 + (withCodi(k) ? q.코디비 : 0) + (withPm(k) ? q.현장관리비 : 0); return '<li class="' + (o.who === k ? 'on' : '') + '"><label><input type="radio" name="ez-who" data-who="' + k + '"' + (o.who === k ? ' checked' : '') + '><span class="n">' + WHO[k][0] + '<small>' + WHO[k][1] + '</small></span><span class="v">' + won(v) + '</span></label></li>'; }).join('') + '</ul>' : '') +
       '<h3>금액 나눠 보기</h3><dl class="ez-q ez-in">' + H.w.map(function (w) { return row(esc(label(w)), q && w !== 'etc' && (w !== 'closet' || q.나눔.closet) ? wn(q.나눔[w] || 0) : '견적서에서'); }).join('') + (q ? q.나중.filter(function (x) { return /서랍/.test(x); }).map(function (x) { return row(esc(x), '견적서에서'); }).join('') : '') +
-      (q ? row('함께 드는 것', wn(q.공통), '보양, 실측, 폐기물, 자재 운반, 마감') + (o.who !== 'self' ? row('코디비', wn(q.코디비)) : '') + (o.who === 'all' ? row('현장관리비', wn(q.현장관리비)) : '') + row('<b>합계</b>', wn(q.합), '부가세 별도') : '') + '</dl>' +
+      (q ? row('함께 드는 것', wn(q.공통), '보양, 실측, 폐기물, 자재 운반, 마감') + (withCodi(o.who) ? row('코디비', wn(q.코디비)) : '') + (withPm(o.who) ? row('현장관리비', wn(q.현장관리비)) : '') + row('<b>합계</b>', wn(q.합), '부가세 별도') : '') + '</dl>' +
       (q ? '<p class="ez-note">견적서에도 이 금액 그대로 들어갑니다. 실측에서 수량이나 공사 방식이 달라지면 그 줄만 바뀝니다.' + (etc || q.나중.length || (H.w.indexOf('closet') >= 0 && !q.나눔.closet) ? '<br>「견적서에서」라고 적힌 공사는 빠진 금액입니다.' : '') + ((H.w.indexOf('paper') >= 0 && based('paper')) || (H.w.indexOf('floor') >= 0 && based('floor')) ? '<br>고르신 자재 가운데 기준표로 셈한 것이 있습니다.' : '') + '</p>' : '') +
       '<div class="ez-3">' + (o.who === 'self' && q ? '<button type="button" class="ez-go g" data-a="link"><span>자재·작업자 구하기<small>따로따로도 됩니다. 집지니가 찾아보고 연락드립니다</small></span></button><button type="button" class="ez-go" data-a="quote"><span>견적서 받기<small>무료 · 성함과 휴대폰만 적으시면 됩니다</small></span></button>'
         : '<button type="button" class="ez-go g" data-a="quote"><span>이대로 견적서 받기<small>무료 · 성함과 휴대폰만 적으시면 됩니다</small></span></button><button type="button" class="ez-go" data-a="link"><span>자재·작업자만 구하기<small>따로따로도 됩니다. 집지니가 찾아보고 연락드립니다</small></span></button>') +
@@ -140,7 +141,7 @@
     var mine = function (w) { return !priced() || !(w === 'paper' || w === 'floor') || H.o.set[w] ? '' : '(기본값, 고객이 고르지 않음)'; };
     var t = total(), L = H.w.map(function (w) { var q = H.res.합계.척도 ? qtyText(w) : ''; return '- ' + label(w) + mine(w) + (q && w !== 'bath' ? ', ' + q : '') + (w === 'closet' && H.cz && H.cz.L && H.cz.L.ok ? ': ' + root.JJCloset.memo(H.cz.L, '') : '') + (t && w !== 'etc' && (w !== 'closet' || t.나눔.closet) ? ', ' + wn(t.나눔[w] || 0) : w === 'closet' ? ', 값은 견적서에서' : '') + ((w === 'paper' || w === 'floor') && t && based(w) ? ' [기준표]' : '') + (w === 'etc' && H.o.etc ? ': ' + H.o.etc : ''); });
     if (t && t.나중.length) L.push('- 값을 넣지 않은 것(견적서에서): ' + t.나중.join(', '));
-    if (t) { L.push('- 함께 드는 것(보양·실측·폐기물·운반·마감) ' + wn(t.공통)); L.push('공사비 ' + wn(t.공사비) + ' / 코디비 ' + wn(t.코디비) + ' / 현장관리비 ' + wn(t.현장관리비)); L.push('맡길 범위: ' + WHO[H.o.who][0] + ' → 화면 합계 ' + wn(t.합) + '(부가세 별도, 실측 전)'); }
+    if (t) { L.push('- 함께 드는 것(보양·실측·폐기물·운반·마감) ' + wn(t.공통)); L.push('공사비 ' + wn(t.공사비) + (withCodi(H.o.who) ? ' / 코디비 ' + wn(t.코디비) : '') + (withPm(H.o.who) ? ' / 현장관리비 ' + wn(t.현장관리비) : '')); L.push('맡길 범위: ' + WHO[H.o.who][0] + ' → 화면 합계 ' + wn(t.합) + '(부가세 별도, 실측 전)'); }
     if (H.code) L.push('단지 번호 ' + H.code + ', 평형 ' + ((H.type || {}).이름 || '')); if (H.type && H.type.등급) L.push('도면: 자동 변환본 · ' + H.type.등급); return L.join('\n');
   }
   // 콘솔이 같은 파일(std_quote)로 다시 셈해 견적서 초안을 만드는 데 쓰는 값
