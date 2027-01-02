@@ -36,7 +36,7 @@
       s += ln(a, b, '#C9CDC4', z * .55); if (ok) s += ln(W.up[0], W.up[1], on ? GRN : INK, z * .55);
       if (on) { var d = 600 * L / W.len, q = function (p) { return [p[0] + W.n[0] * d, p[1] + W.n[1] * d]; }; s += '<polygon points="' + [W.up[0], W.up[1], q(W.up[1]), q(W.up[0])].join(' ') + '" fill="#1F5E2E" fill-opacity=".14" stroke="' + GRN + '" stroke-width="' + z * .1 + '"/>'; }
       if (ok) { var c = at((W.s + W.e) / 2), tx = c[0] + W.n[0] * z * 2.3, ty = c[1] + W.n[1] * z * 2.3; s += '<circle cx="' + tx + '" cy="' + ty + '" r="' + z * .95 + '" fill="' + (on ? GRN : '#fff') + '" stroke="' + (on ? GRN : INK) + '" stroke-width="' + z * .1 + '"/><text x="' + tx + '" y="' + (ty + z * .05) + '" font-size="' + z * 1.05 + '" font-weight="600" fill="' + (on ? '#fff' : INK) + '" text-anchor="middle" dominant-baseline="middle">' + NM[i % 12] + '</text>'; hit += '<line data-c="wall" data-v="' + i + '" x1="' + (a[0] + W.n[0] * z) + '" y1="' + (a[1] + W.n[1] * z) + '" x2="' + (b[0] + W.n[0] * z) + '" y2="' + (b[1] + W.n[1] * z) + '" stroke="#fff" stroke-opacity="0" stroke-width="' + z * 3.4 + '" style="cursor:pointer"/>'; }
-      W.막힘.forEach(function (m) { if (m[2] === '문 여는 자리' || m[1] - m[0] < 200) return; var c = at((m[0] + m[1]) / 2); s += '<text x="' + (c[0] - W.n[0] * z * 1.2) + '" y="' + (c[1] - W.n[1] * z * 1.2) + '" font-size="' + z * .85 + '" fill="' + PEN + '" text-anchor="middle" dominant-baseline="middle">' + m[2] + '</text>'; }); });
+      W.막힘.concat(U.kind === '싱크대' ? W.창 : []).forEach(function (m) { if (m[2] === '문 여는 자리' || m[1] - m[0] < 200) return; var c = at((m[0] + m[1]) / 2); s += '<text x="' + (c[0] - W.n[0] * z * 1.2) + '" y="' + (c[1] - W.n[1] * z * 1.2) + '" font-size="' + z * .85 + '" fill="' + PEN + '" text-anchor="middle" dominant-baseline="middle">' + m[2] + '</text>'; }); });
     s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + [x0 - pad, y0 - pad, w + 2 * pad, h + 2 * pad].map(function (v) { return Math.round(v * 10) / 10; }).join(' ') + '" style="width:100%;max-height:360px;font-family:inherit" role="img" aria-label="' + esc(R.name) + ' 벽 그림. 아래 단추로도 고를 수 있습니다">' + s + hit + '</svg>'; return root.JJGate ? root.JJGate(s) : root.JJMark ? root.JJMark.addSvg(s) : '';
   }
   function html(U) {
@@ -81,5 +81,5 @@
   // 숫자를 쓰다가 곧바로 단추를 누르면, 다시 그리느라 그 누름이 사라지지 않게 누름이 끝난 뒤에 그린다
   var tm, down = false; root.document.addEventListener('mousedown', function () { down = true; }, true); ['mouseup', 'dragend', 'blur'].forEach(function (n) { root.addEventListener(n, function () { down = false; }, n !== 'blur'); });
   function later(f) { clearTimeout(tm); tm = setTimeout(function () { if (down) later(f); else f(); }, 60); }
-  root.JJClosetUI = { later: later, start: start, make: make, html: html, press: press, input: input, room: room, print: print };
+  root.JJClosetUI = { chain: chain, roomSvg: roomSvg, later: later, start: start, make: make, html: html, press: press, input: input, room: room, print: print };
 })(window);

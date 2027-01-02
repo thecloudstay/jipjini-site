@@ -28,6 +28,17 @@ async function closet(start, press, vis, shot) {
   await p.reload(); await p.waitForSelector('#paneE.on .ez'); await p.waitForTimeout(600); t = await tx(p); ok(t.includes(ko(q.공사비 + q.코디비 + q.현장관리비) + '원'), '가구: 새로 열어도 설계와 금액이 남는다', t.slice(0, 300));
   await press(p, '[data-a="quote"]'); await p.fill('#ezN', '시험'); await p.fill('#ezP', '010-0000-0000'); await p.evaluate(() => { const a = document.querySelector('#paneE input[type=checkbox][id]'); if (a && !a.checked) a.click(); }); p.gas.length = 0; p.rpc = { ok: true, v: { ok: true, 의뢰ID: 'R-20270102-120000' } }; await press(p, '[data-a="send"]'); await p.waitForTimeout(700); const g = JSON.stringify(p.gas); ok(/closet/.test(g) && /붙박이장/.test(g) && g.includes(String(q.공사비)), '가구: 신청에 설계가 실린다', g.slice(0, 500)); await p.context().close();
 }
+// 싱크대: 도면의 주방 벽에 설계하고, 그 길이가 합계·저장·신청까지 이어지는가
+async function sink(start, press, vis, shot) {
+  const GW = OPEN.목록.find(x => x[1] === '광명센트럴아이파크'), ti = TYPES[GW[0]].findIndex(t => t[0] === '101A'), tx = p => p.textContent('#paneE .ez-r'), tot = async p => { const t = await tx(p), m = t.match(/([\d,]{7,})원/); return m ? Number(m[1].replace(/,/g, '')) : 0; };
+  const p = await start('?apt=' + GW[0] + '&n=' + encodeURIComponent(GW[1]), { easy: 1 }); await p.waitForSelector('.cf-types .ty'); await press(p, '.ty[data-i="' + ti + '"]'); await p.waitForSelector('#paneE.on .ez'); await p.check('[data-w="kitchen"]'); await press(p, '[data-a="next"]'); await press(p, '[data-a="sink"]'); await p.waitForSelector('#sk .cz'); { const t = await tx(p); ok(t.includes(ko(man(Std.quote({ 전용: 75.46 }, ['kitchen'], {}).공사비)) + '만 원'), '싱크대: 설계를 열어도 금액이 내려가지 않는다', t.slice(0, 200)); } ok(!/NaN|undefined/.test(await tx(p)), '싱크대: 글자'); 
+  if (await p.$('#sk [data-c="room"]')) await press(p, '#sk [data-c="room"]'); if (await p.$('#sk [data-c="wall"]') && !(await p.$('#sk [data-c="wall"][aria-pressed="true"]'))) { const v = await p.evaluate(() => [...document.querySelectorAll('#sk button[data-c="wall"]')].map(b => [b.getAttribute('data-v'), parseFloat(b.querySelector('small').textContent.replace(/,/g, ''))]).sort((a, b) => b[1] - a[1])[0][0]); await press(p, '#sk button[data-c="wall"][data-v="' + v + '"]'); }
+  ok(await p.evaluate(() => document.querySelectorAll('#sk .fig svg').length >= 2 && /싱크대 [\d.]+m\(냉장고/.test(document.getElementById('sk').textContent)), '싱크대: 벽을 고르면 배치 그림과 길이', (await tx(p)).slice(0, 500)); await shot(p, '싱크대1');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '싱크대: 가로로 넘치지 않음');
+  await press(p, '#sk button[data-c="man"]'); await p.fill('#skW0', '600'); await p.waitForTimeout(700); await press(p, '#sk [data-c="frW"][data-v="0"]'); const L = Number((await p.textContent('#sk')).match(/싱크대 ([\d.]+)m/)[1]); ok(L === 6, '싱크대: 600cm 벽, 냉장고 따로', L); await press(p, '[data-a="next"]'); const a = await tot(p); ok(a > 0, '싱크대: 합계', a); await shot(p, '싱크대2합계');
+  await p.reload(); await p.waitForSelector('#paneE.on .ez'); await p.waitForTimeout(900); ok(await tot(p) === a, '싱크대: 새로 열어도 그대로', [await tot(p), a]);
+  await press(p, '[data-a="quote"]'); await p.fill('#ezN', '시험'); await p.fill('#ezP', '010-0000-0000'); await p.evaluate(() => { const x = document.querySelector('#paneE input[type=checkbox][id]'); if (x && !x.checked) x.click(); }); p.gas.length = 0; p.rpc = { ok: true, v: { ok: true, 의뢰ID: 'R-20270102-120000' } }; await press(p, '[data-a="send"]'); await p.waitForTimeout(700); const g = JSON.stringify(p.gas); ok(/sinkLen[^0-9]{1,6}6\b/.test(g) && /하부장 6m/.test(g), '싱크대: 신청에 길이와 설계가 실린다', g.slice(0, 900)); await p.context().close();
+}
 async function easy(start, press, vis, shot) {
   const GW = OPEN.목록.find(x => x[1] === '광명센트럴아이파크'), ti = TYPES[GW[0]].findIndex(t => t[0] === '101A'), pt = J('data/plans/' + GW[0] + '.json').평형[ti], q = Qty.calc(pt.plan, 2300), L = (k, re) => (q.공정.find(x => x.k === k).줄.find(x => re.test(x.n)) || { q: 0 }).q, r1 = v => Math.round(v * 10) / 10;
   const A = { 전용: pt.전용, 바닥: L('바닥', /^바닥재/), 현관: L('타일', /^현관/), 도배: L('도배', /합계/), 롤: L('도배', /롤/), 걸레받이: L('바닥', /^걸레받이/), 욕실: q.합계.욕실, 욕실바닥: L('타일', /욕실 바닥/), 욕실벽: L('타일', /욕실 벽/), 방문: Math.min(q.합계.문, L('가구', /^붙박이장/) + q.합계.욕실), 발코니: L('타일', /^발코니/) }; A.도배바닥 = r1(A.바닥 + A.현관); A.발코니벽 = Math.max(0, r1(L('도장', /^발코니/) - A.발코니));
@@ -82,7 +93,7 @@ async function easy(start, press, vis, shot) {
     const vis = (p, s) => p.locator(s).first().isVisible(), shot = async (p, k) => { if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, 이름 + '_' + k + '.png'), fullPage: /^쉬운/.test(k) }); };
 
     // 0 쉬운 화면 (2027-01-01): 평형 → 공사 고르기 → 물량·가격 → 합계 → 세 갈래
-    let p = await easy(start, press, vis, shot); await closet(start, press, vis, shot);
+    let p = await easy(start, press, vis, shot); await closet(start, press, vis, shot); await sink(start, press, vis, shot);
     // 1 찾기 → 평형 → 편집기 → 뒤로 → 뒤로 → 이어 하기
     p = await start(); await p.waitForFunction(() => /\d/.test(document.getElementById('cfCount').textContent));
     ok((await p.textContent('#cfCount')).includes(OPEN.단지.toLocaleString('ko-KR') + '단지'), '단지 수는 자료에서 온다'); ok(!(await vis(p, '#cadM2')), '전용면적 칸은 처음에 안 보인다'); ok(!(await vis(p, '#cadResume')), '처음 온 손님에게 이어 하기가 없다');
